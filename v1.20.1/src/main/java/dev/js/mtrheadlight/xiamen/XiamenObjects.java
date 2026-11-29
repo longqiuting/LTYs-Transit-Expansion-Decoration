@@ -69,13 +69,13 @@ public final class XiamenObjects {
     public static final String NAMESPACE = "mtrlte";
 
     /** 基础 id（后面按线路拼 {@code _l2} / {@code _l3}）。 */
-    private static final String PSD_DOOR = "psd_door_xiamen";
-    private static final String PSD_GLASS = "psd_glass_xiamen";
-    private static final String PSD_END = "psd_end_xiamen";
-    private static final String PSD_TOP = "psd_top_xiamen";
-    private static final String APG_DOOR = "apg_door_xiamen";
-    private static final String APG_GLASS = "apg_glass_xiamen";
-    private static final String APG_END = "apg_end_xiamen";
+    private static final String PSD_DOOR = "psd_door_";
+    private static final String PSD_GLASS = "psd_glass_";
+    private static final String PSD_END = "psd_end_";
+    private static final String PSD_TOP = "psd_top_";
+    private static final String APG_DOOR = "apg_door_";
+    private static final String APG_GLASS = "apg_glass_";
+    private static final String APG_END = "apg_end_";
 
     /** 厦门地铁标志方块：{@code mtrlte:xiamen_logo}（与屏蔽门无关，只有一块）。 */
     public static final Identifier LOGO_ID = new Identifier(NAMESPACE, "xiamen_logo");
@@ -309,15 +309,22 @@ public final class XiamenObjects {
                 .register(entries -> {
                     entries.add(logo);
                     for (final XiamenLine line : XiamenLine.values()) {
-                        final LineSet set = set(line);
-                        entries.add(set.door);
-                        entries.add(set.glass);
-                        entries.add(set.end);
-                        entries.add(set.apgDoor);
-                        entries.add(set.apgGlass);
-                        entries.add(set.apgEnd);
+                        if (!"xiamen".equals(line.brand)) {
+                            continue;   // 深圳那套进深圳页签，不混进厦门页
+                        }
+                        addSet(entries, set(line));
                     }
                 });
+
+        // 深圳地铁那套（同几何、不同贴图）进「深圳地铁风格物件」页签。
+        try {
+            ItemGroupEvents.modifyEntriesEvent(net.minecraft.registry.RegistryKey.of(
+                            net.minecraft.registry.RegistryKeys.ITEM_GROUP,
+                            dev.js.mtrheadlight.region.RegionalTabs.SHENZHEN_TAB_ID))
+                    .register(entries -> addSet(entries, set(XiamenLine.SZ)));
+        } catch (final Throwable t) {
+            LteLog.LOGGER.warn("[lte] shenzhen psd: could not add to the Shenzhen tab", t);
+        }
 
         for (final XiamenLine line : XiamenLine.values()) {
             final LineSet set = set(line);
@@ -325,6 +332,17 @@ public final class XiamenObjects {
                     line, set.doorId, set.glassId, set.endId, set.topId,
                     set.apgDoorId, set.apgGlassId, set.apgEndId);
         }
+    }
+
+    /** 往页签里加一套门（门扇 → 玻璃 → 端头 → 半高三件）。 */
+    private static void addSet(final net.minecraft.item.ItemGroup.Entries entries,
+                               final LineSet set) {
+        entries.add(set.door);
+        entries.add(set.glass);
+        entries.add(set.end);
+        entries.add(set.apgDoor);
+        entries.add(set.apgGlass);
+        entries.add(set.apgEnd);
     }
 
     /** 五条线路的同种方块（给 BE 类型用）。 */

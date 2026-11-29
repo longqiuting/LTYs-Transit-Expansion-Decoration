@@ -732,5 +732,12 @@
   "block.mtrlte.kcr_logo": "KCR Logo",
   "block.mtrlte.wall_sign_shenzhen_new": "Shenzhen Metro (new) Wall Sign",
   "block.mtrlte.wall_sign_mtr_corp": "MTR Corporation Wall Sign",
-  "block.mtrlte.wall_sign_kcr": "KCR Wall Sign"
+  "block.mtrlte.wall_sign_kcr": "KCR Wall Sign",
+  "block.mtrlte.psd_door_shenzhen": "Shenzhen Metro PSD Door",
+  "block.mtrlte.psd_glass_shenzhen": "Shenzhen Metro PSD Glass",
+  "block.mtrlte.psd_end_shenzhen": "Shenzhen Metro PSD End",
+  "block.mtrlte.psd_top_shenzhen": "Shenzhen Metro PSD Top",
+  "block.mtrlte.apg_door_shenzhen": "Shenzhen Metro APG Door",
+  "block.mtrlte.apg_glass_shenzhen": "Shenzhen Metro APG Glass",
+  "block.mtrlte.apg_end_shenzhen": "Shenzhen Metro APG End"
 }

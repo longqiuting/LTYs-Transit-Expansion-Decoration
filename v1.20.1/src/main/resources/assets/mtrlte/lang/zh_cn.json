@@ -734,5 +734,12 @@
   "block.mtrlte.kcr_logo": "九广铁路 标志",
   "block.mtrlte.wall_sign_shenzhen_new": "深圳地铁（新版）贴墙标识",
   "block.mtrlte.wall_sign_mtr_corp": "地铁公司 贴墙标识",
-  "block.mtrlte.wall_sign_kcr": "九广铁路 贴墙标识"
+  "block.mtrlte.wall_sign_kcr": "九广铁路 贴墙标识",
+  "block.mtrlte.psd_door_shenzhen": "深圳地铁 屏蔽门",
+  "block.mtrlte.psd_glass_shenzhen": "深圳地铁 屏蔽门玻璃",
+  "block.mtrlte.psd_end_shenzhen": "深圳地铁 屏蔽门端头",
+  "block.mtrlte.psd_top_shenzhen": "深圳地铁 屏蔽门吊板",
+  "block.mtrlte.apg_door_shenzhen": "深圳地铁 半高屏蔽门",
+  "block.mtrlte.apg_glass_shenzhen": "深圳地铁 半高玻璃",
+  "block.mtrlte.apg_end_shenzhen": "深圳地铁 半高端头"
 }

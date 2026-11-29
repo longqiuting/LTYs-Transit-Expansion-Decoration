@@ -38,15 +38,17 @@ package dev.js.mtrheadlight.xiamen;
 public enum XiamenLine {
 
     /** 1 号线（也是最原始的那一套，贴图用不带后缀的文件名）。 */
-    L1("", "1", "orange"),
+    L1("", "1", "orange", "xiamen", null),
     /** 2 号线。 */
-    L2("_l2", "2", "orange"),
+    L2("_l2", "2", "orange", "xiamen", "_l2"),
     /** 3 号线。 */
-    L3("_l3", "3", "orange"),
+    L3("_l3", "3", "orange", "xiamen", "_l3"),
     /** 4 号线（门灯绿）。 */
-    L4("_l4", "4", "green"),
+    L4("_l4", "4", "green", "xiamen", "_l4"),
     /** 6 号线（门灯绿）。 */
-    L6("_l6", "6", "green");
+    L6("_l6", "6", "green", "xiamen", "_l6"),
+    /** 深圳地铁（一套门，没有线路变体；贴图用 _sz 后缀）。 */
+    SZ("", "SZ", "green", "shenzhen", "_sz");
 
     /** id / 贴图文件名共用的后缀（1 号线为空串）。 */
     public final String suffix;
@@ -57,15 +59,19 @@ public enum XiamenLine {
     /** 这条线路门灯的内置颜色：{@code orange} / {@code green}（配置可覆盖）。 */
     private final String doorLight;
 
-    XiamenLine(final String suffix, final String number, final String doorLight) {
+    XiamenLine(final String suffix, final String number, final String doorLight,
+               final String brand, final String textureSuffix) {
         this.suffix = suffix;
         this.number = number;
         this.doorLight = doorLight;
+        this.brand = brand;
+        this.textureSuffix = textureSuffix;
     }
 
     /** 把后缀拼到基础 id 后面：{@code psd_door_xiamen} → {@code psd_door_xiamen_l4}。 */
+    /** 把品牌与后缀拼到基础 id 后面：{@code psd_door_} → {@code psd_door_xiamen_l4}。 */
     public String id(final String base) {
-        return base + this.suffix;
+        return base + this.brand + this.suffix;
     }
 
     /**
@@ -74,8 +80,14 @@ public enum XiamenLine {
      * <p>1 号线返回 {@code null}（= 用不带后缀的原始文件名，行为与加线路前逐字节一致）。
      */
     public String textureVariant() {
-        return this.suffix.isEmpty() ? null : this.suffix;
+        return this.textureSuffix;
     }
+
+    /** 品牌（id 中间那一段）：{@code xiamen} / {@code shenzhen}。 */
+    public final String brand;
+
+    /** 贴图后缀（L1 为 {@code null}）。 */
+    private final String textureSuffix;
 
     /** 这条线路门灯的内置颜色（{@code orange} / {@code green}），配置未覆盖时用它。 */
     public String doorLight() {
