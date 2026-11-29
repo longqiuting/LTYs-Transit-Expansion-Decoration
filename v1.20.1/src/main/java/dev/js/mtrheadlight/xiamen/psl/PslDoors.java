@@ -98,7 +98,9 @@ public final class PslDoors {
         if (!(world instanceof final ServerWorld serverWorld) || platformId == 0L) {
             return 0;
         }
-        final int target = open ? 1 : 0;
+        // MTR 的 open 是 0~32 的进度值（渲染 open/32），不是布尔：
+        // 传 1 只等于「开了 1/32」= 一条缝。开门必须给 32。
+        final int target = open ? 32 : 0;
         int changed = 0;
         for (final BlockPos pos : positions(serverWorld, platformId)) {
             final BlockEntity entity = serverWorld.getBlockEntity(pos);
