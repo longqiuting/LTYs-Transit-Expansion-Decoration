@@ -1,11 +1,10 @@
-// 按站台控制屏蔽门：扫站台范围内的门方块实体，调 MTR 自己的 setOpen（动画/门灯都由它负责）。
+// 按站台控制屏蔽门：隔离时用「覆写」而不是硬顶 setOpen —— 列车怎么开都改不动门（参考方速的做法）。
 package dev.js.mtrheadlight.xiamen.psl;
 
 import dev.js.mtrheadlight.LteLog;
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.data.Platform;
 import mtr.data.RailwayData;
-import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
@@ -19,7 +18,7 @@ import java.util.Map;
 /** 站台门控制。 */
 public final class PslDoors {
 
-    /** 站台 → 门位置（30 秒扫一次；每 tick 只对缓存里的门下发状态，避免反复扫方块）。 */
+    /** 站台 → 门位置（30 秒扫一次，避免反复遍历方块）。 */
     private static final Map<String, Cache> CACHE = new HashMap<>();
     private static final long CACHE_TICKS = 600L;
 
@@ -87,35 +86,49 @@ public final class PslDoors {
     }
 
     /**
-     * 把整个站台的门打开 / 关上。
+     * 隔离态：把整个站台的门锁定到指定状态。
      *
-     * <p>动画、门灯闪烁全部交给 MTR 自己的 {@code setOpen}；这里只负责找出「这个站台有哪些门」。
-     * 只对「还没到目标状态」的门下发，避免每 tick 都重置门状态（那会让门卡在开一条缝一直抖）。
+     * <p>不调用 MTR 的 {@code setOpen} —— 那个只保活 2 tick，列车该开还是会开。
+     * 这里给每扇门登记一条「覆写」，{@code getOpen}/{@code isOpen} 的 mixin 会优先用它，
+     * 表现上就是列车进站开门时这些门完全不动。
      *
-     * @return 实际动了多少扇门（0 = 已经都在目标状态 / 没找到站台）
+     * @param notify 是否把这批门的覆写同步给客户端（面板操作时同步，定期刷新时不用）
      */
-    public static int setPlatformDoors(final World world, final long platformId, final boolean open) {
+    public static int applyIsolation(final World world, final long platformId, final boolean open,
+                                     final boolean notify) {
         if (!(world instanceof final ServerWorld serverWorld) || platformId == 0L) {
             return 0;
         }
-        // MTR 的 open 是 0~32 的进度值（渲染 open/32），不是布尔：
-        // 传 1 只等于「开了 1/32」= 一条缝。开门必须给 32。
-        final int target = open ? 32 : 0;
-        int changed = 0;
-        for (final BlockPos pos : positions(serverWorld, platformId)) {
-            final BlockEntity entity = serverWorld.getBlockEntity(pos);
-            if (entity instanceof final BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase door) {
-                // 必须每 tick 重发：MTR 的 external grace 只有 2 tick，断了就会被 redstoneTick 归 0，
-                // 而客户端的开合是向 open 插值的 → 表现成门卡在一条缝来回抖。
-                door.setOpen(target);
-                changed++;
-            }
+        final List<BlockPos> doors = positions(serverWorld, platformId);
+        for (final BlockPos pos : doors) {
+            PslDoorOverride.put(serverWorld, pos, open);
         }
-        return changed;
+        if (notify && !doors.isEmpty()) {
+            PslNet.sendDoors(serverWorld, doors, open);
+        }
+        return doors.size();
+    }
+
+    /** 复位：撤掉覆写，门回到 MTR 自己的状态机（跟列车走）。 */
+    public static void clearIsolation(final World world, final long platformId) {
+        if (!(world instanceof final ServerWorld serverWorld) || platformId == 0L) {
+            return;
+        }
+        final List<BlockPos> doors = positions(serverWorld, platformId);
+        for (final BlockPos pos : doors) {
+            PslDoorOverride.remove(serverWorld, pos);
+        }
+        PslNet.sendDoors(serverWorld, doors, null);
     }
 
     /** 换世界/退出时清缓存。 */
-    public static void clear() {
+    public static void clearCache() {
         CACHE.clear();
+    }
+
+    /** 门方块实体是否还是屏蔽门（渲染/判定用）。 */
+    public static boolean isDoor(final World world, final BlockPos pos) {
+        final BlockEntity entity = world.getBlockEntity(pos);
+        return entity instanceof BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase;
     }
 }

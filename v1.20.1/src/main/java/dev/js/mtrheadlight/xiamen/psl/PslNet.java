@@ -23,6 +23,8 @@ public final class PslNet {
     public static final Identifier CHANNEL_OPEN = new Identifier("mtrlte", "psl_open");
     public static final Identifier CHANNEL_ACTION = new Identifier("mtrlte", "psl_action");
     public static final Identifier CHANNEL_SET_PLATFORM = new Identifier("mtrlte", "psl_set_platform");
+    /** S2C：这批门进入/退出隔离覆写（null = 撤销）。 */
+    public static final Identifier CHANNEL_DOORS = new Identifier("mtrlte", "psl_doors");
 
     public static final int ACTION_TOGGLE_ISOLATE = 0;
     public static final int ACTION_OPEN = 1;
@@ -104,6 +106,29 @@ public final class PslNet {
         }
     }
 
+    /** 把一批门的覆写状态发给客户端（渲染要用）。 */
+    public static void sendDoors(final net.minecraft.server.world.ServerWorld world,
+                                 final java.util.List<BlockPos> doors, final Boolean open) {
+        if (doors.isEmpty()) {
+            return;
+        }
+        final PacketByteBuf buf = PacketByteBufs.create();
+        if (open == null) {
+            buf.writeVarInt(0);
+        } else {
+            buf.writeVarInt(doors.size());
+            for (final BlockPos pos : doors) {
+                buf.writeBlockPos(pos);
+                buf.writeBoolean(open);
+            }
+        }
+        for (final ServerPlayerEntity player : world.getPlayers()) {
+            if (player.getWorld() == world) {
+                ServerPlayNetworking.send(player, CHANNEL_DOORS, buf);
+            }
+        }
+    }
+
     private static void apply(final ServerPlayerEntity player, final BlockPos pos, final int action) {
         final BlockEntity entity = player.getWorld().getBlockEntity(pos);
         if (!(entity instanceof final PslBlockEntity psl)) {
@@ -111,21 +136,27 @@ public final class PslNet {
         }
         switch (action) {
             case ACTION_TOGGLE_ISOLATE -> {
-                psl.setIsolate(!psl.isolated());
-                PslDoors.setPlatformDoors(player.getWorld(), psl.platformId(), !psl.isolated());
+                final boolean isolated = !psl.isolated();
+                psl.setIsolate(isolated);
+                if (isolated) {
+                    PslDoors.applyIsolation(player.getWorld(), psl.platformId(),
+                            psl.desiredOpen(), true);
+                } else {
+                    PslDoors.clearIsolation(player.getWorld(), psl.platformId());
+                }
                 player.sendMessage(Text.translatable(psl.isolated()
                         ? "message.mtrlte.psl.isolated" : "message.mtrlte.psl.reset"), true);
             }
             case ACTION_OPEN -> {
                 if (psl.isolated()) {
                     psl.setDesiredOpen(true);
-                    PslDoors.setPlatformDoors(player.getWorld(), psl.platformId(), true);
+                    PslDoors.applyIsolation(player.getWorld(), psl.platformId(), true, true);
                 }
             }
             case ACTION_CLOSE -> {
                 if (psl.isolated()) {
                     psl.setDesiredOpen(false);
-                    PslDoors.setPlatformDoors(player.getWorld(), psl.platformId(), false);
+                    PslDoors.applyIsolation(player.getWorld(), psl.platformId(), false, true);
                 }
             }
             default -> {

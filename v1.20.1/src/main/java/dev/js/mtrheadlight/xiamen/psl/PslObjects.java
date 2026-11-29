@@ -71,6 +71,32 @@ public final class PslObjects {
 
     /** 客户端：收「打开面板」的包。 */
     public static void registerClient() {
+        try {
+            ClientPlayNetworking.registerGlobalReceiver(PslNet.CHANNEL_DOORS,
+                    (client, handler, buf, sender) -> {
+                        final int count = buf.readVarInt();
+                        final java.util.List<net.minecraft.util.math.BlockPos> positions = new java.util.ArrayList<>();
+                        final java.util.List<Boolean> states = new java.util.ArrayList<>();
+                        for (int i = 0; i < count; i++) {
+                            positions.add(buf.readBlockPos());
+                            states.add(buf.readBoolean());
+                        }
+                        client.execute(() -> {
+                            final net.minecraft.client.world.ClientWorld world =
+                                    net.minecraft.client.MinecraftClient.getInstance().world;
+                            if (world == null) {
+                                return;
+                            }
+                            PslDoorOverride.clear(world);
+                            for (int i = 0; i < positions.size(); i++) {
+                                PslDoorOverride.put(world, positions.get(i), states.get(i));
+                            }
+                        });
+                    });
+        } catch (final Throwable t) {
+            LteLog.LOGGER.warn("[lte] psl door override channel unavailable", t);
+        }
+
         if (clientRegistered) {
             return;
         }

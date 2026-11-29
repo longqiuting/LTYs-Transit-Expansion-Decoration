@@ -26,6 +26,8 @@ public class PslBlockEntity extends BlockEntity {
     /** 隔离时希望门开着还是关着（列车不管）。 */
     private boolean desiredOpen;
     private int tickCounter;
+    /** 上一 tick 是否处于隔离（用于复位时撤掉覆写）。 */
+    private boolean wasIsolated;
 
     public PslBlockEntity(final BlockPos pos, final BlockState state) {
         super(PslObjects.entityType(), pos, state);
@@ -58,10 +60,23 @@ public class PslBlockEntity extends BlockEntity {
     /** 隔离时每 4 tick 重新下发一次：MTR 的外部控制只保活一小段时间，不重发门会自己关回去。 */
     public static void tick(final World world, final BlockPos pos, final BlockState state,
                             final PslBlockEntity entity) {
-        if (world.isClient || !entity.isolate) {
+        if (world.isClient) {
             return;
         }
-        PslDoors.setPlatformDoors(world, entity.platformId, entity.desiredOpen);
+        if (!entity.isolate) {
+            if (entity.wasIsolated) {
+                entity.wasIsolated = false;
+                PslDoors.clearIsolation(world, entity.platformId);
+            }
+            return;
+        }
+        entity.wasIsolated = true;
+        // 每 20 tick 刷新一次（新放的门也会被接管）；渲染用的是覆写，不是 setOpen
+        if (++entity.tickCounter < 20) {
+            return;
+        }
+        entity.tickCounter = 0;
+        PslDoors.applyIsolation(world, entity.platformId, entity.desiredOpen, false);
     }
 
     public void setIsolate(final boolean value) {

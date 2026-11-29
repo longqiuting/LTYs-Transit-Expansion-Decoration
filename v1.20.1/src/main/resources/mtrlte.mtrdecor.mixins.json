@@ -6,7 +6,8 @@
   "refmap": "lte.refmap.json",
   "plugin": "dev.js.mtrheadlight.mixin.mtr.MtrMixinPlugin",
   "mixins": [
-    "BlockPlatformDoorTypeMixin"
+    "BlockPlatformDoorTypeMixin",
+    "PsdDoorOverrideMixin"
   ],
   "client": [
     "MinecraftClientPickMixin",
