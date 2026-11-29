@@ -707,5 +707,8 @@
   "item.mtrlte.hk_mosaic_tile": "港铁彩虹马赛克瓷砖",
   "tooltip.mtrlte.hk_mosaic_tile": "6 个面、每面 8×8 小瓷砖都能单独染色。空手右键打开染色面板：笔刷上色、框选、油漆桶批量填，确认后才会生效。",
   "message.mtrlte.mosaic.copied": "属性已复制",
-  "message.mtrlte.pids.copied": "PIDS 广告配置已复制"
+  "message.mtrlte.pids.copied": "PIDS 广告配置已复制",
+  "block.mtrlte.xiamen_emergency_button": "厦门地铁紧急停车按钮",
+  "item.mtrlte.xiamen_emergency_button": "厦门地铁紧急停车按钮",
+  "tooltip.mtrlte.xiamen_emergency_button": "贴墙一格薄片。右键播放发车铃；扣车功能等 YMTR 接口。"
 }

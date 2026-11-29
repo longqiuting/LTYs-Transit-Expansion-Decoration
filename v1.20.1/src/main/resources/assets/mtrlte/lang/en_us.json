@@ -705,5 +705,8 @@
   "item.mtrlte.hk_mosaic_tile": "MTR Rainbow Mosaic Tile",
   "tooltip.mtrlte.hk_mosaic_tile": "Every one of the 6 faces can be painted tile by tile (8x8 per face). Right-click to open the painter: brush, selection and bucket fill; changes apply only after you confirm.",
   "message.mtrlte.mosaic.copied": "Properties copied",
-  "message.mtrlte.pids.copied": "PIDS ad settings copied"
+  "message.mtrlte.pids.copied": "PIDS ad settings copied",
+  "block.mtrlte.xiamen_emergency_button": "Xiamen Metro Emergency Stop Button",
+  "item.mtrlte.xiamen_emergency_button": "Xiamen Metro Emergency Stop Button",
+  "tooltip.mtrlte.xiamen_emergency_button": "One-block wall plate. Right-click rings the departure bell; the stop-train action waits for a YMTR API."
 }
