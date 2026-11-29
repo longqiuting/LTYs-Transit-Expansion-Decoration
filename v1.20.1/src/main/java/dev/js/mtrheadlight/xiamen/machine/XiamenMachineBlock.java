@@ -228,7 +228,20 @@ public abstract class XiamenMachineBlock extends HorizontalFacingBlock {
     public void onPlaced(final World world, final BlockPos pos, final BlockState state,
                          final LivingEntity placer, final ItemStack itemStack) {
         // 上段照抄下段的全部属性（facing / ui …），只改 half。
-        world.setBlockState(pos.up(), state.with(HALF, DoubleBlockHalf.UPPER), Block.NOTIFY_ALL);
+        BlockState placed = state;
+        // ctrl+中键复制过属性：物品 NBT 里带 Mode，放置时套用（上半段一起改）
+        final net.minecraft.nbt.NbtCompound nbt = itemStack.getNbt();
+        if (nbt != null && nbt.contains(dev.js.mtrheadlight.region.fuzhou.FuzhouMachineCopy.TAG_CONFIG)) {
+            final net.minecraft.nbt.NbtCompound config =
+                    nbt.getCompound(dev.js.mtrheadlight.region.fuzhou.FuzhouMachineCopy.TAG_CONFIG);
+            final int mode = Math.max(0, Math.min(2, config.getInt("Mode")));
+            if (state.getBlock() instanceof final dev.js.mtrheadlight.xiamen.machine.XiamenTicketMachineBlock machine) {
+                final var values = dev.js.mtrheadlight.xiamen.machine.XiamenTicketMachineBlock.TicketUi.values();
+                placed = state.with(dev.js.mtrheadlight.xiamen.machine.XiamenTicketMachineBlock.UI, values[mode]);
+                world.setBlockState(pos, placed, Block.NOTIFY_ALL);
+            }
+        }
+        world.setBlockState(pos.up(), placed.with(HALF, DoubleBlockHalf.UPPER), Block.NOTIFY_ALL);
     }
 
     @Override

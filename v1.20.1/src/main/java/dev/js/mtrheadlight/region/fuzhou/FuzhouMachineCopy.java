@@ -54,8 +54,16 @@ public final class FuzhouMachineCopy {
     }
 
     private static void copyToHeldItem(final ServerPlayerEntity player, final BlockPos pos) {
-        final BlockEntity entity = player.getWorld().getBlockEntity(pos);
-        if (!(entity instanceof final FuzhouMachineBlockEntity machine)) {
+        // 上下两格都可能是「不是方块实体」的那一半：把三个位置都试一遍
+        FuzhouMachineBlockEntity machine = null;
+        for (final BlockPos candidate : new BlockPos[]{pos, pos.up(), pos.down()}) {
+            if (player.getWorld().getBlockEntity(candidate) instanceof final FuzhouMachineBlockEntity found) {
+                machine = found;
+                break;
+            }
+        }
+        if (machine == null) {
+            copyXiamenMachine(player, pos);
             return;
         }
         // 和原版拾取方块一样：手里不是这台机器就先把手里换成它，再打 NBT
@@ -75,6 +83,26 @@ public final class FuzhouMachineCopy {
         player.sendMessage(Text.translatable("message.mtrlte.mosaic.copied"), true);
     }
 
+    /** 厦门 / 港铁那两台没有方块实体：模式在方块状态 {@code UI} 里。 */
+    private static void copyXiamenMachine(final ServerPlayerEntity player, final BlockPos pos) {
+        for (final BlockPos candidate : new BlockPos[]{pos, pos.down()}) {
+            final net.minecraft.block.BlockState state = player.getWorld().getBlockState(candidate);
+            if (!(state.getBlock() instanceof final dev.js.mtrheadlight.xiamen.machine.XiamenTicketMachineBlock block)) {
+                continue;
+            }
+            ItemStack stack = player.getMainHandStack();
+            if (!(stack.getItem() instanceof final BlockItem item) || item.getBlock() != block) {
+                stack = new ItemStack(block);
+                player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, stack);
+            }
+            final NbtCompound config = new NbtCompound();
+            config.putInt("Mode", block.uiOf(state).ordinal());
+            stack.getOrCreateNbt().put(TAG_CONFIG, config);
+            player.sendMessage(Text.translatable("message.mtrlte.mosaic.copied"), true);
+            return;
+        }
+    }
+
     /** 客户端：ctrl+中键点在售票机上时发请求（由 {@code MinecraftClientPickMixin} 调）。 */
     public static boolean tryCopy(final MinecraftClient client) {
         if (client == null || client.player == null || client.world == null) {
@@ -87,13 +115,23 @@ public final class FuzhouMachineCopy {
         if (!(target instanceof final BlockHitResult hit) || target.getType() != HitResult.Type.BLOCK) {
             return false;
         }
-        if (!(client.world.getBlockEntity(hit.getBlockPos()) instanceof FuzhouMachineBlockEntity)
-                && !(client.world.getBlockEntity(hit.getBlockPos().down()) instanceof FuzhouMachineBlockEntity)) {
+        // 上下两格都要认：方块实体只在上半段，但玩家经常点下半段
+        final BlockPos hitPos = hit.getBlockPos();
+        BlockPos machinePos = null;
+        for (final BlockPos candidate : new BlockPos[]{hitPos, hitPos.up(), hitPos.down()}) {
+            final boolean isFuzhou = client.world.getBlockEntity(candidate) instanceof FuzhouMachineBlockEntity;
+            final boolean isXiamen = client.world.getBlockState(candidate).getBlock()
+                    instanceof dev.js.mtrheadlight.xiamen.machine.XiamenTicketMachineBlock;
+            if (isFuzhou || isXiamen) {
+                machinePos = candidate;
+                break;
+            }
+        }
+        if (machinePos == null) {
             return false;
         }
         final PacketByteBuf buf = PacketByteBufs.create();
-        buf.writeBlockPos(client.world.getBlockEntity(hit.getBlockPos()) instanceof FuzhouMachineBlockEntity
-                ? hit.getBlockPos() : hit.getBlockPos().down());
+        buf.writeBlockPos(machinePos);
         ClientPlayNetworking.send(CHANNEL_COPY, buf);
         return true;
     }
