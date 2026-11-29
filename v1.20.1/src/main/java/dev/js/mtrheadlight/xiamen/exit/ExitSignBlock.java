@@ -26,7 +26,7 @@ import net.minecraft.world.World;
 public class ExitSignBlock extends Block {
 
     public static final DirectionProperty FACING = Properties.HORIZONTAL_FACING;
-    public static final IntProperty ARROW = IntProperty.of("arrow", 0, 2);
+    public static final IntProperty ARROW = IntProperty.of("arrow", 0, 3);
 
     // 素材本体（模型空间）：x 4.5~11.5、y 4~7、z 0~0.5；按朝向整体转 ——
     // 否则框选线/碰撞箱永远停在北面，跟贴图对不上
@@ -62,7 +62,7 @@ public class ExitSignBlock extends Block {
     @Override
     public VoxelShape getOutlineShape(final BlockState state, final BlockView world,
                                       final BlockPos pos, final ShapeContext context) {
-        return shapeFor(state.get(FACING));
+        return state.get(ARROW) == 3 ? VoxelShapes.empty() : shapeFor(state.get(FACING));
     }
 
     @Override
@@ -86,7 +86,7 @@ public class ExitSignBlock extends Block {
             return ActionResult.PASS;
         }
         if (!world.isClient) {
-            final int arrow = (state.get(ARROW) + 1) % 3;
+            final int arrow = (state.get(ARROW) + 1) % 4;
             world.setBlockState(pos, state.with(ARROW, arrow), Block.NOTIFY_ALL);
             if (player instanceof net.minecraft.server.network.ServerPlayerEntity serverPlayer) {
                 serverPlayer.sendMessage(Text.translatable("message.mtrlte.exit_sign.arrow."

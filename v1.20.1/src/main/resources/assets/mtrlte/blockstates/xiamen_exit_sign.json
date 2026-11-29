@@ -47,6 +47,22 @@
     "facing=west,arrow=2": {
       "model": "mtrlte:block/xiamen_exit_sign_2",
       "y": 90
+    },
+    "facing=north,arrow=3": {
+      "model": "mtrlte:block/xiamen_exit_sign_hidden",
+      "y": 0
+    },
+    "facing=east,arrow=3": {
+      "model": "mtrlte:block/xiamen_exit_sign_hidden",
+      "y": 90
+    },
+    "facing=south,arrow=3": {
+      "model": "mtrlte:block/xiamen_exit_sign_hidden",
+      "y": 180
+    },
+    "facing=west,arrow=3": {
+      "model": "mtrlte:block/xiamen_exit_sign_hidden",
+      "y": 270
     }
   }
 }

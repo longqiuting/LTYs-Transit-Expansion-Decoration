@@ -16,6 +16,7 @@ public final class PslAdapters {
     private static Class<?> doorInterface;
     private static Class<?> metroInterface;
     private static Method metrodSetOpenState;
+    private static final java.util.Map<Long, Boolean> FANGSU_ISOLATED = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Map<Long, Float> METRO_PROGRESS = new java.util.concurrent.ConcurrentHashMap<>();
     private static Method setDoorTarget;
     private static Method setDoorValue;
@@ -138,9 +139,13 @@ public final class PslAdapters {
             return;
         }
         PslDoorOverride.runBypassed(() -> {
-            // 只写字段：调 setLocalIsolation 会把 isolation 存进 extraConfigs，
-            // 而它读到配置时会按 getDoorValue() 重算 dispDoorValue → 表现成「啪一下全开」。
-            setField(entity, "isolation", Boolean.TRUE);
+            // isolation 要写进它的 extraConfigs（否则它自己的同步/重载会把隔离冲掉 → 时开时关），
+            // 但只在「从没隔离 → 隔离」时写一次：重复写会重算 dispDoorValue，动画会抖。
+            if (!Boolean.TRUE.equals(FANGSU_ISOLATED.get(pos.asLong()))) {
+                setField(entity, "isolation", Boolean.TRUE);
+                setExtra(entity, "isolation", "true");
+                FANGSU_ISOLATED.put(pos.asLong(), Boolean.TRUE);
+            }
             setField(entity, "doorTarget", open);
             final Object raw = getField(entity, "doorValue");
             final float from = raw instanceof final Float f ? f : (open ? 0.0F : 1.0F);
@@ -155,7 +160,16 @@ public final class PslAdapters {
         if (!isFangsuDoor(entity)) {
             return;
         }
-        PslDoorOverride.runBypassed(() -> setField(entity, "isolation", Boolean.FALSE));
+        PslDoorOverride.runBypassed(() -> {
+            setField(entity, "isolation", Boolean.FALSE);
+            setExtra(entity, "isolation", "false");
+            FANGSU_ISOLATED.remove(pos.asLong());
+            // 交还列车：把门自己的瞬时状态清干净，否则会停在上一帧
+            call(entity, "setLocalDoorOpenOverride", false);
+            callVoid(entity, "resetDoorState");
+            // 曲线站台的门（AutoPlatformComponent）没有隔离字段：复位时把目标推回关，别停在开位
+            invoke(entity, setDoorTarget, Boolean.FALSE);
+        });
     }
 
     /** 方速的 FunctionalObjBlockEntity 用 extraConfigs 存状态（同步走这张表）。 */
@@ -167,6 +181,14 @@ public final class PslAdapters {
             return true;
         } catch (final Throwable t) {
             return false;
+        }
+    }
+
+    private static void callVoid(final Object target, final String name) {
+        try {
+            target.getClass().getMethod(name).invoke(target);
+        } catch (final Throwable ignored) {
+            // 没有这个方法就算了
         }
     }
 

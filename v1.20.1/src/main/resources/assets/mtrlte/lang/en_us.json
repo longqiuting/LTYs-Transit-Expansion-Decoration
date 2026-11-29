@@ -724,5 +724,6 @@
   "block.mtrlte.xiamen_exit_sign": "Xiamen Metro Exit Sign",
   "message.mtrlte.exit_sign.arrow.0": "Exit sign: no arrow",
   "message.mtrlte.exit_sign.arrow.1": "Exit sign: left",
-  "message.mtrlte.exit_sign.arrow.2": "Exit sign: right"
+  "message.mtrlte.exit_sign.arrow.2": "Exit sign: right",
+  "message.mtrlte.exit_sign.arrow.3": "Exit sign: hidden"
 }
