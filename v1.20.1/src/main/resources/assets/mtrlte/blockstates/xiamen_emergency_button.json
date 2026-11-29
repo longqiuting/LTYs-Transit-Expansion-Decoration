@@ -1,20 +1,16 @@
 {
   "variants": {
     "facing=north": {
-      "model": "mtrlte:block/xiamen_emergency_button",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "mtrlte:block/xiamen_emergency_button",
-      "y": 90
+      "model": "mtrlte:block/xiamen_emergency_button_north"
     },
     "facing=south": {
-      "model": "mtrlte:block/xiamen_emergency_button",
-      "y": 180
+      "model": "mtrlte:block/xiamen_emergency_button_south"
+    },
+    "facing=east": {
+      "model": "mtrlte:block/xiamen_emergency_button_east"
     },
     "facing=west": {
-      "model": "mtrlte:block/xiamen_emergency_button",
-      "y": 270
+      "model": "mtrlte:block/xiamen_emergency_button_west"
     }
   }
 }

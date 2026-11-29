@@ -35,7 +35,7 @@ public class XiamenEmergencyButton extends HorizontalFacingBlock {
     public static final DirectionProperty FACING = HorizontalFacingBlock.FACING;
 
     /** 素材图压缩成 1:2（64×128），所以薄片做成半格宽 × 一格高，比例才对。 */
-    private static final float[] PLATE = {4.0F, 0.0F, 0.0F, 12.0F, 16.0F, 1.0F};
+    private static final float[] PLATE = {5.5F, 0.0F, 0.0F, 10.5F, 16.0F, 0.2F};
 
     public XiamenEmergencyButton(final AbstractBlock.Settings settings) {
         super(settings);
