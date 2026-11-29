@@ -143,6 +143,19 @@ public final class XiamenRouteStrip {
             model.aspectRatio = aspectRatio;
             model.interchanges = interchanges(cfg, all, stations, details.routeName, route);
 
+            // ★ 深圳独立一套：线路图不走厦门 XiamenStripPainter
+            if ("shenzhen".equals(XiamenRouteScope.brand())
+                    && !"top".equals(XiamenRouteScope.kind())) {
+                final BufferedImage szImage = ShenzhenRouteMap.paint(model.names, model.namesEn,
+                        model.currentIndex, model.lineRgb, model.interchanges, model.direction,
+                        model.aspectRatio);
+                if (szImage != null) {
+                    logOnce(platformId, details.routeName, route, lineRgb, count, szImage,
+                            model.direction);
+                    return toNativeImage(szImage);
+                }
+            }
+
             final BufferedImage image = XiamenStripPainter.paint(model);
             if (image == null) {
                 return null;
