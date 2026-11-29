@@ -71,8 +71,8 @@ public class PslBlockEntity extends BlockEntity {
             return;
         }
         entity.wasIsolated = true;
-        // 每 20 tick 刷新一次（新放的门也会被接管）；渲染用的是覆写，不是 setOpen
-        if (++entity.tickCounter < 20) {
+        // 每 2 tick 刷新一次：MTR 门只是写覆写表；方速曲线站台的门没本地隔离字段，需要持续推目标
+        if (++entity.tickCounter < 2) {
             return;
         }
         entity.tickCounter = 0;
