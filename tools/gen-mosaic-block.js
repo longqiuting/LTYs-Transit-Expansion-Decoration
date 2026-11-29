@@ -38,12 +38,26 @@ const THICK = 0.01;               // 薄片厚度：0 厚 element 烘不出面
 /** 六个面各自的一组 element：只在朝外的那一面留一个 face。 */
 const FACES = ['north', 'south', 'east', 'west', 'up', 'down'];
 
-/** 生成一个瓷砖薄片。 */
-function tile(face, index, x0, y0, z0, x1, y1, z1) {
+/** 每块瓷砖在贴图里占的 UV 区间（贴图 16 单位制，8 格 → 每格 2 单位）。 */
+function slice(face, col, row) {
+  const u0 = col * CELL;
+  const v0 = row * CELL;
+  switch (face) {
+    case 'north': return [16 - u0 - CELL, 16 - v0 - CELL, 16 - u0, 16 - v0];
+    case 'south': return [u0, 16 - v0 - CELL, u0 + CELL, 16 - v0];
+    case 'east':  return [u0, 16 - v0 - CELL, u0 + CELL, 16 - v0];
+    case 'west':  return [16 - u0 - CELL, 16 - v0 - CELL, 16 - u0, 16 - v0];
+    case 'down':  return [u0, 16 - v0 - CELL, u0 + CELL, 16 - v0];
+    default:      return [u0, v0, u0 + CELL, v0 + CELL]; // up：行 0 在远侧
+  }
+}
+
+/** 生成一个瓷砖薄片（uv 显式给出，不依赖自动推导）。 */
+function tile(face, index, col, row, x0, y0, z0, x1, y1, z1) {
   return {
     from: [x0, y0, z0],
     to: [x1, y1, z1],
-    faces: { [face]: { texture: '#all', tintindex: index } },
+    faces: { [face]: { uv: slice(face, col, row), texture: '#all', tintindex: index } },
   };
 }
 
@@ -58,22 +72,22 @@ function buildElements() {
         let element;
         switch (face) {
           case 'north': // z = 0 那一面（朝 -Z 外）
-            element = tile(face, tint, a, b, 0, a + CELL, b + CELL, THICK);
+            element = tile(face, tint, col, row, a, b, 0, a + CELL, b + CELL, THICK);
             break;
           case 'south': // z = 16
-            element = tile(face, tint, a, b, 16 - THICK, a + CELL, b + CELL, 16);
+            element = tile(face, tint, col, row, a, b, 16 - THICK, a + CELL, b + CELL, 16);
             break;
           case 'west': // x = 0
-            element = tile(face, tint, 0, b, a, THICK, b + CELL, a + CELL);
+            element = tile(face, tint, col, row, 0, b, a, THICK, b + CELL, a + CELL);
             break;
           case 'east': // x = 16
-            element = tile(face, tint, 16 - THICK, b, a, 16, b + CELL, a + CELL);
+            element = tile(face, tint, col, row, 16 - THICK, b, a, 16, b + CELL, a + CELL);
             break;
           case 'down': // y = 0
-            element = tile(face, tint, a, 0, b, a + CELL, THICK, b + CELL);
+            element = tile(face, tint, col, row, a, 0, b, a + CELL, THICK, b + CELL);
             break;
           default: // up, y = 16
-            element = tile(face, tint, a, 16 - THICK, b, a + CELL, 16, b + CELL);
+            element = tile(face, tint, col, row, a, 16 - THICK, b, a + CELL, 16, b + CELL);
             break;
         }
         elements.push(element);

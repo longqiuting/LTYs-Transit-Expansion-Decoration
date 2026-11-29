@@ -140,7 +140,8 @@ public final class FuzhouMachineRenderer implements BlockEntityRenderer<FuzhouMa
             return;
         }
         // 滚动（跑马灯）：整段从右边进、往左移、从左边出去，之后空一段再来下一段
-        final long time = System.currentTimeMillis(); // 用真实时间：跟帧率走，不再是 20Hz 一跳
+        // 用真实时间（毫秒）并先取模：直接乘 1.7e12 会丢精度，表现就是「完全不动」
+        final long time = System.currentTimeMillis() % 3_600_000L;
         final float cycle = span + 1.0F + SCROLL_GAP;
         final float travelled = (time * SCROLL_SPEED) % cycle;
         final float left = 1.0F - travelled; // 文字左边缘在屏幕上的位置（1 = 右侧外面）

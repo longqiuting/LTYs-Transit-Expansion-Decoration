@@ -69,14 +69,12 @@ public final class MosaicClipboard {
         }
         setBlock(data);
 
-        // 真正的复制：写进手里那块瓷砖物品的 NBT，放下时由 onPlaced 套用
-        final net.minecraft.item.ItemStack stack = client.player.getMainHandStack();
-        if (stack.isOf(HkMosaicTiles.block().asItem())) {
-            final net.minecraft.nbt.NbtCompound nbt = stack.getOrCreateNbt();
-            nbt.putIntArray(TAG_ITEM_COLORS, data);
-        }
-
-        client.player.sendMessage(Text.translatable("message.mtrlte.mosaic.copied"), true);
+        // 真正的复制：客户端改 NBT 不会同步到服务端，必须让服务端写
+        final net.minecraft.network.PacketByteBuf buf =
+                net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+        buf.writeBlockPos(hit.getBlockPos());
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+                MosaicNet.CHANNEL_COPY_ITEM, buf);
         return true;
     }
 }

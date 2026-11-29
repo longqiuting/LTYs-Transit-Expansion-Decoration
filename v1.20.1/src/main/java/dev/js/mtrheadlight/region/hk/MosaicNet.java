@@ -15,6 +15,8 @@ public final class MosaicNet {
 
     public static final Identifier CHANNEL_OPEN = new Identifier("mtrlte", "mosaic_open");
     public static final Identifier CHANNEL_SAVE = new Identifier("mtrlte", "mosaic_save");
+    /** ctrl+中键复制：服务端把这块瓷砖的配色写进玩家手里的物品 NBT。 */
+    public static final Identifier CHANNEL_COPY_ITEM = new Identifier("mtrlte", "mosaic_copy_item");
 
     private static boolean registered;
 
@@ -42,6 +44,31 @@ public final class MosaicNet {
                             if (entity instanceof final MosaicTileBlockEntity mosaic) {
                                 mosaic.apply(indices, rgb);
                             }
+                        });
+                    });
+        } catch (final Throwable t) {
+            LteLog.LOGGER.warn("[lte] mosaic channel unavailable", t);
+        }
+        try {
+            ServerPlayNetworking.registerGlobalReceiver(CHANNEL_COPY_ITEM,
+                    (server, player, handler, buf, responseSender) -> {
+                        final BlockPos pos = buf.readBlockPos();
+                        server.execute(() -> {
+                            if (!(player.getWorld().getBlockEntity(pos) instanceof final MosaicTileBlockEntity mosaic)) {
+                                return;
+                            }
+                            final net.minecraft.item.ItemStack stack = player.getMainHandStack();
+                            if (!(stack.getItem() instanceof final net.minecraft.item.BlockItem item)
+                                    || item.getBlock() != HkMosaicTiles.block()) {
+                                return;
+                            }
+                            final int[] data = new int[MosaicTileBlockEntity.TILES];
+                            for (int i = 0; i < data.length; i++) {
+                                data[i] = mosaic.colorOf(i);
+                            }
+                            stack.getOrCreateNbt().putIntArray(MosaicClipboard.TAG_ITEM_COLORS, data);
+                            player.sendMessage(net.minecraft.text.Text.translatable(
+                                    "message.mtrlte.mosaic.copied"), true);
                         });
                     });
         } catch (final Throwable t) {
