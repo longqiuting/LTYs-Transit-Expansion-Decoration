@@ -34,8 +34,8 @@ public class ExitSignBlock extends Block {
         return switch (facing) {
             case SOUTH -> Block.createCuboidShape(4.5, 4.0, 0.0, 11.5, 7.0, 0.5);
             case NORTH -> Block.createCuboidShape(4.5, 4.0, 15.5, 11.5, 7.0, 16.0);
-            case EAST -> Block.createCuboidShape(15.5, 4.0, 4.5, 16.0, 7.0, 11.5);
-            default -> Block.createCuboidShape(0.0, 4.0, 4.5, 0.5, 7.0, 11.5);
+            case EAST -> Block.createCuboidShape(0.0, 4.0, 4.5, 0.5, 7.0, 11.5);
+            default -> Block.createCuboidShape(15.5, 4.0, 4.5, 16.0, 7.0, 11.5);
         };
     }
 
@@ -52,8 +52,11 @@ public class ExitSignBlock extends Block {
 
     @Override
     public BlockState getPlacementState(final ItemPlacementContext ctx) {
-        return this.getDefaultState()
-                .with(FACING, ctx.getHorizontalPlayerFacing().getOpposite());
+        final Direction side = ctx.getSide();
+        final Direction facing = side.getAxis().isHorizontal()
+                ? side
+                : ctx.getHorizontalPlayerFacing().getOpposite();
+        return this.getDefaultState().with(FACING, facing);
     }
 
     @Override

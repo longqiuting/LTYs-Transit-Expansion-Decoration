@@ -102,8 +102,9 @@ public final class PslDoors {
         int changed = 0;
         for (final BlockPos pos : positions(serverWorld, platformId)) {
             final BlockEntity entity = serverWorld.getBlockEntity(pos);
-            if (entity instanceof final BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase door
-                    && door.getOpenValue() != target) {
+            if (entity instanceof final BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase door) {
+                // 必须每 tick 重发：MTR 的 external grace 只有 2 tick，断了就会被 redstoneTick 归 0，
+                // 而客户端的开合是向 open 插值的 → 表现成门卡在一条缝来回抖。
                 door.setOpen(target);
                 changed++;
             }
