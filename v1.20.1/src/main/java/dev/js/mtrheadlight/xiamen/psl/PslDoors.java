@@ -7,35 +7,39 @@ import mtr.data.Platform;
 import mtr.data.RailwayData;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** 站台门控制。 */
 public final class PslDoors {
 
+    /** 站台 → 门位置（30 秒扫一次；每 tick 只对缓存里的门下发状态，避免反复扫方块）。 */
+    private static final Map<String, Cache> CACHE = new HashMap<>();
+    private static final long CACHE_TICKS = 600L;
+
     private PslDoors() {
     }
 
-    /**
-     * 把整个站台的门打开 / 关上。
-     *
-     * <p>动画、门灯闪烁全部交给 MTR 自己的 {@code setOpen}（它会跑 {@code applyOpen}/门状态机），
-     * 这里只负责找出「这个站台有哪些门」。
-     *
-     * @return 实际动了多少扇门（0 = 没找到站台或这个站台没门）
-     */
-    public static int setPlatformDoors(final World world, final long platformId, final boolean open) {
-        if (!(world instanceof final ServerWorld serverWorld) || platformId == 0L) {
-            return 0;
+    private record Cache(List<BlockPos> doors, long tick) {
+    }
+
+    private static List<BlockPos> positions(final ServerWorld world, final long platformId) {
+        final String key = world.getRegistryKey().getValue() + "#" + platformId;
+        final Cache cached = CACHE.get(key);
+        final long now = world.getTime();
+        if (cached != null && now - cached.tick < CACHE_TICKS) {
+            return cached.doors;
         }
         try {
-            final RailwayData data = RailwayData.getInstance(serverWorld);
+            final RailwayData data = RailwayData.getInstance(world);
             if (data == null) {
-                return 0;
+                return List.of();
             }
             Platform platform = null;
             for (final Platform candidate : data.platforms) {
@@ -45,18 +49,17 @@ public final class PslDoors {
                 }
             }
             if (platform == null) {
-                return 0;
+                return List.of();
             }
-
             final BlockPos mid = platform.getMidPos();
-            final List<BlockPos> positions = platform.getOrderedPositions(mid, true);
+            final List<BlockPos> ordered = platform.getOrderedPositions(mid, true);
             int minX = mid.getX();
             int maxX = mid.getX();
             int minY = mid.getY();
             int maxY = mid.getY();
             int minZ = mid.getZ();
             int maxZ = mid.getZ();
-            for (final BlockPos pos : positions) {
+            for (final BlockPos pos : ordered) {
                 minX = Math.min(minX, pos.getX());
                 maxX = Math.max(maxX, pos.getX());
                 minY = Math.min(minY, pos.getY());
@@ -64,24 +67,52 @@ public final class PslDoors {
                 minZ = Math.min(minZ, pos.getZ());
                 maxZ = Math.max(maxZ, pos.getZ());
             }
-
-            int changed = 0;
+            final List<BlockPos> doors = new ArrayList<>();
             for (int x = minX - 2; x <= maxX + 2; x++) {
                 for (int z = minZ - 2; z <= maxZ + 2; z++) {
-                    // 门是两格高：从站台高度往上找 4 格
                     for (int y = minY; y <= maxY + 4; y++) {
-                        final BlockEntity entity = serverWorld.getBlockEntity(new BlockPos(x, y, z));
-                        if (entity instanceof final BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase door) {
-                            door.setOpen(open ? 1 : 0);
-                            changed++;
+                        final BlockPos pos = new BlockPos(x, y, z);
+                        if (world.getBlockEntity(pos) instanceof BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase) {
+                            doors.add(pos);
                         }
                     }
                 }
             }
-            return changed;
+            CACHE.put(key, new Cache(doors, now));
+            return doors;
         } catch (final Throwable t) {
-            LteLog.LOGGER.warn("[lte] psl: could not drive the platform doors", t);
+            LteLog.LOGGER.warn("[lte] psl: could not collect the platform doors", t);
+            return List.of();
+        }
+    }
+
+    /**
+     * 把整个站台的门打开 / 关上。
+     *
+     * <p>动画、门灯闪烁全部交给 MTR 自己的 {@code setOpen}；这里只负责找出「这个站台有哪些门」。
+     * 只对「还没到目标状态」的门下发，避免每 tick 都重置门状态（那会让门卡在开一条缝一直抖）。
+     *
+     * @return 实际动了多少扇门（0 = 已经都在目标状态 / 没找到站台）
+     */
+    public static int setPlatformDoors(final World world, final long platformId, final boolean open) {
+        if (!(world instanceof final ServerWorld serverWorld) || platformId == 0L) {
             return 0;
         }
+        final int target = open ? 1 : 0;
+        int changed = 0;
+        for (final BlockPos pos : positions(serverWorld, platformId)) {
+            final BlockEntity entity = serverWorld.getBlockEntity(pos);
+            if (entity instanceof final BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase door
+                    && door.getOpenValue() != target) {
+                door.setOpen(target);
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    /** 换世界/退出时清缓存。 */
+    public static void clear() {
+        CACHE.clear();
     }
 }

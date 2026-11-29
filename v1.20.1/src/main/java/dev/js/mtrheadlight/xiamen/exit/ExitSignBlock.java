@@ -28,8 +28,16 @@ public class ExitSignBlock extends Block {
     public static final DirectionProperty FACING = Properties.HORIZONTAL_FACING;
     public static final IntProperty ARROW = IntProperty.of("arrow", 0, 2);
 
-    // 素材：x 4.5~11.5、y 4~7、z 0~0.5（1/16 单位）
-    private static final VoxelShape SHAPE = Block.createCuboidShape(4.5, 4.0, 0.0, 11.5, 7.0, 0.5);
+    // 素材本体（模型空间）：x 4.5~11.5、y 4~7、z 0~0.5；按朝向整体转 ——
+    // 否则框选线/碰撞箱永远停在北面，跟贴图对不上
+    private static VoxelShape shapeFor(final Direction facing) {
+        return switch (facing) {
+            case SOUTH -> Block.createCuboidShape(4.5, 4.0, 0.0, 11.5, 7.0, 0.5);
+            case NORTH -> Block.createCuboidShape(4.5, 4.0, 15.5, 11.5, 7.0, 16.0);
+            case EAST -> Block.createCuboidShape(15.5, 4.0, 4.5, 16.0, 7.0, 11.5);
+            default -> Block.createCuboidShape(0.0, 4.0, 4.5, 0.5, 7.0, 11.5);
+        };
+    }
 
     public ExitSignBlock(final Settings settings) {
         super(settings);
@@ -51,13 +59,13 @@ public class ExitSignBlock extends Block {
     @Override
     public VoxelShape getOutlineShape(final BlockState state, final BlockView world,
                                       final BlockPos pos, final ShapeContext context) {
-        return SHAPE;
+        return shapeFor(state.get(FACING));
     }
 
     @Override
     public VoxelShape getCollisionShape(final BlockState state, final BlockView world,
                                         final BlockPos pos, final ShapeContext context) {
-        return SHAPE;
+        return shapeFor(state.get(FACING));
     }
 
     @Override

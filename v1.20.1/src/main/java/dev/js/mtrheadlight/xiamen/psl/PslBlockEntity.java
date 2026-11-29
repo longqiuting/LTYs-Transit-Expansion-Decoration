@@ -61,10 +61,6 @@ public class PslBlockEntity extends BlockEntity {
         if (world.isClient || !entity.isolate) {
             return;
         }
-        if (++entity.tickCounter < 4) {
-            return;
-        }
-        entity.tickCounter = 0;
         PslDoors.setPlatformDoors(world, entity.platformId, entity.desiredOpen);
     }
 
