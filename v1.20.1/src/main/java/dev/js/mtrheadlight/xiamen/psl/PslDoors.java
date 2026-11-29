@@ -67,8 +67,9 @@ public final class PslDoors {
                 maxZ = Math.max(maxZ, pos.getZ());
             }
             final List<BlockPos> doors = new ArrayList<>();
-            for (int x = minX - 2; x <= maxX + 2; x++) {
-                for (int z = minZ - 2; z <= maxZ + 2; z++) {
+            // 曲线站台生成器摆出来的门可能稍微出界，留 4 格余量
+            for (int x = minX - 4; x <= maxX + 4; x++) {
+                for (int z = minZ - 4; z <= maxZ + 4; z++) {
                     for (int y = minY; y <= maxY + 4; y++) {
                         final BlockPos pos = new BlockPos(x, y, z);
                         final BlockEntity candidate = world.getBlockEntity(pos);
