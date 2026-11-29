@@ -89,10 +89,18 @@ public final class ShenzhenRouteMap {
 
             g.setStroke(new BasicStroke(thick, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
             g.setColor(lineColor);
+            // 已过区间画灰，未走的区间画线路色
+            final int curX = xs[current];
             if (leftward) {
-                g.drawLine(shaftEnd, bandY, xs[maxIndex(xs)], bandY);
+                g.setColor(new Color(PASSED_GRAY));
+                g.drawLine(curX, bandY, xs[maxIndex(xs)], bandY);
+                g.setColor(lineColor);
+                g.drawLine(shaftEnd, bandY, curX, bandY);
             } else {
-                g.drawLine(xs[minIndex(xs)], bandY, shaftEnd, bandY);
+                g.setColor(new Color(PASSED_GRAY));
+                g.drawLine(xs[minIndex(xs)], bandY, curX, bandY);
+                g.setColor(lineColor);
+                g.drawLine(curX, bandY, shaftEnd, bandY);
             }
 
             // ---- 终点箭头：夹在线路带与终点圆之间，箭尖顶着圆
@@ -108,7 +116,8 @@ public final class ShenzhenRouteMap {
                     g.setColor(new Color(DOT_RED));
                     g.fillOval(cx - dot, bandY - dot, dot * 2, dot * 2);
                 }
-                g.setColor(lineColor);
+                final boolean ringPassed = leftward ? i > current : i < current;
+                g.setColor(ringPassed ? new Color(PASSED_GRAY) : lineColor);
                 g.setStroke(new BasicStroke(Math.max(2f, thick * 0.55f)));
                 g.drawOval(cx - radius, bandY - radius, radius * 2, radius * 2);
             }
@@ -220,22 +229,22 @@ public final class ShenzhenRouteMap {
             }
             final AffineTransform old = g.getTransform();
             g.rotate(Math.toRadians(45), xs[i], baselineY);
+            // 行进方向已经过的站整站变灰；当前站（中英）变红
+            final boolean passed = leftward ? i > currentIndex : i < currentIndex;
+            final int cjkRgb = i == currentIndex ? DOT_RED : (passed ? TEXT_GRAY : TEXT_DARK);
+            final int enRgb = i == currentIndex ? DOT_RED : (passed ? PASSED_GRAY : TEXT_GRAY);
             g.setFont(cjkFont);
-            g.setColor(i == currentIndex ? new Color(DOT_RED) : new Color(TEXT_DARK));
+            g.setColor(new Color(cjkRgb));
             final int nameW = g.getFontMetrics().stringWidth(name);
             g.drawString(name, xs[i] - nameW, baselineY);
             final String enText = en[i] == null ? "" : en[i].trim();
             if (!enText.isEmpty()) {
                 g.setFont(enFont);
-                g.setColor(new Color(TEXT_GRAY));
+                g.setColor(new Color(enRgb));
                 final int enW = g.getFontMetrics().stringWidth(enText);
                 g.drawString(enText, xs[i] - enW, baselineY + Math.round(cjkSize * 1.25f));
             }
             g.setTransform(old);
-        }
-        // leftward 只是镜像站位，斜排文字方向保持可读（实拍也是同一方向）
-        if (leftward) {
-            g.setColor(new Color(TEXT_GRAY));
         }
     }
 
