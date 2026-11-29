@@ -1,4 +1,4 @@
-// 「这个站台现在该亮什么颜色」——照 DEP（发车倒数器）那套：getClosePlatformId 找站台 + 锁住一段状态。
+// 「这个站台现在该亮什么颜色」——照 DEP 那套：getClosePlatformId 找站台 + 状态锁 + 取「下一班」。
 package dev.js.mtrheadlight.region.hk;
 
 import dev.js.mtrheadlight.LteLog;
@@ -8,6 +8,7 @@ import mtr.data.Route;
 import mtr.data.ScheduleEntry;
 import mtr.data.Station;
 import mtr.data.TrainClient;
+import mtr.path.PathData;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
@@ -17,40 +18,42 @@ import java.util.Map;
 /**
  * 终点站颜色解析。
  *
- * <h2>找站台：和 DEP 用同一个 API</h2>
- * {@code RailwayData.getClosePlatformId(PLATFORMS, DATA_CACHE, pos, radius, horizontalMargin,
- * verticalMargin)} —— DEP 的挂墙牌用 5/3/3、挂顶牌用 7/4/5。灯带贴在屏蔽门顶上、沿站台一整排，
- * 所以取一档更大的范围（{@value #SEARCH_RADIUS}/{@value #SEARCH_HORIZONTAL}/{@value #SEARCH_VERTICAL}），
- * 保证整条站台的每一段都能认到同一个站台 —— 之前手写的小范围扫描只有靠近 PIDS 的几块能认出来。
+ * <h2>找站台</h2>
+ * {@code RailwayData.getClosePlatformId(PLATFORMS, DATA_CACHE, pos, radius, h, v)}（与 DEP 同 API），
+ * 范围取大一些保证整条站台每一段都认得到。
  *
- * <h2>状态锁：和 DEP 的 depLock 一个思路</h2>
- * DEP 不会每帧重新判断「该不该显示」，而是<b>锁住一个（站台 + 车头 + 停站时长）</b>直到它结束。
- * 这里同样：每次算出「该亮」就写一把锁 {@code until = 门关后 10 秒}，锁没到期之前
- * <b>不再理会调度条目翻页、列车状态抖动</b>。这解决了两类不稳定：
- * <ul>
- *   <li>进站途中偶发灭灯（时刻表翻页 / 车早到 / 车晚点）；</li>
- *   <li>出站瞬间颜色跳成线路色（兜底色被换掉）。</li>
- * </ul>
+ * <h2>为什么班次密的时候会不亮 / 时机不对（这一版修的就是它）</h2>
+ * <ol>
+ *   <li><b>以前取「离现在最近的一条调度条目」</b>：车刚发车时（到达时刻已经是负的）它仍是最近的一条，
+ *       于是当前颜色还挂在上一个班次上；等它被算进窗口尾巴，下一班又还没到 —— 中间就是一段空白。
+ *       现在改成<b>明确取「下一班」</b>：优先取还没到站的条目里最早的一条，没有才退回过站在停站的条目。</li>
+ *   <li><b>以前判断「车在站台」用的是车站</b>（{@code getThisStation()}）：同一车站有多股道时，
+ *       会拿别的站台的车当自己的。现在按<b>列车 path 里当前停靠的站台 id</b> 判断，股道级精确。</li>
+ *   <li><b>颜色只认调度条目</b>：条目暂时拿不到终点站色时（自定义终点站等），退回该车 path 的终点站色，
+ *       再退回锁里上一次的颜色 —— 任何情况下都不会因为「颜色算成 0」而整段灭掉。</li>
+ * </ol>
  *
- * <h2>颜色从哪来</h2>
- * 站台最近一条调度条目 → {@code routeId + currentStationIndex} 判断行车方向 → 该方向最后一个
- * 站台的 {@code Station.color}。取不到就沿用这把锁上次的颜色，<b>绝不退回线路色</b>。
+ * <h2>状态锁</h2>
+ * DEP 的 depLock 思路：判到该亮就写 {@code until}，到期前不受调度翻页/状态抖动影响。
  */
 public final class DestinationColors {
 
-    /** 找站台的搜索范围（DEP 的挂墙 5/3/3、挂顶 7/4/5 都太小，灯带是一整排）。 */
+    /** 找站台的搜索范围（DEP 挂墙 5/3/3、挂顶 7/4/5；灯带沿整条站台，取大一点）。 */
     private static final int SEARCH_RADIUS = 12;
     private static final int SEARCH_HORIZONTAL = 6;
     private static final int SEARCH_VERTICAL = 6;
 
-    /** 提前多久亮（毫秒）。 */
-    private static final long WINDOW_BEFORE_MS = 15_000L;
-    /** 到站时刻之后还算在窗口里的时长（毫秒）：车晚点也不至于提前关窗。 */
-    private static final long WINDOW_AFTER_MS = 300_000L;
+    /** 到站前多久算「即将到站」开始亮（毫秒）。 */
+    private static final long WINDOW_BEFORE_MS = 20_000L;
+    /** 到站时刻之后多久内还认为这条班次有效（覆盖停站；车晚点也留足余量）。 */
+    private static final long WINDOW_AFTER_MS = 180_000L;
     /** 车门关闭后多久熄灯（毫秒）。 */
     private static final long DOOR_CLOSE_HOLD_MS = 10_000L;
+    /** 停在站台但门还没开时，每次续锁的时长（毫秒）。 */
+    private static final long PARKED_HOLD_MS = 1_000L;
+    /** 调度窗口内、车还没到，每次续锁的时长（毫秒）：挡住条目翻页瞬间。 */
+    private static final long SCHEDULE_HOLD_MS = 3_000L;
 
-    /** 每个方块位置的颜色缓存时长（毫秒）。 */
     private static final long TTL_MS = 400L;
     private static final int LIMIT = 1024;
 
@@ -58,9 +61,7 @@ public final class DestinationColors {
     private static final Map<Long, Long> DEBUG_AT = new HashMap<>();
 
     private static final Map<Long, Stamp> CACHE = new HashMap<>();
-    /** 每趟车「车门刚刚关上」的时刻。 */
     private static final Map<String, DoorState> DOORS = new HashMap<>();
-    /** 每个站台的状态锁（DEP 的 depLock 同思路）。 */
     private static final Map<Long, Lock> LOCKS = new HashMap<>();
 
     private DestinationColors() {
@@ -87,7 +88,6 @@ public final class DestinationColors {
         return rgb;
     }
 
-    /** 断线 / 换存档：整表清空。 */
     public static void clear() {
         CACHE.clear();
         DOORS.clear();
@@ -95,7 +95,7 @@ public final class DestinationColors {
     }
 
     private static int resolve(final BlockPos pos, final long now) {
-        long platformId = 0L;
+        final long platformId;
         try {
             platformId = RailwayData.getClosePlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE,
                     pos, SEARCH_RADIUS, SEARCH_HORIZONTAL, SEARCH_VERTICAL);
@@ -107,11 +107,10 @@ public final class DestinationColors {
             return 0;
         }
 
-        final Station here = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
         final Lock lock = LOCKS.computeIfAbsent(platformId, id -> new Lock());
 
-        // ① 调度条目给的终点站色（唯一颜色来源）
-        final ScheduleEntry entry = nearestEntry(platformId, now);
+        // ① 颜色：调度条目（下一班）→ 该车 path 的终点站 → 上次的颜色
+        final ScheduleEntry entry = nextEntry(platformId, now);
         if (entry != null) {
             final int scheduled = colorOfEntry(entry, platformId);
             if (scheduled != 0) {
@@ -119,9 +118,15 @@ public final class DestinationColors {
             }
         }
 
-        // ② 有车停站：门开着就一直续锁，门关了就锁到关门后 DOOR_CLOSE_HOLD_MS
-        final TrainClient stopping = here == null ? null : trainAtPlatform(here.id);
+        // ② 站台上有车：按股道（path 里当前停靠的站台 id）判断，不用车站
+        final TrainClient stopping = trainStoppingAt(platformId);
         if (stopping != null) {
+            if (lock.rgb == 0) {
+                final int fromTrain = terminusColorOf(stopping);
+                if (fromTrain != 0) {
+                    lock.rgb = fromTrain;
+                }
+            }
             final boolean justClosed = doorJustClosed(stopping, now);
             final long closedAt = closedAt(stopping);
             if (stopping.isDoorOpening() || justClosed) {
@@ -129,12 +134,10 @@ public final class DestinationColors {
             } else if (closedAt != 0L) {
                 lock.until = Math.max(lock.until, closedAt + DOOR_CLOSE_HOLD_MS);
             } else {
-                // 车停稳了但门还没开：保持亮，别在这一段闪
-                lock.until = Math.max(lock.until, now + 1_000L);
+                lock.until = Math.max(lock.until, now + PARKED_HOLD_MS);
             }
         } else if (entry != null) {
-            // 调度窗口内、车还没到：锁一小段，避免条目翻页瞬间灭
-            lock.until = Math.max(lock.until, now + 2_000L);
+            lock.until = Math.max(lock.until, now + SCHEDULE_HOLD_MS);
         }
 
         if (lock.until > now && lock.rgb != 0) {
@@ -142,31 +145,37 @@ public final class DestinationColors {
                     + (stopping != null ? " (train)" : " (schedule)"));
             return lock.rgb;
         }
-
         debug(pos, "platform " + platformId + " off");
         return 0;
     }
 
-    /** 该站台里离现在最近、且落在窗口内的调度条目。 */
-    private static ScheduleEntry nearestEntry(final long platformId, final long now) {
+    /**
+     * 「下一班」：优先还没到站（delta ≥ 0）里最早的一条；没有就取刚过站、仍在停站窗口内的最近一条。
+     *
+     * <p>这样班次再密也不会在「上一班刚走、下一班还没进窗」的缝里把灯灭掉。
+     */
+    private static ScheduleEntry nextEntry(final long platformId, final long now) {
         final java.util.Set<ScheduleEntry> entries = ClientData.SCHEDULES_FOR_PLATFORM.get(platformId);
         if (entries == null || entries.isEmpty()) {
             return null;
         }
-        ScheduleEntry best = null;
-        long bestDelta = Long.MAX_VALUE;
+        ScheduleEntry upcoming = null;
+        long upcomingDelta = Long.MAX_VALUE;
+        ScheduleEntry recent = null;
+        long recentDelta = Long.MAX_VALUE;
         for (final ScheduleEntry entry : entries) {
             final long delta = entry.arrivalMillis - now;
-            if (delta > WINDOW_BEFORE_MS || delta < -WINDOW_AFTER_MS) {
-                continue;
-            }
-            final long abs = Math.abs(delta);
-            if (abs < bestDelta) {
-                bestDelta = abs;
-                best = entry;
+            if (delta >= 0) {
+                if (delta <= WINDOW_BEFORE_MS && delta < upcomingDelta) {
+                    upcomingDelta = delta;
+                    upcoming = entry;
+                }
+            } else if (-delta <= WINDOW_AFTER_MS && -delta < recentDelta) {
+                recentDelta = -delta;
+                recent = entry;
             }
         }
-        return best;
+        return upcoming != null ? upcoming : recent;
     }
 
     /** 调度条目 → 终点站色：按 currentStationIndex 与本站台索引比较判断行车方向。 */
@@ -196,21 +205,46 @@ public final class DestinationColors {
         return null;
     }
 
-    /** 正停靠在本站台所属车站的车。 */
-    private static TrainClient trainAtPlatform(final long stationId) {
+    /**
+     * 正停靠在这个站台的车（股道级）：其 path 里当前停靠项 {@code savedRailBaseId == platformId}。
+     *
+     * <p>以前用 {@code getThisStation()} 是车站级，多股道站台会认错车。
+     */
+    private static TrainClient trainStoppingAt(final long platformId) {
         for (final TrainClient train : ClientData.TRAINS) {
-            if (train == null || train.isRemoved) {
+            if (train == null || train.isRemoved || train.path == null || train.path.isEmpty()) {
                 continue;
             }
-            final Station here = train.getThisStation();
-            if (here != null && here.id == stationId) {
+            final int index = Math.max(0, Math.min(train.path.size() - 1, train.getCurrentStationIndex()));
+            final PathData stop = train.path.get(index);
+            if (stop == null || stop.savedRailBaseId != platformId) {
+                continue;
+            }
+            if (train.isDoorOpening() || closedAt(train) != 0L) {
                 return train;
             }
         }
         return null;
     }
 
-    /** 记录车门「由开变关」的那一刻；返回这次调用是否刚刚关上。 */
+    /** 这趟车 path 的终点站色（兜底用：调度条目拿不到颜色时）。 */
+    private static int terminusColorOf(final TrainClient train) {
+        if (train.path == null) {
+            return 0;
+        }
+        for (int i = train.path.size() - 1; i >= 0; i--) {
+            final PathData stop = train.path.get(i);
+            if (stop == null || stop.dwellTime <= 0 || stop.savedRailBaseId == 0L) {
+                continue;
+            }
+            final Station station = ClientData.DATA_CACHE.platformIdToStation.get(stop.savedRailBaseId);
+            if (station != null && station.color != 0) {
+                return station.color & 0xFFFFFF;
+            }
+        }
+        return 0;
+    }
+
     private static boolean doorJustClosed(final TrainClient train, final long now) {
         final DoorState state = DOORS.computeIfAbsent(train.trainId, id -> new DoorState());
         final boolean open = train.isDoorOpening();
@@ -255,7 +289,6 @@ public final class DestinationColors {
         private long closedAt;
     }
 
-    /** 站台状态锁：亮到什么时候 + 亮什么色。 */
     private static final class Lock {
         private long until;
         private int rgb;
