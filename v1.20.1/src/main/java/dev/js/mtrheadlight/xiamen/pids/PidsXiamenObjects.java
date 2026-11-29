@@ -98,6 +98,7 @@ public final class PidsXiamenObjects {
     }
 
     public static void register() {
+        PidsCopy.register();
         if (registered) {
             return;
         }

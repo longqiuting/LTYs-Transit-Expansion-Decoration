@@ -704,5 +704,6 @@
   "block.mtrlte.hk_mosaic_tile": "MTR Rainbow Mosaic Tile",
   "item.mtrlte.hk_mosaic_tile": "MTR Rainbow Mosaic Tile",
   "tooltip.mtrlte.hk_mosaic_tile": "Every one of the 6 faces can be painted tile by tile (8x8 per face). Right-click to open the painter: brush, selection and bucket fill; changes apply only after you confirm.",
-  "message.mtrlte.mosaic.copied": "Properties copied"
+  "message.mtrlte.mosaic.copied": "Properties copied",
+  "message.mtrlte.pids.copied": "PIDS ad settings copied"
 }

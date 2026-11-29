@@ -41,6 +41,11 @@ public abstract class MinecraftClientPickMixin {
             ci.cancel();
             return;
         }
+        // 厦门 PIDS：ctrl+中键复制「已选的广告」（和天津那套一致）
+        if (dev.js.mtrheadlight.xiamen.pids.PidsCopy.tryCopy((MinecraftClient) (Object) this)) {
+            ci.cancel();
+            return;
+        }
         // 马赛克瓷砖：ctrl+中键把整块的 384 个颜色抄进剪贴板
         if (dev.js.mtrheadlight.region.hk.MosaicClipboard.tryCopy((MinecraftClient) (Object) this)) {
             ci.cancel();

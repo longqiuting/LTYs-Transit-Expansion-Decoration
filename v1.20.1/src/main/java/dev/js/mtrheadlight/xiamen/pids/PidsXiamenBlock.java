@@ -43,6 +43,16 @@ import net.minecraft.world.World;
  */
 public class PidsXiamenBlock extends BlockPIDSBaseHorizontal {
 
+    @Override
+    public void onPlaced(final net.minecraft.world.World world, final BlockPos pos,
+                         final BlockState state, final net.minecraft.entity.LivingEntity placer,
+                         final net.minecraft.item.ItemStack stack) {
+        super.onPlaced(world, pos, state, placer, stack);
+        if (!world.isClient) {
+            PidsCopy.applyOnPlace(world, pos, stack);
+        }
+    }
+
     /** 地铁 / BRT。差别只有屏幕底图与默认线路。 */
     public enum Kind {
 
