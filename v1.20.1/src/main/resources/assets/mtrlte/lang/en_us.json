@@ -719,5 +719,6 @@
   "message.mtrlte.psl.arrow.2": "Exit arrow: right",
   "message.mtrlte.psl.powered_off": "The panel is powered off",
   "message.mtrlte.psl.isolated": "Isolated: doors follow the panel",
-  "message.mtrlte.psl.reset": "Reset: doors follow trains"
+  "message.mtrlte.psl.reset": "Reset: doors follow trains",
+  "message.mtrlte.psl.platform_set": "Platform bound"
 }

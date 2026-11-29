@@ -721,5 +721,6 @@
   "message.mtrlte.psl.arrow.2": "安全出口箭头：向右",
   "message.mtrlte.psl.powered_off": "控制盘已关机",
   "message.mtrlte.psl.isolated": "已隔离：门跟面板按钮走",
-  "message.mtrlte.psl.reset": "已复位：门跟列车走"
+  "message.mtrlte.psl.reset": "已复位：门跟列车走",
+  "message.mtrlte.psl.platform_set": "已绑定该站台"
 }

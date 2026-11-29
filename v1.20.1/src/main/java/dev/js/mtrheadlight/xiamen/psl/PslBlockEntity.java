@@ -35,6 +35,13 @@ public class PslBlockEntity extends BlockEntity {
         return this.platformId;
     }
 
+    /** 面板里「选择站台」选的（0 = 清空）。 */
+    public void setPlatformId(final long id) {
+        this.platformId = id;
+        this.markDirty();
+        this.sync();
+    }
+
     public void setIsolate(final boolean value) {
         this.isolate = value;
         this.markDirty();
@@ -51,9 +58,22 @@ public class PslBlockEntity extends BlockEntity {
             if (data == null) {
                 return;
             }
-            final Platform platform = RailwayData.getPlatformByPos(data.platforms, pos);
-            if (platform != null) {
-                this.platformId = platform.id;
+            // ① DEP 那套近距离查找（PSL 贴在站台边上，坐标本身往往不是站台方块）
+            long found = 0L;
+            try {
+                found = RailwayData.getClosePlatformId(data.platforms, data.dataCache, pos, 8, 6, 6);
+            } catch (final Throwable ignored) {
+                found = 0L;
+            }
+            // ② 退回「坐标正好是站台方块」的精确匹配
+            if (found == 0L) {
+                final Platform platform = RailwayData.getPlatformByPos(data.platforms, pos);
+                if (platform != null) {
+                    found = platform.id;
+                }
+            }
+            if (found != 0L) {
+                this.platformId = found;
                 this.markDirty();
                 this.sync();
             }

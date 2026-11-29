@@ -1,4 +1,4 @@
-// PSL 控制面板：隔离/复位 + 开/关整个站台的门；复位时开关门锁定。
+// PSL 控制面板：选择站台 + 隔离/复位 + 开/关整个站台的门；复位时开关门锁定。
 package dev.js.mtrheadlight.xiamen.psl;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -15,23 +15,39 @@ public final class PslScreen extends Screen {
 
     private final BlockPos pos;
     private boolean isolated;
-    private final long platformId;
+    private long platformId;
+    private final long[] platformIds;
+    private final String[] platformNames;
 
+    private ButtonWidget platformButton;
     private ButtonWidget isolateButton;
     private ButtonWidget openButton;
     private ButtonWidget closeButton;
 
-    public PslScreen(final BlockPos pos, final boolean isolated, final long platformId) {
+    public PslScreen(final BlockPos pos, final boolean isolated, final long platformId,
+                     final long[] platformIds, final String[] platformNames) {
         super(Text.literal("屏蔽门控制面板"));
         this.pos = pos;
         this.isolated = isolated;
         this.platformId = platformId;
+        this.platformIds = platformIds;
+        this.platformNames = platformNames;
     }
 
     @Override
     protected void init() {
         final int left = this.width / 2 - 110;
-        int y = this.height / 2 - 40;
+        int y = this.height / 2 - 60;
+
+        // 选择站台（自动识别不到时就靠这个）
+        this.platformButton = ButtonWidget.builder(platformLabel(), b ->
+                this.client.setScreen(new PslPlatformScreen(this, this.platformIds, this.platformNames,
+                        id -> {
+                            this.platformId = id;
+                            sendSetPlatform(id);
+                        }))).dimensions(left, y, 220, 20).build();
+        this.addDrawableChild(this.platformButton);
+        y += 28;
 
         this.isolateButton = ButtonWidget.builder(isolateLabel(), b -> {
             this.isolated = !this.isolated;
@@ -60,15 +76,31 @@ public final class PslScreen extends Screen {
         refresh();
     }
 
+    private Text platformLabel() {
+        if (this.platformId == 0L) {
+            return Text.literal("选择站台：未绑定");
+        }
+        for (int i = 0; i < this.platformIds.length; i++) {
+            if (this.platformIds[i] == this.platformId) {
+                final String name = this.platformNames[i];
+                return Text.literal("选择站台：" + (name == null || name.isEmpty()
+                        ? "#" + this.platformId : name));
+            }
+        }
+        return Text.literal("选择站台：#" + this.platformId);
+    }
+
     private Text isolateLabel() {
         return Text.literal("总开关：" + (this.isolated ? "隔离（门跟面板按钮走）" : "复位（门跟列车走）"));
     }
 
     private void refresh() {
+        if (this.platformButton != null) {
+            this.platformButton.setMessage(platformLabel());
+        }
         if (this.isolateButton != null) {
             this.isolateButton.setMessage(isolateLabel());
         }
-        // 复位状态：门由列车控制，开关按钮锁定
         final boolean active = this.isolated;
         if (this.openButton != null) {
             this.openButton.active = active;
@@ -85,15 +117,22 @@ public final class PslScreen extends Screen {
         ClientPlayNetworking.send(PslNet.CHANNEL_ACTION, buf);
     }
 
+    private void sendSetPlatform(final long id) {
+        final PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeBlockPos(this.pos);
+        buf.writeLong(id);
+        ClientPlayNetworking.send(PslNet.CHANNEL_SET_PLATFORM, buf);
+    }
+
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
         this.renderBackground(context);
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2,
-                this.height / 2 - 70, 0xFFFFFF);
+                this.height / 2 - 84, 0xFFFFFF);
         if (this.platformId == 0L) {
             context.drawCenteredTextWithShadow(this.textRenderer,
-                    Text.literal("这块 PSL 没绑上站台（放在站台旁边再试着放一次）"),
-                    this.width / 2, this.height / 2 - 56, 0xFF8888);
+                    Text.literal("这块 PSL 没绑定站台：点上面那行选一个"),
+                    this.width / 2, this.height / 2 - 72, 0xFF8888);
         }
         super.render(context, mouseX, mouseY, delta);
     }

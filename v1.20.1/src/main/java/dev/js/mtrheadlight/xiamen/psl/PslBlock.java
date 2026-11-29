@@ -69,7 +69,7 @@ public class PslBlock extends HorizontalFacingBlock implements BlockEntityProvid
     @Override
     public BlockState getPlacementState(final ItemPlacementContext ctx) {
         return this.getDefaultState()
-                .with(FACING, ctx.getHorizontalPlayerFacing().getOpposite())
+                .with(FACING, ctx.getHorizontalPlayerFacing())
                 .with(HALF, DoubleBlockHalf.LOWER);
     }
 

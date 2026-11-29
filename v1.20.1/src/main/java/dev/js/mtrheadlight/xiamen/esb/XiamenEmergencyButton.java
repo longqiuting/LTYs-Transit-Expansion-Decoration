@@ -51,7 +51,7 @@ public class XiamenEmergencyButton extends HorizontalFacingBlock {
     @Override
     public BlockState getPlacementState(final ItemPlacementContext ctx) {
         // 面朝玩家（贴在玩家看的那面墙上）
-        return this.getDefaultState().with(FACING, ctx.getHorizontalPlayerFacing().getOpposite());
+        return this.getDefaultState().with(FACING, ctx.getHorizontalPlayerFacing());
     }
 
     @Override

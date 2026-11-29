@@ -1,7 +1,9 @@
-// PSL 的网络层：S2C 打开面板（带隔离状态）、C2S 面板操作（隔离/复位、开门、关门）。
+// PSL 的网络层：S2C 打开面板（隔离状态 + 站台列表）、C2S 面板动作。
 package dev.js.mtrheadlight.xiamen.psl;
 
 import dev.js.mtrheadlight.LteLog;
+import mtr.data.Platform;
+import mtr.data.RailwayData;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.entity.BlockEntity;
@@ -11,13 +13,17 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
 /** PSL 面板协议。 */
 public final class PslNet {
 
     public static final Identifier CHANNEL_OPEN = new Identifier("mtrlte", "psl_open");
     public static final Identifier CHANNEL_ACTION = new Identifier("mtrlte", "psl_action");
+    public static final Identifier CHANNEL_SET_PLATFORM = new Identifier("mtrlte", "psl_set_platform");
 
-    /** 面板动作：切换隔离、开全部门、关全部门。 */
     public static final int ACTION_TOGGLE_ISOLATE = 0;
     public static final int ACTION_OPEN = 1;
     public static final int ACTION_CLOSE = 2;
@@ -40,7 +46,23 @@ public final class PslNet {
                         server.execute(() -> apply(player, pos, action));
                     });
         } catch (final Throwable t) {
-            LteLog.LOGGER.warn("[lte] psl channel unavailable", t);
+            LteLog.LOGGER.warn("[lte] psl action channel unavailable", t);
+        }
+        try {
+            ServerPlayNetworking.registerGlobalReceiver(CHANNEL_SET_PLATFORM,
+                    (server, player, handler, buf, responseSender) -> {
+                        final BlockPos pos = buf.readBlockPos();
+                        final long platformId = buf.readLong();
+                        server.execute(() -> {
+                            if (player.getWorld().getBlockEntity(pos) instanceof final PslBlockEntity psl) {
+                                psl.setPlatformId(platformId);
+                                player.sendMessage(Text.translatable(
+                                        "message.mtrlte.psl.platform_set"), true);
+                            }
+                        });
+                    });
+        } catch (final Throwable t) {
+            LteLog.LOGGER.warn("[lte] psl platform channel unavailable", t);
         }
     }
 
@@ -54,6 +76,23 @@ public final class PslNet {
             buf.writeBlockPos(pos);
             buf.writeBoolean(psl.isolated());
             buf.writeLong(psl.platformId());
+
+            // 站台列表：面板里「选择站台」用（自动识别不到时能手工绑）
+            final List<Platform> platforms = new ArrayList<>();
+            try {
+                final RailwayData data = RailwayData.getInstance(player.getWorld());
+                if (data != null) {
+                    platforms.addAll(data.platforms);
+                }
+            } catch (final Throwable ignored) {
+                // 拿不到就发空列表
+            }
+            platforms.sort(Comparator.comparing(p -> p.name == null ? "" : p.name));
+            buf.writeVarInt(platforms.size());
+            for (final Platform platform : platforms) {
+                buf.writeLong(platform.id);
+                buf.writeString(platform.name == null ? "" : platform.name, 96);
+            }
             ServerPlayNetworking.send(player, CHANNEL_OPEN, buf);
         } catch (final Throwable t) {
             LteLog.LOGGER.warn("[lte] psl panel could not open at {}", pos, t);
