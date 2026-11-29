@@ -56,13 +56,18 @@ public final class PslDoorOverride {
         return m == null ? null : m.get(pos.asLong());
     }
 
-    public static void clear(final World world) {
+    /** 只清覆写，不动动画状态（收包时用，否则关门会从「关」的位置重新起步 → 没有动画）。 */
+    public static void clearOverrides(final World world) {
         if (world != null) {
             final Map<Long, Boolean> m = OVERRIDES.get(world.getRegistryKey());
             if (m != null) {
                 m.clear();
             }
         }
+    }
+
+    public static void clear(final World world) {
+        clearOverrides(world);
         ANIM.clear();
     }
 

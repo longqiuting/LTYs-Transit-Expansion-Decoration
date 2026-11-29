@@ -105,7 +105,7 @@ public final class PslObjects {
                             if (world == null) {
                                 return;
                             }
-                            PslDoorOverride.clear(world);
+                            PslDoorOverride.clearOverrides(world);
                             for (int i = 0; i < positions.size(); i++) {
                                 PslDoorOverride.put(world, positions.get(i), states.get(i));
                                 // 方速的门状态在自己 BE 里，客户端也要推一次才看得到

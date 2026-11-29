@@ -65,6 +65,7 @@ public class PslBlockEntity extends BlockEntity {
         if (world.isClient) {
             return;
         }
+        PslRegistry.register(world, entity.platformId, pos);
         if (!entity.isolate) {
             if (entity.wasIsolated) {
                 entity.wasIsolated = false;

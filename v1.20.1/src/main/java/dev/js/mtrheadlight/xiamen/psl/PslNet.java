@@ -130,6 +130,17 @@ public final class PslNet {
         }
     }
 
+    /** 同一站台的其它 PSL 一起改成同样的状态（谁操作都一致）。 */
+    private static void mirror(final ServerPlayerEntity player, final BlockPos pos,
+                               final PslBlockEntity psl) {
+        for (final BlockPos peer : PslRegistry.peers(player.getWorld(), psl.platformId(), pos)) {
+            if (player.getWorld().getBlockEntity(peer) instanceof final PslBlockEntity other) {
+                other.setIsolate(psl.isolated());
+                other.setDesiredOpen(psl.desiredOpen());
+            }
+        }
+    }
+
     private static void apply(final ServerPlayerEntity player, final BlockPos pos, final int action) {
         final BlockEntity entity = player.getWorld().getBlockEntity(pos);
         if (!(entity instanceof final PslBlockEntity psl)) {
@@ -145,6 +156,7 @@ public final class PslNet {
                 } else {
                     PslDoors.clearIsolation(player.getWorld(), psl.platformId());
                 }
+                mirror(player, pos, psl);
                 player.sendMessage(Text.translatable(psl.isolated()
                         ? "message.mtrlte.psl.isolated" : "message.mtrlte.psl.reset"), true);
             }
@@ -152,12 +164,14 @@ public final class PslNet {
                 if (psl.isolated()) {
                     psl.setDesiredOpen(true);
                     PslDoors.applyIsolation(player.getWorld(), psl.platformId(), true, true);
+                    mirror(player, pos, psl);
                 }
             }
             case ACTION_CLOSE -> {
                 if (psl.isolated()) {
                     psl.setDesiredOpen(false);
                     PslDoors.applyIsolation(player.getWorld(), psl.platformId(), false, true);
+                    mirror(player, pos, psl);
                 }
             }
             default -> {
