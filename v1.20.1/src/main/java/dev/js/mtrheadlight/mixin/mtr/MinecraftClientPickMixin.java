@@ -36,6 +36,11 @@ public abstract class MinecraftClientPickMixin {
             ci.cancel();
             return;
         }
+        // 售票机：ctrl+中键把整套配置写进手里的机器
+        if (dev.js.mtrheadlight.region.fuzhou.FuzhouMachineCopy.tryCopy((MinecraftClient) (Object) this)) {
+            ci.cancel();
+            return;
+        }
         // 马赛克瓷砖：ctrl+中键把整块的 384 个颜色抄进剪贴板
         if (dev.js.mtrheadlight.region.hk.MosaicClipboard.tryCopy((MinecraftClient) (Object) this)) {
             ci.cancel();

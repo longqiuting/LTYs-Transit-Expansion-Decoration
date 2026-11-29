@@ -70,6 +70,7 @@ public final class FuzhouMachines {
         }
 
         dev.js.mtrheadlight.machine.MachineConfigNet.register();
+        FuzhouMachineCopy.register();
 
         LteLog.LOGGER.info("[lte] fuzhou machine: {} (single block, HALF lower/upper)", ID);
     }

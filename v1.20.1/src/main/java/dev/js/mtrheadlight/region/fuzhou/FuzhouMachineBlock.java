@@ -118,14 +118,24 @@ public final class FuzhouMachineBlock extends BlockWithEntity {
     public void onPlaced(final World world, final BlockPos pos, final BlockState state,
                          @Nullable final LivingEntity placer, final ItemStack itemStack) {
         world.setBlockState(pos.up(), state.with(HALF, DoubleBlockHalf.UPPER), Block.NOTIFY_ALL);
-        // 默认界面：装了方速就用方速（和厦门 / 港铁那两台一致），没装就是原版
-        if (world.getBlockEntity(pos.up()) instanceof final FuzhouMachineBlockEntity machine) {
-            machine.applyConfig(dev.js.mtrheadlight.xiamen.machine.FangsuTicketUi.loaded()
-                            ? FuzhouMachineBlockEntity.MODE_FANGSU
-                            : FuzhouMachineBlockEntity.MODE_VANILLA,
-                    machine.colorSource(), machine.customColor(), machine.lineColor(),
-                    machine.ledText(), machine.ledScroll());
+        if (!(world.getBlockEntity(pos.up()) instanceof final FuzhouMachineBlockEntity machine)) {
+            return;
         }
+        // ① 手里这台是「复制过属性」的（ctrl+中键）：整套配置照搬
+        final net.minecraft.nbt.NbtCompound nbt = itemStack.getNbt();
+        if (nbt != null && nbt.contains(FuzhouMachineCopy.TAG_CONFIG)) {
+            final net.minecraft.nbt.NbtCompound config = nbt.getCompound(FuzhouMachineCopy.TAG_CONFIG);
+            machine.applyConfig(config.getInt("Mode"), config.getInt("Source"),
+                    config.getInt("Custom"), config.getInt("Line"),
+                    config.getString("Text"), config.getBoolean("Scroll"));
+            return;
+        }
+        // ② 没有：默认界面（装了方速就方速）
+        machine.applyConfig(dev.js.mtrheadlight.xiamen.machine.FangsuTicketUi.loaded()
+                        ? FuzhouMachineBlockEntity.MODE_FANGSU
+                        : FuzhouMachineBlockEntity.MODE_VANILLA,
+                machine.colorSource(), machine.customColor(), machine.lineColor(),
+                machine.ledText(), machine.ledScroll());
     }
 
     /** 拆任一半，另一半一起掉（与原版双高方块一致）。 */
