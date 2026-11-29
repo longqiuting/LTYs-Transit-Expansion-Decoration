@@ -710,5 +710,16 @@
   "message.mtrlte.pids.copied": "PIDS 广告配置已复制",
   "block.mtrlte.xiamen_emergency_button": "厦门地铁紧急停车按钮",
   "item.mtrlte.xiamen_emergency_button": "厦门地铁紧急停车按钮",
-  "tooltip.mtrlte.xiamen_emergency_button": "贴墙一格薄片。右键播放发车铃；扣车功能等 YMTR 接口。"
+  "tooltip.mtrlte.xiamen_emergency_button": "贴墙一格薄片。右键播放发车铃；扣车功能等 YMTR 接口。",
+  "block.mtrlte.xiamen_psl": "厦门地铁屏蔽门控制盘",
+  "item.mtrlte.xiamen_psl": "厦门地铁屏蔽门控制盘",
+  "tooltip.mtrlte.xiamen_psl": "上下两格一体。刷子右键上半：开关机；右键下半：切换安全出口箭头；普通右键：控制面板（隔离/复位、开关整个站台的门）。",
+  "message.mtrlte.psl.power_on": "控制盘：开机",
+  "message.mtrlte.psl.power_off": "控制盘：关机",
+  "message.mtrlte.psl.arrow.0": "安全出口箭头：无",
+  "message.mtrlte.psl.arrow.1": "安全出口箭头：向左",
+  "message.mtrlte.psl.arrow.2": "安全出口箭头：向右",
+  "message.mtrlte.psl.powered_off": "控制盘已关机",
+  "message.mtrlte.psl.isolated": "已隔离：门跟面板按钮走",
+  "message.mtrlte.psl.reset": "已复位：门跟列车走"
 }

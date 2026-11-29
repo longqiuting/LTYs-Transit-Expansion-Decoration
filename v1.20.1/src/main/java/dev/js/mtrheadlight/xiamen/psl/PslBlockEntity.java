@@ -1,0 +1,98 @@
+// PSL 的方块实体：记「隔离/复位」和它绑定的站台；门由 PslDoors 按站台扫。
+package dev.js.mtrheadlight.xiamen.psl;
+
+import dev.js.mtrheadlight.LteLog;
+import mtr.data.Platform;
+import mtr.data.RailwayData;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import org.jetbrains.annotations.Nullable;
+
+/** 一个 PSL 的状态：隔离中？绑在哪个站台？ */
+public class PslBlockEntity extends BlockEntity {
+
+    private static final String TAG_ISOLATE = "Isolate";
+    private static final String TAG_PLATFORM = "PlatformId";
+
+    /** true = 隔离（门跟 PSL 按钮走）；false = 复位（门跟列车走）。 */
+    private boolean isolate;
+    /** 绑定的站台 id（0 = 没绑上，面板里会提示）。 */
+    private long platformId;
+
+    public PslBlockEntity(final BlockPos pos, final BlockState state) {
+        super(PslObjects.entityType(), pos, state);
+    }
+
+    public boolean isolated() {
+        return this.isolate;
+    }
+
+    public long platformId() {
+        return this.platformId;
+    }
+
+    public void setIsolate(final boolean value) {
+        this.isolate = value;
+        this.markDirty();
+        this.sync();
+    }
+
+    /** 放下时把 PSL 绑到它所处的站台（MTR 的站台数据里查）。 */
+    public void bindPlatform(final World world, final BlockPos pos) {
+        if (world.isClient) {
+            return;
+        }
+        try {
+            final RailwayData data = RailwayData.getInstance(world);
+            if (data == null) {
+                return;
+            }
+            final Platform platform = RailwayData.getPlatformByPos(data.platforms, pos);
+            if (platform != null) {
+                this.platformId = platform.id;
+                this.markDirty();
+                this.sync();
+            }
+        } catch (final Throwable t) {
+            LteLog.LOGGER.debug("[lte] psl: could not bind a platform", t);
+        }
+    }
+
+    private void sync() {
+        if (this.world == null || this.world.isClient) {
+            return;
+        }
+        final BlockState state = this.getCachedState();
+        this.world.updateListeners(this.pos, state, state, 3);
+        this.world.markDirty(this.pos);
+    }
+
+    @Override
+    public void readNbt(final NbtCompound nbt) {
+        super.readNbt(nbt);
+        this.isolate = nbt.getBoolean(TAG_ISOLATE);
+        this.platformId = nbt.getLong(TAG_PLATFORM);
+    }
+
+    @Override
+    public void writeNbt(final NbtCompound nbt) {
+        super.writeNbt(nbt);
+        nbt.putBoolean(TAG_ISOLATE, this.isolate);
+        nbt.putLong(TAG_PLATFORM, this.platformId);
+    }
+
+    @Nullable
+    @Override
+    public BlockEntityUpdateS2CPacket toUpdatePacket() {
+        return BlockEntityUpdateS2CPacket.create(this);
+    }
+
+    @Override
+    public NbtCompound toInitialChunkDataNbt() {
+        return this.createNbt();
+    }
+}
