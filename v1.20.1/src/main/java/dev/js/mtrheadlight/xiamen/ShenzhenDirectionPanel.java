@@ -81,12 +81,15 @@ public final class ShenzhenDirectionPanel {
             final int arrowHalf = Math.max(6, Math.round(height * 0.058f));
             final int arrowTip = rightX - radius - Math.round(height * 0.012f);
             g.setColor(lineColor);
-            g.drawLine(midX, lineY, Math.max(midX, arrowTip - arrowLen + Math.round(height * 0.02f)), lineY);
+            g.drawLine(midX, lineY, Math.max(midX, arrowTip - Math.round(arrowLen * 0.72f)), lineY);
 
             // 右端箭头（线路色，实心三角，箭尖朝右指向圆圈）
             g.setColor(lineColor);
-            g.fillPolygon(new int[] {arrowTip, arrowTip - arrowLen, arrowTip - arrowLen},
-                    new int[] {lineY, lineY - arrowHalf, lineY + arrowHalf}, 3);
+            // 实拍是「箭头」不是三角：尾部收一个凹口（chevron）
+            final int notchX = arrowTip - Math.round(arrowLen * 0.72f);
+            g.fillPolygon(
+                    new int[] {arrowTip, arrowTip - arrowLen, notchX, arrowTip - arrowLen},
+                    new int[] {lineY, lineY - arrowHalf, lineY, lineY + arrowHalf}, 4);
 
             // 站点圆：两端空心，本站实心红
             g.setStroke(new BasicStroke(Math.max(2, stroke / 2f)));
