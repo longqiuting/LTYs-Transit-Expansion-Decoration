@@ -20,9 +20,9 @@ public final class RegionalLogosClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        put(RegionalLogos.fuzhouLogo(), "fuzhou logo");
-        put(RegionalLogos.shenzhenLogo(), "shenzhen logo");
-        put(RegionalLogos.mtrHkLogo(), "mtr hk logo");
+        for (final Block block : RegionalLogos.all()) {
+            put(block, "regional logo");
+        }
     }
 
     private static void put(final Block block, final String what) {

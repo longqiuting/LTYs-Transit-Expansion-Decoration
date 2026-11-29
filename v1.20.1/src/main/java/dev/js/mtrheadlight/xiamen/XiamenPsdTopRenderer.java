@@ -36,6 +36,7 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
                                                        final BlockState state) {
         XiamenRouteScope.push(true);
         XiamenRouteScope.brand(XiamenObjects.lineOf(state.getBlock()).brand);
+        XiamenRouteScope.kind("top");
         // v7：把这一格方块的方向一起记下来（条带 / 终点三角的镜像规则由它决定）。
         XiamenRouteScope.arrow(XiamenRouteScope.arrowOf(state));
         return super.getRenderType(world, pos, state);

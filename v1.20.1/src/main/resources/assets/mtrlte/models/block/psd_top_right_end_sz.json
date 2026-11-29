@@ -2,7 +2,7 @@
   "parent": "block/block",
   "textures": {
     "main": "mtrlte:block/psd_top_sz",
-    "light": "mtrlte:block/light_off"
+    "light": "mtrlte:block/light_off_sz"
   },
   "elements": [
     {

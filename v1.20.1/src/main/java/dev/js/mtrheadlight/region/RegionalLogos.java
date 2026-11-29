@@ -120,6 +120,12 @@ public final class RegionalLogos {
         return mtrHkItem;
     }
 
+    /** 全部标志块（客户端挂 cutout 用）。 */
+    public static java.util.List<LogoBlock> all() {
+        return java.util.List.of(fuzhouLogo, shenzhenLogo, shenzhenNewLogo,
+                mtrHkLogo, mtrCorpLogo, kcrLogo);
+    }
+
     /** 方块 + 物品 + 页签条目（两端都要跑）。幂等。 */
     public static void register() {
         if (registered) {

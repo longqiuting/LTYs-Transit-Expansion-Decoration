@@ -68,6 +68,7 @@ public final class XiamenRouteScope {
     /** 退出一次线路图渲染（与 {@link #push(boolean)} 严格配对；多调也不会把计数器压成负数）。 */
     public static void pop() {
         BRAND.remove();
+        KIND.remove();
         final int[] state = STATE.get();
         if (state[0] > 0) {
             state[0]--;
@@ -95,6 +96,17 @@ public final class XiamenRouteScope {
     /** 当前渲染的是哪个品牌的门（{@code xiamen} / {@code shenzhen}），吊板版式按它分流。 */
     public static void brand(final String brand) {
         BRAND.set(brand);
+    }
+
+    private static final ThreadLocal<String> KIND = new ThreadLocal<>();
+
+    /** {@code top} = 吊板，{@code glass} = 半高玻璃。 */
+    public static void kind(final String kind) {
+        KIND.set(kind);
+    }
+
+    public static String kind() {
+        return KIND.get();
     }
 
     public static String brand() {
