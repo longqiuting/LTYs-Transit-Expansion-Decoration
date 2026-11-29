@@ -86,6 +86,9 @@ public final class XiamenRouteStrip {
             if (!XiamenRouteScope.active()) {
                 return null;
             }
+            LteLog.LOGGER.info("[lte] psd paint: platform={} brand={} kind={} vertical={} aspect={}",
+                    Long.valueOf(platformId), XiamenRouteScope.brand(), XiamenRouteScope.kind(),
+                    Boolean.valueOf(vertical), Float.valueOf(aspectRatio));
             final DecorConfig cfg = DecorConfig.get();
             if (cfg == null || !cfg.xiamenRouteStrip || vertical || !(aspectRatio > 0.05f)) {
                 return null;

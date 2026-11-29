@@ -92,10 +92,14 @@ public final class XiamenRouteScope {
      * 我们自己把方向值带进来，条带 / 站位 / 站名 / 终点三角就都能用<b>同一条</b>镜像规则。</p>
      */
     private static final ThreadLocal<String> BRAND = new ThreadLocal<>();
+    /** 线路图是在 ForkJoinPool 工作线程上生成的 —— ThreadLocal 传不过去，这里留一份“最近一次”兜底。 */
+    private static volatile String lastBrand;
+    private static volatile String lastKind;
 
     /** 当前渲染的是哪个品牌的门（{@code xiamen} / {@code shenzhen}），吊板版式按它分流。 */
     public static void brand(final String brand) {
         BRAND.set(brand);
+        lastBrand = brand;
     }
 
     private static final ThreadLocal<String> KIND = new ThreadLocal<>();
@@ -106,11 +110,13 @@ public final class XiamenRouteScope {
     }
 
     public static String kind() {
-        return KIND.get();
+        final String value = KIND.get();
+        return value == null ? lastKind : value;
     }
 
     public static String brand() {
-        return BRAND.get();
+        final String value = BRAND.get();
+        return value == null ? lastBrand : value;
     }
 
     public static void arrow(final int direction) {
