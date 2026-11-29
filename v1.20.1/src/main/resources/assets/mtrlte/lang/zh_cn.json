@@ -702,5 +702,8 @@
   "message.mtrlte.ticket_machine.ui.off": "关机",
   "block.mtrlte.hk_destination_light_full": "港铁终点站指示灯（满方块）",
   "item.mtrlte.hk_destination_light_full": "港铁终点站指示灯（满方块）",
-  "tooltip.mtrlte.hk_destination_light_full": "一整格立方体的终点站指示灯：埋进墙体 / 吊顶里用，整块按终点站色发光。规则和灯带款一样，没有车时熄灭。"
+  "tooltip.mtrlte.hk_destination_light_full": "一整格立方体的终点站指示灯：埋进墙体 / 吊顶里用，整块按终点站色发光。规则和灯带款一样，没有车时熄灭。",
+  "block.mtrlte.hk_mosaic_tile": "港铁彩虹马赛克瓷砖",
+  "item.mtrlte.hk_mosaic_tile": "港铁彩虹马赛克瓷砖",
+  "tooltip.mtrlte.hk_mosaic_tile": "6 个面、每面 8×8 小瓷砖都能单独染色。空手右键打开染色面板：笔刷上色、框选、油漆桶批量填，确认后才会生效。"
 }

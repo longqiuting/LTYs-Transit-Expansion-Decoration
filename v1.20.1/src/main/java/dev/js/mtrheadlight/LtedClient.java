@@ -46,6 +46,7 @@ public final class LtedClient implements ClientModInitializer {
         new XiamenClient().onInitializeClient();
         new RegionalLogosClient().onInitializeClient();
         new dev.js.mtrheadlight.region.fuzhou.FuzhouMachinesClient().onInitializeClient();
+        dev.js.mtrheadlight.region.hk.MosaicClient.init();
         net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(
                 dev.js.mtrheadlight.region.hk.HkDestinationLights.entityType(),
                 context -> new dev.js.mtrheadlight.region.hk.HkDestinationLightRenderer());
