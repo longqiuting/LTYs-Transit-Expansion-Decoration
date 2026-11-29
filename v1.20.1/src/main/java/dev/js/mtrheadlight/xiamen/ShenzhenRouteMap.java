@@ -81,16 +81,23 @@ public final class ShenzhenRouteMap {
             }
 
             // ---- 线路带
+            final int arrowLen = Math.max(10, Math.round(thick * 2.6f));
+            final int arrowHalf = Math.max(8, Math.round(thick * 2.2f));
+            final int endCx = leftward ? xs[0] : xs[n - 1];
+            final int tipX = leftward ? endCx + radius + 2 : endCx - radius - 2;
+            final int shaftEnd = leftward ? tipX - Math.round(arrowLen * 0.8f)
+                    : tipX + Math.round(arrowLen * 0.8f);
+
             g.setStroke(new BasicStroke(thick, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
             g.setColor(lineColor);
-            g.drawLine(xs[minIndex(xs)], bandY, xs[maxIndex(xs)], bandY);
+            if (leftward) {
+                g.drawLine(shaftEnd, bandY, xs[maxIndex(xs)], bandY);
+            } else {
+                g.drawLine(xs[minIndex(xs)], bandY, shaftEnd, bandY);
+            }
 
-            // ---- 两端终点箭头（chevron，指向前进方向）
-            final int arrowLen = Math.max(10, Math.round(thick * 2.4f));
-            final int arrowHalf = Math.max(8, Math.round(thick * 1.9f));
-            drawChevron(g, lineColor,
-                    leftward ? xs[0] - radius - arrowLen - 3 : xs[n - 1] + radius + arrowLen + 3,
-                    bandY, arrowLen, arrowHalf, !leftward);
+            // ---- 终点箭头：夹在线路带与终点圆之间，箭尖顶着圆
+            drawChevron(g, lineColor, tipX, bandY, arrowLen, arrowHalf, !leftward);
 
             // ---- 站点圆
             for (int i = 0; i < n; i++) {
@@ -133,12 +140,15 @@ public final class ShenzhenRouteMap {
         final Color color = new Color((swap.rgb >> 16) & 0xFF, (swap.rgb >> 8) & 0xFF, swap.rgb & 0xFF);
 
         // 尖角箭头：从站点圆下沿拉下来，尖头指向下方（和厦门追逐箭头引出的那一段同形）
+        // 换乘引线按手绘图：圆下先一段等宽粗杆，再收成尖头
         final int tipY = plateY - 1;
         final int baseY = bandY + radius - 1;
-        final int halfW = Math.max(2, Math.round(radius * 0.42f));
+        final int halfW = Math.max(3, Math.round(radius * 0.55f));
+        final int taperY = tipY - Math.round((tipY - baseY) * 0.38f);
         g.setColor(color);
+        g.fillRect(cx - halfW, baseY, halfW * 2, taperY - baseY);
         g.fillPolygon(new int[] {cx, cx - halfW, cx + halfW},
-                new int[] {tipY, baseY, baseY}, 3);
+                new int[] {tipY, taperY, taperY}, 3);
 
         // 圆角矩形标：换乘线路底色，里面「大号线路号 + 号线」
         final String number = swap.number == null ? "" : swap.number.trim();
@@ -186,15 +196,17 @@ public final class ShenzhenRouteMap {
                 continue;
             }
             final AffineTransform old = g.getTransform();
-            g.rotate(Math.toRadians(-60), xs[i], baselineY);
+            g.rotate(Math.toRadians(45), xs[i], baselineY);
             g.setFont(cjkFont);
             g.setColor(i == currentIndex ? new Color(DOT_RED) : new Color(TEXT_DARK));
-            g.drawString(name, xs[i], baselineY);
+            final int nameW = g.getFontMetrics().stringWidth(name);
+            g.drawString(name, xs[i] - nameW, baselineY);
             final String enText = en[i] == null ? "" : en[i].trim();
             if (!enText.isEmpty()) {
                 g.setFont(enFont);
                 g.setColor(new Color(TEXT_GRAY));
-                g.drawString(enText, xs[i], baselineY - Math.round(cjkSize * 1.45f));
+                final int enW = g.getFontMetrics().stringWidth(enText);
+                g.drawString(enText, xs[i] - enW, baselineY - Math.round(cjkSize * 1.45f));
             }
             g.setTransform(old);
         }
@@ -209,7 +221,7 @@ public final class ShenzhenRouteMap {
                                     final boolean rightward) {
         final int dir = rightward ? 1 : -1;
         final int back = tipX - dir * len;
-        final int notch = tipX - dir * Math.round(len * 0.78f);
+        final int notch = tipX - dir * Math.round(len * 0.82f);
         g.setColor(color);
         g.fillPolygon(new int[] {tipX, back, notch, back},
                 new int[] {lineY, lineY - half, lineY, lineY + half}, 4);
