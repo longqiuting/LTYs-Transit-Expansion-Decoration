@@ -726,5 +726,11 @@
   "message.mtrlte.exit_sign.arrow.1": "Exit sign: left",
   "message.mtrlte.exit_sign.arrow.2": "Exit sign: right",
   "message.mtrlte.exit_sign.arrow.3": "Exit sign: hidden",
-  "message.mtrlte.psl.arrow.3": "Exit arrow: hidden"
+  "message.mtrlte.psl.arrow.3": "Exit arrow: hidden",
+  "block.mtrlte.shenzhen_new_logo": "Shenzhen Metro Logo (new)",
+  "block.mtrlte.mtr_corp_logo": "MTR Corporation Logo",
+  "block.mtrlte.kcr_logo": "KCR Logo",
+  "block.mtrlte.wall_sign_shenzhen_new": "Shenzhen Metro (new) Wall Sign",
+  "block.mtrlte.wall_sign_mtr_corp": "MTR Corporation Wall Sign",
+  "block.mtrlte.wall_sign_kcr": "KCR Wall Sign"
 }

@@ -13,7 +13,7 @@ const zlib = require("zlib");
 
 const VER = process.argv[2] || "v1.20.1";
 const ROOT = path.join(VER, "src/main/resources");
-const IDS = ["xiamen", "jiaomei", "lte", "fuzhou", "shenzhen", "mtr_hk"];
+const IDS = ["xiamen", "jiaomei", "lte", "fuzhou", "shenzhen", "shenzhen_new", "mtr_hk", "mtr_corp", "kcr"];
 
 const FACINGS = [
   ["north", 0],
@@ -44,7 +44,10 @@ const BRAND_LABEL = {
   lte: "LTE",
   fuzhou: "福州地铁",
   shenzhen: "深圳地铁",
+  shenzhen_new: "深圳地铁（新版）",
   mtr_hk: "香港地铁（MTR）",
+  mtr_corp: "地铁公司",
+  kcr: "九广铁路",
 };
 const BLOCKSTATE_COMMENT = {
   xiamen:

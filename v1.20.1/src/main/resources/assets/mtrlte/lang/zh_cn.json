@@ -728,5 +728,11 @@
   "message.mtrlte.exit_sign.arrow.1": "安全出口标志：向左",
   "message.mtrlte.exit_sign.arrow.2": "安全出口标志：向右",
   "message.mtrlte.exit_sign.arrow.3": "安全出口标志：不显示",
-  "message.mtrlte.psl.arrow.3": "安全出口标志：不显示"
+  "message.mtrlte.psl.arrow.3": "安全出口标志：不显示",
+  "block.mtrlte.shenzhen_new_logo": "深圳地铁 标志（新版）",
+  "block.mtrlte.mtr_corp_logo": "香港地铁公司 标志",
+  "block.mtrlte.kcr_logo": "九广铁路 标志",
+  "block.mtrlte.wall_sign_shenzhen_new": "深圳地铁（新版）贴墙标识",
+  "block.mtrlte.wall_sign_mtr_corp": "地铁公司 贴墙标识",
+  "block.mtrlte.wall_sign_kcr": "九广铁路 贴墙标识"
 }

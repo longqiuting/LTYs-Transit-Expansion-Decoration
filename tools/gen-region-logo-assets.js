@@ -22,7 +22,10 @@ const SRC = process.env.SRC || "C:/Users/AD/Downloads";
 const BRANDS = [
   { id: "fuzhou", src: "福州地铁.png" },
   { id: "shenzhen", src: "深圳地铁.png" },
+  { id: "shenzhen_new", src: "深圳地铁新版logo.png" },
   { id: "mtr_hk", src: "港铁.png" },
+  { id: "mtr_corp", src: "地铁公司logo.png" },
+  { id: "kcr", src: "九广铁路logo.png" },
 ];
 
 const writeText = (rel, text) => {
@@ -152,8 +155,8 @@ const tabItemModel = (id) => `{
 for (const brand of BRANDS) {
   const src = path.join(SRC, brand.src);
   if (!fs.existsSync(src)) {
-    console.error("!! 找不到源图", src);
-    process.exit(1);
+    console.error("!! 找不到源图（跳过，不覆盖已有资源）", src);
+    continue;
   }
 
   // 贴图：原图直拷（两份同字节）

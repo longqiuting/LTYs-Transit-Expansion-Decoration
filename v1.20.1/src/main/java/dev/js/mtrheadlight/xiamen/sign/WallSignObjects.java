@@ -111,13 +111,20 @@ public final class WallSignObjects {
                 dev.js.mtrheadlight.region.RegionalTabs.SHENZHEN_TAB_ID);
         final Entry mtrHk = add("wall_sign_mtr_hk", "mtr_hk_logo",
                 dev.js.mtrheadlight.region.RegionalTabs.MTR_HK_TAB_ID);
+        final Entry shenzhenNew = add("wall_sign_shenzhen_new", "shenzhen_new_logo",
+                dev.js.mtrheadlight.region.RegionalTabs.SHENZHEN_TAB_ID);
+        final Entry mtrCorp = add("wall_sign_mtr_corp", "mtr_corp_logo",
+                dev.js.mtrheadlight.region.RegionalTabs.MTR_HK_TAB_ID);
+        final Entry kcr = add("wall_sign_kcr", "kcr_logo",
+                dev.js.mtrheadlight.region.RegionalTabs.MTR_HK_TAB_ID);
 
-        // 方块实体类型必须在这六个方块之后：Fabric 的 builder 会把方块记进去（校验方块的 BE 类型）。
+        // 方块实体类型必须在这些方块之后：Fabric 的 builder 会把方块记进去（校验方块的 BE 类型）。
         try {
             entityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, new Identifier(NAMESPACE, "wall_sign_xiamen"),
                     FabricBlockEntityTypeBuilder.create(WallSignBlockEntity::new,
                             xiamen.block(), jiaomei.block(), lte.block(),
-                            fuzhou.block(), shenzhen.block(), mtrHk.block()).build());
+                            fuzhou.block(), shenzhen.block(), mtrHk.block(),
+                            shenzhenNew.block(), mtrCorp.block(), kcr.block()).build());
         } catch (Throwable t) {
             LteLog.LOGGER.error("[lte] wall sign: could not register the block entity type", t);
         }
