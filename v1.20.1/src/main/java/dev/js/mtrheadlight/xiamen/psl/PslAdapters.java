@@ -102,6 +102,9 @@ public final class PslAdapters {
             return;
         }
         PslDoorOverride.runBypassed(() -> {
+            // 先写它的配置表（会走同步），再写字段让本端立刻生效
+            setExtra(entity, "isolation", "true");
+            setExtra(entity, "doorOpenOverride", String.valueOf(open));
             final boolean isolated = call(entity, "setLocalIsolation", true);
             final boolean overridden = call(entity, "setLocalDoorOpenOverride", open);
             if (!isolated || !overridden) {
@@ -118,7 +121,22 @@ public final class PslAdapters {
         if (!isFangsuDoor(entity)) {
             return;
         }
-        PslDoorOverride.runBypassed(() -> call(entity, "setLocalIsolation", false));
+        PslDoorOverride.runBypassed(() -> {
+            setExtra(entity, "isolation", "false");
+            call(entity, "setLocalIsolation", false);
+        });
+    }
+
+    /** 方速的 FunctionalObjBlockEntity 用 extraConfigs 存状态（同步走这张表）。 */
+    private static boolean setExtra(final Object target, final String key, final String value) {
+        try {
+            final java.lang.reflect.Method method = target.getClass()
+                    .getMethod("setExtraConfig", String.class, String.class);
+            method.invoke(target, key, value);
+            return true;
+        } catch (final Throwable t) {
+            return false;
+        }
     }
 
     private static boolean call(final Object target, final String name, final boolean value) {
