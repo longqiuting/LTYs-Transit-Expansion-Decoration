@@ -28,6 +28,8 @@ public class PslBlockEntity extends BlockEntity {
     private int tickCounter;
     /** 上一 tick 是否处于隔离（用于复位时撤掉覆写）。 */
     private boolean wasIsolated;
+    /** 本次会话是否已把隔离状态同步给客户端。 */
+    private boolean notified;
 
     public PslBlockEntity(final BlockPos pos, final BlockState state) {
         super(PslObjects.entityType(), pos, state);
@@ -68,6 +70,12 @@ public class PslBlockEntity extends BlockEntity {
                 entity.wasIsolated = false;
                 PslDoors.clearIsolation(world, entity.platformId);
             }
+            return;
+        }
+        if (!entity.notified) {
+            entity.notified = true;
+            entity.wasIsolated = true;
+            PslDoors.applyIsolation(world, entity.platformId, entity.desiredOpen, true);
             return;
         }
         entity.wasIsolated = true;

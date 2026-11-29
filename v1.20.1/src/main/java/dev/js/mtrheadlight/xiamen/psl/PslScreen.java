@@ -27,11 +27,13 @@ public final class PslScreen extends Screen {
     private ButtonWidget closeButton;
 
     public PslScreen(final BlockPos pos, final boolean isolated, final long platformId,
-                     final long[] platformIds, final String[] platformNames) {
+                     final boolean desiredOpen, final long[] platformIds,
+                     final String[] platformNames) {
         super(Text.literal("屏蔽门控制面板"));
         this.pos = pos;
         this.isolated = isolated;
         this.platformId = platformId;
+        this.openState = desiredOpen ? Boolean.TRUE : Boolean.FALSE;
         this.platformIds = platformIds;
         this.platformNames = platformNames;
     }

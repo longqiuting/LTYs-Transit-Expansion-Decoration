@@ -78,6 +78,7 @@ public final class PslNet {
             buf.writeBlockPos(pos);
             buf.writeBoolean(psl.isolated());
             buf.writeLong(psl.platformId());
+            buf.writeBoolean(psl.desiredOpen());
 
             // 站台列表：面板里「选择站台」用（自动识别不到时能手工绑）
             final List<Platform> platforms = new ArrayList<>();

@@ -110,6 +110,7 @@ public final class PslDoors {
             PslAdapters.apply(serverWorld, pos, open);
             PslAdapters.applyMetropolis(serverWorld, pos, open);
         }
+        LteLog.LOGGER.info("[lte] psl isolate: platform={} doors={} open={}", platformId, doors.size(), open);
         if (notify && !doors.isEmpty()) {
             PslNet.sendDoors(serverWorld, doors, open);
         }

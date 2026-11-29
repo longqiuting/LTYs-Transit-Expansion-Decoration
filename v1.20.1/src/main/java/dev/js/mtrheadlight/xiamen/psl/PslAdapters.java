@@ -81,6 +81,42 @@ public final class PslAdapters {
         });
     }
 
+    private static void setField(final Object target, final String name, final Object value) {
+        try {
+            final java.lang.reflect.Field field = findField(target.getClass(), name);
+            if (field != null) {
+                field.setAccessible(true);
+                field.set(target, value);
+            }
+        } catch (final Throwable t) {
+            LteLog.LOGGER.warn("[lte] psl: could not set fangsu field {}", name, t);
+        }
+    }
+
+    private static Object getField(final Object target, final String name) {
+        try {
+            final java.lang.reflect.Field field = findField(target.getClass(), name);
+            if (field != null) {
+                field.setAccessible(true);
+                return field.get(target);
+            }
+        } catch (final Throwable ignored) {
+            // 没有这个字段就当作不知道
+        }
+        return null;
+    }
+
+    private static java.lang.reflect.Field findField(final Class<?> type, final String name) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            try {
+                return c.getDeclaredField(name);
+            } catch (final NoSuchFieldException ignored) {
+                // 往父类找
+            }
+        }
+        return null;
+    }
+
     /** 复位时把进度表清掉（门的实际状态交还列车）。 */
     public static void releaseMetropolis(final BlockPos pos) {
         METRO_PROGRESS.remove(pos.asLong());
@@ -102,16 +138,14 @@ public final class PslAdapters {
             return;
         }
         PslDoorOverride.runBypassed(() -> {
-            // 先写它的配置表（会走同步），再写字段让本端立刻生效
-            setExtra(entity, "isolation", "true");
-            setExtra(entity, "doorOpenOverride", String.valueOf(open));
-            final boolean isolated = call(entity, "setLocalIsolation", true);
-            final boolean overridden = call(entity, "setLocalDoorOpenOverride", open);
-            if (!isolated || !overridden) {
-                // 老版本没有本地隔离字段：退回直接推目标
-                invoke(entity, setDoorTarget, open);
-                invoke(entity, setDoorValue, open ? 1.0F : 0.0F);
-            }
+            // 只写字段：调 setLocalIsolation 会把 isolation 存进 extraConfigs，
+            // 而它读到配置时会按 getDoorValue() 重算 dispDoorValue → 表现成「啪一下全开」。
+            setField(entity, "isolation", Boolean.TRUE);
+            setField(entity, "doorTarget", open);
+            final Object raw = getField(entity, "doorValue");
+            final float from = raw instanceof final Float f ? f : (open ? 0.0F : 1.0F);
+            final float next = open ? Math.min(1.0F, from + 0.25F) : Math.max(0.0F, from - 0.25F);
+            setField(entity, "doorValue", next);
         });
     }
 
@@ -121,10 +155,7 @@ public final class PslAdapters {
         if (!isFangsuDoor(entity)) {
             return;
         }
-        PslDoorOverride.runBypassed(() -> {
-            setExtra(entity, "isolation", "false");
-            call(entity, "setLocalIsolation", false);
-        });
+        PslDoorOverride.runBypassed(() -> setField(entity, "isolation", Boolean.FALSE));
     }
 
     /** 方速的 FunctionalObjBlockEntity 用 extraConfigs 存状态（同步走这张表）。 */

@@ -127,6 +127,7 @@ public final class PslObjects {
                         final var pos = buf.readBlockPos();
                         final boolean isolated = buf.readBoolean();
                         final long platformId = buf.readLong();
+                        final boolean desiredOpen = buf.readBoolean();
                         final int count = buf.readVarInt();
                         final long[] ids = new long[count];
                         final String[] names = new String[count];
@@ -135,7 +136,7 @@ public final class PslObjects {
                             names[i] = buf.readString(96);
                         }
                         client.execute(() -> MinecraftClient.getInstance().setScreen(
-                                new PslScreen(pos, isolated, platformId, ids, names)));
+                                new PslScreen(pos, isolated, platformId, desiredOpen, ids, names)));
                     });
         } catch (final Throwable t) {
             LteLog.LOGGER.warn("[lte] psl panel unavailable on the client", t);
