@@ -1,4 +1,4 @@
-// 所有售票机通用的配置面板：模式 / 颜色数据源 / LED 文字，不支持的项置灰。
+// 售票机通用配置面板：模式 / 颜色数据源 / 线路选择 / LED 文字。
 package dev.js.mtrheadlight.machine;
 
 import dev.js.mtrheadlight.ColorPickerScreen;
@@ -18,31 +18,30 @@ import java.util.List;
 /**
  * 售票机配置面板（所有款式共用）。
  *
- * <p>三行：<b>售票机模式</b>（方速 / 原版 / 关机）、<b>面板颜色数据源</b>（车站色 / 线路色 / 自选色，
- * 自选色点开取色面板、线路色点色块）、<b>LED 文字</b>（输入框 + 滚动/固定）。
- *
- * <p>款式不支持的行整行不出现、按钮全部置灰 —— 厦门与港铁那两台老售票机只有模式一行。
+ * <p>三行：<b>售票机模式</b>、<b>面板颜色数据源</b>（车站色 / 线路色 / 自选色）、<b>LED 文字</b>。
+ * 选「线路色」后下面出现一个「线路：xxx」按钮，点进去是线路列表（和 MTR 的线路选择一个样子），
+ * 而不是把颜色方块直接铺在面板上。
  */
 public final class MachineConfigScreen extends Screen {
 
     private static final int W = 240;
 
     private final BlockPos pos;
-    private final List<Integer> lineColors;
+    private final List<RouteChoice> routes;
     private MachineConfig config;
 
     private final List<ButtonWidget> modeButtons = new ArrayList<>();
     private final List<ButtonWidget> sourceButtons = new ArrayList<>();
-    private final List<ButtonWidget> lineButtons = new ArrayList<>();
     private ButtonWidget customButton;
+    private ButtonWidget routeButton;
     private ButtonWidget scrollButton;
 
     public MachineConfigScreen(final BlockPos pos, final MachineConfig config,
-                               final List<Integer> lineColors) {
+                               final List<RouteChoice> routes) {
         super(Text.literal("售票机设置"));
         this.pos = pos;
         this.config = config;
-        this.lineColors = lineColors;
+        this.routes = routes;
     }
 
     @Override
@@ -50,7 +49,6 @@ public final class MachineConfigScreen extends Screen {
         final int left = this.width / 2 - W / 2;
         int y = this.height / 2 - 84;
 
-        // ── 售票机模式 ──
         final String[] modeNames = {"方速", "原版", "关机"};
         this.modeButtons.clear();
         for (int i = 0; i < 3; i++) {
@@ -66,7 +64,6 @@ public final class MachineConfigScreen extends Screen {
         }
         y += 28;
 
-        // ── 面板颜色数据源 ──
         if (this.config.supports(MachineConfig.CAP_COLOR)) {
             final String[] sourceNames = {"车站色", "线路色", "自选色"};
             this.sourceButtons.clear();
@@ -90,23 +87,17 @@ public final class MachineConfigScreen extends Screen {
                     }))).dimensions(left, y, 116, 20).build();
             this.addDrawableChild(this.customButton);
 
-            this.lineButtons.clear();
-            int x = left + 124;
-            for (int i = 0; i < Math.min(5, this.lineColors.size()); i++) {
-                final int rgb = this.lineColors.get(i);
-                final ButtonWidget button = ButtonWidget.builder(Text.literal("■"), b -> {
-                    this.config = this.config.with(this.config.mode(), this.config.colorSource(),
-                            this.config.custom(), rgb, this.config.text(), this.config.scroll());
-                    refresh();
-                }).dimensions(x, y, 20, 20).build();
-                this.lineButtons.add(button);
-                this.addDrawableChild(button);
-                x += 22;
-            }
+            // 线路：一个按钮，点进去是线路列表（不再铺一排色块）
+            this.routeButton = ButtonWidget.builder(routeLabel(), b ->
+                    this.client.setScreen(new RouteSelectScreen(this, this.routes, color -> {
+                        this.config = this.config.with(this.config.mode(), this.config.colorSource(),
+                                this.config.custom(), color, this.config.text(), this.config.scroll());
+                        this.client.setScreen(this);
+                    }))).dimensions(left + 122, y, 118, 20).build();
+            this.addDrawableChild(this.routeButton);
             y += 28;
         }
 
-        // ── LED 文字 ──
         if (this.config.supports(MachineConfig.CAP_LED)) {
             final TextFieldWidget field = new TextFieldWidget(this.textRenderer, left, y, 170, 20,
                     Text.literal("LED 文字"));
@@ -127,7 +118,6 @@ public final class MachineConfigScreen extends Screen {
             y += 32;
         }
 
-        // ── 完成 / 取消 ──
         this.addDrawableChild(ButtonWidget.builder(Text.literal("完成"), b -> {
             final MachineConfig finalConfig = this.config.normalized();
             final PacketByteBuf buf = PacketByteBufs.create();
@@ -151,7 +141,16 @@ public final class MachineConfigScreen extends Screen {
         return Text.literal(this.config.scroll() ? "滚动" : "固定");
     }
 
-    /** 选中项前面加 ▶，没选中的保持原样；不支持的项保持置灰。 */
+    /** 「线路：1号线」这种标签；找不到名字就显示颜色值。 */
+    private Text routeLabel() {
+        for (final RouteChoice route : this.routes) {
+            if ((route.color() & 0xFFFFFF) == (this.config.line() & 0xFFFFFF)) {
+                return Text.literal("线路：" + route.name());
+            }
+        }
+        return Text.literal(String.format("线路：#%06X", this.config.line()));
+    }
+
     private void refresh() {
         final String[] modeNames = {"方速", "原版", "关机"};
         for (int i = 0; i < this.modeButtons.size(); i++) {
@@ -166,8 +165,9 @@ public final class MachineConfigScreen extends Screen {
             this.customButton.active = this.config.colorSource() == 2;
             this.customButton.setMessage(Text.literal(String.format("自选颜色：#%06X", this.config.custom())));
         }
-        for (final ButtonWidget button : this.lineButtons) {
-            button.active = this.config.colorSource() == 1;
+        if (this.routeButton != null) {
+            this.routeButton.active = this.config.colorSource() == 1;
+            this.routeButton.setMessage(routeLabel());
         }
         if (this.scrollButton != null) {
             this.scrollButton.setMessage(scrollLabel());

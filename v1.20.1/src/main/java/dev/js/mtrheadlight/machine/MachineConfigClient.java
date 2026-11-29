@@ -1,4 +1,4 @@
-// 售票机配置面板的客户端接线：收「打开面板」的包、把线路色列给面板用。
+// 售票机配置面板的客户端接线：收「打开面板」的包、把「本站经过的线路」列给面板用。
 package dev.js.mtrheadlight.machine;
 
 import dev.js.mtrheadlight.LteLog;
@@ -6,9 +6,9 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 /** 面板的客户端入口（幂等，任何客户端初始化阶段都能调）。 */
 public final class MachineConfigClient {
@@ -37,7 +37,7 @@ public final class MachineConfigClient {
                         final MachineConfig config = new MachineConfig(mode, source, custom, line,
                                 text, scroll, caps);
                         client.execute(() -> client.setScreen(
-                                new MachineConfigScreen(pos, config, lineColors(pos))));
+                                new MachineConfigScreen(pos, config, routeChoices(pos))));
                     });
         } catch (final Throwable t) {
             LteLog.LOGGER.warn("[lte] machine config panel unavailable on the client", t);
@@ -45,15 +45,12 @@ public final class MachineConfigClient {
     }
 
     /**
-     * 这台机器所在车站「经过的线路」的颜色（面板上「线路色」那排色块）。
+     * 这台机器所在车站「经过的线路」（颜色 + 名字），面板里「选择线路」列表就是它。
      *
-     * <p>用 {@code stationIdToRoutes} 按车站取，而不是把整个世界所有线路都列出来 —— 之前那样
-     * 几百条线全塞进面板，机器所在站一条都不显眼，等于没有入口。
-     *
-     * @param pos 机器（上半段）的坐标，用来反查站台 → 车站
+     * <p>用 {@code stationIdToRoutes} 按车站取 —— MTR 自己也是这么列线路的；取不到才退回全路线。
      */
-    private static List<Integer> lineColors(final net.minecraft.util.math.BlockPos pos) {
-        final Set<Integer> colors = new LinkedHashSet<>();
+    private static List<RouteChoice> routeChoices(final BlockPos pos) {
+        final Map<Integer, RouteChoice> choices = new LinkedHashMap<>();
         try {
             final long platformId = mtr.data.RailwayData.getClosePlatformId(
                     mtr.client.ClientData.PLATFORMS, mtr.client.ClientData.DATA_CACHE, pos, 5, 3, 3);
@@ -65,7 +62,7 @@ public final class MachineConfigClient {
                     for (final var tuple : routes.values()) {
                         final int rgb = tuple.color & 0xFFFFFF;
                         if (rgb != 0) {
-                            colors.add(rgb);
+                            choices.putIfAbsent(rgb, new RouteChoice(rgb, tuple.name));
                         }
                     }
                 }
@@ -73,21 +70,18 @@ public final class MachineConfigClient {
         } catch (final Throwable ignored) {
             // 没装 MTR / 数据没同步：下面退回全路线列表
         }
-        if (colors.isEmpty()) {
+        if (choices.isEmpty()) {
             try {
                 for (final mtr.data.Route route : mtr.client.ClientData.ROUTES) {
                     final int rgb = route.color & 0xFFFFFF;
                     if (rgb != 0) {
-                        colors.add(rgb);
-                    }
-                    if (colors.size() >= 8) {
-                        break;
+                        choices.putIfAbsent(rgb, new RouteChoice(rgb, route.name));
                     }
                 }
             } catch (final Throwable ignored) {
-                // 还是空：面板上就不显示色块
+                // 还是空：面板里线路列表就是「没有线路数据」
             }
         }
-        return new ArrayList<>(colors);
+        return new ArrayList<>(choices.values());
     }
 }

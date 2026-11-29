@@ -54,8 +54,9 @@ public class MosaicTileBlock extends Block implements BlockEntityProvider {
     @Override
     public ActionResult onUse(final BlockState state, final World world, final BlockPos pos,
                               final PlayerEntity player, final Hand hand, final BlockHitResult hit) {
-        if (player.isHolding(mtr.Items.BRUSH.get())) {
-            return ActionResult.PASS; // 刷子留给别的用途（比如复制属性）
+        // 只有拿刷子右键才进染色面板；空手 / 其它物品右键什么都不做
+        if (!player.isHolding(mtr.Items.BRUSH.get())) {
+            return ActionResult.PASS;
         }
         if (world.isClient) {
             return ActionResult.SUCCESS;
