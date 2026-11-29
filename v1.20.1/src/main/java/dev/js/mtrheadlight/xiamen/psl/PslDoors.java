@@ -74,7 +74,8 @@ public final class PslDoors {
                         final BlockPos pos = new BlockPos(x, y, z);
                         final BlockEntity candidate = world.getBlockEntity(pos);
                         if (candidate instanceof BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase
-                                || PslAdapters.isFangsuDoor(candidate)) {
+                                || PslAdapters.isFangsuDoor(candidate)
+                                || PslAdapters.isMetropolisDoor(world, pos)) {
                             doors.add(pos);
                         }
                     }
@@ -107,6 +108,7 @@ public final class PslDoors {
             PslDoorOverride.put(serverWorld, pos, open);
             // 方速的门：它自己的 BE 里存 doorTarget/doorValue，直接推过去
             PslAdapters.apply(serverWorld, pos, open);
+            PslAdapters.applyMetropolis(serverWorld, pos, open);
         }
         if (notify && !doors.isEmpty()) {
             PslNet.sendDoors(serverWorld, doors, open);
@@ -123,6 +125,7 @@ public final class PslDoors {
         for (final BlockPos pos : doors) {
             PslDoorOverride.remove(serverWorld, pos);
             PslAdapters.release(serverWorld, pos);
+            PslAdapters.releaseMetropolis(pos);
         }
         PslNet.sendDoors(serverWorld, doors, null);
     }

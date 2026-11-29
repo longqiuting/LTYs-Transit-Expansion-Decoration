@@ -14,6 +14,9 @@ public final class PslAdapters {
 
     private static boolean probed;
     private static Class<?> doorInterface;
+    private static Class<?> metroInterface;
+    private static Method metrodSetOpenState;
+    private static final java.util.Map<Long, Float> METRO_PROGRESS = new java.util.concurrent.ConcurrentHashMap<>();
     private static Method setDoorTarget;
     private static Method setDoorValue;
 
@@ -36,6 +39,51 @@ public final class PslAdapters {
             LteLog.LOGGER.info("[lte] psl: fangsu door adapter unavailable ({})", t.toString());
             doorInterface = null;
         }
+        if (FabricLoader.getInstance().isModLoaded("metropolis")) {
+            try {
+                metroInterface = Class.forName("team.dovecotmc.metropolis.block.interfaces.IBlockPlatformDoor");
+                metrodSetOpenState = metroInterface.getMethod("setOpenState", boolean.class, float.class,
+                        World.class, BlockPos.class, net.minecraft.block.BlockState.class);
+            } catch (final Throwable t) {
+                LteLog.LOGGER.info("[lte] psl: metropolis door adapter unavailable ({})", t.toString());
+                metroInterface = null;
+            }
+        }
+    }
+
+    /** 这个方块是不是 metropolis 的屏蔽门。 */
+    public static boolean isMetropolisDoor(final World world, final BlockPos pos) {
+        probe();
+        return metroInterface != null && world != null && world.isChunkLoaded(pos)
+                && metroInterface.isInstance(world.getBlockState(pos).getBlock());
+    }
+
+    /**
+     * metropolis 的门：它只有 setOpenState(open, openValue, ...)，openValue 是 0~1 的进度。
+     * 这里按每次调用推进 0.25（PSL 每 2 tick 调一次 ≈ 0.5 s 走完），和它列车那套手感接近。
+     */
+    public static void applyMetropolis(final World world, final BlockPos pos, final boolean open) {
+        if (!isMetropolisDoor(world, pos)) {
+            return;
+        }
+        final long key = pos.asLong();
+        final float target = open ? 1.0F : 0.0F;
+        final float current = METRO_PROGRESS.getOrDefault(key, open ? 0.0F : 1.0F);
+        final float next = open ? Math.min(target, current + 0.25F) : Math.max(target, current - 0.25F);
+        METRO_PROGRESS.put(key, next);
+        PslDoorOverride.runBypassed(() -> {
+            try {
+                metrodSetOpenState.invoke(world.getBlockState(pos).getBlock(), open, next,
+                        world, pos, world.getBlockState(pos));
+            } catch (final Throwable t) {
+                LteLog.LOGGER.warn("[lte] psl: could not drive a metropolis door at {}", pos, t);
+            }
+        });
+    }
+
+    /** 复位时把进度表清掉（门的实际状态交还列车）。 */
+    public static void releaseMetropolis(final BlockPos pos) {
+        METRO_PROGRESS.remove(pos.asLong());
     }
 
     /** 这个方块实体是不是方速的门。 */
