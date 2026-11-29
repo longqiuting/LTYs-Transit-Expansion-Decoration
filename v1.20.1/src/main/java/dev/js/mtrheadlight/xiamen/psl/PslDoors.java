@@ -72,15 +72,6 @@ public final class PslDoors {
                     for (int y = minY; y <= maxY + 4; y++) {
                         final BlockEntity entity = serverWorld.getBlockEntity(new BlockPos(x, y, z));
                         if (entity instanceof final BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase door) {
-                            // 屏蔽门上下两格共用一个门状态：只认下半格，
-                            // 上下都调会互相覆盖 → 表现成「抖一下、开条缝又关上」
-                            final BlockState doorState = serverWorld.getBlockState(
-                                    new BlockPos(x, y, z));
-                            if (doorState.contains(net.minecraft.state.property.Properties.DOUBLE_BLOCK_HALF)
-                                    && doorState.get(net.minecraft.state.property.Properties.DOUBLE_BLOCK_HALF)
-                                    != DoubleBlockHalf.LOWER) {
-                                continue;
-                            }
                             door.setOpen(open ? 1 : 0);
                             changed++;
                         }

@@ -118,11 +118,13 @@ public final class PslNet {
             }
             case ACTION_OPEN -> {
                 if (psl.isolated()) {
+                    psl.setDesiredOpen(true);
                     PslDoors.setPlatformDoors(player.getWorld(), psl.platformId(), true);
                 }
             }
             case ACTION_CLOSE -> {
                 if (psl.isolated()) {
+                    psl.setDesiredOpen(false);
                     PslDoors.setPlatformDoors(player.getWorld(), psl.platformId(), false);
                 }
             }

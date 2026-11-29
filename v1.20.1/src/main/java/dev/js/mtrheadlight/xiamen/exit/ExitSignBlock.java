@@ -57,7 +57,7 @@ public class ExitSignBlock extends Block {
     @Override
     public VoxelShape getCollisionShape(final BlockState state, final BlockView world,
                                         final BlockPos pos, final ShapeContext context) {
-        return VoxelShapes.empty();
+        return SHAPE;
     }
 
     @Override

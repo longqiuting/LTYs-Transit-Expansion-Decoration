@@ -17,11 +17,15 @@ public class PslBlockEntity extends BlockEntity {
 
     private static final String TAG_ISOLATE = "Isolate";
     private static final String TAG_PLATFORM = "PlatformId";
+    private static final String TAG_DESIRED = "DesiredOpen";
 
     /** true = 隔离（门跟 PSL 按钮走）；false = 复位（门跟列车走）。 */
     private boolean isolate;
     /** 绑定的站台 id（0 = 没绑上，面板里会提示）。 */
     private long platformId;
+    /** 隔离时希望门开着还是关着（列车不管）。 */
+    private boolean desiredOpen;
+    private int tickCounter;
 
     public PslBlockEntity(final BlockPos pos, final BlockState state) {
         super(PslObjects.entityType(), pos, state);
@@ -40,6 +44,28 @@ public class PslBlockEntity extends BlockEntity {
         this.platformId = id;
         this.markDirty();
         this.sync();
+    }
+
+    public boolean desiredOpen() {
+        return this.desiredOpen;
+    }
+
+    public void setDesiredOpen(final boolean value) {
+        this.desiredOpen = value;
+        this.markDirty();
+    }
+
+    /** 隔离时每 4 tick 重新下发一次：MTR 的外部控制只保活一小段时间，不重发门会自己关回去。 */
+    public static void tick(final World world, final BlockPos pos, final BlockState state,
+                            final PslBlockEntity entity) {
+        if (world.isClient || !entity.isolate) {
+            return;
+        }
+        if (++entity.tickCounter < 4) {
+            return;
+        }
+        entity.tickCounter = 0;
+        PslDoors.setPlatformDoors(world, entity.platformId, entity.desiredOpen);
     }
 
     public void setIsolate(final boolean value) {
@@ -96,6 +122,7 @@ public class PslBlockEntity extends BlockEntity {
         super.readNbt(nbt);
         this.isolate = nbt.getBoolean(TAG_ISOLATE);
         this.platformId = nbt.getLong(TAG_PLATFORM);
+        this.desiredOpen = nbt.getBoolean(TAG_DESIRED);
     }
 
     @Override
@@ -103,6 +130,7 @@ public class PslBlockEntity extends BlockEntity {
         super.writeNbt(nbt);
         nbt.putBoolean(TAG_ISOLATE, this.isolate);
         nbt.putLong(TAG_PLATFORM, this.platformId);
+        nbt.putBoolean(TAG_DESIRED, this.desiredOpen);
     }
 
     @Nullable

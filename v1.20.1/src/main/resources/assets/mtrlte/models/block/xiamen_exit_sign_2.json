@@ -6,8 +6,8 @@
     8
   ],
   "textures": {
-    "0": "mtrlte:block/psl_arrow_right",
-    "particle": "mtrlte:block/psl_arrow_right"
+    "0": "mtrlte:block/psl_arrow_2",
+    "particle": "mtrlte:block/psl_arrow_2"
   },
   "elements": [
     {

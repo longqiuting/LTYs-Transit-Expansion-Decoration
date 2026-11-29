@@ -16,6 +16,8 @@ public final class PslScreen extends Screen {
     private final BlockPos pos;
     private boolean isolated;
     private long platformId;
+    /** 面板里最后一次下发的门状态：true=开，false=关，null=还没操作过。 */
+    private Boolean openState;
     private final long[] platformIds;
     private final String[] platformNames;
 
@@ -59,13 +61,15 @@ public final class PslScreen extends Screen {
 
         this.openButton = ButtonWidget.builder(Text.literal("开门"), b -> {
             send(PslNet.ACTION_OPEN);
-            this.close();
+            this.openState = Boolean.TRUE;
+            refresh();
         }).dimensions(left, y, 108, 20).build();
         this.addDrawableChild(this.openButton);
 
         this.closeButton = ButtonWidget.builder(Text.literal("关门"), b -> {
             send(PslNet.ACTION_CLOSE);
-            this.close();
+            this.openState = Boolean.FALSE;
+            refresh();
         }).dimensions(left + 112, y, 108, 20).build();
         this.addDrawableChild(this.closeButton);
         y += 32;
@@ -102,11 +106,12 @@ public final class PslScreen extends Screen {
             this.isolateButton.setMessage(isolateLabel());
         }
         final boolean active = this.isolated;
+        // 复位时两个都锁；隔离时按当前门状态灰掉对立的那一个
         if (this.openButton != null) {
-            this.openButton.active = active;
+            this.openButton.active = active && !Boolean.TRUE.equals(this.openState);
         }
         if (this.closeButton != null) {
-            this.closeButton.active = active;
+            this.closeButton.active = active && !Boolean.FALSE.equals(this.openState);
         }
     }
 

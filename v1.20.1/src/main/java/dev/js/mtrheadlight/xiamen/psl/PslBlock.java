@@ -61,6 +61,20 @@ public class PslBlock extends HorizontalFacingBlock implements BlockEntityProvid
     }
 
     @Override
+    public <T extends net.minecraft.block.entity.BlockEntity> net.minecraft.block.entity.BlockEntityTicker<T> getTicker(
+            final net.minecraft.world.World world, final BlockState state,
+            final net.minecraft.block.entity.BlockEntityType<T> type) {
+        if (world.isClient) {
+            return null;
+        }
+        return (w, p0, st, be) -> {
+            if (be instanceof final PslBlockEntity psl) {
+                PslBlockEntity.tick(w, p0, st, psl);
+            }
+        };
+    }
+
+    @Override
     protected void appendProperties(final StateManager.Builder<Block, BlockState> builder) {
         builder.add(FACING, HALF, POWER, ARROW);
     }

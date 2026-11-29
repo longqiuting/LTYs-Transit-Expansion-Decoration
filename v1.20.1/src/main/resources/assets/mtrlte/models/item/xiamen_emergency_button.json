@@ -1,10 +1,47 @@
 {
-  "parent": "mtrlte:block/xiamen_emergency_button",
+  "textures": {
+    "0": "mtrlte:block/xiamen_emergency_button",
+    "particle": "mtrlte:block/xiamen_emergency_button"
+  },
+  "elements": [
+    {
+      "from": [
+        5.5,
+        0,
+        15.8
+      ],
+      "to": [
+        10.5,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ],
   "display": {
     "gui": {
       "rotation": [
-        20,
-        405,
+        0,
+        180,
         0
       ],
       "translation": [
@@ -13,9 +50,9 @@
         0
       ],
       "scale": [
-        0.72,
-        0.72,
-        0.72
+        0.55,
+        0.55,
+        0.55
       ]
     },
     "thirdperson_righthand": {
@@ -30,9 +67,9 @@
         0
       ],
       "scale": [
-        0.4,
-        0.4,
-        0.4
+        0.35,
+        0.35,
+        0.35
       ]
     },
     "firstperson_righthand": {
@@ -47,9 +84,9 @@
         0
       ],
       "scale": [
-        0.4,
-        0.4,
-        0.4
+        0.35,
+        0.35,
+        0.35
       ]
     }
   }
