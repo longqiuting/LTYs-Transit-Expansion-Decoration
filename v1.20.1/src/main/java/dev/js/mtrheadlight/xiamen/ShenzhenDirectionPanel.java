@@ -72,18 +72,21 @@ public final class ShenzhenDirectionPanel {
             // 线路带：左灰（已过区间） / 右线路色（行进方向）
             g.setStroke(new BasicStroke(stroke, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
             g.setColor(new Color(LINE_GRAY));
-            g.drawLine(leftX, lineY, midX, lineY);
+            // 左段从左边圆圈的外沿开始，别穿进圆圈里
+            g.drawLine(leftX + radius, lineY, midX, lineY);
             final Color lineColor = new Color((lineRgb >> 16) & 0xFF, (lineRgb >> 8) & 0xFF,
                     lineRgb & 0xFF);
+            // 右段画到箭头根部为止：之前画到圆圈边，箭尖被线盖住了
+            final int arrowLen = Math.max(6, Math.round(height * 0.055f));
+            final int arrowHalf = Math.max(5, Math.round(height * 0.045f));
+            final int arrowTip = rightX - radius - Math.round(height * 0.012f);
             g.setColor(lineColor);
-            g.drawLine(midX, lineY, Math.max(midX, rightX - radius), lineY);
+            g.drawLine(midX, lineY, Math.max(midX, arrowTip - arrowLen), lineY);
 
-            // 右端箭头（线路色）
-            final int ah = Math.max(4, Math.round(height * 0.045f));
-            final int ax = Math.max(midX + ah, rightX - radius - Math.round(height * 0.02f));
+            // 右端箭头（线路色，实心三角，箭尖朝右指向圆圈）
             g.setColor(lineColor);
-            g.fillPolygon(new int[] {ax, ax - ah, ax - ah},
-                    new int[] {lineY, lineY - ah / 2, lineY + ah / 2}, 3);
+            g.fillPolygon(new int[] {arrowTip, arrowTip - arrowLen, arrowTip - arrowLen},
+                    new int[] {lineY, lineY - arrowHalf, lineY + arrowHalf}, 3);
 
             // 站点圆：两端空心，本站实心红
             g.setStroke(new BasicStroke(Math.max(2, stroke / 2f)));
@@ -97,20 +100,21 @@ public final class ShenzhenDirectionPanel {
             final Font basePlain = XiamenStripPainter.font().deriveFont(Font.PLAIN, 100f);
 
             // 本站：中文居中、英文在下面
-            drawFit(g, curCjk, base, height * 0.26f, width * 0.34f,
-                    width * 0.33f, height * 0.05f, height * 0.30f, TEXT_DARK, true);
-            drawFit(g, curEn, basePlain, height * 0.105f, width * 0.34f,
-                    width * 0.33f, height * 0.31f, height * 0.40f, TEXT_DARK, true);
+            drawFit(g, curCjk, base, height * 0.34f, width * 0.42f,
+                    width * 0.29f, height * 0.10f, height * 0.42f, TEXT_DARK, true);
+            drawFit(g, curEn, basePlain, height * 0.13f, width * 0.36f,
+                    width * 0.32f, height * 0.42f, height * 0.52f, TEXT_DARK, true);
 
             // 上一站（灰，左）/ 下一站（黑，右）
-            drawFit(g, prevCjk, base, height * 0.135f, width * 0.22f,
-                    width * 0.02f, height * 0.46f, height * 0.55f, TEXT_GRAY, true);
-            drawFit(g, prevEn, basePlain, height * 0.075f, width * 0.22f,
-                    width * 0.02f, height * 0.55f, height * 0.61f, TEXT_GRAY, true);
-            drawFit(g, nextCjk, base, height * 0.155f, width * 0.22f,
-                    width * 0.76f, height * 0.44f, height * 0.54f, TEXT_DARK, true);
-            drawFit(g, nextEn, basePlain, height * 0.08f, width * 0.22f,
-                    width * 0.76f, height * 0.54f, height * 0.60f, TEXT_DARK, true);
+            // 上一站 / 下一站：文字框以圆圈中心为准左右居中
+            drawFit(g, prevCjk, base, height * 0.16f, width * 0.26f,
+                    leftX - width * 0.13f, height * 0.42f, height * 0.52f, TEXT_GRAY, true);
+            drawFit(g, prevEn, basePlain, height * 0.085f, width * 0.24f,
+                    leftX - width * 0.12f, height * 0.52f, height * 0.59f, TEXT_GRAY, true);
+            drawFit(g, nextCjk, base, height * 0.175f, width * 0.26f,
+                    rightX - width * 0.13f, height * 0.40f, height * 0.51f, TEXT_DARK, true);
+            drawFit(g, nextEn, basePlain, height * 0.09f, width * 0.24f,
+                    rightX - width * 0.12f, height * 0.51f, height * 0.58f, TEXT_DARK, true);
 
             // 圆下方的「上一站 / 下一站」
             drawFit(g, "上一站", base, height * 0.075f, width * 0.16f,
