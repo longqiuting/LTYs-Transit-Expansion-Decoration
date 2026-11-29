@@ -34,8 +34,7 @@ public class XiamenEmergencyButton extends HorizontalFacingBlock {
 
     public static final DirectionProperty FACING = HorizontalFacingBlock.FACING;
 
-    /** 素材图压缩成 1:2（64×128），所以薄片做成半格宽 × 一格高，比例才对。 */
-    private static final float[] PLATE = {5.5F, 0.0F, 0.0F, 10.5F, 16.0F, 0.2F};
+
 
     public XiamenEmergencyButton(final AbstractBlock.Settings settings) {
         super(settings);
@@ -61,7 +60,7 @@ public class XiamenEmergencyButton extends HorizontalFacingBlock {
     @Override
     public VoxelShape getOutlineShape(final BlockState state, final BlockView world,
                                       final BlockPos pos, final ShapeContext context) {
-        return rotated(PLATE, state.get(FACING));
+        return shapeFor(state.get(FACING));
     }
 
     @Override
@@ -80,22 +79,19 @@ public class XiamenEmergencyButton extends HorizontalFacingBlock {
         return ActionResult.SUCCESS;
     }
 
-    private static VoxelShape rotated(final float[] b, final Direction facing) {
-        double x1 = b[0], y1 = b[1], z1 = b[2], x2 = b[3], y2 = b[4], z2 = b[5];
-        final int turns = switch (facing) {
-            case EAST -> 1;
-            case SOUTH -> 2;
-            case WEST -> 3;
-            default -> 0;
+    /** 与四份模型一一对应：薄片贴墙侧、贴图朝外。 */
+    private static VoxelShape shapeFor(final Direction facing) {
+        return switch (facing) {
+            case NORTH -> Block.createCuboidShape(5.5, 0.0, 15.8, 10.5, 16.0, 16.0);
+            case EAST -> Block.createCuboidShape(0.0, 0.0, 5.5, 0.2, 16.0, 10.5);
+            case WEST -> Block.createCuboidShape(15.8, 0.0, 5.5, 16.0, 16.0, 10.5);
+            default -> Block.createCuboidShape(5.5, 0.0, 0.0, 10.5, 16.0, 0.2);
         };
-        for (int i = 0; i < turns; i++) {
-            final double nx1 = 16.0D - z2;
-            final double nx2 = 16.0D - z1;
-            z1 = x1;
-            z2 = x2;
-            x1 = nx1;
-            x2 = nx2;
-        }
-        return Block.createCuboidShape(x1, y1, z1, x2, y2, z2);
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(final BlockState state, final BlockView world,
+                                        final BlockPos pos, final ShapeContext context) {
+        return shapeFor(state.get(FACING));
     }
 }
