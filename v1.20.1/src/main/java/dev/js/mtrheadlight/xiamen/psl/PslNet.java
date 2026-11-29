@@ -82,7 +82,12 @@ public final class PslNet {
             try {
                 final RailwayData data = RailwayData.getInstance(player.getWorld());
                 if (data != null) {
-                    platforms.addAll(data.platforms);
+                    for (final Platform p0 : data.platforms) {
+                        // 只列本站：PSL 附近 64 格内的站台
+                        if (p0.getMidPos().isWithinDistance(pos, 64.0)) {
+                            platforms.add(p0);
+                        }
+                    }
                 }
             } catch (final Throwable ignored) {
                 // 拿不到就发空列表

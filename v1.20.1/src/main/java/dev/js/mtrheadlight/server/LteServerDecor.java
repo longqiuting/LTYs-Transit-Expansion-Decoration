@@ -36,6 +36,7 @@ public final class LteServerDecor implements ModInitializer {
 
         // 厦门地铁屏蔽门 PSL（就地控制盘：隔离/复位 + 开关整个站台的门）。
         blockModule("xiamen psl", dev.js.mtrheadlight.xiamen.psl.PslObjects::register);
+        blockModule("xiamen exit sign", dev.js.mtrheadlight.xiamen.exit.ExitSignObjects::register);
 
         // 三个地区页签（福州 → 深圳 → 香港）：紧跟「厦门风格物件」，于是创造菜单里
         // 厦门 / 福州 / 深圳 / 香港 四条地铁风格页签是连续的一段。

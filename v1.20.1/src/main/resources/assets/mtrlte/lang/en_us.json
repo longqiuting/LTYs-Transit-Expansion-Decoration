@@ -720,5 +720,9 @@
   "message.mtrlte.psl.powered_off": "The panel is powered off",
   "message.mtrlte.psl.isolated": "Isolated: doors follow the panel",
   "message.mtrlte.psl.reset": "Reset: doors follow trains",
-  "message.mtrlte.psl.platform_set": "Platform bound"
+  "message.mtrlte.psl.platform_set": "Platform bound",
+  "block.mtrlte.xiamen_exit_sign": "Xiamen Metro Exit Sign",
+  "message.mtrlte.exit_sign.arrow.0": "Exit sign: no arrow",
+  "message.mtrlte.exit_sign.arrow.1": "Exit sign: left",
+  "message.mtrlte.exit_sign.arrow.2": "Exit sign: right"
 }

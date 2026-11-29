@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "facing=north,arrow=0": {
+      "model": "mtrlte:block/xiamen_exit_sign_0",
+      "y": 0
+    },
+    "facing=north,arrow=1": {
+      "model": "mtrlte:block/xiamen_exit_sign_1",
+      "y": 0
+    },
+    "facing=north,arrow=2": {
+      "model": "mtrlte:block/xiamen_exit_sign_2",
+      "y": 0
+    },
+    "facing=east,arrow=0": {
+      "model": "mtrlte:block/xiamen_exit_sign_0",
+      "y": 90
+    },
+    "facing=east,arrow=1": {
+      "model": "mtrlte:block/xiamen_exit_sign_1",
+      "y": 90
+    },
+    "facing=east,arrow=2": {
+      "model": "mtrlte:block/xiamen_exit_sign_2",
+      "y": 90
+    },
+    "facing=south,arrow=0": {
+      "model": "mtrlte:block/xiamen_exit_sign_0",
+      "y": 180
+    },
+    "facing=south,arrow=1": {
+      "model": "mtrlte:block/xiamen_exit_sign_1",
+      "y": 180
+    },
+    "facing=south,arrow=2": {
+      "model": "mtrlte:block/xiamen_exit_sign_2",
+      "y": 180
+    },
+    "facing=west,arrow=0": {
+      "model": "mtrlte:block/xiamen_exit_sign_0",
+      "y": 270
+    },
+    "facing=west,arrow=1": {
+      "model": "mtrlte:block/xiamen_exit_sign_1",
+      "y": 270
+    },
+    "facing=west,arrow=2": {
+      "model": "mtrlte:block/xiamen_exit_sign_2",
+      "y": 270
+    }
+  }
+}

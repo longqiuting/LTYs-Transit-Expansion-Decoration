@@ -3,8 +3,8 @@
   "display": {
     "gui": {
       "rotation": [
-        0,
-        0,
+        20,
+        405,
         0
       ],
       "translation": [

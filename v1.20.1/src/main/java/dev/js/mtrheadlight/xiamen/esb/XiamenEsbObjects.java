@@ -31,6 +31,16 @@ public final class XiamenEsbObjects {
         return block;
     }
 
+    /** 客户端：切到 cutout 渲染层，贴图的透明像素才是透明的。 */
+    public static void registerClient() {
+        try {
+            net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(
+                    block, net.minecraft.client.render.RenderLayer.getCutout());
+        } catch (final Throwable t) {
+            LteLog.LOGGER.warn("[lte] emergency button cutout layer unavailable", t);
+        }
+    }
+
     public static void register() {
         if (registered) {
             return;
