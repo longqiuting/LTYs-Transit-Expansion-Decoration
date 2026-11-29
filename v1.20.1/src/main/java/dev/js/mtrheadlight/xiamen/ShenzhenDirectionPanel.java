@@ -64,8 +64,8 @@ public final class ShenzhenDirectionPanel {
 
             final int lineY = Math.round(height * 0.72f);
             final int stroke = Math.max(2, Math.round(height * 0.028f));
-            final int leftX = Math.round(width * 0.08f);
-            final int rightX = Math.round(width * 0.92f);
+            final int leftX = Math.round(width * 0.115f);
+            final int rightX = Math.round(width * 0.885f);
             final int midX = width / 2;
             final int radius = Math.max(3, Math.round(height * 0.038f));
 
@@ -77,19 +77,19 @@ public final class ShenzhenDirectionPanel {
             final Color lineColor = new Color((lineRgb >> 16) & 0xFF, (lineRgb >> 8) & 0xFF,
                     lineRgb & 0xFF);
             // 右段画到箭头根部为止：之前画到圆圈边，箭尖被线盖住了
-            final int arrowLen = Math.max(8, Math.round(height * 0.105f));
+            final int arrowLen = Math.max(8, Math.round(height * 0.075f));
             final int arrowHalf = Math.max(6, Math.round(height * 0.058f));
             final int arrowTip = rightX - radius - Math.round(height * 0.012f);
             g.setColor(lineColor);
-            g.drawLine(midX, lineY, Math.max(midX, arrowTip - Math.round(arrowLen * 0.72f)), lineY);
+            g.drawLine(midX, lineY, Math.max(midX, arrowTip - 1), lineY);
 
             // 右端箭头（线路色，粗 V 形，箭尖朝右指向圆圈）
             g.setColor(lineColor);
             final int bar = Math.max(4, Math.round(height * 0.030f));
             final java.awt.geom.Path2D.Float arrowPath = new java.awt.geom.Path2D.Float();
-            arrowPath.moveTo(arrowTip - Math.round(arrowLen * 0.72f), lineY - arrowHalf);
+            arrowPath.moveTo(arrowTip - arrowHalf, lineY - arrowHalf);
             arrowPath.lineTo(arrowTip, lineY);
-            arrowPath.lineTo(arrowTip - Math.round(arrowLen * 0.72f), lineY + arrowHalf);
+            arrowPath.lineTo(arrowTip - arrowHalf, lineY + arrowHalf);
             g.setStroke(new BasicStroke(bar, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
             g.draw(arrowPath);
 
@@ -106,9 +106,9 @@ public final class ShenzhenDirectionPanel {
 
             // 本站：中文居中、英文在下面
             drawFit(g, curCjk, base, height * 0.34f, width * 0.42f,
-                    width * 0.29f, height * 0.10f, height * 0.42f, TEXT_DARK, true);
+                    width * 0.29f, height * 0.17f, height * 0.47f, TEXT_DARK, true);
             drawFit(g, curEn, basePlain, height * 0.13f, width * 0.36f,
-                    width * 0.32f, height * 0.42f, height * 0.52f, TEXT_DARK, true);
+                    width * 0.32f, height * 0.47f, height * 0.57f, TEXT_DARK, true);
 
             // 上一站（灰，左）/ 下一站（黑，右）
             // 上一站 / 下一站：文字框以圆圈中心为准左右居中
@@ -123,13 +123,13 @@ public final class ShenzhenDirectionPanel {
 
             // 圆下方的「上一站 / 下一站」
             drawFit(g, "上一站", base, height * 0.075f, width * 0.16f,
-                    width * 0.0f, height * 0.80f, height * 0.875f, TEXT_GRAY, true);
+                    leftX - width * 0.08f, height * 0.80f, height * 0.875f, TEXT_GRAY, true);
             drawFit(g, "Previous Station", basePlain, height * 0.052f, width * 0.20f,
-                    width * 0.0f, height * 0.875f, height * 0.94f, TEXT_GRAY, true);
+                    leftX - width * 0.10f, height * 0.875f, height * 0.94f, TEXT_GRAY, true);
             drawFit(g, "下一站", base, height * 0.075f, width * 0.16f,
-                    width * 0.84f, height * 0.80f, height * 0.875f, TEXT_DARK, true);
+                    rightX - width * 0.08f, height * 0.80f, height * 0.875f, TEXT_DARK, true);
             drawFit(g, "Next Station", basePlain, height * 0.052f, width * 0.20f,
-                    width * 0.80f, height * 0.875f, height * 0.94f, TEXT_DARK, true);
+                    rightX - width * 0.10f, height * 0.875f, height * 0.94f, TEXT_DARK, true);
 
         } finally {
             g.dispose();

@@ -82,11 +82,10 @@ public final class ShenzhenRouteMap {
 
             // ---- 线路带
             final int arrowLen = Math.max(10, Math.round(thick * 2.6f));
-            final int arrowHalf = Math.max(8, Math.round(thick * 2.2f));
+            final int arrowHalf = Math.max(7, Math.round(thick * 1.7f));
             final int endCx = leftward ? xs[0] : xs[n - 1];
             final int tipX = leftward ? endCx + radius + 2 : endCx - radius - 2;
-            final int shaftEnd = leftward ? tipX - Math.round(arrowLen * 0.8f)
-                    : tipX + Math.round(arrowLen * 0.8f);
+            final int shaftEnd = leftward ? tipX + 1 : tipX - 1;
 
             g.setStroke(new BasicStroke(thick, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
             g.setColor(lineColor);
@@ -133,7 +132,7 @@ public final class ShenzhenRouteMap {
             }
 
             // ---- 站名：45° 斜排、圆形上方
-            drawNames(g, xs, cjk, en, bandY - radius - Math.round(height * 0.055f), height, current, leftward);
+            drawNames(g, xs, cjk, en, bandY - radius - Math.round(height * 0.12f), height, current, leftward);
         } finally {
             g.dispose();
         }
@@ -145,8 +144,16 @@ public final class ShenzhenRouteMap {
                                            final int radius,
                                            final java.util.List<XiamenStripPainter.Interchange> swaps,
                                            final int height, final Color lineColor) {
-        final int boxH = Math.max(10, Math.round(height * 0.088f));
+        // 标的高度按可用空间自适应（多线换乘要能竖着排完）
+        final int count = swaps.size();
         final int plateY = bandY + radius + Math.round(height * 0.075f);
+        final int avail = Math.max(10, height - plateY - Math.max(2, Math.round(height * 0.02f)));
+        int boxH = Math.max(9, Math.round(height * 0.082f));
+        int gapV = Math.round(boxH * 0.26f);
+        while (count > 0 && count * boxH + (count - 1) * gapV > avail && boxH > 8) {
+            boxH--;
+            gapV = Math.round(boxH * 0.26f);
+        }
 
         // 引线：用「当前线路色」（实拍就是这样，不是换乘线路色）
         final Color pinColor = lineColor;
@@ -166,22 +173,15 @@ public final class ShenzhenRouteMap {
         final FontMetrics tailFm = g.getFontMetrics(tailFont);
         final int gap = Math.max(1, Math.round(boxH * 0.10f));
         final int padX = Math.max(2, Math.round(boxH * 0.22f));
-        final int plateGap = Math.round(boxH * 0.45f);
 
-        final int[] widths = new int[swaps.size()];
-        int total = 0;
+        // 竖着排：每条换乘线路一个标，自上而下堆叠，全部以站心中线对齐
         for (int i = 0; i < swaps.size(); i++) {
             final String number = swaps.get(i).number == null ? "" : swaps.get(i).number.trim();
             final int numW = number.isEmpty() ? 0 : numFm.stringWidth(number);
-            widths[i] = Math.max(boxH, numW + gap + tailFm.stringWidth(tail) + padX * 2);
-            total += widths[i] + (i == 0 ? 0 : plateGap);
-        }
-
-        int x = cx - total / 2;
-        for (int i = 0; i < swaps.size(); i++) {
-            drawBadge(g, x, plateY, boxH, widths[i], swaps.get(i), numFont, tailFont, numFm, tailFm,
-                    padX, gap, tail);
-            x += widths[i] + plateGap;
+            final int boxW = Math.max(boxH, numW + gap + tailFm.stringWidth(tail) + padX * 2);
+            final int y = plateY + i * (boxH + gapV);
+            drawBadge(g, cx - boxW / 2, y, boxH, boxW, swaps.get(i), numFont, tailFont, numFm,
+                    tailFm, padX, gap, tail);
         }
     }
 
@@ -245,9 +245,9 @@ public final class ShenzhenRouteMap {
         final int dir = rightward ? 1 : -1;
         final int bar = Math.max(3, Math.round(half * 0.42f));
         final java.awt.geom.Path2D.Float path = new java.awt.geom.Path2D.Float();
-        path.moveTo(tipX - dir * Math.round(len * 0.72f), lineY - half);
+        path.moveTo(tipX - dir * half, lineY - half);
         path.lineTo(tipX, lineY);
-        path.lineTo(tipX - dir * Math.round(len * 0.72f), lineY + half);
+        path.lineTo(tipX - dir * half, lineY + half);
         g.setColor(color);
         g.setStroke(new BasicStroke(bar, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
         g.draw(path);
