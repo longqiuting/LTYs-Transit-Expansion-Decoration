@@ -19,6 +19,9 @@ import net.minecraft.util.hit.HitResult;
  */
 public final class MosaicClipboard {
 
+    /** 物品 NBT 里存配色的键（和别的 mod 冲突概率极低）。 */
+    public static final String TAG_ITEM_COLORS = "MosaicColors";
+
     private static int[] block = null;
     private static int[] face = null;
 
@@ -65,6 +68,14 @@ public final class MosaicClipboard {
             data[i] = mosaic.colorOf(i);
         }
         setBlock(data);
+
+        // 真正的复制：写进手里那块瓷砖物品的 NBT，放下时由 onPlaced 套用
+        final net.minecraft.item.ItemStack stack = client.player.getMainHandStack();
+        if (stack.isOf(HkMosaicTiles.block().asItem())) {
+            final net.minecraft.nbt.NbtCompound nbt = stack.getOrCreateNbt();
+            nbt.putIntArray(TAG_ITEM_COLORS, data);
+        }
+
         client.player.sendMessage(Text.translatable("message.mtrlte.mosaic.copied"), true);
         return true;
     }

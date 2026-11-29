@@ -67,6 +67,31 @@ public class MosaicTileBlock extends Block implements BlockEntityProvider {
         return ActionResult.SUCCESS;
     }
 
+    /** 放下时若手里那块瓷砖带配色（ctrl+中键复制过），直接套到新的方块上。 */
+    @Override
+    public void onPlaced(final World world, final BlockPos pos, final BlockState state,
+                         final net.minecraft.entity.LivingEntity placer, final ItemStack stack) {
+        super.onPlaced(world, pos, state, placer, stack);
+        if (world.isClient) {
+            return;
+        }
+        final net.minecraft.nbt.NbtCompound nbt = stack.getNbt();
+        if (nbt == null || !nbt.contains(MosaicClipboard.TAG_ITEM_COLORS)) {
+            return;
+        }
+        final int[] data = nbt.getIntArray(MosaicClipboard.TAG_ITEM_COLORS);
+        if (data.length != MosaicTileBlockEntity.TILES) {
+            return;
+        }
+        if (world.getBlockEntity(pos) instanceof final MosaicTileBlockEntity mosaic) {
+            final int[] indices = new int[data.length];
+            for (int i = 0; i < indices.length; i++) {
+                indices[i] = i;
+            }
+            mosaic.apply(indices, data);
+        }
+    }
+
     @Override
     public void appendTooltip(final ItemStack stack, final net.minecraft.world.BlockView world,
                               final List<Text> tooltip, final net.minecraft.client.item.TooltipContext context) {

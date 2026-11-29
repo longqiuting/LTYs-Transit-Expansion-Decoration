@@ -25,7 +25,7 @@ public final class FuzhouMachineRenderer implements BlockEntityRenderer<FuzhouMa
 
     private static final String OFF_TEXTURE = "textures/block/fuzhou_ticket_machine_off";
     /** 滚动速度（每秒多少个字宽）与两段之间的空白间隔（字宽倍数）。 */
-    private static final float SCROLL_SPEED = 0.012F;
+    private static final float SCROLL_SPEED = 0.00024F; // 每毫秒走的屏幕宽度（≈ 0.24 / 秒）
     private static final float SCROLL_GAP = 0.1F;
 
     private static final Identifier FLAT_WHITE = new Identifier("mtrlte", "textures/block/flat_white.png");
@@ -96,6 +96,11 @@ public final class FuzhouMachineRenderer implements BlockEntityRenderer<FuzhouMa
         return switch (entity.colorSource()) {
             case FuzhouMachineBlockEntity.COLOR_CUSTOM -> entity.customColor();
             case FuzhouMachineBlockEntity.COLOR_LINE -> {
+                // 玩家在面板里选的线路色优先；没选过（0）才回落到车站线路色
+                final int chosen = entity.lineColor() & 0xFFFFFF;
+                if (chosen != 0) {
+                    yield chosen;
+                }
                 final int rgb = PoleColors.resolveLine(entity.getWorld(), entity.getPos());
                 yield rgb == 0 ? 0xFFFFFF : rgb;
             }
@@ -135,7 +140,7 @@ public final class FuzhouMachineRenderer implements BlockEntityRenderer<FuzhouMa
             return;
         }
         // 滚动（跑马灯）：整段从右边进、往左移、从左边出去，之后空一段再来下一段
-        final long time = config.getWorld() == null ? 0L : config.getWorld().getTime();
+        final long time = System.currentTimeMillis(); // 用真实时间：跟帧率走，不再是 20Hz 一跳
         final float cycle = span + 1.0F + SCROLL_GAP;
         final float travelled = (time * SCROLL_SPEED) % cycle;
         final float left = 1.0F - travelled; // 文字左边缘在屏幕上的位置（1 = 右侧外面）
