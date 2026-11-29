@@ -158,6 +158,12 @@ public final class XiamenRouteScope {
      * 会拿到方向 0 的旧图，看上去就是“条带没翻、箭头也没翻”。</p>
      */
     public static String cacheKeySuffix() {
-        return active() ? "_lte" + STATE.get()[2] : "";
+        if (!active()) {
+            return "";
+        }
+        // 品牌 / 吊板或玻璃也必须进 key：否则深圳会直接拿到厦门那张缓存图（同一站台同一方向）。
+        return "_lte" + STATE.get()[2]
+                + "_" + (brand() == null ? "" : brand())
+                + "_" + (kind() == null ? "" : kind());
     }
 }
