@@ -421,6 +421,37 @@ public final class XiamenRouteStrip {
             if (cjk.length() == 0 && en.length() == 0) {
                 return null;
             }
+            // 深圳：同一块位置改画「本站 + 上一站 / 下一站 + 线路带 + 实心红点」。
+            if ("shenzhen".equals(XiamenRouteScope.brand())) {
+                final ClientCache.PlatformRouteDetails primary = all.get(0);
+                if (primary != null) {
+                    final java.util.List<ClientCache.PlatformRouteDetails.StationDetails> stations =
+                            primary.stationDetails;
+                    final int idx = Math.max(0, Math.min(stations.size() - 1,
+                            primary.currentStationIndex));
+                    String prevCjk = "";
+                    String prevEn = "";
+                    String nextCjk = "";
+                    String nextEn = "";
+                    if (idx - 1 >= 0) {
+                        final String n = stations.get(idx - 1).stationName;
+                        prevCjk = XiamenStripPainter.cjkPart(n);
+                        prevEn = XiamenStripPainter.enPart(n);
+                    }
+                    if (idx + 1 < stations.size()) {
+                        final String n = stations.get(idx + 1).stationName;
+                        nextCjk = XiamenStripPainter.cjkPart(n);
+                        nextEn = XiamenStripPainter.enPart(n);
+                    }
+                    final java.awt.image.BufferedImage sz = ShenzhenDirectionPanel.paint(
+                            cjk.toString(), en.toString(), prevCjk, prevEn, nextCjk, nextEn,
+                            primary.routeColor, aspectRatio);
+                    if (sz != null) {
+                        return toNativeImage(sz);
+                    }
+                }
+            }
+
             final java.awt.image.BufferedImage image = XiamenDirectionPanel.paint(
                     cjk.toString(), en.toString(), aspectRatio, hasLeft, hasRight);
             if (image == null) {

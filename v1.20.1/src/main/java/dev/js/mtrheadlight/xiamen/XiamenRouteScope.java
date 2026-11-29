@@ -67,6 +67,7 @@ public final class XiamenRouteScope {
 
     /** 退出一次线路图渲染（与 {@link #push(boolean)} 严格配对；多调也不会把计数器压成负数）。 */
     public static void pop() {
+        BRAND.remove();
         final int[] state = STATE.get();
         if (state[0] > 0) {
             state[0]--;
@@ -89,6 +90,17 @@ public final class XiamenRouteScope {
      * 而刷子的 1 / 3 同样是“列车朝左”，条带却一点不变 —— 终点三角自然也就“没跟着翻”。
      * 我们自己把方向值带进来，条带 / 站位 / 站名 / 终点三角就都能用<b>同一条</b>镜像规则。</p>
      */
+    private static final ThreadLocal<String> BRAND = new ThreadLocal<>();
+
+    /** 当前渲染的是哪个品牌的门（{@code xiamen} / {@code shenzhen}），吊板版式按它分流。 */
+    public static void brand(final String brand) {
+        BRAND.set(brand);
+    }
+
+    public static String brand() {
+        return BRAND.get();
+    }
+
     public static void arrow(final int direction) {
         STATE.get()[2] = direction & 0x3;
     }

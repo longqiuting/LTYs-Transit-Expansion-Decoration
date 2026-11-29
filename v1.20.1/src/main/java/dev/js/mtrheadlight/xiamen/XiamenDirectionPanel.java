@@ -205,5 +205,128 @@ public final class XiamenDirectionPanel {
         }
         return image;
     }
-}
+    /**
+     * 深圳地铁版「门上方」面板：本站站名居中，左上一站（灰）、右下一站（黑），
+     * 下方一条线路带（左灰 = 已过区间，右线路色 + 箭头 = 行进方向），本站画实心红点。
+     *
+     * <p>尺寸全部以面板高度 h 为基准，最终由 MTR 拉伸到面板面。
+     */
+    public static BufferedImage paintShenzhen(final String curCjk, final String curEn,
+                                              final String prevCjk, final String prevEn,
+                                              final String nextCjk, final String nextEn,
+                                              final int lineRgb, final float aspectRatio) {
+        if (!(aspectRatio > 0.05f)) {
+            return null;
+        }
+        int height = IMG_HEIGHT;
+        int width = Math.max(height, Math.round(height * aspectRatio));
+        if (width > MAX_WIDTH) {
+            height = Math.max(48, Math.round(height * (float) MAX_WIDTH / width));
+            width = MAX_WIDTH;
+        }
+        final BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        final Graphics2D g = image.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setColor(Color.WHITE);
+            g.fillRect(0, 0, width, height);
 
+            final int pad = Math.max(2, Math.round(height * PAD_RATIO));
+            final int lineY = Math.round(height * 0.72f);
+            final int stroke = Math.max(2, Math.round(height * 0.028f));
+            final int leftX = Math.round(width * 0.08f);
+            final int rightX = Math.round(width * 0.92f);
+            final int midX = width / 2;
+            final int radius = Math.max(3, Math.round(height * 0.038f));
+
+            // ---- 线路带：左灰（已过） / 右线路色（前方）
+            g.setStroke(new java.awt.BasicStroke(stroke, java.awt.BasicStroke.CAP_BUTT,
+                    java.awt.BasicStroke.JOIN_MITER));
+            g.setColor(new Color(0xB0, 0xB0, 0xB0));
+            g.drawLine(leftX, lineY, midX, lineY);
+            final Color lineColor = new Color((lineRgb >> 16) & 0xFF, (lineRgb >> 8) & 0xFF, lineRgb & 0xFF);
+            g.setColor(lineColor);
+            g.drawLine(midX, lineY, rightX - radius, lineY);
+
+            // ---- 右端箭头（线路色）
+            final int ah = Math.max(4, Math.round(height * 0.045f));
+            final int ax = rightX - radius - Math.round(height * 0.02f);
+            g.setColor(lineColor);
+            g.fillPolygon(new int[] {ax, ax - ah, ax - ah}, new int[] {lineY, lineY - ah / 2, lineY + ah / 2}, 3);
+
+            // ---- 站点圆：两端空心（描边灰）、本站实心红
+            g.setStroke(new java.awt.BasicStroke(Math.max(2, stroke / 2)));
+            g.setColor(new Color(0xB0, 0xB0, 0xB0));
+            g.drawOval(leftX - radius, lineY - radius, radius * 2, radius * 2);
+            g.drawOval(rightX - radius, lineY - radius, radius * 2, radius * 2);
+            g.setColor(new Color(0xE0, 0x1B, 0x1B));
+            g.fillOval(midX - radius, lineY - radius, radius * 2, radius * 2);
+
+            // ---- 文字：本站（居中，黑） / 上一站（左，灰） / 下一站（右，黑）
+            final Font base = XiamenStripPainter.font().deriveFont(Font.BOLD, 100f);
+            drawFit(g, curCjk, base, Math.round(height * 0.26f),
+                    Math.round(width * 0.30f), Math.round(width * 0.40f), Math.round(height * 0.06f),
+                    Math.round(height * 0.30f), TEXT_DARK, true);
+            drawFit(g, curEn, base.deriveFont(Font.PLAIN, 100f), Math.round(height * 0.105f),
+                    Math.round(width * 0.34f), Math.round(width * 0.40f), Math.round(height * 0.34f),
+                    Math.round(height * 0.40f), TEXT_DARK, true);
+            drawFit(g, prevCjk, base, Math.round(height * 0.135f),
+                    Math.round(width * 0.20f), Math.round(width * 0.02f), Math.round(height * 0.50f),
+                    Math.round(height * 0.58f), 0x8A8A8A, false);
+            drawFit(g, prevEn, base.deriveFont(Font.PLAIN, 100f), Math.round(height * 0.075f),
+                    Math.round(width * 0.20f), Math.round(width * 0.02f), Math.round(height * 0.58f),
+                    Math.round(height * 0.63f), 0x8A8A8A, false);
+            drawFit(g, nextCjk, base, Math.round(height * 0.15f),
+                    Math.round(width * 0.22f), Math.round(width * 0.78f), Math.round(height * 0.48f),
+                    Math.round(height * 0.57f), TEXT_DARK, false);
+            drawFit(g, nextEn, base.deriveFont(Font.PLAIN, 100f), Math.round(height * 0.08f),
+                    Math.round(width * 0.22f), Math.round(width * 0.78f), Math.round(height * 0.57f),
+                    Math.round(height * 0.62f), TEXT_DARK, false);
+
+            // ---- 上一站 / 下一站 标注（圆下方）
+            drawFit(g, "上一站", base, Math.round(height * 0.075f), Math.round(width * 0.14f),
+                    Math.round(width * 0.01f), Math.round(height * 0.80f), Math.round(height * 0.88f),
+                    0x8A8A8A, true);
+            drawFit(g, "Previous Station", base.deriveFont(Font.PLAIN, 100f), Math.round(height * 0.055f),
+                    Math.round(width * 0.20f), Math.round(width * 0.01f), Math.round(height * 0.88f),
+                    Math.round(height * 0.94f), 0x8A8A8A, true);
+            drawFit(g, "下一站", base, Math.round(height * 0.075f), Math.round(width * 0.14f),
+                    Math.round(width * 0.85f), Math.round(height * 0.80f), Math.round(height * 0.88f),
+                    TEXT_DARK, true);
+            drawFit(g, "Next Station", base.deriveFont(Font.PLAIN, 100f), Math.round(height * 0.055f),
+                    Math.round(width * 0.20f), Math.round(width * 0.79f), Math.round(height * 0.88f),
+                    Math.round(height * 0.94f), TEXT_DARK, true);
+        } finally {
+            g.dispose();
+        }
+        return image;
+    }
+
+    /** 把一行字塞进给定矩形：字号从 max 往下收，直到宽度放得下。 */
+    private static void drawFit(final Graphics2D g, final String text, final Font base, final int maxSize,
+                                final int boxWidth, final int boxLeft, final int boxTop, final int boxBottom,
+                                final int rgb, final boolean centered) {
+        if (text == null || text.trim().isEmpty()) {
+            return;
+        }
+        float size = maxSize;
+        int textWidth = g.getFontMetrics(base.deriveFont(size)).stringWidth(text);
+        if (textWidth > 0 && textWidth > boxWidth) {
+            size = Math.max(5f, size * (float) boxWidth / textWidth);
+        }
+        final Font font = base.deriveFont(size);
+        final FontMetrics fm = g.getFontMetrics(font);
+        final int h = boxBottom - boxTop;
+        if (fm.getHeight() > h) {
+            size = Math.max(5f, size * (float) h / fm.getHeight());
+        }
+        final Font fit = base.deriveFont(size);
+        final FontMetrics fitFm = g.getFontMetrics(fit);
+        final int w = fitFm.stringWidth(text);
+        final int x = centered ? boxLeft + (boxWidth - w) / 2 : boxLeft;
+        g.setFont(fit);
+        g.setColor(new Color(rgb));
+        g.drawString(text, x, boxTop + (h + fitFm.getAscent() - fitFm.getDescent()) / 2);
+    }
+}
