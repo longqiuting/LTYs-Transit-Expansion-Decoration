@@ -48,7 +48,7 @@ public enum XiamenLine {
     /** 6 号线（门灯绿）。 */
     L6("_l6", "6", "green", "xiamen", "_l6"),
     /** 深圳地铁（一套门，没有线路变体；贴图用 _sz 后缀）。 */
-    SZ("", "SZ", "green", "shenzhen", "_sz");
+    SZ("", "SZ", "red", "shenzhen", "_sz");
 
     /** id / 贴图文件名共用的后缀（1 号线为空串）。 */
     public final String suffix;

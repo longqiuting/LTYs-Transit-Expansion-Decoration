@@ -59,6 +59,8 @@ public final class DecorConfig {
     public static final String DOOR_LIGHT_ORANGE = "orange";
     public static final String DOOR_LIGHT_GREEN = "green";
     public static final String DOOR_LIGHT_BLUE = "blue";
+    /** 深圳地铁：门灯红色（贴图 light_*_red.png）。 */
+    public static final String DOOR_LIGHT_RED = "red";
 
     /** {@code 0xRRGGBB} 的兜底灰白（线路色 = 0 时用）。 */
     private static final int FALLBACK_RGB = 0x808080;
