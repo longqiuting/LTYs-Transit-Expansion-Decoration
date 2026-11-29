@@ -90,6 +90,8 @@ public final class PslObjects {
                             PslDoorOverride.clear(world);
                             for (int i = 0; i < positions.size(); i++) {
                                 PslDoorOverride.put(world, positions.get(i), states.get(i));
+                                // 方速的门状态在自己 BE 里，客户端也要推一次才看得到
+                                PslAdapters.apply(world, positions.get(i), states.get(i));
                             }
                         });
                     });

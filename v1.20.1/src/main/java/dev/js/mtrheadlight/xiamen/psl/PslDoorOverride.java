@@ -13,6 +13,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class PslDoorOverride {
 
     private static final Map<RegistryKey<World>, Map<Long, Boolean>> OVERRIDES = new ConcurrentHashMap<>();
+    /** 我们自己下发时置位，用来和外部（列车）调用区分开。 */
+    private static final ThreadLocal<Boolean> BYPASS = ThreadLocal.withInitial(() -> Boolean.FALSE);
     /** 客户端动画进度（0~1），按门位置。 */
     private static final Map<Long, Float> CLIENT_PROGRESS = new HashMap<>();
 
@@ -38,6 +40,23 @@ public final class PslDoorOverride {
         if (m != null) {
             m.remove(pos.asLong());
         }
+    }
+
+    public static boolean bypass() {
+        return BYPASS.get();
+    }
+
+    public static void runBypassed(final Runnable action) {
+        BYPASS.set(Boolean.TRUE);
+        try {
+            action.run();
+        } finally {
+            BYPASS.set(Boolean.FALSE);
+        }
+    }
+
+    public static boolean isIsolated(final World world, final BlockPos pos) {
+        return get(world, pos) != null;
     }
 
     public static Boolean get(final World world, final BlockPos pos) {

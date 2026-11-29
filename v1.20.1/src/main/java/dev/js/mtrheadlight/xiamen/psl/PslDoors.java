@@ -71,7 +71,9 @@ public final class PslDoors {
                 for (int z = minZ - 2; z <= maxZ + 2; z++) {
                     for (int y = minY; y <= maxY + 4; y++) {
                         final BlockPos pos = new BlockPos(x, y, z);
-                        if (world.getBlockEntity(pos) instanceof BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase) {
+                        final BlockEntity candidate = world.getBlockEntity(pos);
+                        if (candidate instanceof BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase
+                                || PslAdapters.isFangsuDoor(candidate)) {
                             doors.add(pos);
                         }
                     }
@@ -102,6 +104,8 @@ public final class PslDoors {
         final List<BlockPos> doors = positions(serverWorld, platformId);
         for (final BlockPos pos : doors) {
             PslDoorOverride.put(serverWorld, pos, open);
+            // 方速的门：它自己的 BE 里存 doorTarget/doorValue，直接推过去
+            PslAdapters.apply(serverWorld, pos, open);
         }
         if (notify && !doors.isEmpty()) {
             PslNet.sendDoors(serverWorld, doors, open);
