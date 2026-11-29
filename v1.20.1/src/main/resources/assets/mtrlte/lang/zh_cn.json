@@ -727,5 +727,6 @@
   "message.mtrlte.exit_sign.arrow.0": "安全出口标志：无箭头",
   "message.mtrlte.exit_sign.arrow.1": "安全出口标志：向左",
   "message.mtrlte.exit_sign.arrow.2": "安全出口标志：向右",
-  "message.mtrlte.exit_sign.arrow.3": "安全出口标志：不显示"
+  "message.mtrlte.exit_sign.arrow.3": "安全出口标志：不显示",
+  "message.mtrlte.psl.arrow.3": "安全出口标志：不显示"
 }

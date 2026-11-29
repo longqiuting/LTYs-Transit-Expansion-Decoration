@@ -49,7 +49,7 @@ public class PslBlock extends HorizontalFacingBlock implements BlockEntityProvid
     /** 开关机：关机时面板整块熄灭。 */
     public static final BooleanProperty POWER = BooleanProperty.of("power");
     /** 安全出口箭头：0 = 无，1 = 左，2 = 右。 */
-    public static final IntProperty ARROW = IntProperty.of("arrow", 0, 2);
+    public static final IntProperty ARROW = IntProperty.of("arrow", 0, 3);
 
     private static final float[] SHAPE = {2.0F, 0.0F, 0.0F, 14.0F, 16.0F, 8.0F};
 
@@ -146,7 +146,7 @@ public class PslBlock extends HorizontalFacingBlock implements BlockEntityProvid
                 player.sendMessage(Text.translatable(power
                         ? "message.mtrlte.psl.power_on" : "message.mtrlte.psl.power_off"), true);
             } else {
-                final int arrow = (upperState.get(ARROW) + 1) % 3;
+                final int arrow = (upperState.get(ARROW) + 1) % 4;
                 setBoth(world, upperPos, upperState.with(ARROW, arrow));
                 player.sendMessage(Text.translatable("message.mtrlte.psl.arrow." + arrow), true);
             }

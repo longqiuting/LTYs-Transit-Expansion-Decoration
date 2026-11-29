@@ -106,14 +106,14 @@ public final class PslDoorOverride {
      * 结果一步就推到 1，看起来像闪现。
      */
     public static float progress(final World world, final BlockPos pos, final boolean open,
-                                 final float tickDelta) {
+                                 final float tickDelta, final float currentProgress) {
         final long key = pos.asLong();
         final float target = open ? 0.97F : 0.0F;
         final float now = (float) (world.getTime() + tickDelta);
 
         float[] anim = ANIM.get(key);
         if (anim == null) {
-            anim = new float[] {now, open ? 0.0F : 0.97F, target};
+            anim = new float[] {now, currentProgress, target};
             ANIM.put(key, anim);
         } else if (Math.abs(anim[2] - target) > 1.0E-4F) {
             // 目标变了：把「当前显示到哪」作为新起点

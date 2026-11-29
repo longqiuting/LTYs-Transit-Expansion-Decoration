@@ -16,6 +16,7 @@ public final class PslAdapters {
     private static Class<?> doorInterface;
     private static Class<?> metroInterface;
     private static Method metrodSetOpenState;
+    private static final java.util.Map<Long, Float> HOST_PROGRESS = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Map<Long, Boolean> FANGSU_ISOLATED = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Map<Long, Float> METRO_PROGRESS = new java.util.concurrent.ConcurrentHashMap<>();
     private static Method setDoorTarget;
@@ -138,6 +139,21 @@ public final class PslAdapters {
         if (!isFangsuDoor(entity)) {
             return;
         }
+        if (findField(entity.getClass(), "isolation") == null) {
+            // 不是 screendoor 那种带本地隔离的门（例如曲线站台的 AutoPlatformComponent）：
+            // 它只有 setDoorTarget/setDoorValue，按 host 目标 + 自己插值推
+            final long key = pos.asLong();
+            final float target = open ? 1.0F : 0.0F;
+            final float current = HOST_PROGRESS.getOrDefault(key, open ? 0.0F : 1.0F);
+            final float next = open ? Math.min(target, current + 0.25F) : Math.max(target, current - 0.25F);
+            HOST_PROGRESS.put(key, next);
+            PslDoorOverride.runBypassed(() -> {
+                invoke(entity, setDoorTarget, open);
+                invoke(entity, setDoorValue, next);
+            });
+            return;
+        }
+
         PslDoorOverride.runBypassed(() -> {
             // isolation 要写进它的 extraConfigs（否则它自己的同步/重载会把隔离冲掉 → 时开时关），
             // 但只在「从没隔离 → 隔离」时写一次：重复写会重算 dispDoorValue，动画会抖。
@@ -167,6 +183,7 @@ public final class PslAdapters {
             // 交还列车：把门自己的瞬时状态清干净，否则会停在上一帧
             call(entity, "setLocalDoorOpenOverride", false);
             callVoid(entity, "resetDoorState");
+            HOST_PROGRESS.remove(pos.asLong());
             // 曲线站台的门（AutoPlatformComponent）没有隔离字段：复位时把目标推回关，别停在开位
             invoke(entity, setDoorTarget, Boolean.FALSE);
         });

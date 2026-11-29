@@ -6,6 +6,7 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -14,6 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** 只作用于 MTR 的屏蔽门方块实体，且仅当这扇门被 PSL 隔离接管时才生效。 */
 @Mixin(targets = "mtr.block.BlockPSDAPGDoorBase$TileEntityPSDAPGDoorBase")
 public abstract class PsdDoorOverrideMixin {
+
+    @Shadow private float openClient;
 
     @Inject(method = "getOpen(F)F", at = @At("HEAD"), cancellable = true, remap = false)
     private void lte$overrideOpen(final float delta, final CallbackInfoReturnable<Float> cir) {
@@ -25,7 +28,7 @@ public abstract class PsdDoorOverrideMixin {
         final BlockPos pos = entity.getPos();
         final Boolean forced = PslDoorOverride.get(world, pos);
         if (forced != null) {
-            cir.setReturnValue(PslDoorOverride.progress(world, pos, forced, delta));
+            cir.setReturnValue(PslDoorOverride.progress(world, pos, forced, delta, this.openClient / 32.0F));
         }
     }
 
