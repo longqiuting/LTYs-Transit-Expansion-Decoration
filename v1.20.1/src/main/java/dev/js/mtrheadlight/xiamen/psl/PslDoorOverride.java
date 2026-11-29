@@ -66,8 +66,8 @@ public final class PslDoorOverride {
     public static float progress(final BlockPos pos, final boolean open, final float delta) {
         final long key = pos.asLong();
         final float target = open ? 0.97F : 0.0F;
-        final float current = CLIENT_PROGRESS.getOrDefault(key, open ? 0.97F : 0.0F);
-        final float step = Math.max(0.02F, delta * 3.0F);
+        final float current = CLIENT_PROGRESS.getOrDefault(key, 0.0F);
+        final float step = Math.max(0.015F, delta * 2.0F);
         float next = current;
         if (current < target) {
             next = Math.min(target, current + step);

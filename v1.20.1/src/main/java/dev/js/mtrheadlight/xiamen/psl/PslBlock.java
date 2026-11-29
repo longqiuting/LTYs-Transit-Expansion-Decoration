@@ -111,7 +111,7 @@ public class PslBlock extends HorizontalFacingBlock implements BlockEntityProvid
     @Override
     public VoxelShape getOutlineShape(final BlockState state, final BlockView world,
                                       final BlockPos pos, final ShapeContext context) {
-        return rotated(SHAPE, state.get(FACING));
+        return shapeFor(state.get(FACING));
     }
 
     @Override
@@ -174,22 +174,13 @@ public class PslBlock extends HorizontalFacingBlock implements BlockEntityProvid
         world.setBlockState(upperPos.down(), state.with(HALF, DoubleBlockHalf.LOWER), Block.NOTIFY_ALL);
     }
 
-    private static VoxelShape rotated(final float[] b, final Direction facing) {
-        double x1 = b[0], y1 = b[1], z1 = b[2], x2 = b[3], y2 = b[4], z2 = b[5];
-        final int turns = switch (facing) {
-            case EAST -> 1;
-            case SOUTH -> 2;
-            case WEST -> 3;
-            default -> 0;
+    /** 与 blockstate 的 y 旋转一致（north=180 / east=270 / south=0 / west=90）。 */
+    private static VoxelShape shapeFor(final Direction facing) {
+        return switch (facing) {
+            case SOUTH -> Block.createCuboidShape(2.0, 0.0, 0.0, 14.0, 16.0, 8.5);
+            case NORTH -> Block.createCuboidShape(2.0, 0.0, 7.5, 14.0, 16.0, 16.0);
+            case EAST -> Block.createCuboidShape(0.0, 0.0, 2.0, 8.5, 16.0, 14.0);
+            default -> Block.createCuboidShape(7.5, 0.0, 2.0, 16.0, 16.0, 14.0);
         };
-        for (int i = 0; i < turns; i++) {
-            final double nx1 = 16.0D - z2;
-            final double nx2 = 16.0D - z1;
-            z1 = x1;
-            z2 = x2;
-            x1 = nx1;
-            x2 = nx2;
-        }
-        return Block.createCuboidShape(x1, y1, z1, x2, y2, z2);
     }
 }
