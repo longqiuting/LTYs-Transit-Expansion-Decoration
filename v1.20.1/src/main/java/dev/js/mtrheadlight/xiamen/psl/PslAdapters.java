@@ -16,6 +16,7 @@ public final class PslAdapters {
     private static Class<?> doorInterface;
     private static Class<?> metroInterface;
     private static Method metrodSetOpenState;
+    private static final java.util.Map<Class<?>, Object[]> CLASS_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Map<Long, Float> HOST_PROGRESS = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Map<Long, Boolean> FANGSU_ISOLATED = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Map<Long, Float> METRO_PROGRESS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -109,6 +110,24 @@ public final class PslAdapters {
     }
 
     private static java.lang.reflect.Field findField(final Class<?> type, final String name) {
+        final Object[] cached = CLASS_CACHE.computeIfAbsent(type, t -> new Object[6]);
+        final int slot = switch (name) {
+            case "isolation" -> 0;
+            case "doorTarget" -> 1;
+            case "doorValue" -> 2;
+            default -> -1;
+        };
+        if (slot >= 0 && cached[slot] instanceof final java.lang.reflect.Field field) {
+            return field;
+        }
+        final java.lang.reflect.Field found = scanField(type, name);
+        if (slot >= 0) {
+            cached[slot] = found;
+        }
+        return found;
+    }
+
+    private static java.lang.reflect.Field scanField(final Class<?> type, final String name) {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
             try {
                 return c.getDeclaredField(name);

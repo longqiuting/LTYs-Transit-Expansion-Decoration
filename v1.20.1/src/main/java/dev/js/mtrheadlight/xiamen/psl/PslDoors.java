@@ -25,20 +25,22 @@ public final class PslDoors {
     private PslDoors() {
     }
 
-    private record Cache(List<BlockPos> doors, long tick) {
+    private static final Cache EMPTY = new Cache(List.of(), List.of(), 0L);
+
+    private record Cache(List<BlockPos> doors, List<BlockPos> thirdParty, long tick) {
     }
 
-    private static List<BlockPos> positions(final ServerWorld world, final long platformId) {
+    private static Cache cacheOf(final ServerWorld world, final long platformId) {
         final String key = world.getRegistryKey().getValue() + "#" + platformId;
         final Cache cached = CACHE.get(key);
         final long now = world.getTime();
         if (cached != null && now - cached.tick < CACHE_TICKS) {
-            return cached.doors;
+            return cached;
         }
         try {
             final RailwayData data = RailwayData.getInstance(world);
             if (data == null) {
-                return List.of();
+                return EMPTY;
             }
             Platform platform = null;
             for (final Platform candidate : data.platforms) {
@@ -48,7 +50,7 @@ public final class PslDoors {
                 }
             }
             if (platform == null) {
-                return List.of();
+                return EMPTY;
             }
             final BlockPos mid = platform.getMidPos();
             final List<BlockPos> ordered = platform.getOrderedPositions(mid, true);
@@ -67,25 +69,30 @@ public final class PslDoors {
                 maxZ = Math.max(maxZ, pos.getZ());
             }
             final List<BlockPos> doors = new ArrayList<>();
+            final List<BlockPos> thirdParty = new ArrayList<>();
             // 曲线站台生成器摆出来的门可能稍微出界，留 4 格余量
             for (int x = minX - 4; x <= maxX + 4; x++) {
                 for (int z = minZ - 4; z <= maxZ + 4; z++) {
                     for (int y = minY; y <= maxY + 4; y++) {
                         final BlockPos pos = new BlockPos(x, y, z);
                         final BlockEntity candidate = world.getBlockEntity(pos);
-                        if (candidate instanceof BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase
-                                || PslAdapters.isFangsuDoor(candidate)
-                                || PslAdapters.isMetropolisDoor(world, pos)) {
+                        if (candidate instanceof BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase) {
                             doors.add(pos);
+                        } else if (PslAdapters.isFangsuDoor(candidate)
+                                || PslAdapters.isMetropolisDoor(world, pos)) {
+                            // 第三方门：驱动要走反射，单独记，别混在 MTR 那批里每 tick 白跑
+                            doors.add(pos);
+                            thirdParty.add(pos);
                         }
                     }
                 }
             }
-            CACHE.put(key, new Cache(doors, now));
-            return doors;
+            final Cache result = new Cache(doors, thirdParty, now);
+            CACHE.put(key, result);
+            return result;
         } catch (final Throwable t) {
             LteLog.LOGGER.warn("[lte] psl: could not collect the platform doors", t);
-            return List.of();
+            return EMPTY;
         }
     }
 
@@ -103,10 +110,12 @@ public final class PslDoors {
         if (!(world instanceof final ServerWorld serverWorld) || platformId == 0L) {
             return 0;
         }
-        final List<BlockPos> doors = positions(serverWorld, platformId);
+        final Cache cache = cacheOf(serverWorld, platformId);
+        final List<BlockPos> doors = cache.doors();
         for (final BlockPos pos : doors) {
             PslDoorOverride.put(serverWorld, pos, open);
-            // 方速的门：它自己的 BE 里存 doorTarget/doorValue，直接推过去
+        }
+        for (final BlockPos pos : cache.thirdParty()) {
             PslAdapters.apply(serverWorld, pos, open);
             PslAdapters.applyMetropolis(serverWorld, pos, open);
         }
@@ -121,7 +130,8 @@ public final class PslDoors {
         if (!(world instanceof final ServerWorld serverWorld) || platformId == 0L) {
             return;
         }
-        final List<BlockPos> doors = positions(serverWorld, platformId);
+        final Cache cache = cacheOf(serverWorld, platformId);
+        final List<BlockPos> doors = cache.doors();
         for (final BlockPos pos : doors) {
             PslDoorOverride.remove(serverWorld, pos);
             PslAdapters.release(serverWorld, pos);

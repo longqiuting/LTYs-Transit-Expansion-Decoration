@@ -13,15 +13,15 @@
       "y": 180
     },
     "facing=north,half=lower,power=false,arrow=0": {
-      "model": "mtrlte:block/psl_bottom_off",
+      "model": "mtrlte:block/psl_bottom_0",
       "y": 180
     },
     "facing=north,half=lower,power=false,arrow=1": {
-      "model": "mtrlte:block/psl_bottom_off",
+      "model": "mtrlte:block/psl_bottom_1",
       "y": 180
     },
     "facing=north,half=lower,power=false,arrow=2": {
-      "model": "mtrlte:block/psl_bottom_off",
+      "model": "mtrlte:block/psl_bottom_2",
       "y": 180
     },
     "facing=north,half=upper,power=true,arrow=0": {
@@ -61,15 +61,15 @@
       "y": 270
     },
     "facing=east,half=lower,power=false,arrow=0": {
-      "model": "mtrlte:block/psl_bottom_off",
+      "model": "mtrlte:block/psl_bottom_0",
       "y": 270
     },
     "facing=east,half=lower,power=false,arrow=1": {
-      "model": "mtrlte:block/psl_bottom_off",
+      "model": "mtrlte:block/psl_bottom_1",
       "y": 270
     },
     "facing=east,half=lower,power=false,arrow=2": {
-      "model": "mtrlte:block/psl_bottom_off",
+      "model": "mtrlte:block/psl_bottom_2",
       "y": 270
     },
     "facing=east,half=upper,power=true,arrow=0": {
@@ -109,15 +109,15 @@
       "y": 0
     },
     "facing=south,half=lower,power=false,arrow=0": {
-      "model": "mtrlte:block/psl_bottom_off",
+      "model": "mtrlte:block/psl_bottom_0",
       "y": 0
     },
     "facing=south,half=lower,power=false,arrow=1": {
-      "model": "mtrlte:block/psl_bottom_off",
+      "model": "mtrlte:block/psl_bottom_1",
       "y": 0
     },
     "facing=south,half=lower,power=false,arrow=2": {
-      "model": "mtrlte:block/psl_bottom_off",
+      "model": "mtrlte:block/psl_bottom_2",
       "y": 0
     },
     "facing=south,half=upper,power=true,arrow=0": {
@@ -157,15 +157,15 @@
       "y": 90
     },
     "facing=west,half=lower,power=false,arrow=0": {
-      "model": "mtrlte:block/psl_bottom_off",
+      "model": "mtrlte:block/psl_bottom_0",
       "y": 90
     },
     "facing=west,half=lower,power=false,arrow=1": {
-      "model": "mtrlte:block/psl_bottom_off",
+      "model": "mtrlte:block/psl_bottom_1",
       "y": 90
     },
     "facing=west,half=lower,power=false,arrow=2": {
-      "model": "mtrlte:block/psl_bottom_off",
+      "model": "mtrlte:block/psl_bottom_2",
       "y": 90
     },
     "facing=west,half=upper,power=true,arrow=0": {
