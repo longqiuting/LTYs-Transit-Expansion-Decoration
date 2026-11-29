@@ -50,30 +50,12 @@ public class XiamenEmergencyButton extends HorizontalFacingBlock {
     @Nullable
     @Override
     public BlockState getPlacementState(final ItemPlacementContext ctx) {
-        // 只能贴在竖直面上：点方块顶/底不放（否则会立在方块顶上、悬空）
+        // 贴玩家正对着的那面方块：优先用点击到的侧面；点上下时退回玩家朝向的反面
         final Direction side = ctx.getSide();
-        if (!side.getAxis().isHorizontal()) {
-            return null;
-        }
-        return this.getDefaultState().with(FACING, side);
-    }
-
-    /** 背后必须是完整方块面，贴不住就不让放（不会浮空）。 */
-    @Override
-    public boolean canPlaceAt(final BlockState state, final net.minecraft.world.WorldView world,
-                              final BlockPos pos) {
-        final Direction facing = state.get(FACING);
-        final BlockPos support = pos.offset(facing.getOpposite());
-        return world.getBlockState(support).isSideSolidFullSquare(world, support, facing);
-    }
-
-    /** 背后的方块被拆掉时自己也掉。 */
-    @Override
-    public void neighborUpdate(final BlockState state, final World world, final BlockPos pos,
-                               final Block sourceBlock, final BlockPos sourcePos, final boolean notify) {
-        if (!world.isClient && !this.canPlaceAt(state, world, pos)) {
-            world.breakBlock(pos, true);
-        }
+        final Direction facing = side.getAxis().isHorizontal()
+                ? side
+                : ctx.getHorizontalPlayerFacing().getOpposite();
+        return this.getDefaultState().with(FACING, facing);
     }
 
     @Override
