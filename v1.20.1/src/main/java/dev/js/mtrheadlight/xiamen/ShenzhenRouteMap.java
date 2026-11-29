@@ -135,8 +135,11 @@ public final class ShenzhenRouteMap {
                 }
                 for (final java.util.Map.Entry<Integer, java.util.List<XiamenStripPainter.Interchange>> entry
                         : byStation.entrySet()) {
-                    drawInterchangeRow(g, xs[entry.getKey().intValue()], bandY, radius,
-                            entry.getValue(), height, lineColor);
+                    final int idx = entry.getKey().intValue();
+                    final boolean swapPassed = leftward ? idx > current : idx < current;
+                    drawInterchangeRow(g, xs[idx], bandY, radius,
+                            entry.getValue(), height, swapPassed ? new Color(PASSED_GRAY) : lineColor,
+                            swapPassed);
                 }
             }
 
@@ -152,7 +155,7 @@ public final class ShenzhenRouteMap {
     private static void drawInterchangeRow(final Graphics2D g, final int cx, final int bandY,
                                            final int radius,
                                            final java.util.List<XiamenStripPainter.Interchange> swaps,
-                                           final int height, final Color lineColor) {
+                                           final int height, final Color lineColor, final boolean passed) {
         // 标的高度按可用空间自适应（多线换乘要能竖着排完）
         final int count = swaps.size();
         final int plateY = bandY + radius + Math.round(height * 0.075f);
@@ -190,7 +193,7 @@ public final class ShenzhenRouteMap {
             final int boxW = Math.max(boxH, numW + gap + tailFm.stringWidth(tail) + padX * 2);
             final int y = plateY + i * (boxH + gapV);
             drawBadge(g, cx - boxW / 2, y, boxH, boxW, swaps.get(i), numFont, tailFont, numFm,
-                    tailFm, padX, gap, tail);
+                    tailFm, padX, gap, tail, passed);
         }
     }
 
@@ -198,8 +201,8 @@ public final class ShenzhenRouteMap {
                                   final int boxW, final XiamenStripPainter.Interchange swap,
                                   final Font numFont, final Font tailFont, final FontMetrics numFm,
                                   final FontMetrics tailFm, final int padX, final int gap,
-                                  final String tail) {
-        final int rgb = swap.rgb;
+                                  final String tail, final boolean passed) {
+        final int rgb = passed ? PASSED_GRAY : swap.rgb;
         g.setColor(new Color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF));
         g.fill(new RoundRectangle2D.Float(x, y, boxW, boxH, boxH * 0.16f, boxH * 0.16f));
 
