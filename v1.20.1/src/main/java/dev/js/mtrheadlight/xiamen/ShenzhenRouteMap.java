@@ -86,8 +86,8 @@ public final class ShenzhenRouteMap {
             g.drawLine(xs[minIndex(xs)], bandY, xs[maxIndex(xs)], bandY);
 
             // ---- 两端终点箭头（chevron，指向前进方向）
-            final int arrowLen = Math.max(8, Math.round(height * 0.075f));
-            final int arrowHalf = Math.max(6, Math.round(height * 0.048f));
+            final int arrowLen = Math.max(10, Math.round(thick * 2.4f));
+            final int arrowHalf = Math.max(8, Math.round(thick * 1.9f));
             drawChevron(g, lineColor,
                     leftward ? xs[0] - radius - arrowLen - 3 : xs[n - 1] + radius + arrowLen + 3,
                     bandY, arrowLen, arrowHalf, !leftward);
@@ -118,7 +118,7 @@ public final class ShenzhenRouteMap {
             }
 
             // ---- 站名：45° 斜排、圆形上方
-            drawNames(g, xs, cjk, en, bandY - radius - Math.round(height * 0.055f), height, leftward);
+            drawNames(g, xs, cjk, en, bandY - radius - Math.round(height * 0.055f), height, current, leftward);
         } finally {
             g.dispose();
         }
@@ -174,7 +174,7 @@ public final class ShenzhenRouteMap {
     }
 
     private static void drawNames(final Graphics2D g, final int[] xs, final String[] cjk,
-                                  final String[] en, final int baselineY, final int height,
+                                  final String[] en, final int baselineY, final int height, final int currentIndex,
                                   final boolean leftward) {
         final float cjkSize = Math.max(7f, height * 0.072f);
         final float enSize = Math.max(5f, height * 0.034f);
@@ -186,15 +186,15 @@ public final class ShenzhenRouteMap {
                 continue;
             }
             final AffineTransform old = g.getTransform();
-            g.rotate(Math.toRadians(-45), xs[i], baselineY);
+            g.rotate(Math.toRadians(-60), xs[i], baselineY);
             g.setFont(cjkFont);
-            g.setColor(new Color(TEXT_DARK));
+            g.setColor(i == currentIndex ? new Color(DOT_RED) : new Color(TEXT_DARK));
             g.drawString(name, xs[i], baselineY);
             final String enText = en[i] == null ? "" : en[i].trim();
             if (!enText.isEmpty()) {
                 g.setFont(enFont);
                 g.setColor(new Color(TEXT_GRAY));
-                g.drawString(enText, xs[i], baselineY - Math.round(cjkSize * 1.05f));
+                g.drawString(enText, xs[i], baselineY - Math.round(cjkSize * 1.45f));
             }
             g.setTransform(old);
         }
@@ -209,7 +209,7 @@ public final class ShenzhenRouteMap {
                                     final boolean rightward) {
         final int dir = rightward ? 1 : -1;
         final int back = tipX - dir * len;
-        final int notch = tipX - dir * Math.round(len * 0.72f);
+        final int notch = tipX - dir * Math.round(len * 0.78f);
         g.setColor(color);
         g.fillPolygon(new int[] {tipX, back, notch, back},
                 new int[] {lineY, lineY - half, lineY, lineY + half}, 4);
