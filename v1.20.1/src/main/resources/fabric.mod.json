@@ -29,7 +29,8 @@
   "environment": "*",
   "mixins": [
     "mtrlte.mtrdecor.mixins.json",
-    "mtrlte.metropolis.mixins.json"
+    "mtrlte.metropolis.mixins.json",
+    "mtrlte.fangsu.mixins.json"
   ],
   "entrypoints": {
     "main": [

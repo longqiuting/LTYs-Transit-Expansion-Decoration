@@ -857,7 +857,7 @@
     "gui": {
       "rotation": [
         0,
-        180,
+        0,
         0
       ],
       "translation": [
@@ -874,7 +874,7 @@
     "thirdperson_righthand": {
       "rotation": [
         0,
-        180,
+        0,
         0
       ],
       "translation": [
@@ -891,7 +891,7 @@
     "firstperson_righthand": {
       "rotation": [
         0,
-        180,
+        0,
         0
       ],
       "translation": [
