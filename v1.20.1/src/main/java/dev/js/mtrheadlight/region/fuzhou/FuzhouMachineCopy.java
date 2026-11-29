@@ -54,9 +54,10 @@ public final class FuzhouMachineCopy {
     }
 
     private static void copyToHeldItem(final ServerPlayerEntity player, final BlockPos pos) {
-        // 上下两格都可能是「不是方块实体」的那一半：把三个位置都试一遍
+        // 不写死方向：把「同一方块类型的六个相邻格」都试一遍 —— 竖着两格（售票机）和
+        // 横着两格（MTR 那些左右分段的方块）都能认到带数据的那一半
         FuzhouMachineBlockEntity machine = null;
-        for (final BlockPos candidate : new BlockPos[]{pos, pos.up(), pos.down()}) {
+        for (final BlockPos candidate : neighbours(player.getWorld(), pos)) {
             if (player.getWorld().getBlockEntity(candidate) instanceof final FuzhouMachineBlockEntity found) {
                 machine = found;
                 break;
@@ -85,7 +86,7 @@ public final class FuzhouMachineCopy {
 
     /** 厦门 / 港铁那两台没有方块实体：模式在方块状态 {@code UI} 里。 */
     private static void copyXiamenMachine(final ServerPlayerEntity player, final BlockPos pos) {
-        for (final BlockPos candidate : new BlockPos[]{pos, pos.down()}) {
+        for (final BlockPos candidate : neighbours(player.getWorld(), pos)) {
             final net.minecraft.block.BlockState state = player.getWorld().getBlockState(candidate);
             if (!(state.getBlock() instanceof final dev.js.mtrheadlight.xiamen.machine.XiamenTicketMachineBlock block)) {
                 continue;
@@ -103,6 +104,25 @@ public final class FuzhouMachineCopy {
         }
     }
 
+    /**
+     * 点击位置 + 同一方块类型的六邻格。
+     *
+     * <p>不写死上下：售票机是竖着两格、MTR 的 PIDS / 屏蔽门是横着两格，靠「同类型」判断比靠方向稳。
+     */
+    private static java.util.List<BlockPos> neighbours(final net.minecraft.world.BlockView world,
+                                                       final BlockPos pos) {
+        final net.minecraft.block.Block block = world.getBlockState(pos).getBlock();
+        final java.util.List<BlockPos> out = new java.util.ArrayList<>();
+        out.add(pos);
+        for (final net.minecraft.util.math.Direction direction : net.minecraft.util.math.Direction.values()) {
+            final BlockPos next = pos.offset(direction);
+            if (world.getBlockState(next).getBlock() == block) {
+                out.add(next);
+            }
+        }
+        return out;
+    }
+
     /** 客户端：ctrl+中键点在售票机上时发请求（由 {@code MinecraftClientPickMixin} 调）。 */
     public static boolean tryCopy(final MinecraftClient client) {
         if (client == null || client.player == null || client.world == null) {
@@ -118,7 +138,7 @@ public final class FuzhouMachineCopy {
         // 上下两格都要认：方块实体只在上半段，但玩家经常点下半段
         final BlockPos hitPos = hit.getBlockPos();
         BlockPos machinePos = null;
-        for (final BlockPos candidate : new BlockPos[]{hitPos, hitPos.up(), hitPos.down()}) {
+        for (final BlockPos candidate : neighbours(client.world, hitPos)) {
             final boolean isFuzhou = client.world.getBlockEntity(candidate) instanceof FuzhouMachineBlockEntity;
             final boolean isXiamen = client.world.getBlockState(candidate).getBlock()
                     instanceof dev.js.mtrheadlight.xiamen.machine.XiamenTicketMachineBlock;
