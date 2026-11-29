@@ -122,6 +122,7 @@ public final class PslDoors {
         final List<BlockPos> doors = positions(serverWorld, platformId);
         for (final BlockPos pos : doors) {
             PslDoorOverride.remove(serverWorld, pos);
+            PslAdapters.release(serverWorld, pos);
         }
         PslNet.sendDoors(serverWorld, doors, null);
     }

@@ -28,8 +28,7 @@
   "icon": "icon.png",
   "environment": "*",
   "mixins": [
-    "mtrlte.mtrdecor.mixins.json",
-    "mtrlte.fangsu.mixins.json"
+    "mtrlte.mtrdecor.mixins.json"
   ],
   "entrypoints": {
     "main": [
