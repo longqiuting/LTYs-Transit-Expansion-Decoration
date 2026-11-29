@@ -70,7 +70,25 @@ public final class PslObjects {
     }
 
     /** 客户端：收「打开面板」的包。 */
+    private static int clientReapply;
+
     public static void registerClient() {
+        // 第三方门（方速 / metropolis）的隔离字段不会自动同步，客户端每 10 tick 再压一次
+        try {
+            net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
+                if (client.world == null || ++clientReapply % 10 != 0) {
+                    return;
+                }
+                PslDoorOverride.entries(client.world).forEach((key, open) -> {
+                    final net.minecraft.util.math.BlockPos pos = net.minecraft.util.math.BlockPos.fromLong(key);
+                    PslAdapters.apply(client.world, pos, open);
+                    PslAdapters.applyMetropolis(client.world, pos, open);
+                });
+            });
+        } catch (final Throwable t) {
+            LteLog.LOGGER.warn("[lte] psl client reapply unavailable", t);
+        }
+
         try {
             ClientPlayNetworking.registerGlobalReceiver(PslNet.CHANNEL_DOORS,
                     (client, handler, buf, sender) -> {

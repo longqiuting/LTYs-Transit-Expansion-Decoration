@@ -25,7 +25,7 @@ public abstract class PsdDoorOverrideMixin {
         final BlockPos pos = entity.getPos();
         final Boolean forced = PslDoorOverride.get(world, pos);
         if (forced != null) {
-            cir.setReturnValue(PslDoorOverride.progress(pos, forced, delta));
+            cir.setReturnValue(PslDoorOverride.progress(world, pos, forced, delta));
         }
     }
 

@@ -13,10 +13,15 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class PslDoorOverride {
 
     private static final Map<RegistryKey<World>, Map<Long, Boolean>> OVERRIDES = new ConcurrentHashMap<>();
+
     /** 我们自己下发时置位，用来和外部（列车）调用区分开。 */
     private static final ThreadLocal<Boolean> BYPASS = ThreadLocal.withInitial(() -> Boolean.FALSE);
-    /** 客户端动画进度（0~1），按门位置。 */
-    private static final Map<Long, Float> CLIENT_PROGRESS = new HashMap<>();
+
+    /** 动画状态：[起始 tick, 起点进度, 目标进度]。 */
+    private static final Map<Long, float[]> ANIM = new HashMap<>();
+
+    /** 全行程（tick）：14 tick ≈ 0.7 s；MTR 红石门是每 tick 2/32（0.5 s），这里稍慢一点。 */
+    private static final float MOVE_TICKS = 14.0F;
 
     private PslDoorOverride() {
     }
@@ -40,6 +45,39 @@ public final class PslDoorOverride {
         if (m != null) {
             m.remove(pos.asLong());
         }
+        ANIM.remove(pos.asLong());
+    }
+
+    public static Boolean get(final World world, final BlockPos pos) {
+        if (world == null) {
+            return null;
+        }
+        final Map<Long, Boolean> m = OVERRIDES.get(world.getRegistryKey());
+        return m == null ? null : m.get(pos.asLong());
+    }
+
+    public static void clear(final World world) {
+        if (world != null) {
+            final Map<Long, Boolean> m = OVERRIDES.get(world.getRegistryKey());
+            if (m != null) {
+                m.clear();
+            }
+        }
+        ANIM.clear();
+    }
+
+    public static void clearAll() {
+        OVERRIDES.clear();
+        ANIM.clear();
+    }
+
+    /** 当前世界里的全部覆写（给客户端补推用）。 */
+    public static Map<Long, Boolean> entries(final World world) {
+        if (world == null) {
+            return Map.of();
+        }
+        final Map<Long, Boolean> m = OVERRIDES.get(world.getRegistryKey());
+        return m == null ? Map.of() : new HashMap<>(m);
     }
 
     public static boolean bypass() {
@@ -59,41 +97,34 @@ public final class PslDoorOverride {
         return get(world, pos) != null;
     }
 
-    public static Boolean get(final World world, final BlockPos pos) {
-        if (world == null) {
-            return null;
-        }
-        final Map<Long, Boolean> m = OVERRIDES.get(world.getRegistryKey());
-        return m == null ? null : m.get(pos.asLong());
-    }
-
-    public static void clear(final World world) {
-        if (world != null) {
-            final Map<Long, Boolean> m = OVERRIDES.get(world.getRegistryKey());
-            if (m != null) {
-                m.clear();
-            }
-        }
-    }
-
-    public static void clearAll() {
-        OVERRIDES.clear();
-        CLIENT_PROGRESS.clear();
-    }
-
-    /** 覆写态下的开合进度（0~1），自己插值，速度与 MTR 红石门一致（每 tick 2/32）。 */
-    public static float progress(final BlockPos pos, final boolean open, final float delta) {
+    /**
+     * 覆写态下的开合进度（0~1）。
+     *
+     * <p>按<b>世界时间</b>推进，与帧率无关：{@code t = (now - start) / MOVE_TICKS}，
+     * 中途改目标就从当前进度重新起步。之前用 {@code delta * 2} 是错的 ——
+     * {@code getOpen} 收到的 {@code lastFrameDuration} 是 0~1 的 tick 增量，不是秒，
+     * 结果一步就推到 1，看起来像闪现。
+     */
+    public static float progress(final World world, final BlockPos pos, final boolean open,
+                                 final float tickDelta) {
         final long key = pos.asLong();
         final float target = open ? 0.97F : 0.0F;
-        final float current = CLIENT_PROGRESS.getOrDefault(key, 0.0F);
-        final float step = Math.max(0.015F, delta * 2.0F);
-        float next = current;
-        if (current < target) {
-            next = Math.min(target, current + step);
-        } else if (current > target) {
-            next = Math.max(target, current - step);
+        final float now = (float) (world.getTime() + tickDelta);
+
+        float[] anim = ANIM.get(key);
+        if (anim == null) {
+            anim = new float[] {now, open ? 0.0F : 0.97F, target};
+            ANIM.put(key, anim);
+        } else if (Math.abs(anim[2] - target) > 1.0E-4F) {
+            // 目标变了：把「当前显示到哪」作为新起点
+            final float t = Math.min(1.0F, Math.max(0.0F, (now - anim[0]) / MOVE_TICKS));
+            final float current = anim[1] + (anim[2] - anim[1]) * t;
+            anim[0] = now;
+            anim[1] = current;
+            anim[2] = target;
         }
-        CLIENT_PROGRESS.put(key, next);
-        return next;
+
+        final float t = Math.min(1.0F, Math.max(0.0F, (now - anim[0]) / MOVE_TICKS));
+        return anim[1] + (anim[2] - anim[1]) * t;
     }
 }
