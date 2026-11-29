@@ -71,9 +71,6 @@ public final class HkDestinationLightRenderer implements BlockEntityRenderer<HkD
         final long key = entity.getPos().asLong();
         final int target = DestinationColors.colorAt(entity.getWorld(), entity.getPos());
         final float alpha = advance(key, target);
-        if (alpha <= 0.01F) {
-            return;
-        }
 
         final boolean full = entity.getCachedState().getBlock() instanceof HkDestinationLightFullBlock;
         final RawMesh mesh = RawModelJson.get(RawModelJson.id(full
@@ -89,13 +86,15 @@ public final class HkDestinationLightRenderer implements BlockEntityRenderer<HkD
         matrices.translate(-0.5D, 0.0D, -0.5D);
 
         final VertexConsumer consumer = vertexConsumers.getBuffer(
-                TRANSLUCENT.computeIfAbsent(mesh.texture(), RenderLayer::getEntityTranslucent));
+                TRANSLUCENT.computeIfAbsent(mesh.texture(), RenderLayer::getEntityCutout));
         final int rgb = FADES.get(key) == null ? target : FADES.get(key).rgb;
-        final float r = ((rgb >> 16) & 0xFF) / 255.0F;
-        final float g = ((rgb >> 8) & 0xFF) / 255.0F;
-        final float b = (rgb & 0xFF) / 255.0F;
+        // 整块变色：未亮 = 纯白，亮 = 目标色，中间按 alpha 插值 —— 不叠贴片，视觉上就是方块本身在变
+        final float t = alpha;
+        final float r = (1.0F - t) + ((rgb >> 16) & 0xFF) / 255.0F * t;
+        final float g = (1.0F - t) + ((rgb >> 8) & 0xFF) / 255.0F * t;
+        final float b = (1.0F - t) + (rgb & 0xFF) / 255.0F * t;
         RawModelRenderer.render(matrices, consumer, mesh, LightmapTextureManager.MAX_LIGHT_COORDINATE,
-                OverlayTexture.DEFAULT_UV, true, r, g, b, alpha, OUTSET_PX);
+                OverlayTexture.DEFAULT_UV, true, r, g, b, 1.0F, 0.0F);
         matrices.pop();
     }
 
