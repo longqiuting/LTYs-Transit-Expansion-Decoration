@@ -31,7 +31,13 @@ public abstract class MinecraftClientPickMixin {
 
     @Inject(method = "doItemPick", at = @At("HEAD"), cancellable = true)
     private void lte$poleCopyProperties(final CallbackInfo ci) {
+        // 柱子：ctrl+中键把属性抄进手里的物品
         if (PoleClient.tryCopyProperties((MinecraftClient) (Object) this)) {
+            ci.cancel();
+            return;
+        }
+        // 马赛克瓷砖：ctrl+中键把整块的 384 个颜色抄进剪贴板
+        if (dev.js.mtrheadlight.region.hk.MosaicClipboard.tryCopy((MinecraftClient) (Object) this)) {
             ci.cancel();
         }
     }

@@ -36,12 +36,6 @@ public final class MosaicScreen extends Screen {
     private static final int GRID = 8;
     private static final int CELL = 22;
     private static final String[] FACE_NAMES = {"北", "南", "东", "西", "上", "下"};
-    /** 常用色板（港铁常见色 + 白/黑）。 */
-    private static final int[] PALETTE = {
-            0xFFFFFF, 0xD9D9D9, 0x8C8C8C, 0x3C3C3C, 0x000000,
-            0xE2231A, 0xF7941E, 0xF6C518, 0x00A551, 0x0075C2,
-            0x8E4B9C, 0xE5007F, 0x00A9A5, 0xB4D235, 0x7A4B25,
-    };
 
     private static final int TOOL_BRUSH = 0;
     private static final int TOOL_SELECT = 1;
@@ -61,7 +55,6 @@ public final class MosaicScreen extends Screen {
 
     private final List<ButtonWidget> faceButtons = new ArrayList<>();
     private final List<ButtonWidget> toolButtons = new ArrayList<>();
-    private final List<ButtonWidget> paletteButtons = new ArrayList<>();
     private ButtonWidget colorButton;
 
     public MosaicScreen(final BlockPos pos, final int[] colors) {
@@ -102,28 +95,41 @@ public final class MosaicScreen extends Screen {
             this.addDrawableChild(button);
         }
 
-        // 色板：右侧 3 列 × 5 行
-        this.paletteButtons.clear();
-        for (int i = 0; i < PALETTE.length; i++) {
-            final int rgb = PALETTE[i];
-            final ButtonWidget button = ButtonWidget.builder(Text.literal(" "), b -> {
-                this.currentColor = rgb;
-                refresh();
-            }).dimensions(left + 244 + (i % 3) * 22, top + 34 + (i / 3) * 22, 20, 20).build();
-            this.paletteButtons.add(button);
-            this.addDrawableChild(button);
-        }
-
-        this.colorButton = ButtonWidget.builder(Text.literal("自定义颜色…"), b ->
+        // 颜色入口（色板去掉，直接从取色面板选）
+        this.colorButton = ButtonWidget.builder(Text.literal("颜色…"), b ->
                 this.client.setScreen(new ColorPickerScreen(this, "瓷砖颜色", this.currentColor, rgb -> {
                     this.currentColor = rgb & 0xFFFFFF;
                     this.client.setScreen(this);
-                }))).dimensions(left + 244, top + 34 + 5 * 22 + 6, 68, 20).build();
+                }))).dimensions(left + 244, top, 90, 20).build();
         this.addDrawableChild(this.colorButton);
+
+        // 复制 / 粘贴：做同一面反复用
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("复制本面"), b -> {
+            final int[] data = new int[GRID * GRID];
+            System.arraycopy(this.colors, this.face * GRID * GRID, data, 0, data.length);
+            MosaicClipboard.setFace(data);
+            this.client.player.sendMessage(Text.translatable("message.mtrlte.mosaic.copied"), true);
+        }).dimensions(left + 64, top + 24, 62, 20).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("粘贴本面"), b -> {
+            final int[] data = MosaicClipboard.faceData();
+            if (data != null) {
+                System.arraycopy(data, 0, this.colors, this.face * GRID * GRID, data.length);
+            }
+        }).dimensions(left + 130, top + 24, 62, 20).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("复制整块"), b -> {
+            MosaicClipboard.setBlock(this.colors);
+            this.client.player.sendMessage(Text.translatable("message.mtrlte.mosaic.copied"), true);
+        }).dimensions(left + 196, top + 24, 62, 20).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("粘贴整块"), b -> {
+            final int[] data = MosaicClipboard.blockData();
+            if (data != null) {
+                System.arraycopy(data, 0, this.colors, 0, data.length);
+            }
+        }).dimensions(left + 262, top + 24, 62, 20).build());
 
         // 确认 / 取消
         this.addDrawableChild(ButtonWidget.builder(Text.literal("确认"), b -> this.confirm())
-                .dimensions(left + 64, top + 8 * CELL + 34, 100, 20).build());
+                .dimensions(left + 64, top + 8 * CELL + 58, 100, 20).build());
         this.addDrawableChild(ButtonWidget.builder(Text.literal("取消"), b -> this.close())
                 .dimensions(left + 172, top + 8 * CELL + 34, 100, 20).build());
 
@@ -152,7 +158,7 @@ public final class MosaicScreen extends Screen {
         final int left = this.width / 2 - 170;
         final int top = this.height / 2 - 120;
         final int gridX = left + 64;
-        final int gridY = top + 30;
+        final int gridY = top + 54;
 
         // 8×8 网格：有颜色的画颜色，没染过的画贴图原色（浅灰）
         for (int row = 0; row < GRID; row++) {
@@ -221,7 +227,7 @@ public final class MosaicScreen extends Screen {
 
     private int[] cellAt(final double mouseX, final double mouseY) {
         final int left = this.width / 2 - 170 + 64;
-        final int top = this.height / 2 - 120 + 30;
+        final int top = this.height / 2 - 120 + 54;
         final int col = (int) ((mouseX - left) / CELL);
         final int row = (int) ((mouseY - top) / CELL);
         if (col < 0 || col >= GRID || row < 0 || row >= GRID) {
