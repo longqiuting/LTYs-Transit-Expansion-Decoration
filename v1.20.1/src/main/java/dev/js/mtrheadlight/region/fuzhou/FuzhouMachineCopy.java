@@ -58,10 +58,11 @@ public final class FuzhouMachineCopy {
         if (!(entity instanceof final FuzhouMachineBlockEntity machine)) {
             return;
         }
-        final ItemStack stack = player.getMainHandStack();
-        if (!(stack.getItem() instanceof final BlockItem item)
-                || item.getBlock() != FuzhouMachines.block()) {
-            return;
+        // 和原版拾取方块一样：手里不是这台机器就先把手里换成它，再打 NBT
+        ItemStack stack = player.getMainHandStack();
+        if (!(stack.getItem() instanceof final BlockItem item) || item.getBlock() != FuzhouMachines.block()) {
+            stack = new ItemStack(FuzhouMachines.block());
+            player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, stack);
         }
         final NbtCompound config = new NbtCompound();
         config.putInt("Mode", machine.mode());

@@ -45,6 +45,8 @@ public final class MosaicScreen extends Screen {
     private int face = 4;
     private int tool = TOOL_BRUSH;
     private int currentColor = 0xD9D9D9;
+    /** 擦除模式：开着时笔刷/油漆桶都把格子恢复成「没染过」。 */
+    private boolean eraser = false;
     private int selX0 = -1;
     private int selY0 = -1;
     private int selX1 = -1;
@@ -54,6 +56,7 @@ public final class MosaicScreen extends Screen {
     private final List<ButtonWidget> toolButtons = new ArrayList<>();
     private final List<ButtonWidget> cellButtons = new ArrayList<>();
     private ButtonWidget colorButton;
+    private ButtonWidget eraserButton;
 
     public MosaicScreen(final BlockPos pos, final int[] colors) {
         super(Text.literal("马赛克瓷砖染色"));
@@ -94,10 +97,17 @@ public final class MosaicScreen extends Screen {
             final ButtonWidget button = ButtonWidget.builder(Text.literal(toolNames[i]), b -> {
                 this.tool = index;
                 refresh();
-            }).dimensions(gridX + i * 54, top, 50, 20).build();
+            }).dimensions(gridX + i * 44, top, 42, 20).build();
             this.toolButtons.add(button);
             this.addDrawableChild(button);
         }
+
+        // 擦除模式开关：开了之后笔刷和油漆桶都变成「擦掉」
+        this.eraserButton = ButtonWidget.builder(Text.literal("擦除"), b -> {
+            this.eraser = !this.eraser;
+            refresh();
+        }).dimensions(gridX + 3 * 44, top, 42, 20).build();
+        this.addDrawableChild(this.eraserButton);
 
         this.colorButton = ButtonWidget.builder(Text.literal("颜色…"), b ->
                 this.client.setScreen(new ColorPickerScreen(this, "瓷砖颜色", this.currentColor, rgb -> {
@@ -169,6 +179,9 @@ public final class MosaicScreen extends Screen {
         if (this.colorButton != null) {
             this.colorButton.setMessage(Text.literal(String.format("#%06X", this.currentColor)));
         }
+        if (this.eraserButton != null) {
+            this.eraserButton.setMessage(Text.literal(this.eraser ? "▶擦除" : "擦除"));
+        }
     }
 
     @Override
@@ -233,7 +246,7 @@ public final class MosaicScreen extends Screen {
     }
 
     private void paint(final int col, final int row, final int rgb) {
-        this.colors[this.face * GRID * GRID + row * GRID + col] = rgb & 0xFFFFFF;
+        this.colors[this.face * GRID * GRID + row * GRID + col] = this.eraser ? 0 : (rgb & 0xFFFFFF);
     }
 
     /** 油漆桶：有选区填选区，没选区填整个面。 */

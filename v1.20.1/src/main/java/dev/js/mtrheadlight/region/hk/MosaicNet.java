@@ -57,10 +57,12 @@ public final class MosaicNet {
                             if (!(player.getWorld().getBlockEntity(pos) instanceof final MosaicTileBlockEntity mosaic)) {
                                 return;
                             }
-                            final net.minecraft.item.ItemStack stack = player.getMainHandStack();
+                            // 手里不是瓷砖：先把主手换成瓷砖（等同原版拾取方块）
+                            net.minecraft.item.ItemStack stack = player.getMainHandStack();
                             if (!(stack.getItem() instanceof final net.minecraft.item.BlockItem item)
                                     || item.getBlock() != HkMosaicTiles.block()) {
-                                return;
+                                stack = new net.minecraft.item.ItemStack(HkMosaicTiles.block());
+                                player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, stack);
                             }
                             final int[] data = new int[MosaicTileBlockEntity.TILES];
                             for (int i = 0; i < data.length; i++) {
