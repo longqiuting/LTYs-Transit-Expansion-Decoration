@@ -73,7 +73,9 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
         // 面板沿哪条轴排：面朝南北（z 轴）→ 整排沿 x；面朝东西（x 轴）→ 整排沿 z。
         final Direction facing = IBlock.getStatePropertySafe(state, Properties.HORIZONTAL_FACING);
         final boolean runAlongX = facing.getAxis() == Direction.Axis.Z;
-        return SegmentPlanner.forTop(pos.getX(), pos.getZ(), runAlongX);
+        final boolean belowIsDoor = world.getBlockState(pos.down()).getBlock()
+                instanceof mtr.block.BlockPSDAPGDoorBase;
+        return SegmentPlanner.forTop(pos.getX(), pos.getZ(), runAlongX, belowIsDoor);
     }
 
     /** 分段 → MTR 的 RenderType（厦门那条路：让 MTR 自己画）。 */

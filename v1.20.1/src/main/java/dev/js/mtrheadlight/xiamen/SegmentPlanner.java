@@ -51,10 +51,14 @@ public final class SegmentPlanner {
      * 这样深圳玻璃和 MTR 玻璃的交替位置完全对得上。</p>
      */
     public static Segment forGlass(final int x, final int z) {
-        return Math.floorMod(x, GLASS_CYCLE) < SEGMENT_LENGTH
-                == Math.floorMod(z, GLASS_CYCLE) < SEGMENT_LENGTH
-                ? Segment.DIRECTION
-                : Segment.ROUTE;
+        final int slot = Math.floorMod(x + z, TOP_CYCLE);
+        if (slot < SEGMENT_LENGTH) {
+            return Segment.ROUTE;
+        }
+        if (slot < SEGMENT_LENGTH * 2) {
+            return Segment.STATION;
+        }
+        return Segment.DIRECTION;
     }
 
     /**
@@ -63,15 +67,16 @@ public final class SegmentPlanner {
      * @param runAlongX {@code true} = 面板沿 x 轴排（面朝南北），取 {@code x}；
      *                  {@code false} = 面板沿 z 轴排（面朝东西），取 {@code z}
      */
-    public static Segment forTop(final int x, final int z, final boolean runAlongX) {
-        final int slot = Math.floorMod(runAlongX ? x : z, TOP_CYCLE);
-        if (slot < SEGMENT_LENGTH) {
-            return Segment.ROUTE;
-        }
-        if (slot < SEGMENT_LENGTH * 2) {
+    public static Segment forTop(final int x, final int z, final boolean runAlongX,
+                                final boolean belowIsDoor) {
+        // 站名跟着门走：门洞正上方的吊板固定画站名面板
+        if (belowIsDoor) {
             return Segment.STATION;
         }
-        return Segment.DIRECTION;
+        // 其余位置：线路图 / 往XX方向 两选一循环
+        return Math.floorMod(runAlongX ? x : z, GLASS_CYCLE) < SEGMENT_LENGTH
+                ? Segment.ROUTE
+                : Segment.DIRECTION;
     }
 
 }
