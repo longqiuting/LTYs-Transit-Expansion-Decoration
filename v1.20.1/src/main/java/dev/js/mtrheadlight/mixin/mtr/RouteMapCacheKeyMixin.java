@@ -1,5 +1,6 @@
 package dev.js.mtrheadlight.mixin.mtr;
 
+import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.xiamen.XiamenRouteScope;
 import dev.js.mtrheadlight.xiamen.sign.WallSignLogos;
 import mtr.client.ClientCache;
@@ -45,6 +46,7 @@ public abstract class RouteMapCacheKeyMixin {
         }
         final String brand = XiamenRouteScope.brand();
         final String kind = XiamenRouteScope.kind();
+        LteLog.LOGGER.info("[lte] route map supplier wrapped: brand={} kind={}", brand, kind);
         final int direction = XiamenRouteScope.arrowDirection();
         return () -> XiamenRouteScope.callWith(brand, kind, direction, supplier);
     }
