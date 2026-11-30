@@ -7,7 +7,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -40,7 +39,7 @@ public final class ClockObjects {
       if (!registered) {
          registered = true;
          clock = (ClockBlock)Reg.block(CLOCK_ID, new ClockBlock());
-         clockItem = (Item)Reg.item(CLOCK_ID, new BlockItem(clock, new Item.Properties()));
+         clockItem = (Item)Reg.item(CLOCK_ID, new ClockItem(clock, new Item.Properties()));
          entityType = (BlockEntityType)Reg.blockEntityType(CLOCK_ID, ClockBlockEntity::new, new Block[]{clock});
          ClockNet.register();
          ClockGlobalNet.register();
