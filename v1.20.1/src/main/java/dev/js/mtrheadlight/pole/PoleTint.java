@@ -32,8 +32,6 @@ public final class PoleTint {
     private static final Map<String, Integer> CLIENT_COLORS = new ConcurrentHashMap<>();
     private static final int CLIENT_CACHE_LIMIT = 4096;
 
-    private static final java.util.concurrent.atomic.AtomicInteger PROBES =
-            new java.util.concurrent.atomic.AtomicInteger();
 
     private PoleTint() {
     }
@@ -49,9 +47,6 @@ public final class PoleTint {
                     return 0xFFFFFFFF;
                 }
                 final int rgb = colorAt(level, pos);
-                if (PROBES.incrementAndGet() <= 3) {
-                    LteLog.LOGGER.info("[lte] pole tint probe: pos={} rgb=#{}", pos, String.format("%06X", rgb));
-                }
                 return 0xFF000000 | rgb;
             }, block);
             LteLog.LOGGER.info("[lte] pole tint provider registered");
@@ -72,10 +67,6 @@ public final class PoleTint {
             }
             final String key = world.getRegistryKey().getValue() + "#" + pos.asLong();
             final int cached = CLIENT_COLORS.computeIfAbsent(key, k -> PoleColors.resolve(world, pos));
-            if (PROBES.incrementAndGet() <= 3) {
-                LteLog.LOGGER.info("[lte] pole tint probe: pos={} clientFallback=#{}{}", pos,
-                        String.format("%06X", cached & 0xFFFFFF), cached == 0 ? " (no station colour)" : "");
-            }
             return cached == 0 ? 0xFFFFFF : (cached & 0xFFFFFF);
         } catch (final Throwable t) {
             return 0xFFFFFF;

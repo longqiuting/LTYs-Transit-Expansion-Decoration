@@ -2,10 +2,8 @@
 package dev.js.mtrheadlight.xiamen;
 
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import dev.js.mtrheadlight.LteLog;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.resource.ResourceManager;
 import net.minecraft.util.Identifier;
@@ -44,7 +42,6 @@ public final class XiamenTextures {
     /** {@code namespace|rawId -> 最终 id}（两种门共用一张表，namespace 已经并进 key）。 */
     private static final Map<String, String> RESOLVED = new ConcurrentHashMap<>();
     /** 已经报过「模组里没有这张图」的 id，避免刷日志。 */
-    private static final Set<String> REPORTED_MISSING = ConcurrentHashMap.newKeySet();
     /** 上次看到的资源管理器实例 —— 变了就是重载过资源包，缓存作废。 */
     private static volatile ResourceManager lastManager;
 
@@ -264,11 +261,6 @@ public final class XiamenTextures {
                 return candidate;
             }
         }
-        if (REPORTED_MISSING.add(raw + '#' + (hasVariant ? variant : "") + '@'
-                + (colored ? lightColor : ""))) {
-            LteLog.LOGGER.info("[lte] texture {} is not in {}{} -> keeping the resource-pack id",
-                    raw, namespace, hasVariant ? " as " + tries.get(0) : "");
-        }
         return raw;
     }
 
@@ -313,7 +305,6 @@ public final class XiamenTextures {
             if (manager != lastManager) {
                 lastManager = manager;
                 RESOLVED.clear();
-                REPORTED_MISSING.clear();
             }
         } catch (Throwable ignored) {
             // 启动阶段拿不到资源管理器：保持现有缓存即可。

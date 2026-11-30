@@ -1,10 +1,8 @@
 package dev.js.mtrheadlight.xiamen;
 
-import dev.js.mtrheadlight.LteLog;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
@@ -15,7 +13,6 @@ public final class XiamenTextures {
    public static final String PACK_NAMESPACE = "mtr";
    public static volatile boolean useModTextures = true;
    private static final Map<String, String> RESOLVED = new ConcurrentHashMap();
-   private static final Set<String> REPORTED_MISSING = ConcurrentHashMap.newKeySet();
    private static volatile ResourceManager lastManager;
    private static final ThreadLocal<String> ACTIVE_NAMESPACE = new ThreadLocal();
    private static final ThreadLocal<String> ACTIVE_LIGHT_COLOR = new ThreadLocal();
@@ -158,10 +155,6 @@ public final class XiamenTextures {
          }
       }
 
-      if (REPORTED_MISSING.add(raw + "#" + (hasVariant ? variant : "") + "@" + (colored ? lightColor : ""))) {
-         LteLog.LOGGER.info("[lte] texture {} is not in {}{} -> keeping the resource-pack id", new Object[]{raw, namespace, hasVariant ? " as " + (String)tries.get(0) : ""});
-      }
-
       return raw;
    }
 
@@ -202,7 +195,6 @@ public final class XiamenTextures {
          if (manager != lastManager) {
             lastManager = manager;
             RESOLVED.clear();
-            REPORTED_MISSING.clear();
          }
       } catch (Throwable var2) {
       }

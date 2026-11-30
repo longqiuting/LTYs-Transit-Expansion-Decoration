@@ -107,17 +107,9 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
     /** 日期 / 时间的世界起点：MC 第 0 天 = 2024-01-01（星期一），于是「星期」可以从天数直接算。 */
     private static final LocalDate EPOCH = LocalDate.of(2024, 1, 1);
 
-    /**
-     * 诊断日志间隔（tick）。
-     *
-     * <p>「即将进站」的阈值（{@code ArrivalCountdown#ARRIVING_SECONDS}）和档位判定都在
-     * {@link ArrivalCountdown} 里（纯函数，离线可断言）。
-     */
-    private static final long LOG_INTERVAL_TICKS = 200L;
 
     private static boolean warned;
     private static boolean warnedDouble;
-    private static long nextLogTick;
     private static long countedTick = -1L;
 
     /** 本 tick 每格被画了几次（= 两半都画了就会 > 1）。 */
@@ -1218,12 +1210,6 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
         if (count > 1 && !warnedDouble) {
             warnedDouble = true;
             LteLog.LOGGER.warn("[lte] pids draw: pos={} 同一帧被画了 {} 次（两半都在渲染？）", pos, count);
-        }
-        if (tick >= nextLogTick) {
-            nextLogTick = tick + LOG_INTERVAL_TICKS;
-            LteLog.LOGGER.info("[lte] pids draw halves=1 faces={} kind={} pos={} facing={} partner={} rows={}",
-                    partner ? 2 : 1, kind, pos, facing, partner,
-                    PidsXiamenLayout.rowsOf(kind == PidsXiamenBlock.Kind.BRT));
         }
     }
 

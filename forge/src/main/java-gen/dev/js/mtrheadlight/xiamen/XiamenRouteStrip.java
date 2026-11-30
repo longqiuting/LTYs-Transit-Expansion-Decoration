@@ -10,10 +10,8 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import mtr.client.ClientCache;
 import mtr.client.ClientData;
 import mtr.data.Route;
@@ -21,9 +19,6 @@ import mtr.data.Station;
 import mtr.data.Route.CircularState;
 
 public final class XiamenRouteStrip {
-   private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
-   private static final Set<String> INTERCHANGE_LOGGED = ConcurrentHashMap.newKeySet();
-   private static final Set<String> DIRECTION_LOGGED = ConcurrentHashMap.newKeySet();
 
    private XiamenRouteStrip() {
    }
@@ -70,7 +65,6 @@ public final class XiamenRouteStrip {
                      if (image == null) {
                         return null;
                      } else {
-                        logOnce(platformId, details.routeName, route, lineRgb, count, image, model.direction);
                         return toNativeImage(image);
                      }
                   }
@@ -137,7 +131,6 @@ public final class XiamenRouteStrip {
             String cjk = XiamenStripPainter.cjkPart(tuple.name);
             String number = XiamenRouteStyle.lineNumber(swapRoute, tuple.name);
             found.add(new XiamenStripPainter.Interchange(i, rgb, number, cjk));
-            logInterchange(station == null ? "" : XiamenStripPainter.cjkPart(station.stationName), cjk.isEmpty() ? tuple.name : cjk, number, rgb);
          }
       }
 
@@ -189,12 +182,6 @@ public final class XiamenRouteStrip {
       }
    }
 
-   private static void logInterchange(String stationName, String lineName, String number, int rgb) {
-      String key = stationName + "|" + lineName + "|" + Integer.toHexString(rgb & 16777215);
-      if (INTERCHANGE_LOGGED.size() <= 256 && INTERCHANGE_LOGGED.add(key)) {
-         LteLog.LOGGER.info("[lte] strip: interchange station={} -> line={} color=#{}", new Object[]{stationName, lineName, String.format("%06X", rgb & 16777215)});
-      }
-   }
 
    public static NativeImage colorStrip(long platformId) {
       try {
@@ -290,7 +277,6 @@ public final class XiamenRouteStrip {
                      if (image == null) {
                         return null;
                      } else {
-                        logDirection(platformId, cjk.toString(), en.toString(), hasLeft, hasRight, image);
                         return toNativeImage(image);
                      }
                   }
@@ -307,12 +293,6 @@ public final class XiamenRouteStrip {
       }
    }
 
-   private static void logDirection(long platformId, String cjk, String en, boolean hasLeft, boolean hasRight, BufferedImage image) {
-      String key = "dir|" + platformId + "|" + hasLeft + hasRight;
-      if (DIRECTION_LOGGED.size() <= 256 && DIRECTION_LOGGED.add(key)) {
-         LteLog.LOGGER.info("[lte] direction panel: platform={} text=\"{}\" en=\"{}\" arrows={}/{} tex={}x{} cjk={}px font={}", new Object[]{platformId, cjk, en, hasLeft ? "L" : "-", hasRight ? "R" : "-", image.getWidth(), image.getHeight(), XiamenDirectionPanel.lastCjkSize, XiamenStripPainter.lastFontName});
-      }
-   }
 
    private static int abgr(int argb) {
       return argb & -16711936 | (argb & 16711680) >>> 16 | (argb & 255) << 16;
@@ -338,10 +318,4 @@ public final class XiamenRouteStrip {
       return nativeImage;
    }
 
-   private static void logOnce(long platformId, String routeName, Route route, int lineRgb, int stations, BufferedImage image, int direction) {
-      String key = platformId + "|" + routeName + "|" + direction;
-      if (LOGGED.size() <= 256 && LOGGED.add(key)) {
-         LteLog.LOGGER.info("[lte] route strip: platform={} route={} id={} color=#{} stations={} dir={} tex={}x{} band={} line={} dot={} current={} termRing={} termArrow={} swap={} ring={} plate={} badges={} dropped={} scale={} font={} nameSize={}", new Object[]{platformId, XiamenRouteStyle.shortName(routeName), route == null ? "?" : route.id, String.format("%06X", lineRgb & 16777215), stations, direction, image.getWidth(), image.getHeight(), XiamenStripPainter.lastBandH, XiamenStripPainter.lastLineW, XiamenStripPainter.lastCircle, XiamenStripPainter.lastCurrent, XiamenStripPainter.lastTerminalRing, XiamenStripPainter.lastTerminalArrow, XiamenStripPainter.lastInterchangeCount, XiamenStripPainter.lastSwapHead, XiamenStripPainter.lastSwapPlate, XiamenStripPainter.lastBadgeCount, XiamenStripPainter.lastBadgeDropped, String.format(Locale.ROOT, "%.2f", XiamenStripPainter.lastBadgeScale), XiamenStripPainter.lastFontName, XiamenStripPainter.lastNameSize});
-      }
-   }
 }

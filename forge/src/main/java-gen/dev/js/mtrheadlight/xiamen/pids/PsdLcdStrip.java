@@ -5,15 +5,12 @@ import dev.js.mtrheadlight.decor.DecorConfig;
 import dev.js.mtrheadlight.xiamen.XiamenRouteStyle;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import mtr.client.ClientData;
 import mtr.data.Route;
 
 public final class PsdLcdStrip {
    private static final int WHITE = -1;
    private static boolean warned;
-   private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
    private static long cachedPlatform = Long.MIN_VALUE;
    private static int[] cachedColors;
    private static long cachedAt;
@@ -52,7 +49,6 @@ public final class PsdLcdStrip {
             out[i] = colors.get(i);
          }
 
-         logOnce(platformId, out);
          return out;
       }
    }
@@ -118,21 +114,4 @@ public final class PsdLcdStrip {
       return -16777216 | rgb;
    }
 
-   private static void logOnce(long platformId, int[] colors) {
-      StringBuilder key = (new StringBuilder()).append(platformId);
-      StringBuilder text = new StringBuilder();
-
-      for(int c : colors) {
-         key.append('|').append(Integer.toHexString(c));
-         if (text.length() > 0) {
-            text.append(',');
-         }
-
-         text.append('#').append(String.format("%06X", c & 16777215));
-      }
-
-      if (LOGGED.size() <= 256 && LOGGED.add(key.toString())) {
-         LteLog.LOGGER.info("[lte] psd lcd: strip platform={} colors={}", platformId, text);
-      }
-   }
 }

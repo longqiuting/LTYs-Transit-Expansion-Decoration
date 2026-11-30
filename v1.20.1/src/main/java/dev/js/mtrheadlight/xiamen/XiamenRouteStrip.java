@@ -4,7 +4,6 @@ package dev.js.mtrheadlight.xiamen;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import dev.js.mtrheadlight.decor.DecorConfig;
 import dev.js.mtrheadlight.LteLog;
@@ -47,15 +46,6 @@ import net.minecraft.client.texture.NativeImage;
  */
 public final class XiamenRouteStrip {
 
-    /** 已经打过日志的 platformId|routeName，避免刷屏（纹理按 key 缓存，正常每个面板只画一次）。 */
-    private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
-
-    /** 已经打过日志的“换乘站 → 换乘线路”，避免刷屏。 */
-    private static final Set<String> INTERCHANGE_LOGGED = ConcurrentHashMap.newKeySet();
-
-    /** 已经打过日志的“方向面板站台”，避免刷屏。 */
-    private static final Set<String> DIRECTION_LOGGED = ConcurrentHashMap.newKeySet();
-
     private XiamenRouteStrip() {
     }
 
@@ -86,9 +76,6 @@ public final class XiamenRouteStrip {
             if (!XiamenRouteScope.active()) {
                 return null;
             }
-            LteLog.LOGGER.info("[lte] psd paint: platform={} brand={} kind={} vertical={} aspect={}",
-                    Long.valueOf(platformId), XiamenRouteScope.brand(), XiamenRouteScope.kind(),
-                    Boolean.valueOf(vertical), Float.valueOf(aspectRatio));
             final DecorConfig cfg = DecorConfig.get();
             if (cfg == null || !cfg.xiamenRouteStrip || vertical || !(aspectRatio > 0.05f)) {
                 return null;
@@ -134,8 +121,6 @@ public final class XiamenRouteStrip {
                         model.currentIndex, model.lineRgb, model.interchanges, model.direction,
                         model.aspectRatio);
                 if (szImage != null) {
-                    logOnce(platformId, details.routeName, route, lineRgb, count, szImage,
-                            model.direction);
                     return toNativeImage(szImage);
                 }
             }
@@ -144,7 +129,6 @@ public final class XiamenRouteStrip {
             if (image == null) {
                 return null;
             }
-            logOnce(platformId, details.routeName, route, lineRgb, count, image, model.direction);
             return toNativeImage(image);
         } catch (Throwable t) {
             // 任何异常都不许影响渲染：直接让 MTR 画原来那张。
@@ -252,8 +236,6 @@ public final class XiamenRouteStrip {
                 final String cjk = XiamenStripPainter.cjkPart(tuple.name);
                 final String number = XiamenRouteStyle.lineNumber(swapRoute, tuple.name);
                 found.add(new XiamenStripPainter.Interchange(i, rgb, number, cjk));
-                logInterchange(station == null ? "" : XiamenStripPainter.cjkPart(station.stationName),
-                        cjk.isEmpty() ? tuple.name : cjk, number, rgb);
             }
         }
         return found.isEmpty() ? null : found.toArray(new XiamenStripPainter.Interchange[0]);
@@ -328,16 +310,6 @@ public final class XiamenRouteStrip {
         return found;
     }
 
-    /** 每个“车站 + 换乘线路”只打一行：{@code [lte] strip: interchange station=<name> -> line=<id>}。 */
-    private static void logInterchange(final String stationName, final String lineName, final String number,
-                                       final int rgb) {
-        final String key = stationName + "|" + lineName + "|" + Integer.toHexString(rgb & 0xFFFFFF);
-        if (INTERCHANGE_LOGGED.size() > 256 || !INTERCHANGE_LOGGED.add(key)) {
-            return;
-        }
-        LteLog.LOGGER.info("[lte] strip: interchange station={} -> line={} color=#{}",
-                stationName, lineName, String.format("%06X", rgb & 0xFFFFFF));
-    }
 
     /**
      * 面板下沿那条 1px 色带的替代品：<b>只在 {@link DecorConfig#lineColors} 手工覆盖了颜色时</b>
@@ -490,7 +462,6 @@ public final class XiamenRouteStrip {
             if (image == null) {
                 return null;
             }
-            logDirection(platformId, cjk.toString(), en.toString(), hasLeft, hasRight, image);
             return toNativeImage(image);
         } catch (Throwable t) {
             LteLog.LOGGER.warn("[lte] direction panel: fell back to MTR's direction arrow", t);
@@ -498,20 +469,6 @@ public final class XiamenRouteStrip {
         }
     }
 
-    /** 每个站台只打一行：{@code [lte] direction panel: platform=… "XX" arrows=L/R}. */
-    private static void logDirection(final long platformId, final String cjk, final String en,
-                                     final boolean hasLeft, final boolean hasRight,
-                                     final java.awt.image.BufferedImage image) {
-        final String key = "dir|" + platformId + "|" + hasLeft + hasRight;
-        if (DIRECTION_LOGGED.size() > 256 || !DIRECTION_LOGGED.add(key)) {
-            return;
-        }
-        LteLog.LOGGER.info("[lte] direction panel: platform={} text=\"{}\" en=\"{}\" arrows={}/{} tex={}x{} "
-                        + "cjk={}px font={}",
-                Long.valueOf(platformId), cjk, en, hasLeft ? "L" : "-", hasRight ? "R" : "-",
-                Integer.valueOf(image.getWidth()), Integer.valueOf(image.getHeight()),
-                Integer.valueOf(XiamenDirectionPanel.lastCjkSize), XiamenStripPainter.lastFontName);
-    }
 
     /** ARGB → {@code NativeImage#setColor} 要的 ABGR 字节序（MTR 的 {@code invertColor} 等价物）。 */
     private static int abgr(final int argb) {
@@ -543,29 +500,4 @@ public final class XiamenRouteStrip {
         return nativeImage;
     }
 
-    private static void logOnce(final long platformId, final String routeName, final Route route,
-                                final int lineRgb, final int stations, final BufferedImage image,
-                                final int direction) {
-        final String key = platformId + "|" + routeName + "|" + direction;
-        if (LOGGED.size() > 256 || !LOGGED.add(key)) {
-            return;
-        }
-        LteLog.LOGGER.info("[lte] route strip: platform={} route={} id={} color=#{} stations={} dir={} tex={}x{} "
-                        + "band={} line={} dot={} current={} termRing={} termArrow={} swap={} ring={} plate={} "
-                        + "badges={} dropped={} scale={} font={} nameSize={}",
-                Long.valueOf(platformId), XiamenRouteStyle.shortName(routeName),
-                route == null ? "?" : Long.valueOf(route.id), String.format("%06X", lineRgb & 0xFFFFFF),
-                Integer.valueOf(stations), Integer.valueOf(direction),
-                Integer.valueOf(image.getWidth()), Integer.valueOf(image.getHeight()),
-                Integer.valueOf(XiamenStripPainter.lastBandH), Integer.valueOf(XiamenStripPainter.lastLineW),
-                Integer.valueOf(XiamenStripPainter.lastCircle), Integer.valueOf(XiamenStripPainter.lastCurrent),
-                Integer.valueOf(XiamenStripPainter.lastTerminalRing),
-                Integer.valueOf(XiamenStripPainter.lastTerminalArrow),
-                Integer.valueOf(XiamenStripPainter.lastInterchangeCount),
-                Integer.valueOf(XiamenStripPainter.lastSwapHead), Integer.valueOf(XiamenStripPainter.lastSwapPlate),
-                Integer.valueOf(XiamenStripPainter.lastBadgeCount),
-                Integer.valueOf(XiamenStripPainter.lastBadgeDropped),
-                String.format(java.util.Locale.ROOT, "%.2f", Float.valueOf(XiamenStripPainter.lastBadgeScale)),
-                XiamenStripPainter.lastFontName, Integer.valueOf(XiamenStripPainter.lastNameSize));
-    }
 }

@@ -47,10 +47,8 @@ import org.joml.Matrix4f;
 
 public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBlockEntity> {
    private static final LocalDate EPOCH = LocalDate.of(2024, 1, 1);
-   private static final long LOG_INTERVAL_TICKS = 200L;
    private static boolean warned;
    private static boolean warnedDouble;
-   private static long nextLogTick;
    private static long countedTick = -1L;
    private static final Map<BlockPos, Integer> DRAWN_THIS_TICK = new HashMap();
    private static final Set<PidsXiamenBlock.Kind> AD_LOGGED = EnumSet.noneOf(PidsXiamenBlock.Kind.class);
@@ -697,10 +695,6 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
          LteLog.LOGGER.warn("[lte] pids draw: pos={} \u540c\u4e00\u5e27\u88ab\u753b\u4e86 {} \u6b21\uff08\u4e24\u534a\u90fd\u5728\u6e32\u67d3\uff1f\uff09", pos, count);
       }
 
-      if (tick >= nextLogTick) {
-         nextLogTick = tick + 200L;
-         LteLog.LOGGER.info("[lte] pids draw halves=1 faces={} kind={} pos={} facing={} partner={} rows={}", new Object[]{partner ? 2 : 1, kind, pos, facing, partner, PidsXiamenLayout.rowsOf(kind == PidsXiamenBlock.Kind.BRT)});
-      }
 
    }
 

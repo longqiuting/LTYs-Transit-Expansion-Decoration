@@ -33,8 +33,6 @@ public final class PsdLcdStrip {
     /** 「退化到白色」这条 warning 只打一次（每帧都会走到这里）。 */
     private static boolean warned;
 
-    /** 已经打过日志的 {@code platformId|颜色}，避免刷屏。 */
-    private static final java.util.Set<String> LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** 上一次算出来的结果（渲染器每帧、每块板都问，别每帧都去扫 ClientData.ROUTES 并排序）。 */
     private static long cachedPlatform = Long.MIN_VALUE;
@@ -76,7 +74,6 @@ public final class PsdLcdStrip {
             for (int i = 0; i < out.length; i++) {
                 out[i] = colors.get(i).intValue();
             }
-            logOnce(platformId, out);
             return out;
         }
         if (!warned) {
@@ -148,21 +145,4 @@ public final class PsdLcdStrip {
         return 0xFF000000 | rgb;
     }
 
-    /** 每个站台只打一行：{@code [lte] psd lcd: strip platform=… colors=#RRGGBB,#RRGGBB}。 */
-    private static void logOnce(final long platformId, final int[] colors) {
-        final StringBuilder key = new StringBuilder().append(platformId);
-        final StringBuilder text = new StringBuilder();
-        for (final int c : colors) {
-            key.append('|').append(Integer.toHexString(c));
-            if (text.length() > 0) {
-                text.append(',');
-            }
-            text.append('#').append(String.format("%06X", Integer.valueOf(c & 0xFFFFFF)));
-        }
-        if (LOGGED.size() > 256 || !LOGGED.add(key.toString())) {
-            return;
-        }
-        LteLog.LOGGER.info("[lte] psd lcd: strip platform={} colors={}",
-                Long.valueOf(platformId), text);
-    }
 }
