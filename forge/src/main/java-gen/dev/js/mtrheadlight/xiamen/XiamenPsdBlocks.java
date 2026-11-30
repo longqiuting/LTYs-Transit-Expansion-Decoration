@@ -88,9 +88,26 @@ public final class XiamenPsdBlocks {
 
    public static final class ApgGlass extends BlockAPGGlass implements XiamenPsdBlocks.LineAware {
       private final XiamenLine line;
+      /** {@code true} = 纯玻璃版（无线路图）：除了「不画内容」以外与普通玻璃完全一致。 */
+      private final boolean plain;
 
       public ApgGlass(XiamenLine line) {
+         this(line, false);
+      }
+
+      /**
+       * @param plain {@code true} 时这一块是「无线路图」的纯玻璃 —— 渲染器看到它就一点都不画
+       *              （getRenderType → NONE、renderAdditional 直接 return），只剩 blockstate 里的透明玻璃模型。
+       *              Forge 树还没注册这种方块（Fabric 的 apg_glass_shenzhen_plain），先把标记和访问器备好。
+       */
+      public ApgGlass(XiamenLine line, boolean plain) {
          this.line = line;
+         this.plain = plain;
+      }
+
+      /** 纯玻璃（不画线路图 / 站名 / 方向）。 */
+      public boolean isPlain() {
+         return this.plain;
       }
 
       public XiamenLine line() {

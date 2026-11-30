@@ -5,6 +5,7 @@ import dev.js.mtrheadlight.clock.ClockClient;
 import dev.js.mtrheadlight.xiamen.eyecandy.EyecandyClient;
 import dev.js.mtrheadlight.xiamen.sign.StationSignObjects;
 import dev.js.mtrheadlight.xiamen.sign.WallSignObjects;
+import dev.js.mtrheadlight.xiamen.sz.ShenzhenRouteCache;
 import dev.js.mtrheadlight.xiamen.ticket.XiamenTicketGateClient;
 import dev.js.mtrheadlight.forge.platform.ClientInit;
 import dev.js.mtrheadlight.forge.platform.Layers;
@@ -69,6 +70,15 @@ public final class XiamenClient implements ClientInit {
       XiamenTicketGateClient.register();
       EyecandyClient.register();
       ClockClient.register();
+
+      // 第 10 步（Fabric 侧 XiamenClient 的同一位置）：深圳线路图 / 面板贴图缓存的生命周期接线。
+      // Forge 版的事件由 ShenzhenRouteCache.ForgeEvents / ModEvents 上的 @Mod.EventBusSubscriber
+      // 自动注册，这个入口是幂等占位 —— 与 Fabric 保持同构，调一次不会重复挂监听。
+      try {
+         ShenzhenRouteCache.registerClientEvents();
+      } catch (Throwable var5) {
+         LteLog.LOGGER.error("[lte] could not register the shenzhen route cache events", var5);
+      }
    }
 
    private static void put(Block block, String what) {
