@@ -8,6 +8,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import java.util.function.Supplier;
 
 /**
  * 给<b>我们自己的</b>线路图纹理单独开一个缓存键，避免和 MTR 原版屏蔽门的图互相顶掉。
@@ -30,6 +32,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(value = ClientCache.class, remap = false)
 public abstract class RouteMapCacheKeyMixin {
+
+    /**
+     * 把「算 key 时的品牌 / 部件 / 方向」包进纹理生成任务里：MTR 把生成丢到别的线程，
+     * 不这么做的话深圳和厦门会互相串图（同一个站台上两种门时尤其明显）。
+     */
+    @ModifyVariable(method = "getResource", at = @At("HEAD"), argsOnly = true, index = 2, remap = false,
+            require = 0)
+    private Supplier<?> lte$wrapSupplier(final Supplier<?> supplier) {
+        if (!XiamenRouteScope.active() || XiamenRouteScope.brand() == null) {
+            return supplier;
+        }
+        final String brand = XiamenRouteScope.brand();
+        final String kind = XiamenRouteScope.kind();
+        final int direction = XiamenRouteScope.arrowDirection();
+        return () -> XiamenRouteScope.callWith(brand, kind, direction, supplier);
+    }
 
     /** 渲染线程上记下「这一次 getRouteMap 请求是哪个品牌/部件」（出图在别的线程，按参数反查）。 */
     @Inject(method = "getRouteMap", at = @At("HEAD"), remap = false, require = 0)

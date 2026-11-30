@@ -99,6 +99,38 @@ public final class XiamenRouteScope {
     private static final java.util.concurrent.ConcurrentHashMap<Long, String[]> PLATFORM_INFO =
             new java.util.concurrent.ConcurrentHashMap<>();
 
+    /**
+     * 在一个「带品牌/部件/方向」的上下文里执行任务：key 在渲染线程算，图在 ForkJoinPool 生成，
+     * 靠这个把上下文原样带过去（<b>每个 key 各自一份</b>，不会串品牌）。
+     */
+    public static <T> T callWith(final String brand, final String kind, final int direction,
+                                 final java.util.function.Supplier<T> supplier) {
+        final String oldBrand = BRAND.get();
+        final String oldKind = KIND.get();
+        final int[] state = STATE.get();
+        final int[] snapshot = state.clone();
+        try {
+            BRAND.set(brand);
+            KIND.set(kind);
+            state[0] = 1;
+            state[1] = 1;
+            state[2] = direction & 0x3;
+            return supplier.get();
+        } finally {
+            if (oldBrand == null) {
+                BRAND.remove();
+            } else {
+                BRAND.set(oldBrand);
+            }
+            if (oldKind == null) {
+                KIND.remove();
+            } else {
+                KIND.set(oldKind);
+            }
+            System.arraycopy(snapshot, 0, state, 0, snapshot.length);
+        }
+    }
+
     /** 请求参数 → {品牌, 部件}：getRouteMap 入参在渲染线程算 key 时是准的，生成图时按同一组参数反查。 */
     private static final java.util.concurrent.ConcurrentHashMap<String, String[]> REQUEST_INFO =
             new java.util.concurrent.ConcurrentHashMap<>();

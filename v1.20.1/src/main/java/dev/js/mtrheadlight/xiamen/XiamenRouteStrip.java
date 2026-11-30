@@ -108,8 +108,11 @@ public final class XiamenRouteStrip {
             final int lineRgb = XiamenRouteStyle.lineColor(cfg, route, details.routeName);
 
             // 深圳的吊板画「本站 + 上一站/下一站」，不画整条线路图；玻璃仍然是线路图。
-            if ("shenzhen".equals(XiamenRouteScope.brandOf(platformId, vertical, flip, aspectRatio))
-                    && "top".equals(XiamenRouteScope.kindOf(platformId, vertical, flip, aspectRatio))) {
+            final String szBrand = XiamenRouteScope.brand() != null ? XiamenRouteScope.brand()
+                    : XiamenRouteScope.brandOf(platformId, vertical, flip, aspectRatio);
+            final String szKind = XiamenRouteScope.kind() != null ? XiamenRouteScope.kind()
+                    : XiamenRouteScope.kindOf(platformId, vertical, flip, aspectRatio);
+            if ("shenzhen".equals(szBrand) && "top".equals(szKind)) {
                 final int idx = Math.max(0, Math.min(count - 1, details.currentStationIndex));
                 final String cur = modelName(stations, idx);
                 final String curEn = modelNameEn(stations, idx);
@@ -145,8 +148,7 @@ public final class XiamenRouteStrip {
             model.interchanges = interchanges(cfg, all, stations, details.routeName, route);
 
             // ★ 深圳独立一套：线路图不走厦门 XiamenStripPainter
-            if ("shenzhen".equals(XiamenRouteScope.brand())
-                    && !"top".equals(XiamenRouteScope.kind())) {
+            if ("shenzhen".equals(szBrand) && !"top".equals(szKind)) {
                 final BufferedImage szImage = ShenzhenRouteMap.paint(model.names, model.namesEn,
                         model.currentIndex, model.lineRgb, model.interchanges, model.direction,
                         model.aspectRatio);
