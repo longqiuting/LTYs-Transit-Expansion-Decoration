@@ -190,7 +190,11 @@ public final class ShenzhenRouteMap {
         for (int i = 0; i < swaps.size(); i++) {
             final String number = swaps.get(i).number == null ? "" : swaps.get(i).number.trim();
             final int numW = number.isEmpty() ? 0 : numFm.stringWidth(number);
-            final int boxW = Math.max(boxH, numW + gap + tailFm.stringWidth(tail) + padX * 2);
+            final Font tailEnFont = XiamenStripPainter.font().deriveFont(Font.PLAIN, boxH * 0.26f);
+            final int tailEnW = number.isEmpty() ? 0
+                    : g.getFontMetrics(tailEnFont).stringWidth("Line " + number);
+            final int boxW = Math.max(boxH,
+                    numW + gap + Math.max(tailFm.stringWidth(tail), tailEnW) + padX * 2);
             final int y = plateY + i * (boxH + gapV);
             drawBadge(g, cx - boxW / 2, y, boxH, boxW, swaps.get(i), numFont, tailFont, numFm,
                     tailFm, padX, gap, tail, passed);
@@ -214,8 +218,15 @@ public final class ShenzhenRouteMap {
             g.drawString(number, textX, y + (boxH + numFm.getAscent() - numFm.getDescent()) / 2);
             textX += numFm.stringWidth(number) + gap;
         }
+        // 右边两行：「号线」在上、英文在下
+        final Font tailEnFont = XiamenStripPainter.font().deriveFont(Font.PLAIN, boxH * 0.26f);
         g.setFont(tailFont);
-        g.drawString(tail, textX, y + (boxH + tailFm.getAscent() - tailFm.getDescent()) / 2);
+        g.drawString(tail, textX, y + boxH * 0.18f + tailFm.getAscent() * 0.5f + tailFm.getHeight() * 0.30f);
+        final String en = number.isEmpty() ? "" : "Line " + number;
+        if (!en.isEmpty()) {
+            g.setFont(tailEnFont);
+            g.drawString(en, textX, y + boxH * 0.86f);
+        }
     }
 
     private static void drawNames(final Graphics2D g, final int[] xs, final String[] cjk,
