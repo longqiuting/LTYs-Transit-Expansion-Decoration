@@ -112,7 +112,7 @@ public final class ShenzhenRouteMap {
                 g.setColor(Color.WHITE);
                 g.fillOval(cx - radius, bandY - radius, radius * 2, radius * 2);
                 if (i == current) {
-                    final int dot = Math.round(radius * 0.62f);
+                    final int dot = radius + Math.max(1, Math.round(thick * 0.30f));
                     g.setColor(new Color(DOT_RED));
                     g.fillOval(cx - dot, bandY - dot, dot * 2, dot * 2);
                 }
@@ -256,7 +256,7 @@ public final class ShenzhenRouteMap {
                 g.setFont(enFont);
                 g.setColor(new Color(enRgb));
                 final int enW = g.getFontMetrics().stringWidth(enText);
-                g.drawString(enText, xs[i] - enW, baselineY + Math.round(cjkSize * 1.25f));
+                g.drawString(enText, xs[i] - enW, baselineY + Math.round(cjkSize * 0.70f));
             }
             g.setTransform(old);
         }
