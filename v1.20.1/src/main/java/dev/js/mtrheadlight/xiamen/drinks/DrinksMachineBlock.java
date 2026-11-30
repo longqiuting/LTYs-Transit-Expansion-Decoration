@@ -573,7 +573,7 @@ public class DrinksMachineBlock extends HorizontalFacingBlock implements BlockEn
     @Override
     public void appendTooltip(final ItemStack stack, final BlockView world,
                               final List<Text> tooltip, final TooltipContext context) {
+        // 只保留这一句（用户指定），不再追加价格行。
         tooltip.add(Text.translatable(this.tooltipKey).formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable("tooltip.mtrlte.drinks_machine.price", PRICE).formatted(Formatting.GRAY));
     }
 }

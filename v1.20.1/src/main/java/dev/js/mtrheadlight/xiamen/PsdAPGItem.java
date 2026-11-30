@@ -1,25 +1,18 @@
 // Xiamen PSD placement item — same rules as MTR's ItemPSDAPGBase.
 package dev.js.mtrheadlight.xiamen;
 
-import java.util.List;
-
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.block.IBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.enums.DoubleBlockHalf;
-import net.minecraft.client.item.TooltipContext;
 import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemUsageContext;
 import net.minecraft.state.property.Properties;
-import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
-import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * MTR {@code mtr.item.ItemPSDAPGBase} 的等价物 —— 屏蔽门的一整套放置逻辑。
@@ -119,11 +112,7 @@ public class PsdAPGItem extends BlockItem {
         return ActionResult.SUCCESS;
     }
 
-    @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        tooltip.add(Text.translatable(this.kind.translationKey()).formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable("tooltip.mtrlte.texture_source").formatted(Formatting.DARK_GRAY));
-    }
+    // 物品 tooltip 已按需求整组删除（屏蔽门 / 玻璃 / 端部 / 半高 APG 一律不再加提示行）。
 
     /**
      * MTR 的 {@code blocksNotReplaceable}：整组每一格都必须可替换；另外在黑名单方块的

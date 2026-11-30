@@ -275,8 +275,8 @@ public record FangsuPsdGlassDef(String id, String nameZh, String nameEn, Identif
         final String labelEn = file.equals("low") ? "low" : "high";
         return new FangsuPsdGlassDef(
                 "fangsu_psd_screendoor_" + file + "_glass",
-                "方速屏蔽门玻璃 厦门" + label,
-                "Fangsu platform screen door glass Xiamen " + labelEn,
+                "厦门BRT屏蔽门玻璃",
+                "Xiamen BRT PSD glass",
                 model, flipV, left, right, defaultOf(left), defaultOf(right), autoRules(glass));
     }
 

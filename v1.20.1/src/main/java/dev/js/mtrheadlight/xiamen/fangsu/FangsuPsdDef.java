@@ -109,11 +109,11 @@ public record FangsuPsdDef(String id, String nameZh, String nameEn, Identifier m
     /** 端门款式的中文 / 英文名（按文件名，不替素材改称呼）。 */
     private static String[] duanmenName(final String file) {
         return switch (file) {
-            case "brtduanmen" -> new String[] {"方速端门 BRT", "Fangsu end door BRT"};
-            case "mtrduanmen" -> new String[] {"方速端门 MTR", "Fangsu end door MTR"};
-            case "drlduanmen" -> new String[] {"方速端门 DRL", "Fangsu end door DRL"};
-            case "shlowduanmen" -> new String[] {"方速端门 SH 低", "Fangsu end door SH low"};
-            case "shhighduanmen" -> new String[] {"方速端门 SH 高", "Fangsu end door SH high"};
+            case "brtduanmen" -> new String[] {"厦门BRT高屏蔽门端门", "Xiamen BRT high PSD end door"};
+            case "mtrduanmen" -> new String[] {"MTR低屏蔽门端门", "MTR low PSD end door"};
+            case "drlduanmen" -> new String[] {"MTR迪士尼线屏蔽门端门", "MTR Disneyland Resort Line PSD end door"};
+            case "shlowduanmen" -> new String[] {"上海地铁电动栏杆端门", "Shanghai Metro electric barrier end door"};
+            case "shhighduanmen" -> new String[] {"上海地铁屏蔽门端门", "Shanghai Metro PSD end door"};
             default -> new String[] {file, file};
         };
     }
@@ -213,8 +213,8 @@ public record FangsuPsdDef(String id, String nameZh, String nameEn, Identifier m
             }
             out.add(new FangsuPsdDef(
                     "fangsu_psd_screendoor_" + file + "_" + side,
-                    "方速屏蔽门 厦门" + label + "（" + (side.equals("left") ? "左" : "右") + "）",
-                    "Fangsu platform screen door Xiamen " + labelEn
+                    "厦门BRT" + label + "屏蔽门（" + (side.equals("left") ? "左" : "右") + "）",
+                    "Xiamen BRT " + labelEn + " PSD"
                             + (side.equals("left") ? " (left)" : " (right)"),
                     model, flipV, Kind.SCREENDOOR, null, List.copyOf(motions), List.copyOf(close)));
         }

@@ -38,7 +38,8 @@ import net.minecraft.world.WorldView;
  *   <li>父类的 {@code getStateForNeighborUpdate}（下面没了就掉）不再需要 —— 这里<b>没有重写它</b>，
  *       杆不会因为邻居被拆而消失（{@code canPlaceAt} 恒真也会让它失效）。</li>
  * </ul>
- * 留下继承只是为了「物品 tooltip 那套」还能用（{@link #getTooltipBlockText}）。
+ * 留下继承只是为了「物品 tooltip 那套」还能用（{@link #getTooltipBlockText}）—— 不过物品 tooltip
+ * 已经整块关掉（{@link #appendTooltip} 是空实现），这里只是不让父类再追加行。
  */
 public class PidsXiamenPoleBlock extends BlockPoleCheckBase {
 
@@ -82,16 +83,15 @@ public class PidsXiamenPoleBlock extends BlockPoleCheckBase {
     }
 
     /**
-     * 物品 tooltip：父类那条 {@code tooltip.mtr.pole_placement}（「只能放在 X 上面」）<b>已经不成立</b>
-     * —— 这块现在任意位置可放，所以换成本模组的一句实话，不让人以为还得找 PIDS 顶着。
+     * 物品 tooltip：<b>按需求整块去掉</b>（父类那条「只能放在 X 上面」也不成立）。
+     * 保留这个空覆写是为了把父类的提示行压掉 —— 这里一个字都不加。
      */
     @Override
     public void appendTooltip(final net.minecraft.item.ItemStack stack,
                               final net.minecraft.world.BlockView world,
                               final java.util.List<Text> tooltip,
                               final net.minecraft.client.item.TooltipContext context) {
-        tooltip.add(Text.translatable("tooltip.mtrlte.pids_xiamen_pole")
-                .formatted(net.minecraft.util.Formatting.GRAY));
+        // 空实现：挂杆不再显示任何 tooltip。
     }
 
     @Override

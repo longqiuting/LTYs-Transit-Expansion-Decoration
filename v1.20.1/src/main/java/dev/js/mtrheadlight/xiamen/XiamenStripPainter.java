@@ -743,18 +743,20 @@ public final class XiamenStripPainter {
             // 有箭头的一端停在箭头底边；0 / 3（或不画的那一端）停在端头标记外缘。
             final int lineFrom = arrowLeft ? leftBaseX : lineStartX;
             final int lineTo = arrowRight ? rightBaseX : lineEndX;
-            // v13：0 / 3 档整条线路色（不分已过站），1 / 2 档才「先铺灰、再把未走的盖回线路色」。
-            if (directional) {
-                g.setColor(new Color(PASSED_SEGMENT_GREY));
-                g.fillRect(lineFrom, lineY - lineW / 2, Math.max(1, lineTo - lineFrom), lineW);
+            // v14（用户指定）：带子着色按方向档位分开 —— **灰段只有 1 / 2 档才有**：
+            //   0 = 无方向、3 = 两端箭头 → 整条线路色（不再把当前站左边涂灰）；
+            //   1 = 右侧灰（列车朝左，左边是还没走的站）；2 = 左侧灰（列车朝右）。
+            // currentIndex 已在上面随 flip 镜像过，所以这里只看视觉位置的左右。
+            g.setColor(new Color(lineRgb));
+            g.fillRect(lineFrom, lineY - lineW / 2, Math.max(1, lineTo - lineFrom), lineW);
+            if (arrowDir == 1 || arrowDir == 2) {
                 final int curX = xs[currentIndex];
-                final int futureA = flip ? lineFrom : Math.min(curX, lineTo);
-                final int futureB = flip ? Math.max(curX, lineFrom) : lineTo;
-                g.setColor(new Color(lineRgb));
-                g.fillRect(futureA, lineY - lineW / 2, Math.max(1, futureB - futureA), lineW);
-            } else {
-                g.setColor(new Color(lineRgb));
-                g.fillRect(lineFrom, lineY - lineW / 2, Math.max(1, lineTo - lineFrom), lineW);
+                final int greyFrom = arrowDir == 1 ? Math.min(Math.max(curX, lineFrom), lineTo) : lineFrom;
+                final int greyTo = arrowDir == 1 ? lineTo : Math.min(Math.max(curX, lineFrom), lineTo);
+                if (greyTo > greyFrom) {
+                    g.setColor(new Color(PASSED_SEGMENT_GREY));
+                    g.fillRect(greyFrom, lineY - lineW / 2, greyTo - greyFrom, lineW);
+                }
             }
 
             // ---- 站点标记（只画环；终点箭头放到最后，保证不被圆环盖住）----
