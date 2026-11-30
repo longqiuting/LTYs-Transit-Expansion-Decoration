@@ -6,7 +6,6 @@ import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
@@ -70,7 +69,7 @@ public final class ClockObjects {
         registered = true;
 
         clock = Registry.register(Registries.BLOCK, CLOCK_ID, new ClockBlock());
-        clockItem = Registry.register(Registries.ITEM, CLOCK_ID, new BlockItem(clock, new Item.Settings()));
+        clockItem = Registry.register(Registries.ITEM, CLOCK_ID, new ClockItem(clock, new Item.Settings()));
         entityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, CLOCK_ID,
                 FabricBlockEntityTypeBuilder.create(ClockBlockEntity::new, clock).build());
 

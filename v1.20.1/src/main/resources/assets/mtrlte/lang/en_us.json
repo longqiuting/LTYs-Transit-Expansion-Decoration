@@ -643,6 +643,7 @@
   "tooltip.mtrlte.beam_editor.export": "Export: <key>.json on your Desktop (key = the custom_trains key) -> asset pack assets/lte/beam3D/",
   "tooltip.mtrlte.beam_editor.hint": "Right-click while held to open the 3D beam editor",
   "tooltip.mtrlte.charger_top": "Upper half: right-click empty-handed to rent, right-click holding a power bank to return",
+  "tooltip.mtrlte.clock": "Right-click with a brush to open the config screen",
   "tooltip.mtrlte.dashboard.client_only": "The screen opens client-side only; the server does nothing",
   "tooltip.mtrlte.dashboard.hint": "Right-click while held to open the LTE config screen",
   "tooltip.mtrlte.drinks_machine.price": "Flat $%s per bottle; right-click with a brush to change the potion pool",

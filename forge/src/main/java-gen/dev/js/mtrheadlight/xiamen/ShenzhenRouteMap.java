@@ -1,0 +1,353 @@
+// 深圳地铁版屏蔽门线路图（纯 AWT，不引用 MC / MTR 类型，可离线预览）。
+package dev.js.mtrheadlight.xiamen;
+
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
+import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
+
+/**
+ * 深圳地铁吊板 / 屏蔽门上的线路图：线路色横带 + 站点圆 + 45° 斜排中英站名 +
+ * 换乘站「尖角箭头引出 → 线路色圆角矩形 + 悬浮线路号 + 号线/英文两行」+ 两端终点箭头。
+ *
+ * <p>和厦门那套（{@link XiamenStripPainter}）是<b>两套独立实现</b>：厦门的换乘标是一排小标签，
+ * 深圳是圆角矩形 + 大号数字，版式不同，所以不共用绘制代码。
+ */
+public final class ShenzhenRouteMap {
+
+    public static final int IMG_HEIGHT = 320;
+    public static final int MAX_WIDTH = 8192;
+
+    private static final int TEXT_DARK = 0x1A1A1A;
+    private static final int TEXT_GRAY = 0x6E6E6E;
+    private static final int PASSED_GRAY = 0xB0B0B0;
+    private static final int DOT_RED = 0xE01B1B;
+
+    private ShenzhenRouteMap() {
+    }
+
+    /**
+     * @param cjk        站名（中文）
+     * @param en         站名（英文）
+     * @param current    当前站下标
+     * @param lineRgb    线路色
+     * @param interchanges 换乘站（可为 null）
+     * @param direction  MTR 的 {@code ARROW_DIRECTION} 原值：
+     *                   0 = 无方向指示（不镜像、不画箭头、不灰化已过站），
+     *                   1 = 向左（站序反向 + 左端箭头 + 已过站在右），
+     *                   2 = 向右（数据序 + 右端箭头 + 已过站在左），
+     *                   3 = 两端（不镜像、不灰化，左右各一个箭头）
+     */
+    public static BufferedImage paint(final String[] cjk, final String[] en, final int current,
+                                      final int lineRgb, final XiamenStripPainter.Interchange[] interchanges,
+                                      final int direction, final float aspectRatio) {
+        if (cjk == null || cjk.length < 2 || !(aspectRatio > 0.05f)) {
+            return null;
+        }
+        int height = IMG_HEIGHT;
+        int width = Math.max(height, Math.round(height * aspectRatio));
+        if (width > MAX_WIDTH) {
+            height = Math.max(64, Math.round(height * (float) MAX_WIDTH / width));
+            width = MAX_WIDTH;
+        }
+
+        final BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        final Graphics2D g = image.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                    RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setColor(Color.WHITE);
+            g.fillRect(0, 0, width, height);
+
+            final int n = cjk.length;
+            final int pad = Math.max(6, Math.round(width * 0.045f));
+            final int bandY = Math.round(height * 0.60f);
+            final int thick = Math.max(3, Math.round(height * 0.042f));
+            final int radius = Math.max(4, Math.round(height * 0.046f));
+            final Color lineColor = new Color((lineRgb >> 16) & 0xFF, (lineRgb >> 8) & 0xFF,
+                    lineRgb & 0xFF);
+            final int dir = direction & 0x3;
+            // 只有「1 = 向左」才镜像站序；0 / 2 / 3 都保持数据顺序。
+            final boolean mirrored = dir == 1;
+            // 只有 1 / 2 区分已过站；0 / 3 整条线路色、站名不变灰。
+            final boolean showPassed = dir == 1 || dir == 2;
+            final boolean arrowLeft = dir == 1 || dir == 3;
+            final boolean arrowRight = dir == 2 || dir == 3;
+
+            final int fromX = pad + radius;
+            final int toX = width - pad - radius;
+            final float step = (float) (toX - fromX) / (float) (n - 1);
+            // 数据顺序从左到右；方向 1 时整体镜像（站名跟着翻）
+            final int[] xs = new int[n];
+            for (int i = 0; i < n; i++) {
+                final int logical = mirrored ? (n - 1 - i) : i;
+                xs[logical] = Math.round(fromX + step * i);
+            }
+
+            // ---- 线路带 + 终点箭头（4 档：0 不画 / 1 左端 / 2 右端 / 3 两端）
+            // 箭头：箭头就是线路本身拐弯 —— 臂粗 = 杆粗 = 线路带宽 thick，两条 45° 臂、方头。
+            // 线路带画到 V 的<b>内凹口</b>（箭尖内缩 √2×thick），接缝是一条直线，没有台阶。
+            final float arrowT = Math.max(2f, thick);
+            final float arrowSpan = arrowT * 1.7f;
+            final int arrowNotch = Math.round(ChevronArrow.notchInset(arrowT));
+            final int leftCx = xs[minIndex(xs)];
+            final int rightCx = xs[maxIndex(xs)];
+            // 箭尖顶着端点圆的外沿：左端箭尖朝左、右端箭尖朝右
+            final int leftTipX = leftCx + radius + 2;
+            final int rightTipX = rightCx - radius - 2;
+            final int lineLeft = arrowLeft ? leftTipX + arrowNotch : leftCx;
+            final int lineRight = arrowRight ? rightTipX - arrowNotch : rightCx;
+
+            g.setStroke(new BasicStroke(thick, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
+            final int curX = xs[current];
+            if (!showPassed) {
+                // 0 / 3：不分已过站，整条线路色
+                g.setColor(lineColor);
+                g.drawLine(lineLeft, bandY, lineRight, bandY);
+            } else if (mirrored) {
+                // 1 向左：已过区间在右（灰），行进方向在左（线路色）
+                g.setColor(new Color(PASSED_GRAY));
+                g.drawLine(curX, bandY, lineRight, bandY);
+                g.setColor(lineColor);
+                g.drawLine(lineLeft, bandY, curX, bandY);
+            } else {
+                // 2 向右：已过区间在左（灰），行进方向在右（线路色）
+                g.setColor(new Color(PASSED_GRAY));
+                g.drawLine(lineLeft, bandY, curX, bandY);
+                g.setColor(lineColor);
+                g.drawLine(curX, bandY, lineRight, bandY);
+            }
+
+            if (arrowLeft) {
+                drawChevron(g, lineColor, lineLeft, leftTipX, bandY, arrowT, arrowSpan, false);
+            }
+            if (arrowRight) {
+                drawChevron(g, lineColor, lineRight, rightTipX, bandY, arrowT, arrowSpan, true);
+            }
+
+            // ---- 站点圆
+            for (int i = 0; i < n; i++) {
+                final int cx = xs[i];
+                g.setColor(Color.WHITE);
+                g.fillOval(cx - radius, bandY - radius, radius * 2, radius * 2);
+                if (i == current) {
+                    final int dot = radius + Math.max(1, Math.round(thick * 0.30f));
+                    g.setColor(new Color(DOT_RED));
+                    g.fillOval(cx - dot, bandY - dot, dot * 2, dot * 2);
+                }
+                final boolean ringPassed = showPassed && i < current;
+                g.setColor(ringPassed ? new Color(PASSED_GRAY) : lineColor);
+                g.setStroke(new BasicStroke(Math.max(2f, thick * 0.55f)));
+                g.drawOval(cx - radius, bandY - radius, radius * 2, radius * 2);
+            }
+
+            // ---- 换乘标：圆角矩形（换乘线路色）+ 悬浮线路号 + 号线/英文两行
+            if (interchanges != null) {
+                final java.util.Map<Integer, java.util.List<XiamenStripPainter.Interchange>> byStation =
+                        new java.util.TreeMap<>();
+                for (final XiamenStripPainter.Interchange swap : interchanges) {
+                    if (swap == null || swap.stationIndex < 0 || swap.stationIndex >= n) {
+                        continue;
+                    }
+                    byStation.computeIfAbsent(Integer.valueOf(swap.stationIndex),
+                            k -> new java.util.ArrayList<>()).add(swap);
+                }
+                for (final java.util.Map.Entry<Integer, java.util.List<XiamenStripPainter.Interchange>> entry
+                        : byStation.entrySet()) {
+                    final int idx = entry.getKey().intValue();
+                    final boolean swapPassed = showPassed && idx < current;
+                    drawInterchangeRow(g, xs[idx], bandY, radius,
+                            entry.getValue(), height, swapPassed ? new Color(PASSED_GRAY) : lineColor,
+                            swapPassed);
+                }
+            }
+
+            // ---- 站名：45° 斜排、圆形上方
+            drawNames(g, xs, cjk, en, bandY - radius - Math.round(height * 0.12f), height, current,
+                    showPassed);
+        } finally {
+            g.dispose();
+        }
+        return image;
+    }
+
+    /** 一个换乘站：站圆下垂一条引线，下面把该站全部换乘线路的标横向排开。 */
+    private static void drawInterchangeRow(final Graphics2D g, final int cx, final int bandY,
+                                           final int radius,
+                                           final java.util.List<XiamenStripPainter.Interchange> swaps,
+                                           final int height, final Color lineColor, final boolean passed) {
+        // 标的高度按可用空间自适应（多线换乘要能竖着排完）
+        final int count = swaps.size();
+        final int plateY = bandY + radius + Math.round(height * 0.075f);
+        final int avail = Math.max(10, height - plateY - Math.max(2, Math.round(height * 0.02f)));
+        int boxH = Math.max(9, Math.round(height * 0.082f));
+        int gapV = Math.round(boxH * 0.26f);
+        while (count > 0 && count * boxH + (count - 1) * gapV > avail && boxH > 8) {
+            boxH--;
+            gapV = Math.round(boxH * 0.26f);
+        }
+
+        // 引线：用「当前线路色」（实拍就是这样，不是换乘线路色）
+        final Color pinColor = lineColor;
+        final int tipY = plateY - 1;
+        final int baseY = bandY + radius - 1;
+        final int halfW = Math.max(3, Math.round(radius * 0.55f));
+        final int taperY = tipY - Math.round((tipY - baseY) * 0.38f);
+        g.setColor(pinColor);
+        g.fillRect(cx - halfW, baseY, halfW * 2, taperY - baseY);
+        g.fillPolygon(new int[] {cx, cx - halfW, cx + halfW}, new int[] {tipY, taperY, taperY}, 3);
+
+        // 标：宽高按内容算，整排以站心居中
+        final String tail = "号线";
+        final Font numFont = XiamenStripPainter.font().deriveFont(Font.BOLD, boxH * 0.74f);
+        final Font tailFont = XiamenStripPainter.font().deriveFont(Font.PLAIN, boxH * 0.34f);
+        final FontMetrics numFm = g.getFontMetrics(numFont);
+        final FontMetrics tailFm = g.getFontMetrics(tailFont);
+        final int gap = Math.max(1, Math.round(boxH * 0.10f));
+        final int padX = Math.max(2, Math.round(boxH * 0.22f));
+
+        // 竖着排：每条换乘线路一个标，自上而下堆叠，全部以站心中线对齐
+        for (int i = 0; i < swaps.size(); i++) {
+            final String number = swaps.get(i).number == null ? "" : swaps.get(i).number.trim();
+            final int numW = number.isEmpty() ? 0 : numFm.stringWidth(number);
+            final Font tailEnFont = XiamenStripPainter.font().deriveFont(Font.PLAIN, boxH * 0.26f);
+            final int tailEnW = number.isEmpty() ? 0
+                    : g.getFontMetrics(tailEnFont).stringWidth("Line " + number);
+            final int boxW = Math.max(boxH,
+                    numW + gap + Math.max(tailFm.stringWidth(tail), tailEnW) + padX * 2);
+            final int y = plateY + i * (boxH + gapV);
+            drawBadge(g, cx - boxW / 2, y, boxH, boxW, swaps.get(i), numFont, tailFont, numFm,
+                    tailFm, padX, gap, tail, passed);
+        }
+    }
+
+    private static void drawBadge(final Graphics2D g, final int x, final int y, final int boxH,
+                                  final int boxW, final XiamenStripPainter.Interchange swap,
+                                  final Font numFont, final Font tailFont, final FontMetrics numFm,
+                                  final FontMetrics tailFm, final int padX, final int gap,
+                                  final String tail, final boolean passed) {
+        final int rgb = passed ? PASSED_GRAY : swap.rgb;
+        g.setColor(new Color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF));
+        g.fill(new RoundRectangle2D.Float(x, y, boxW, boxH, boxH * 0.16f, boxH * 0.16f));
+
+        final String number = swap.number == null ? "" : swap.number.trim();
+        int textX = x + padX;
+        g.setColor(Color.WHITE);
+        if (!number.isEmpty()) {
+            g.setFont(numFont);
+            g.drawString(number, textX, y + (boxH + numFm.getAscent() - numFm.getDescent()) / 2);
+            textX += numFm.stringWidth(number) + gap;
+        }
+        // 右边两行：「号线」在上、英文在下
+        final Font tailEnFont = XiamenStripPainter.font().deriveFont(Font.PLAIN, boxH * 0.26f);
+        g.setFont(tailFont);
+        g.drawString(tail, textX, y + boxH * 0.18f + tailFm.getAscent() * 0.5f + tailFm.getHeight() * 0.30f);
+        final String en = number.isEmpty() ? "" : "Line " + number;
+        if (!en.isEmpty()) {
+            g.setFont(tailEnFont);
+            g.drawString(en, textX, y + boxH * 0.86f);
+        }
+    }
+
+    private static void drawNames(final Graphics2D g, final int[] xs, final String[] cjk,
+                                  final String[] en, final int baselineY, final int height, final int currentIndex,
+                                  final boolean showPassed) {
+        final float cjkSize = Math.max(7f, height * 0.072f);
+        final float enSize = Math.max(5f, height * 0.034f);
+        final Font cjkFont = XiamenStripPainter.font().deriveFont(Font.BOLD, cjkSize);
+        final Font enFont = XiamenStripPainter.font().deriveFont(Font.PLAIN, enSize);
+        for (int i = 0; i < xs.length; i++) {
+            final String name = cjk[i] == null ? "" : cjk[i].trim();
+            if (name.isEmpty()) {
+                continue;
+            }
+            final AffineTransform old = g.getTransform();
+            g.rotate(Math.toRadians(45), xs[i], baselineY);
+            // 已过站整站变灰（仅方向 1 / 2）；当前站（中英）变红
+            final boolean passed = showPassed && i < currentIndex;
+            final int cjkRgb = i == currentIndex ? DOT_RED : (passed ? TEXT_GRAY : TEXT_DARK);
+            final int enRgb = i == currentIndex ? DOT_RED : (passed ? PASSED_GRAY : TEXT_GRAY);
+            g.setFont(cjkFont);
+            g.setColor(new Color(cjkRgb));
+            final int nameW = g.getFontMetrics().stringWidth(name);
+            g.drawString(name, xs[i] - nameW, baselineY);
+            final String enText = en[i] == null ? "" : en[i].trim();
+            if (!enText.isEmpty()) {
+                g.setFont(enFont);
+                g.setColor(new Color(enRgb));
+                final int enW = g.getFontMetrics().stringWidth(enText);
+                g.drawString(enText, xs[i] - enW, baselineY + Math.round(cjkSize * 0.70f));
+            }
+            g.setTransform(old);
+        }
+    }
+
+    /**
+     * 终点箭头：粗箭杆 + 粗 V 形 chevron（形状统一走 {@link ChevronArrow}，与方向段 / 门上面板一致）。
+     *
+     * @param baseX 线路带终点 = V 的<b>内凹口</b>（线路带画到这里，不是画到箭尖，接缝无白线）
+     * @param tipX  箭尖 x（MITER 尖角正好落在这里，顶着端点圆）
+     */
+    private static void drawChevron(final Graphics2D g, final Color color, final float baseX,
+                                    final int tipX, final int lineY, final float thickness,
+                                    final float span, final boolean rightward) {
+        ChevronArrow.paint(g, color, baseX, tipX, lineY, thickness, span, rightward);
+    }
+
+    private static int minIndex(final int[] values) {
+        int best = 0;
+        for (int i = 1; i < values.length; i++) {
+            if (values[i] < values[best]) {
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    private static int maxIndex(final int[] values) {
+        int best = 0;
+        for (int i = 1; i < values.length; i++) {
+            if (values[i] > values[best]) {
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /** 离线预览：{@code java -cp build/classes/java/main dev.js.mtrheadlight.xiamen.ShenzhenRouteMap <outDir>} */
+    public static void main(final String[] args) throws Exception {
+        final java.io.File dir = new java.io.File(args.length > 0 ? args[0] : ".");
+        dir.mkdirs();
+
+        final String[] cjk = {"后海", "科苑", "红树湾南", "深圳湾公园", "侨城东", "竹子林", "车公庙", "香蜜湖"};
+        final String[] en = {"Houhai", "Keyuan", "Hongshuwan South", "Shenzhen Bay Park",
+                "Qiaocheng East", "Zhuzilin", "Chegongmiao", "Xiangmihu"};
+        final XiamenStripPainter.Interchange[] swaps = new XiamenStripPainter.Interchange[] {
+                new XiamenStripPainter.Interchange(0, 0x7B4EA3, "2", "2号线"),
+                new XiamenStripPainter.Interchange(0, 0x8E2B32, "11", "11号线"),
+                new XiamenStripPainter.Interchange(5, 0x2E8B57, "1", "1号线"),
+                new XiamenStripPainter.Interchange(5, 0x2F6FB2, "7", "7号线"),
+                new XiamenStripPainter.Interchange(5, 0x8E2B32, "9", "9号线"),
+                new XiamenStripPainter.Interchange(5, 0x8E2B32, "11", "11号线"),
+        };
+        final BufferedImage map = paint(cjk, en, 5, 0x0DA64A, swaps, 0, 5.2f);
+        javax.imageio.ImageIO.write(map, "png", new java.io.File(dir, "sz-route-map.png"));
+
+        // 4 个方向档位各出一张，供离线目检（0 无 / 1 左 / 2 右 / 3 两端）
+        for (int d = 0; d <= 3; d++) {
+            final BufferedImage variant = paint(cjk, en, 5, 0x0DA64A, swaps, d, 5.2f);
+            javax.imageio.ImageIO.write(variant, "png", new java.io.File(dir, "sz-route-map-d" + d + ".png"));
+        }
+
+        final BufferedImage panel = ShenzhenDirectionPanel.paint("老街", "Laojie",
+                "国贸", "Guomao", "大剧院", "Grand Theater", 0x0DA64A, 0, 4.6f);
+        javax.imageio.ImageIO.write(panel, "png", new java.io.File(dir, "sz-door-panel.png"));
+        System.out.println("wrote previews to " + dir.getAbsolutePath());
+    }
+}

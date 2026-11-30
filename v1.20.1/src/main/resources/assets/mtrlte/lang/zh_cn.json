@@ -644,6 +644,7 @@
   "tooltip.mtrlte.beam_editor.export": "导出：桌面 <key>.json（key = custom_trains 的键）→ 放进资源包 assets/lte/beam3D/",
   "tooltip.mtrlte.beam_editor.hint": "拿在手上右键 = 打开 3D 车灯光束编辑器",
   "tooltip.mtrlte.charger_top": "上半部分：空手右键租借，手持充电宝右键归还",
+  "tooltip.mtrlte.clock": "刷子右键打开配置界面",
   "tooltip.mtrlte.dashboard.client_only": "界面只在客户端打开，服务端不处理",
   "tooltip.mtrlte.dashboard.hint": "拿在手上右键 = 打开 LTE 配置界面",
   "tooltip.mtrlte.drinks_machine.price": "统一 $%s / 瓶，药水池用刷子右键切换",
