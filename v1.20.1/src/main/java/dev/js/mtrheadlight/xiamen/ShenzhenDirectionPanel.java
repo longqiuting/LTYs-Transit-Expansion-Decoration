@@ -38,11 +38,13 @@ public final class ShenzhenDirectionPanel {
      * @param nextCjk 下一站中文（黑）
      * @param nextEn  下一站英文（黑）
      * @param lineRgb 线路色（0xRRGGBB）
+     * @param direction MTR 的 {@code ARROW_DIRECTION} 原值：0 = 不画箭头；1 = 箭头在左（整块镜像，
+     *                  上一站/下一站对调）；2 = 箭头在右（原版式）；3 = 两端各一个箭头
      */
     public static BufferedImage paint(final String curCjk, final String curEn,
                                       final String prevCjk, final String prevEn,
                                       final String nextCjk, final String nextEn,
-                                      final int lineRgb, final float aspectRatio) {
+                                      final int lineRgb, final int direction, final float aspectRatio) {
         if (!(aspectRatio > 0.05f)) {
             return null;
         }
@@ -69,29 +71,48 @@ public final class ShenzhenDirectionPanel {
             final int midX = width / 2;
             final int radius = Math.max(3, Math.round(height * 0.038f));
 
-            // 线路带：左灰（已过区间） / 右线路色（行进方向）
-            g.setStroke(new BasicStroke(stroke, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
-            g.setColor(new Color(LINE_GRAY));
-            // 左段从左边圆圈的外沿开始，别穿进圆圈里
-            g.drawLine(leftX + radius, lineY, midX, lineY);
+            // 方向档位（MTR 的 ARROW_DIRECTION 原值 0..3）
+            final int dir = direction & 0x3;
+            final boolean arrowLeft = dir == 1 || dir == 3;
+            final boolean arrowRight = dir == 2 || dir == 3;
+            // 1（向左）时整块布局镜像：上一站/下一站对调，箭头换到左边朝左
+            final boolean mirrored = dir == 1;
+
             final Color lineColor = new Color((lineRgb >> 16) & 0xFF, (lineRgb >> 8) & 0xFF,
                     lineRgb & 0xFF);
-            // 右段画到箭头根部为止：之前画到圆圈边，箭尖被线盖住了
-            final int arrowLen = Math.max(8, Math.round(height * 0.075f));
             final int arrowHalf = Math.max(6, Math.round(height * 0.058f));
-            final int arrowTip = rightX - radius - Math.round(height * 0.012f);
-            g.setColor(lineColor);
-            g.drawLine(midX, lineY, Math.max(midX, arrowTip - 1), lineY);
+            final int arrowGap = Math.round(height * 0.012f);
+            // 箭尖顶住圆环外沿：右端朝右、左端朝左；箭杆一直画到箭尖（和原来一样让线压在 V 里）
+            final int rightTip = rightX - radius - arrowGap;
+            final int leftTip = leftX + radius + arrowGap;
+            final int lineLeft = arrowLeft ? leftTip : leftX + radius;
+            final int lineRight = arrowRight ? rightTip : rightX - radius;
 
-            // 右端箭头（线路色，粗 V 形，箭尖朝右指向圆圈）
-            g.setColor(lineColor);
+            // 线路带：行进方向前方 = 线路色，已过区间 = 灰（mirrored 时左右互换）
+            g.setStroke(new BasicStroke(stroke, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
+            g.setColor(new Color(mirrored ? lineRgb : LINE_GRAY));
+            g.drawLine(lineLeft, lineY, midX, lineY);
+            g.setColor(new Color(mirrored ? LINE_GRAY : lineRgb));
+            g.drawLine(midX, lineY, lineRight, lineY);
+
+            // 箭头（线路色，粗 V 形）：0 不画 / 1 左端朝左 / 2 右端朝右 / 3 两端
             final int bar = Math.max(4, Math.round(height * 0.030f));
-            final java.awt.geom.Path2D.Float arrowPath = new java.awt.geom.Path2D.Float();
-            arrowPath.moveTo(arrowTip - arrowHalf, lineY - arrowHalf);
-            arrowPath.lineTo(arrowTip, lineY);
-            arrowPath.lineTo(arrowTip - arrowHalf, lineY + arrowHalf);
+            g.setColor(lineColor);
             g.setStroke(new BasicStroke(bar, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
-            g.draw(arrowPath);
+            if (arrowLeft) {
+                final java.awt.geom.Path2D.Float leftPath = new java.awt.geom.Path2D.Float();
+                leftPath.moveTo(leftTip + arrowHalf, lineY - arrowHalf);
+                leftPath.lineTo(leftTip, lineY);
+                leftPath.lineTo(leftTip + arrowHalf, lineY + arrowHalf);
+                g.draw(leftPath);
+            }
+            if (arrowRight) {
+                final java.awt.geom.Path2D.Float arrowPath = new java.awt.geom.Path2D.Float();
+                arrowPath.moveTo(rightTip - arrowHalf, lineY - arrowHalf);
+                arrowPath.lineTo(rightTip, lineY);
+                arrowPath.lineTo(rightTip - arrowHalf, lineY + arrowHalf);
+                g.draw(arrowPath);
+            }
 
             // 站点圆：两端空心，本站实心红
             g.setStroke(new BasicStroke(Math.max(2, stroke / 2f)));
@@ -110,26 +131,33 @@ public final class ShenzhenDirectionPanel {
             drawFit(g, curEn, basePlain, height * 0.13f, width * 0.36f,
                     width * 0.32f, height * 0.47f, height * 0.57f, TEXT_DARK, true);
 
-            // 上一站（灰，左）/ 下一站（黑，右）
-            // 上一站 / 下一站：文字框以圆圈中心为准左右居中
-            drawFit(g, prevCjk, base, height * 0.16f, width * 0.26f,
-                    leftX - width * 0.13f + width * 0.035f, height * 0.42f, height * 0.52f, TEXT_GRAY, true);
-            drawFit(g, prevEn, basePlain, height * 0.085f, width * 0.24f,
-                    leftX - width * 0.12f + width * 0.035f, height * 0.52f, height * 0.59f, TEXT_GRAY, true);
-            drawFit(g, nextCjk, base, height * 0.175f, width * 0.26f,
-                    rightX - width * 0.13f - width * 0.035f, height * 0.40f, height * 0.51f, TEXT_DARK, true);
-            drawFit(g, nextEn, basePlain, height * 0.09f, width * 0.24f,
-                    rightX - width * 0.12f - width * 0.035f, height * 0.51f, height * 0.58f, TEXT_DARK, true);
+            // 上一站（灰）/ 下一站（黑）：mirrored（方向 1）时左右对调 —— 右圈变上一站、左圈变下一站
+            final String leftCjk = mirrored ? nextCjk : prevCjk;
+            final String leftEn = mirrored ? nextEn : prevEn;
+            final int leftRgb = mirrored ? TEXT_DARK : TEXT_GRAY;
+            final String rightCjk = mirrored ? prevCjk : nextCjk;
+            final String rightEn = mirrored ? prevEn : nextEn;
+            final int rightRgb = mirrored ? TEXT_GRAY : TEXT_DARK;
 
-            // 圆下方的「上一站 / 下一站」
-            drawFit(g, "上一站", base, height * 0.075f, width * 0.16f,
-                    leftX - width * 0.08f, height * 0.80f, height * 0.875f, TEXT_GRAY, true);
-            drawFit(g, "Previous Station", basePlain, height * 0.052f, width * 0.20f,
-                    leftX - width * 0.10f, height * 0.875f, height * 0.94f, TEXT_GRAY, true);
-            drawFit(g, "下一站", base, height * 0.075f, width * 0.16f,
-                    rightX - width * 0.08f, height * 0.80f, height * 0.875f, TEXT_DARK, true);
-            drawFit(g, "Next Station", basePlain, height * 0.052f, width * 0.20f,
-                    rightX - width * 0.10f, height * 0.875f, height * 0.94f, TEXT_DARK, true);
+            // 文字框以圆圈中心为准左右居中
+            drawFit(g, leftCjk, base, height * 0.16f, width * 0.26f,
+                    leftX - width * 0.13f + width * 0.035f, height * 0.42f, height * 0.52f, leftRgb, true);
+            drawFit(g, leftEn, basePlain, height * 0.085f, width * 0.24f,
+                    leftX - width * 0.12f + width * 0.035f, height * 0.52f, height * 0.59f, leftRgb, true);
+            drawFit(g, rightCjk, base, height * 0.175f, width * 0.26f,
+                    rightX - width * 0.13f - width * 0.035f, height * 0.40f, height * 0.51f, rightRgb, true);
+            drawFit(g, rightEn, basePlain, height * 0.09f, width * 0.24f,
+                    rightX - width * 0.12f - width * 0.035f, height * 0.51f, height * 0.58f, rightRgb, true);
+
+            // 圆下方的「上一站 / 下一站」（跟着镜像一起换边）
+            drawFit(g, mirrored ? "下一站" : "上一站", base, height * 0.075f, width * 0.16f,
+                    leftX - width * 0.08f, height * 0.80f, height * 0.875f, leftRgb, true);
+            drawFit(g, mirrored ? "Next Station" : "Previous Station", basePlain, height * 0.052f,
+                    width * 0.20f, leftX - width * 0.10f, height * 0.875f, height * 0.94f, leftRgb, true);
+            drawFit(g, mirrored ? "上一站" : "下一站", base, height * 0.075f, width * 0.16f,
+                    rightX - width * 0.08f, height * 0.80f, height * 0.875f, rightRgb, true);
+            drawFit(g, mirrored ? "Previous Station" : "Next Station", basePlain, height * 0.052f,
+                    width * 0.20f, rightX - width * 0.10f, height * 0.875f, height * 0.94f, rightRgb, true);
 
         } finally {
             g.dispose();

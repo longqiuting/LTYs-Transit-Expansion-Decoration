@@ -126,6 +126,14 @@ public final class XiamenClient implements ClientModInitializer {
 
         // 9) 时钟：几何全是代码画的，这里只注册 BER。
         dev.js.mtrheadlight.clock.ClockClient.register();
+
+        // 10) 深圳独立线路图纹理缓存：退出 / 断线 / 资源重载时清掉自己注册的贴图。
+        //     （深圳和厦门各用一套 Identifier，这里只碰深圳那套。）
+        try {
+            dev.js.mtrheadlight.xiamen.sz.ShenzhenRouteCache.registerClientEvents();
+        } catch (Throwable t) {
+            LteLog.LOGGER.warn("[lte] could not hook the shenzhen route cache lifecycle", t);
+        }
     }
 
     private static void put(net.minecraft.block.Block block, String what) {

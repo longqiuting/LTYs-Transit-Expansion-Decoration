@@ -37,7 +37,11 @@ public final class ShenzhenRouteMap {
      * @param current    当前站下标
      * @param lineRgb    线路色
      * @param interchanges 换乘站（可为 null）
-     * @param direction  0 = 向右，其它 = 向左（与 MTR 的 arrowDirection 一致）
+     * @param direction  MTR 的 {@code ARROW_DIRECTION} 原值：
+     *                   0 = 无方向指示（不镜像、不画箭头、不灰化已过站），
+     *                   1 = 向左（站序反向 + 左端箭头 + 已过站在右），
+     *                   2 = 向右（数据序 + 右端箭头 + 已过站在左），
+     *                   3 = 两端（不镜像、不灰化，左右各一个箭头）
      */
     public static BufferedImage paint(final String[] cjk, final String[] en, final int current,
                                       final int lineRgb, final XiamenStripPainter.Interchange[] interchanges,
@@ -68,43 +72,61 @@ public final class ShenzhenRouteMap {
             final int radius = Math.max(4, Math.round(height * 0.046f));
             final Color lineColor = new Color((lineRgb >> 16) & 0xFF, (lineRgb >> 8) & 0xFF,
                     lineRgb & 0xFF);
-            final boolean leftward = direction != 0;
+            final int dir = direction & 0x3;
+            // 只有「1 = 向左」才镜像站序；0 / 2 / 3 都保持数据顺序。
+            final boolean mirrored = dir == 1;
+            // 只有 1 / 2 区分已过站；0 / 3 整条线路色、站名不变灰。
+            final boolean showPassed = dir == 1 || dir == 2;
+            final boolean arrowLeft = dir == 1 || dir == 3;
+            final boolean arrowRight = dir == 2 || dir == 3;
 
             final int fromX = pad + radius;
             final int toX = width - pad - radius;
             final float step = (float) (toX - fromX) / (float) (n - 1);
-            // 数据顺序从左到右；行进方向向左时整体镜像（站名跟着翻）
+            // 数据顺序从左到右；方向 1 时整体镜像（站名跟着翻）
             final int[] xs = new int[n];
             for (int i = 0; i < n; i++) {
-                final int logical = leftward ? (n - 1 - i) : i;
+                final int logical = mirrored ? (n - 1 - i) : i;
                 xs[logical] = Math.round(fromX + step * i);
             }
 
-            // ---- 线路带
+            // ---- 线路带 + 终点箭头（4 档：0 不画 / 1 左端 / 2 右端 / 3 两端）
             final int arrowLen = Math.max(10, Math.round(thick * 2.6f));
             final int arrowHalf = Math.max(7, Math.round(thick * 1.7f));
-            final int endCx = xs[n - 1];
-            final int tipX = leftward ? endCx + radius + 2 : endCx - radius - 2;
-            final int shaftEnd = leftward ? tipX + 1 : tipX - 1;
+            final int leftCx = xs[minIndex(xs)];
+            final int rightCx = xs[maxIndex(xs)];
+            // 箭尖顶着端点圆的外沿：左端箭尖朝左、右端箭尖朝右
+            final int leftTipX = leftCx + radius + 2;
+            final int rightTipX = rightCx - radius - 2;
+            final int lineLeft = arrowLeft ? leftTipX : leftCx;
+            final int lineRight = arrowRight ? rightTipX : rightCx;
 
             g.setStroke(new BasicStroke(thick, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
-            g.setColor(lineColor);
-            // 已过区间画灰，未走的区间画线路色
             final int curX = xs[current];
-            if (leftward) {
-                g.setColor(new Color(PASSED_GRAY));
-                g.drawLine(curX, bandY, xs[maxIndex(xs)], bandY);
+            if (!showPassed) {
+                // 0 / 3：不分已过站，整条线路色
                 g.setColor(lineColor);
-                g.drawLine(shaftEnd, bandY, curX, bandY);
+                g.drawLine(lineLeft, bandY, lineRight, bandY);
+            } else if (mirrored) {
+                // 1 向左：已过区间在右（灰），行进方向在左（线路色）
+                g.setColor(new Color(PASSED_GRAY));
+                g.drawLine(curX, bandY, lineRight, bandY);
+                g.setColor(lineColor);
+                g.drawLine(lineLeft, bandY, curX, bandY);
             } else {
+                // 2 向右：已过区间在左（灰），行进方向在右（线路色）
                 g.setColor(new Color(PASSED_GRAY));
-                g.drawLine(xs[minIndex(xs)], bandY, curX, bandY);
+                g.drawLine(lineLeft, bandY, curX, bandY);
                 g.setColor(lineColor);
-                g.drawLine(curX, bandY, shaftEnd, bandY);
+                g.drawLine(curX, bandY, lineRight, bandY);
             }
 
-            // ---- 终点箭头：夹在线路带与终点圆之间，箭尖顶着圆
-            drawChevron(g, lineColor, tipX, bandY, arrowLen, arrowHalf, !leftward);
+            if (arrowLeft) {
+                drawChevron(g, lineColor, leftTipX, bandY, arrowLen, arrowHalf, false);
+            }
+            if (arrowRight) {
+                drawChevron(g, lineColor, rightTipX, bandY, arrowLen, arrowHalf, true);
+            }
 
             // ---- 站点圆
             for (int i = 0; i < n; i++) {
@@ -116,7 +138,7 @@ public final class ShenzhenRouteMap {
                     g.setColor(new Color(DOT_RED));
                     g.fillOval(cx - dot, bandY - dot, dot * 2, dot * 2);
                 }
-                final boolean ringPassed = i < current;
+                final boolean ringPassed = showPassed && i < current;
                 g.setColor(ringPassed ? new Color(PASSED_GRAY) : lineColor);
                 g.setStroke(new BasicStroke(Math.max(2f, thick * 0.55f)));
                 g.drawOval(cx - radius, bandY - radius, radius * 2, radius * 2);
@@ -136,7 +158,7 @@ public final class ShenzhenRouteMap {
                 for (final java.util.Map.Entry<Integer, java.util.List<XiamenStripPainter.Interchange>> entry
                         : byStation.entrySet()) {
                     final int idx = entry.getKey().intValue();
-                    final boolean swapPassed = idx < current;
+                    final boolean swapPassed = showPassed && idx < current;
                     drawInterchangeRow(g, xs[idx], bandY, radius,
                             entry.getValue(), height, swapPassed ? new Color(PASSED_GRAY) : lineColor,
                             swapPassed);
@@ -144,7 +166,8 @@ public final class ShenzhenRouteMap {
             }
 
             // ---- 站名：45° 斜排、圆形上方
-            drawNames(g, xs, cjk, en, bandY - radius - Math.round(height * 0.12f), height, current, leftward);
+            drawNames(g, xs, cjk, en, bandY - radius - Math.round(height * 0.12f), height, current,
+                    showPassed);
         } finally {
             g.dispose();
         }
@@ -231,7 +254,7 @@ public final class ShenzhenRouteMap {
 
     private static void drawNames(final Graphics2D g, final int[] xs, final String[] cjk,
                                   final String[] en, final int baselineY, final int height, final int currentIndex,
-                                  final boolean leftward) {
+                                  final boolean showPassed) {
         final float cjkSize = Math.max(7f, height * 0.072f);
         final float enSize = Math.max(5f, height * 0.034f);
         final Font cjkFont = XiamenStripPainter.font().deriveFont(Font.BOLD, cjkSize);
@@ -243,8 +266,8 @@ public final class ShenzhenRouteMap {
             }
             final AffineTransform old = g.getTransform();
             g.rotate(Math.toRadians(45), xs[i], baselineY);
-            // 行进方向已经过的站整站变灰；当前站（中英）变红
-            final boolean passed = i < currentIndex;
+            // 已过站整站变灰（仅方向 1 / 2）；当前站（中英）变红
+            final boolean passed = showPassed && i < currentIndex;
             final int cjkRgb = i == currentIndex ? DOT_RED : (passed ? TEXT_GRAY : TEXT_DARK);
             final int enRgb = i == currentIndex ? DOT_RED : (passed ? PASSED_GRAY : TEXT_GRAY);
             g.setFont(cjkFont);
@@ -315,8 +338,14 @@ public final class ShenzhenRouteMap {
         final BufferedImage map = paint(cjk, en, 5, 0x0DA64A, swaps, 0, 5.2f);
         javax.imageio.ImageIO.write(map, "png", new java.io.File(dir, "sz-route-map.png"));
 
+        // 4 个方向档位各出一张，供离线目检（0 无 / 1 左 / 2 右 / 3 两端）
+        for (int d = 0; d <= 3; d++) {
+            final BufferedImage variant = paint(cjk, en, 5, 0x0DA64A, swaps, d, 5.2f);
+            javax.imageio.ImageIO.write(variant, "png", new java.io.File(dir, "sz-route-map-d" + d + ".png"));
+        }
+
         final BufferedImage panel = ShenzhenDirectionPanel.paint("老街", "Laojie",
-                "国贸", "Guomao", "大剧院", "Grand Theater", 0x0DA64A, 4.6f);
+                "国贸", "Guomao", "大剧院", "Grand Theater", 0x0DA64A, 0, 4.6f);
         javax.imageio.ImageIO.write(panel, "png", new java.io.File(dir, "sz-door-panel.png"));
         System.out.println("wrote previews to " + dir.getAbsolutePath());
     }

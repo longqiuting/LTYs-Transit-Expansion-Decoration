@@ -695,17 +695,22 @@ public final class XiamenStripPainter {
             }
 
             // ---- 终点箭头几何（先算出来，主线要停在箭头的底边上）----
-            final int terminalIndex = flip ? 0 : count - 1;
-            final int termX = xs[terminalIndex];
-            // 箭尖顶住终点圆环的**外缘**（visR 已含描边），再往环里压 TERM_ARROW_TIP_OVERLAP px：
-            // 既没有白缝，又因为箭头是最后画的一笔 —— 压住的部分也在最上层。
-            final int tipInset = Math.max(0, Math.round(visR[terminalIndex]) - TERM_ARROW_TIP_OVERLAP);
-            final int tipX = flip ? termX + tipInset : termX - tipInset;
-            final int headBaseX = flip ? tipX + termArrowLen : tipX - termArrowLen;
+            // 4 档：0 = 不画；1 = 左端朝左；2 = 右端朝右；3 = 两端各一个。
+            // 镜像（flip）照旧只由 direction != 0 决定，这里只决定箭头画在哪一端。
+            final int arrowDir = model.direction & 0x3;
+            final boolean arrowLeft = arrowDir == 1 || arrowDir == 3;
+            final boolean arrowRight = arrowDir == 2 || arrowDir == 3;
+            final int leftTipInset = Math.max(0, Math.round(visR[0]) - TERM_ARROW_TIP_OVERLAP);
+            final int rightTipInset = Math.max(0, Math.round(visR[count - 1]) - TERM_ARROW_TIP_OVERLAP);
+            // 箭尖顶住端点圆环的**外缘**（visR 已含描边），再往环里压 TERM_ARROW_TIP_OVERLAP px。
+            final int leftTipX = xs[0] + leftTipInset;
+            final int leftBaseX = leftTipX + termArrowLen;
+            final int rightTipX = xs[count - 1] - rightTipInset;
+            final int rightBaseX = rightTipX - termArrowLen;
 
-            // ---- 主线（v5.1：从 PAD_X 起、到 宽 - PAD_X 止；终点那头停在箭头底边）----
+            // ---- 主线（v5.1：从 PAD_X 起、到 宽 - PAD_X 止；有箭头那一头停在箭头底边）----
             // v9：两端改成对齐「端头标记画出来的外缘」—— 起点站那侧 = 视觉首站的 markR，
-            //     终点箭头那侧 = headBaseX（箭尖 → 底边这段让给三角，箭尖才不会被同色主线埋掉）。
+            //     终点箭头那侧 = 箭头的底边（箭尖 → 底边这段让给三角，箭尖才不会被同色主线埋掉）。
             //     旧版非箭头端取 padLeft / rightEdge（= 圆心 -/+ 半径）：普通环外边刚好压在它上面，
             //     但当前站红圆更小（drawCurrentDot 内缩一圈），于是“当前站正好落在端头”时会从
             //     红圆旁边露出一小截裸灰线（用户复现的灰刺）。内压 END_JOINT_OVERLAP px 保证
@@ -714,8 +719,9 @@ public final class XiamenStripPainter {
             //     于是当前站之前（列车已经开过）的区段是灰的，之后仍是线路色。
             final int lineStartX = Math.max(0, Math.round(xs[0] - markR[0]) + END_JOINT_OVERLAP);
             final int lineEndX = Math.min(width, Math.round(xs[count - 1] + markR[count - 1]) - END_JOINT_OVERLAP);
-            final int lineFrom = flip ? headBaseX : lineStartX;
-            final int lineTo = flip ? Math.max(headBaseX + 1, lineEndX) : headBaseX;
+            // 有箭头的一端停在箭头底边；0 / 3（或不画的那一端）停在端头标记外缘。
+            final int lineFrom = arrowLeft ? leftBaseX : lineStartX;
+            final int lineTo = arrowRight ? rightBaseX : lineEndX;
             g.setColor(new Color(PASSED_SEGMENT_GREY));
             g.fillRect(lineFrom, lineY - lineW / 2, Math.max(1, lineTo - lineFrom), lineW);
             final int curX = xs[currentIndex];
@@ -775,7 +781,12 @@ public final class XiamenStripPainter {
             // ---- 终点箭头：**整张图的最后一笔**（v5.1）----
             // 顺序：白底 → 主线 → 所有圆环 → 站名 → 箭头。箭头画在最后 = 箭尖永远在最上层，
             // 压在圆环上 1–2px 也是箭头在上，不会被任何东西盖住。
-            drawTerminalArrow(g, tipX, headBaseX, lineY, termArrowHalf, lineRgb);
+            if (arrowLeft) {
+                drawTerminalArrow(g, leftTipX, leftBaseX, lineY, termArrowHalf, lineRgb);
+            }
+            if (arrowRight) {
+                drawTerminalArrow(g, rightTipX, rightBaseX, lineY, termArrowHalf, lineRgb);
+            }
 
             lastBandH = bandH;
             lastLineW = lineW;

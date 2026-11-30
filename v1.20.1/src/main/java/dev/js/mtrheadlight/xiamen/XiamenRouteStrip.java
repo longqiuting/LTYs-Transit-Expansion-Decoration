@@ -471,9 +471,14 @@ public final class XiamenRouteStrip {
                         nextCjk = XiamenStripPainter.cjkPart(n);
                         nextEn = XiamenStripPainter.enPart(n);
                     }
+                    // 方向档位：优先用作用域里记下的 ARROW_DIRECTION 原值，拿不到再退回 MTR 的左右标志。
+                    int szDir = XiamenRouteScope.arrowDirection();
+                    if (szDir == 0) {
+                        szDir = hasLeft && hasRight ? 3 : hasRight ? 2 : hasLeft ? 1 : 0;
+                    }
                     final java.awt.image.BufferedImage sz = ShenzhenDirectionPanel.paint(
                             cjk.toString(), en.toString(), prevCjk, prevEn, nextCjk, nextEn,
-                            primary.routeColor, aspectRatio);
+                            primary.routeColor, szDir, aspectRatio);
                     if (sz != null) {
                         return toNativeImage(sz);
                     }
