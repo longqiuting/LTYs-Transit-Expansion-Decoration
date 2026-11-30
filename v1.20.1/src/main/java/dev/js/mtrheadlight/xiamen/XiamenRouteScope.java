@@ -95,92 +95,6 @@ public final class XiamenRouteScope {
     /** 线路图是在 ForkJoinPool 工作线程上生成的 —— ThreadLocal 传不过去，这里留一份“最近一次”兜底。 */
     private static volatile String lastBrand;
     private static volatile String lastKind;
-    /** 站台 id → {品牌, 部件}：线路图在别的线程生成，按站台查才不会串品牌。 */
-    private static final java.util.concurrent.ConcurrentHashMap<Long, String[]> PLATFORM_INFO =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
-    /**
-     * 在一个「带品牌/部件/方向」的上下文里执行任务：key 在渲染线程算，图在 ForkJoinPool 生成，
-     * 靠这个把上下文原样带过去（<b>每个 key 各自一份</b>，不会串品牌）。
-     */
-    public static <T> T callWith(final String brand, final String kind, final int direction,
-                                 final java.util.function.Supplier<T> supplier) {
-        final String oldBrand = BRAND.get();
-        final String oldKind = KIND.get();
-        final int[] state = STATE.get();
-        final int[] snapshot = state.clone();
-        try {
-            BRAND.set(brand);
-            KIND.set(kind);
-            state[0] = 1;
-            state[1] = 1;
-            state[2] = direction & 0x3;
-            return supplier.get();
-        } finally {
-            if (oldBrand == null) {
-                BRAND.remove();
-            } else {
-                BRAND.set(oldBrand);
-            }
-            if (oldKind == null) {
-                KIND.remove();
-            } else {
-                KIND.set(oldKind);
-            }
-            System.arraycopy(snapshot, 0, state, 0, snapshot.length);
-        }
-    }
-
-    /** 请求参数 → {品牌, 部件}：getRouteMap 入参在渲染线程算 key 时是准的，生成图时按同一组参数反查。 */
-    private static final java.util.concurrent.ConcurrentHashMap<String, String[]> REQUEST_INFO =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
-    /** 渲染线程：getRouteMap 被调用时记下这一次请求的品牌/部件。 */
-    public static void rememberRequest(final long platformId, final boolean vertical, final boolean flip,
-                                       final float aspectRatio, final String brand, final String kind) {
-        if (brand == null && kind == null) {
-            return;
-        }
-        REQUEST_INFO.put(requestKey(platformId, vertical, flip, aspectRatio),
-                new String[] {brand, kind});
-    }
-
-    private static String requestKey(final long platformId, final boolean vertical, final boolean flip,
-                                     final float aspectRatio) {
-        return platformId + "|" + vertical + "|" + flip + "|" + Float.floatToIntBits(aspectRatio);
-    }
-
-    /** 生成图时按请求参数找回品牌；找不到再退回站台表 / 线程局部。 */
-    public static String brandOf(final long platformId, final boolean vertical, final boolean flip,
-                                 final float aspectRatio) {
-        final String[] info = REQUEST_INFO.get(requestKey(platformId, vertical, flip, aspectRatio));
-        return info != null && info[0] != null ? info[0] : brandFor(platformId);
-    }
-
-    public static String kindOf(final long platformId, final boolean vertical, final boolean flip,
-                                final float aspectRatio) {
-        final String[] info = REQUEST_INFO.get(requestKey(platformId, vertical, flip, aspectRatio));
-        return info != null && info[1] != null ? info[1] : kindFor(platformId);
-    }
-
-    /** 渲染线程上（key 生成时）把「这个站台属于哪个品牌/部件」记下来。 */
-    public static void rememberPlatform(final long platformId, final String brand, final String kind) {
-        if (brand == null && kind == null) {
-            return;
-        }
-        PLATFORM_INFO.put(Long.valueOf(platformId), new String[] {brand, kind});
-    }
-
-    /** 按站台查品牌；查不到再退回线程局部的值。 */
-    public static String brandFor(final long platformId) {
-        final String[] info = PLATFORM_INFO.get(Long.valueOf(platformId));
-        return info != null && info[0] != null ? info[0] : brand();
-    }
-
-    public static String kindFor(final long platformId) {
-        final String[] info = PLATFORM_INFO.get(Long.valueOf(platformId));
-        return info != null && info[1] != null ? info[1] : kind();
-    }
 
     /** 当前渲染的是哪个品牌的门（{@code xiamen} / {@code shenzhen}），吊板版式按它分流。 */
     public static void brand(final String brand) {
@@ -254,7 +168,7 @@ public final class XiamenRouteScope {
             return "";
         }
         // 品牌 / 吊板或玻璃也必须进 key：否则深圳会直接拿到厦门那张缓存图（同一站台同一方向）。
-        return "_lte9" + STATE.get()[2]
+        return "_lte" + STATE.get()[2]
                 + "_" + (brand() == null ? "" : brand())
                 + "_" + (kind() == null ? "" : kind());
     }

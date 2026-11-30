@@ -79,7 +79,7 @@ public final class ShenzhenDirectionPanel {
             // 右段画到箭头根部为止：之前画到圆圈边，箭尖被线盖住了
             final int arrowLen = Math.max(8, Math.round(height * 0.075f));
             final int arrowHalf = Math.max(6, Math.round(height * 0.058f));
-            final int arrowTip = rightX - radius - Math.round(height * 0.035f);
+            final int arrowTip = rightX - radius - Math.round(height * 0.012f);
             g.setColor(lineColor);
             g.drawLine(midX, lineY, Math.max(midX, arrowTip - 1), lineY);
 
@@ -97,7 +97,6 @@ public final class ShenzhenDirectionPanel {
             g.setStroke(new BasicStroke(Math.max(2, stroke / 2f)));
             g.setColor(new Color(LINE_GRAY));
             g.drawOval(leftX - radius, lineY - radius, radius * 2, radius * 2);
-            g.setColor(lineColor);
             g.drawOval(rightX - radius, lineY - radius, radius * 2, radius * 2);
             g.setColor(new Color(DOT_RED));
             g.fillOval(midX - radius, lineY - radius, radius * 2, radius * 2);
@@ -114,13 +113,13 @@ public final class ShenzhenDirectionPanel {
             // 上一站（灰，左）/ 下一站（黑，右）
             // 上一站 / 下一站：文字框以圆圈中心为准左右居中
             drawFit(g, prevCjk, base, height * 0.16f, width * 0.26f,
-                    leftX - width * 0.13f, height * 0.42f, height * 0.52f, TEXT_GRAY, true);
+                    leftX - width * 0.13f + width * 0.035f, height * 0.42f, height * 0.52f, TEXT_GRAY, true);
             drawFit(g, prevEn, basePlain, height * 0.085f, width * 0.24f,
-                    leftX - width * 0.12f, height * 0.52f, height * 0.59f, TEXT_GRAY, true);
+                    leftX - width * 0.12f + width * 0.035f, height * 0.52f, height * 0.59f, TEXT_GRAY, true);
             drawFit(g, nextCjk, base, height * 0.175f, width * 0.26f,
-                    rightX - width * 0.13f, height * 0.40f, height * 0.51f, TEXT_DARK, true);
+                    rightX - width * 0.13f - width * 0.035f, height * 0.40f, height * 0.51f, TEXT_DARK, true);
             drawFit(g, nextEn, basePlain, height * 0.09f, width * 0.24f,
-                    rightX - width * 0.12f, height * 0.51f, height * 0.58f, TEXT_DARK, true);
+                    rightX - width * 0.12f - width * 0.035f, height * 0.51f, height * 0.58f, TEXT_DARK, true);
 
             // 圆下方的「上一站 / 下一站」
             drawFit(g, "上一站", base, height * 0.075f, width * 0.16f,

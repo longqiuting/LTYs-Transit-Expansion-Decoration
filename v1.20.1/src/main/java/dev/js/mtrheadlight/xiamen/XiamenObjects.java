@@ -161,48 +161,6 @@ public final class XiamenObjects {
     private static BlockEntityType<XiamenPsdBlocks.TileEntityXiamenAPGGlass> apgGlassEntityType;
     private static boolean registered;
 
-    /**
-     * MTR 的刷子对<b>非原版</b>方块不一定走 {@code block.onUse}（它按方块实例判断后可能直接消费），
-     * 所以吊板 / 玻璃的方向切换这里兜一层：点到我们的屏蔽门方块、手持 MTR 刷子 → 自己 cycle。
-     */
-    private static void registerBrushCallback() {
-        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
-            if (world == null || player == null || hit == null) {
-                return net.minecraft.util.ActionResult.PASS;
-            }
-            if (player.getStackInHand(hand).getItem() != mtr.Items.BRUSH.get()) {
-                return net.minecraft.util.ActionResult.PASS;
-            }
-            final net.minecraft.util.math.BlockPos pos = hit.getBlockPos();
-            final net.minecraft.block.BlockState state = world.getBlockState(pos);
-            if (!(state.getBlock() instanceof XiamenPsdBlocks.LineAware)) {
-                return net.minecraft.util.ActionResult.PASS;
-            }
-            final net.minecraft.state.property.IntProperty arrow =
-                    mtr.block.BlockPSDTop.ARROW_DIRECTION;
-            if (!state.contains(arrow) || world.isClient()) {
-                return net.minecraft.util.ActionResult.PASS;
-            }
-            final net.minecraft.util.math.Direction facing = mtr.block.IBlock.getStatePropertySafe(
-                    state, mtr.block.BlockPSDTop.FACING);
-            applyArrow(world, pos, state, arrow);
-            applyArrow(world, pos.offset(facing.rotateYClockwise()), world.getBlockState(
-                    pos.offset(facing.rotateYClockwise())), arrow);
-            applyArrow(world, pos.offset(facing.rotateYCounterclockwise()), world.getBlockState(
-                    pos.offset(facing.rotateYCounterclockwise())), arrow);
-            return net.minecraft.util.ActionResult.PASS;
-        });
-    }
-
-    private static void applyArrow(final net.minecraft.world.World world,
-                                   final net.minecraft.util.math.BlockPos pos,
-                                   final net.minecraft.block.BlockState state,
-                                   final net.minecraft.state.property.IntProperty arrow) {
-        if (state.contains(arrow) && state.getBlock() instanceof XiamenPsdBlocks.LineAware) {
-            world.setBlockState(pos, state.cycle(arrow));
-        }
-    }
-
     private XiamenObjects() {
     }
 
@@ -309,7 +267,6 @@ public final class XiamenObjects {
         if (registered) {
             return;
         }
-        registerBrushCallback();
         registered = true;
 
         for (final XiamenLine line : XiamenLine.values()) {

@@ -83,7 +83,7 @@ public final class ShenzhenRouteMap {
             // ---- 线路带
             final int arrowLen = Math.max(10, Math.round(thick * 2.6f));
             final int arrowHalf = Math.max(7, Math.round(thick * 1.7f));
-            final int endCx = xs[n - 1];
+            final int endCx = leftward ? xs[0] : xs[n - 1];
             final int tipX = leftward ? endCx + radius + 2 : endCx - radius - 2;
             final int shaftEnd = leftward ? tipX + 1 : tipX - 1;
 
@@ -96,7 +96,7 @@ public final class ShenzhenRouteMap {
                 g.drawLine(curX, bandY, xs[maxIndex(xs)], bandY);
                 g.setColor(lineColor);
                 g.drawLine(shaftEnd, bandY, curX, bandY);
-            } else if (true) {
+            } else {
                 g.setColor(new Color(PASSED_GRAY));
                 g.drawLine(xs[minIndex(xs)], bandY, curX, bandY);
                 g.setColor(lineColor);
@@ -116,7 +116,7 @@ public final class ShenzhenRouteMap {
                     g.setColor(new Color(DOT_RED));
                     g.fillOval(cx - dot, bandY - dot, dot * 2, dot * 2);
                 }
-                final boolean ringPassed = i < current;
+                final boolean ringPassed = leftward ? i > current : i < current;
                 g.setColor(ringPassed ? new Color(PASSED_GRAY) : lineColor);
                 g.setStroke(new BasicStroke(Math.max(2f, thick * 0.55f)));
                 g.drawOval(cx - radius, bandY - radius, radius * 2, radius * 2);
@@ -136,7 +136,7 @@ public final class ShenzhenRouteMap {
                 for (final java.util.Map.Entry<Integer, java.util.List<XiamenStripPainter.Interchange>> entry
                         : byStation.entrySet()) {
                     final int idx = entry.getKey().intValue();
-                    final boolean swapPassed = idx < current;
+                    final boolean swapPassed = leftward ? idx > current : idx < current;
                     drawInterchangeRow(g, xs[idx], bandY, radius,
                             entry.getValue(), height, swapPassed ? new Color(PASSED_GRAY) : lineColor,
                             swapPassed);
@@ -190,11 +190,7 @@ public final class ShenzhenRouteMap {
         for (int i = 0; i < swaps.size(); i++) {
             final String number = swaps.get(i).number == null ? "" : swaps.get(i).number.trim();
             final int numW = number.isEmpty() ? 0 : numFm.stringWidth(number);
-            final Font tailEnFont = XiamenStripPainter.font().deriveFont(Font.PLAIN, boxH * 0.26f);
-            final int tailEnW = number.isEmpty() ? 0
-                    : g.getFontMetrics(tailEnFont).stringWidth("Line " + number);
-            final int boxW = Math.max(boxH,
-                    numW + gap + Math.max(tailFm.stringWidth(tail), tailEnW) + padX * 2);
+            final int boxW = Math.max(boxH, numW + gap + tailFm.stringWidth(tail) + padX * 2);
             final int y = plateY + i * (boxH + gapV);
             drawBadge(g, cx - boxW / 2, y, boxH, boxW, swaps.get(i), numFont, tailFont, numFm,
                     tailFm, padX, gap, tail, passed);
@@ -218,15 +214,8 @@ public final class ShenzhenRouteMap {
             g.drawString(number, textX, y + (boxH + numFm.getAscent() - numFm.getDescent()) / 2);
             textX += numFm.stringWidth(number) + gap;
         }
-        // 右边两行：「号线」在上、英文在下（都在标里，和数字同高）
-        final Font tailEnFont = XiamenStripPainter.font().deriveFont(Font.PLAIN, boxH * 0.26f);
         g.setFont(tailFont);
-        g.drawString(tail, textX, y + boxH * 0.14f + tailFm.getAscent() * 0.5f + tailFm.getHeight() * 0.35f);
-        final String en = number.isEmpty() ? "" : "Line " + number;
-        if (!en.isEmpty()) {
-            g.setFont(tailEnFont);
-            g.drawString(en, textX, y + boxH * 0.84f);
-        }
+        g.drawString(tail, textX, y + (boxH + tailFm.getAscent() - tailFm.getDescent()) / 2);
     }
 
     private static void drawNames(final Graphics2D g, final int[] xs, final String[] cjk,
@@ -244,7 +233,7 @@ public final class ShenzhenRouteMap {
             final AffineTransform old = g.getTransform();
             g.rotate(Math.toRadians(45), xs[i], baselineY);
             // 行进方向已经过的站整站变灰；当前站（中英）变红
-            final boolean passed = i < currentIndex;
+            final boolean passed = leftward ? i > currentIndex : i < currentIndex;
             final int cjkRgb = i == currentIndex ? DOT_RED : (passed ? TEXT_GRAY : TEXT_DARK);
             final int enRgb = i == currentIndex ? DOT_RED : (passed ? PASSED_GRAY : TEXT_GRAY);
             g.setFont(cjkFont);
@@ -256,7 +245,7 @@ public final class ShenzhenRouteMap {
                 g.setFont(enFont);
                 g.setColor(new Color(enRgb));
                 final int enW = g.getFontMetrics().stringWidth(enText);
-                g.drawString(enText, xs[i] - enW, baselineY + Math.round(cjkSize * 0.95f));
+                g.drawString(enText, xs[i] - enW, baselineY + Math.round(cjkSize * 1.25f));
             }
             g.setTransform(old);
         }
@@ -314,8 +303,6 @@ public final class ShenzhenRouteMap {
         };
         final BufferedImage map = paint(cjk, en, 5, 0x0DA64A, swaps, 0, 5.2f);
         javax.imageio.ImageIO.write(map, "png", new java.io.File(dir, "sz-route-map.png"));
-        final BufferedImage mapL = paint(cjk, en, 5, 0x0DA64A, swaps, 2, 5.2f);
-        javax.imageio.ImageIO.write(mapL, "png", new java.io.File(dir, "sz-route-map-left.png"));
 
         final BufferedImage panel = ShenzhenDirectionPanel.paint("老街", "Laojie",
                 "国贸", "Guomao", "大剧院", "Grand Theater", 0x0DA64A, 4.6f);
