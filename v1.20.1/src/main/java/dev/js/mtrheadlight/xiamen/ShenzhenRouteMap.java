@@ -91,11 +91,10 @@ public final class ShenzhenRouteMap {
             }
 
             // ---- 线路带 + 终点箭头（4 档：0 不画 / 1 左端 / 2 右端 / 3 两端）
-            // 箭头：粗箭杆 + 粗 V 形 chevron（与方向段 / 门上面板同一个形状，见 {@link ChevronArrow}）；
-            // 臂粗 ≈ 1.45× 线路带、两条 45° 臂、方头。线路带画到 V 的<b>内凹口</b>（不是箭尖），
-            // 凹口里再压一小段同色填充 → 带子和箭头之间不会露白缝。
-            final float arrowT = Math.max(5f, thick * 1.45f);
-            final float arrowSpan = arrowT * ChevronArrow.SPAN_RATIO;
+            // 箭头：箭头就是线路本身拐弯 —— 臂粗 = 杆粗 = 线路带宽 thick，两条 45° 臂、方头。
+            // 线路带画到 V 的<b>内凹口</b>（箭尖内缩 √2×thick），接缝是一条直线，没有台阶。
+            final float arrowT = Math.max(2f, thick);
+            final float arrowSpan = arrowT * 1.7f;
             final int arrowNotch = Math.round(ChevronArrow.notchInset(arrowT));
             final int leftCx = xs[minIndex(xs)];
             final int rightCx = xs[maxIndex(xs)];

@@ -47,6 +47,51 @@ final class ChevronArrow {
     }
 
     /**
+     * 与色带直连的箭头（线路图两端 / 门上面板右端）：<b>臂粗 = 杆粗 = 色带粗细 t</b>。
+     *
+     * <p>色带由调用方画到 V 的内凹口（{@link #notchInset(float)} 给出的位置），这里只补 V 和凹口里
+     * 那一小截同色填充 —— 接缝是一条直线，不会出现“带子比箭头粗”的台阶。</p>
+     *
+     * @param tailX     色带终点（= V 的内凹口；从这里往箭尖方向补 0.15×t 的同色填充）
+     * @param tipX      箭尖 x
+     * @param cy        中轴 y
+     * @param lineWidth 色带粗细 t（= 臂粗 = 杆粗）
+     * @param spanRatio 臂中线半高 ÷ t（决定箭头张开多大；线路图 1.7、门面板 2.0）
+     * @param rightward 朝右
+     */
+    static void paintRibbon(final Graphics2D g, final Color color, final float tailX, final float tipX,
+                            final float cy, final float lineWidth, final float spanRatio,
+                            final boolean rightward) {
+        paint(g, color, tailX, tipX, cy, lineWidth, lineWidth * spanRatio, rightward);
+    }
+
+    /**
+     * 独立箭头（方向段：深圳 / 厦门）：<b>细杆 + 45° 方头 V</b>，尺寸全部由整支箭头的总高 H 换算。
+     *
+     * <p>垂直总高正好 = H（两条臂的方头外沿算在内）；杆粗 / 臂粗 = {@code thickRatio × H}；
+     * 水平长度 = {@code lenRatio × H}（杆从尾端一直填到 V 的内凹口）。按实拍：H ≈ 文字高度、
+     * 杆粗 ≈ 0.22H、长 ≈ 0.55H —— 比“往XX”文字略细、略矮的一支长箭头。</p>
+     *
+     * @param tipX       箭尖 x
+     * @param cy         中轴 y（调用方传文字块中线）
+     * @param height     箭头垂直总高 H
+     * @param thickRatio 杆粗 ÷ H
+     * @param lenRatio   水平长度 ÷ H
+     * @param rightward  朝右
+     */
+    static void paintStandalone(final Graphics2D g, final Color color, final float tipX,
+                                final float cy, final float height,
+                                final float thickRatio, final float lenRatio,
+                                final boolean rightward) {
+        final float t = height * thickRatio;
+        // 方头外沿再各外扩 (t/2)·cos45°，扣掉它们，垂直总高才是 H。
+        final float span = Math.max(t * 0.4f, (height - t * INV_SQRT2) / 2f);
+        final float sign = rightward ? 1f : -1f;
+        final float tailX = tipX - sign * height * lenRatio;
+        paint(g, color, tailX, tipX, cy, t, span, rightward);
+    }
+
+    /**
      * 画一整支箭头：V + 箭杆。
      *
      * @param tailX     箭杆尾端 x（远离箭尖那一侧；可以就是色带终点）

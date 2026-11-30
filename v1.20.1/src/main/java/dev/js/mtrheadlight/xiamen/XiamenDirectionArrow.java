@@ -7,9 +7,9 @@
 //   Next station：Xinglinwan                            To Fenglin
 //    · 中文 0.30h 粗体黑；英文 0.14h
 //    · 左块左对齐、右块右对齐；两块在同一行里、垂直居中
-//    · 箭头：粗箭杆 + 粗 V（45°），臂粗 = 杆粗 0.13h、垂直跨度 0.46h、总长 0.30h，
-//      箭杆一直填到 V 的内凹口（无缝），垂直居中于文字块；文字块与箭头之间留 0.05h，
-//      箭头尖端离右边 0.05h
+//    · 箭头：细杆 + 45° 方头 V（与 ShenzhenDirectionArrow#drawArrow 同一份形状），
+//      总高 ≈ 0.9×中文字号、杆粗 ≈ 0.22×总高、水平长 ≈ 0.55×总高，垂直居中于文字块；
+//      文字块与箭头之间留 0.05h，箭头尖端离右边 0.05h
 package dev.js.mtrheadlight.xiamen;
 
 import java.awt.Color;
@@ -48,7 +48,7 @@ public final class XiamenDirectionArrow {
     /** 英文行字号 ÷ h。 */
     public static final float EN_RATIO = 0.14f;
 
-    /** 箭头长度 ÷ h（与深圳款一致：0.30h）。 */
+    /** 箭头长度：与深圳款同一个换算（按中文字号：总高 0.90×字号 × 长 0.55）。 */
     public static final float ARROW_LEN_RATIO = ShenzhenDirectionArrow.ARROW_LEN_RATIO;
 
     private XiamenDirectionArrow() {
@@ -101,7 +101,6 @@ public final class XiamenDirectionArrow {
             final float mr = h * MARGIN_RIGHT;
             final float gapBadge = h * 0.05f;   // 文字块 → 箭头
             final float gapMin = h * 0.05f;
-            final float arrowLen = h * ARROW_LEN_RATIO;
 
             final String next = nextCjk == null ? "" : nextCjk.trim();
             final String nextEnText = nextEn == null ? "" : nextEn.trim();
@@ -125,6 +124,8 @@ public final class XiamenDirectionArrow {
             // ---- 尺寸：宽度不够时两块一起等比缩 ----
             float cjkSize = h * CJK_RATIO;
             float enSize = h * EN_RATIO;
+            // 箭头尺寸跟中文字号走（与深圳款同一套换算）：先按初始字号预留占位。
+            float arrowLen = ShenzhenDirectionArrow.arrowLength(cjkSize);
             final int arrows = (arrowLeft ? 1 : 0) + (arrowRight ? 1 : 0);
             final float avail = Math.max(16f, width - ml - mr
                     - arrows * (gapBadge + arrowLen));
@@ -146,6 +147,9 @@ public final class XiamenDirectionArrow {
                 enSize = Math.max(4f, enSize * k);
             }
 
+            // 字号缩过之后箭头跟着缩（不额外放大），占位与实际绘制一致。
+            arrowLen = ShenzhenDirectionArrow.arrowLength(cjkSize);
+
             final Font cjkFont = cjkBase.deriveFont(cjkSize);
             final Font enFont = enBase.deriveFont(enSize);
             final FontMetrics cjkFm = g.getFontMetrics(cjkFont);
@@ -166,13 +170,13 @@ public final class XiamenDirectionArrow {
                     : line2Baseline + enFm.getDescent();
             final float textCenterY = (top + inkBottom) / 2f;
 
-            // ---- 方向箭头（实心直角，与深圳款同一形状；尖端离边 MARGIN_RIGHT）----
+            // ---- 方向箭头（细杆 + 45° 方头 V，与深圳款同一形状；尖端离边 MARGIN_RIGHT）----
             if (arrowLeft) {
-                ShenzhenDirectionArrow.drawArrow(g, Color.BLACK, ml, textCenterY, h, false);
+                ShenzhenDirectionArrow.drawArrow(g, Color.BLACK, ml, textCenterY, cjkSize, false);
             }
             if (arrowRight) {
                 ShenzhenDirectionArrow.drawArrow(g, Color.BLACK, contentRight + gapBadge,
-                        textCenterY, h, true);
+                        textCenterY, cjkSize, true);
             }
 
             drawBlock(g, cjkFont, cjkFm, enFont, enFm, leftLine1, leftLine2,

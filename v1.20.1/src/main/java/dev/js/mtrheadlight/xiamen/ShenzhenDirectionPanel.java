@@ -80,11 +80,10 @@ public final class ShenzhenDirectionPanel {
 
             final Color lineColor = new Color((lineRgb >> 16) & 0xFF, (lineRgb >> 8) & 0xFF,
                     lineRgb & 0xFF);
-            // 箭头：粗箭杆 + 粗 V 形 chevron（形状统一走 {@link ChevronArrow}，与方向段 / 线路图一致）。
-            // 臂粗 ≈ 1.9× 线路带；线路带画到 V 的<b>内凹口</b>（不是箭尖），凹口里再压一小段同色
-            // 填充 —— 带子和箭头之间不再留白缝（旧版线路带停在 V 外侧，实机上就是断开的）。
-            final float arrowT = Math.max(5f, stroke * 1.9f);
-            final float arrowSpan = arrowT * ChevronArrow.SPAN_RATIO;
+            // 箭头：臂粗 = 杆粗 = 线路带宽 stroke（线路带在右端直接拐成 V，接缝是一条直线）；
+            // 线路带画到 V 的<b>内凹口</b>，凹口里再压一小段同色填充 —— 带子和箭头之间不留白缝。
+            final float arrowT = Math.max(2f, stroke);
+            final float arrowSpan = arrowT * 2.0f;
             final int arrowNotch = Math.round(ChevronArrow.notchInset(arrowT));
             // 箭尖与端点圆的间隙（0.03×面板高）：箭尖不顶圆、不压线。
             final int arrowClear = Math.max(2, Math.round(height * 0.030f));

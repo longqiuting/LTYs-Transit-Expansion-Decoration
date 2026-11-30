@@ -9,8 +9,8 @@
 //   [To ShaTian]    [    |Line 14]
 //    · 中文 0.40h 粗体黑；英文 0.28×中文，居中对齐中文块
 //    · 线路色圆角矩形高 0.55h、大圆角；号码 0.62×矩形高，右侧上下两行小字各 0.22~0.24
-//    · 箭头：粗箭杆 + 粗 V（45°，臂粗 = 杆粗 0.13h，臂中线上下各 0.23h，方头臂端），
-//      箭杆从占位区左沿一直填到 V 的内凹口 —— 与箭头无缝相连
+//    · 箭头：细杆 + 45° 方头 V（臂粗 = 杆粗），按实拍比例：总高 ≈ 0.9×字号、杆粗 ≈ 0.22×总高、
+//      水平长 ≈ 0.55×总高 —— 比“往X”文字略矮、细而长的一支
 //    · 全体垂直居中（箭头对准文字块中线）；左边距 ≥0.06h，箭头尖端离右边 0.05h
 package dev.js.mtrheadlight.xiamen;
 
@@ -64,13 +64,21 @@ public final class ShenzhenDirectionArrow {
     /** 圆角标里「号线 / Line N」字号 ÷ 标高（0.22~0.24）。 */
     public static final float BADGE_SIDE_RATIO = 0.23f;
 
-    /** 箭头总长 ÷ h（含箭杆；尾端到箭尖，放得下整支 V + 一段看得见的箭杆）。 */
-    public static final float ARROW_LEN_RATIO = 0.50f;
+    /** 箭头垂直总高 ÷ 中文字号（实拍：比“往XX”文字略矮一点）。 */
+    public static final float ARROW_HEIGHT_RATIO = 0.90f;
 
-    /** 箭杆粗细 ÷ h（= 臂粗）；垂直总高 = 3.54×杆粗 ≈ 0.46h。 */
-    public static final float ARROW_THICK_RATIO = 0.13f;
+    /** 箭杆 / V 臂粗细 ÷ 箭头总高（细杆：0.22×总高，约 0.20×字号）。 */
+    public static final float ARROW_THICK_RATIO = 0.22f;
+
+    /** 箭头水平长度 ÷ 箭头总高（0.55×总高：细而长的一支「➜」）。 */
+    public static final float ARROW_LEN_RATIO = 0.85f;
 
     private ShenzhenDirectionArrow() {
+    }
+
+    /** 箭头水平长度（按中文字号换算）：字号 × {@link #ARROW_HEIGHT_RATIO} × {@link #ARROW_LEN_RATIO}。 */
+    public static float arrowLength(final float textSize) {
+        return textSize * ARROW_HEIGHT_RATIO * ARROW_LEN_RATIO;
     }
 
     /**
@@ -122,7 +130,6 @@ public final class ShenzhenDirectionArrow {
             final float mr = h * MARGIN_RIGHT;
             final float gapText = h * 0.045f;   // 文字块 → 色标
             final float gapBadge = h * 0.05f;   // 色标 → 箭头
-            final float arrowLen = h * ARROW_LEN_RATIO;
 
             final String number = lineNumber == null ? "" : lineNumber.trim();
             final String cjk = terminalCjk == null ? "" : terminalCjk.trim();
@@ -137,9 +144,11 @@ public final class ShenzhenDirectionArrow {
             // 箭头跟着整组走（紧贴色标），只有方向 3 的另一个箭头单独钉在左端。
             final boolean groupArrow = mirrored ? arrowLeft : arrowRight;
             final boolean fixedLeftArrow = arrowLeft && !mirrored;
-            final float lead = fixedLeftArrow ? arrowLen + gapBadge : 0f;
             float cjkSize = h * CJK_RATIO;
             float badgeH = h * BADGE_RATIO;
+            // 箭头尺寸跟中文字号走：总高 0.90×字号、杆粗 0.22×总高、水平长 0.55×总高。
+            float arrowLen = arrowLength(cjkSize);
+            final float lead = fixedLeftArrow ? arrowLen + gapBadge : 0f;
             final float avail = Math.max(16f, width - ml - mr - lead);
             float textW = 0f;
             float badgeW = 0f;
@@ -151,6 +160,7 @@ public final class ShenzhenDirectionArrow {
                 final float enW = line2.isEmpty() ? 0f : textWidth(g, enFont, line2);
                 textW = Math.max(cjkW, enW);
                 badgeW = number.isEmpty() ? 0f : badgeWidth(g, badgeH, number);
+                arrowLen = arrowLength(cjkSize);
                 groupW = textW
                         + (badgeW > 0f ? gapText + badgeW : 0f)
                         + (groupArrow ? gapBadge + arrowLen : 0f);
@@ -203,15 +213,15 @@ public final class ShenzhenDirectionArrow {
                 arrowX = badgeX + badgeW + (groupArrow ? gapBadge : 0f);
             }
 
-            // ---- 方向箭头（粗大直角箭头，垂直居中于文字块）----
+            // ---- 方向箭头（细杆 + 45° 方头 V，垂直居中于文字块）----
             if (fixedLeftArrow) {
-                drawArrow(g, Color.BLACK, ml, textCenterY, h, false);
+                drawArrow(g, Color.BLACK, ml, textCenterY, cjkSize, false);
             }
             if (arrowRight && !mirrored) {
-                drawArrow(g, Color.BLACK, arrowX, textCenterY, h, true);
+                drawArrow(g, Color.BLACK, arrowX, textCenterY, cjkSize, true);
             }
             if (mirrored && arrowLeft) {
-                drawArrow(g, Color.BLACK, arrowX, textCenterY, h, false);
+                drawArrow(g, Color.BLACK, arrowX, textCenterY, cjkSize, false);
             }
 
             // ---- 文字块：中文一行 + 英文一行（英文居中对齐中文块）----
@@ -288,23 +298,21 @@ public final class ShenzhenDirectionArrow {
     }
 
     /**
-     * 粗箭杆 + 粗 V 形 chevron（{@code rightward = false} 时整支左右镜像）。
+     * 独立方向箭头（细杆 + 45° 方头 V，{@code rightward = false} 时整支左右镜像）。
      *
-     * <p>形状由 {@link ChevronArrow} 统一给出：箭杆与两条 45° 臂同粗 0.13h、方头（CAP_BUTT）、
-     * 尖端 MITER；整支箭头高 3.54×臂粗 ≈ 0.46h、宽 ≈ 0.28h、总长 0.50h（含箭杆）。箭杆从占位区
-     * 左沿一直填到 V 的内凹口（不是停在箭尖），所以和色带 / 色块之间不会有白缝。</p>
+     * <p>形状由 {@link ChevronArrow#paintStandalone} 给出，尺寸按<b>文字高度</b>而不是面板高换算：
+     * 垂直总高 0.90×字号、杆粗 / 臂粗 0.22×总高、水平长 0.55×总高 —— 比“往XX”文字略矮、细而长的一支。</p>
      *
-     * @param x   占位区左边缘（右行时箭尖在 {@code x + len}，左行时箭尖在 {@code x}）
-     * @param cy  箭头垂直中心（调用方传文字块中线，保证居中）
-     * @param h   面板高（决定箭头尺寸）
+     * @param x        占位区左边缘（右行时箭尖在 {@code x + 长度}，左行时箭尖在 {@code x}）
+     * @param cy       箭头垂直中心（调用方传文字块中线，保证居中）
+     * @param textSize 中文字号（决定箭头尺寸）
      */
     static void drawArrow(final Graphics2D g, final Color color, final float x, final float cy,
-                          final float h, final boolean rightward) {
-        final float len = h * ARROW_LEN_RATIO;
-        final float thickness = h * ARROW_THICK_RATIO;
-        final float span = thickness * ChevronArrow.SPAN_RATIO;
+                          final float textSize, final boolean rightward) {
+        final float len = arrowLength(textSize);
+        final float arrowH = textSize * ARROW_HEIGHT_RATIO;
         final float tipX = rightward ? x + len : x;
-        final float tailX = rightward ? x : x + len;
-        ChevronArrow.paint(g, color, tailX, tipX, cy, thickness, span, rightward);
+        ChevronArrow.paintStandalone(g, color, tipX, cy, arrowH,
+                ARROW_THICK_RATIO, ARROW_LEN_RATIO, rightward);
     }
 }
