@@ -70,7 +70,7 @@ final class ChevronArrow {
      *
      * <p>垂直总高正好 = H（两条臂的方头外沿算在内）；杆粗 / 臂粗 = {@code thickRatio × H}；
      * 水平长度 = {@code lenRatio × H}（杆从尾端一直填到 V 的内凹口）。按实拍：H ≈ 文字高度、
-     * 杆粗 ≈ 0.22H、长 ≈ 0.55H —— 比“往XX”文字略细、略矮的一支长箭头。</p>
+     * 杆粗 ≈ 0.16H、长 ≈ 1.10H —— 一支又细又长的箭头，不是“往XX”旁边的一团黑。</p>
      *
      * @param tipX       箭尖 x
      * @param cy         中轴 y（调用方传文字块中线）

@@ -16,6 +16,7 @@ import mtr.mappings.BlockEntityMapper;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemPlacementContext;
@@ -195,6 +196,23 @@ public final class XiamenPsdBlocks {
         @Override
         public Item asItem() {
             return itemOrAir(XiamenObjects.set(this.line).glassItem);
+        }
+
+        /**
+         * 刷子右键：<b>原样交给 MTR 的 {@code BlockPSDAPGGlassBase#onUse}</b>。
+         *
+         * <p>全高 PSD 玻璃的属性里<b>没有</b> {@code ARROW_DIRECTION}（MTR 只给
+         * {@code BlockAPGGlass} 加了这个属性），刷子在这里唯一的作用就是让这一列玻璃重新连边
+         * （{@code checkHoldingBrush → connectGlass}：把左右相邻玻璃的 {@code side_extended}
+         * 补对）。箭头那套 cycle + 传播只属于吊板（1 格）和半高 APG 玻璃（3 格）。</p>
+         *
+         * <p>以前这里被 {@code UseBlockCallback} 抢在前面返回 SUCCESS，父类的 connectGlass 根本没跑，
+         * 于是「刷一格、旁边的玻璃不再联动」。现在没有任何拦截，onUse 就是唯一入口。</p>
+         */
+        @Override
+        public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player,
+                                  Hand hand, BlockHitResult hit) {
+            return super.onUse(state, world, pos, player, hand, hit);
         }
     }
 
@@ -468,6 +486,43 @@ public final class XiamenPsdBlocks {
         @Override
         public Item asItem() {
             return itemOrAir(XiamenObjects.set(this.line).apgGlassItem);
+        }
+
+        /**
+         * 刷子右键：一次只前进 1 档，并沿 facing 左右各传播 3 格（MTR 自己的半高玻璃也是 3 格）。
+         *
+         * <p>两条路径，和 MTR 的 {@code BlockAPGGlass#onUse}（javap 3.6.4.2 / 1.20.1）一致：</p>
+         * <ul>
+         *   <li><b>点在面板那一条</b>（上半格、局部 y &gt; 0.21875，也就是线路图所在的那条）：
+         *       只 cycle + 传播，父类不参与 —— 父类在同一块上也会 cycle，两边都跑就一次跳 2 档；</li>
+         *   <li><b>点在下半格 / 玻璃主体</b>：先让父类跑一遍（{@code checkHoldingBrush → connectGlass}，
+         *       把相邻玻璃的 {@code side_extended} 补对 —— 这就是「刷一格、旁边的玻璃跟着连」），
+         *       再 cycle + 传播。父类在这一支里只连边、不动箭头，所以不会双跳。</li>
+         * </ul>
+         *
+         * <p>传播走 {@code IBlock#propagate}：判据是 {@code state.getBlock() == this}，
+         * 所以只会传给同一条线路、同一款方块，厦门 / 深圳 / 各条线之间不会串。</p>
+         */
+        @Override
+        public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player,
+                                  Hand hand, BlockHitResult hit) {
+            final double hitY = hit.getPos().y;
+            final boolean panelHit = IBlock.getStatePropertySafe(state, HALF) == DoubleBlockHalf.UPPER
+                    && hitY - Math.floor(hitY) > 0.21875;
+            if (!panelHit) {
+                // 连边（不改箭头）；返回值不重要，真正决定这次交互的是下面的 checkHoldingBrush。
+                super.onUse(state, world, pos, player, hand, hit);
+            }
+            return IBlock.checkHoldingBrush(world, player, () -> {
+                final BlockState now = world.getBlockState(pos);
+                if (!now.contains(ARROW_DIRECTION)) {
+                    return;
+                }
+                final Direction facing = IBlock.getStatePropertySafe(now, FACING);
+                world.setBlockState(pos, now.cycle(ARROW_DIRECTION));
+                this.propagate(world, pos, facing.rotateYClockwise(), ARROW_DIRECTION, 3);
+                this.propagate(world, pos, facing.rotateYCounterclockwise(), ARROW_DIRECTION, 3);
+            });
         }
     }
 

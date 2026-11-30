@@ -161,50 +161,6 @@ public final class XiamenObjects {
     private static BlockEntityType<XiamenPsdBlocks.TileEntityXiamenAPGGlass> apgGlassEntityType;
     private static boolean registered;
 
-    /**
-     * MTR 的刷子对<b>不是它自己注册</b>的方块会直接消费右键，走不到 {@code block.onUse}；
-     * 这里只给<b>深圳</b>那几个方块兜一层（厦门方块完全不动，避免重复 cycle）。
-     */
-    private static void registerSzBrushCallback() {
-        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
-            if (world == null || player == null || hit == null || world.isClient()) {
-                return net.minecraft.util.ActionResult.PASS;
-            }
-            if (player.getStackInHand(hand).getItem() != mtr.Items.BRUSH.get()) {
-                return net.minecraft.util.ActionResult.PASS;
-            }
-            final net.minecraft.util.math.BlockPos pos = hit.getBlockPos();
-            final net.minecraft.block.BlockState state = world.getBlockState(pos);
-            if (!(state.getBlock() instanceof XiamenPsdBlocks.LineAware aware)
-                    || !"shenzhen".equals(aware.line().brand)) {
-                return net.minecraft.util.ActionResult.PASS;
-            }
-            final net.minecraft.state.property.IntProperty arrow = mtr.block.BlockPSDTop.ARROW_DIRECTION;
-            if (!state.contains(arrow)) {
-                return net.minecraft.util.ActionResult.PASS;
-            }
-            final net.minecraft.util.math.Direction facing =
-                    mtr.block.IBlock.getStatePropertySafe(state, mtr.block.BlockPSDTop.FACING);
-            cycleArrow(world, pos, arrow);
-            cycleArrow(world, pos.offset(facing.rotateYClockwise()), arrow);
-            cycleArrow(world, pos.offset(facing.rotateYCounterclockwise()), arrow);
-            // ★ 服务端 cycle 完必须返回 SUCCESS：返回 PASS 会把这次交互继续交给方块的 onUse，
-            //   而方块自己的 onUse 也会 cycle 一次 —— 一次点击前进 2 档，画面上就只剩 0 / 2 两档
-            //   （用户实测：深圳吊板「刷子右键只剩两档」）。客户端那侧仍然返回 PASS，
-            //   交互包照常发给服务端（见上面的 `world.isClient()` 早退）。
-            return net.minecraft.util.ActionResult.SUCCESS;
-        });
-    }
-
-    private static void cycleArrow(final net.minecraft.world.World world,
-                                   final net.minecraft.util.math.BlockPos pos,
-                                   final net.minecraft.state.property.IntProperty arrow) {
-        final net.minecraft.block.BlockState state = world.getBlockState(pos);
-        if (state.contains(arrow) && state.getBlock() instanceof XiamenPsdBlocks.LineAware) {
-            world.setBlockState(pos, state.cycle(arrow));
-        }
-    }
-
     private XiamenObjects() {
     }
 
@@ -311,7 +267,6 @@ public final class XiamenObjects {
         if (registered) {
             return;
         }
-        registerSzBrushCallback();
         registered = true;
 
         for (final XiamenLine line : XiamenLine.values()) {

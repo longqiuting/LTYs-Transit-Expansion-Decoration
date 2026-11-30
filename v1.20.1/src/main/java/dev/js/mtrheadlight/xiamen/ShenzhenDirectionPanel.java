@@ -85,8 +85,9 @@ public final class ShenzhenDirectionPanel {
             final float arrowT = Math.max(2f, stroke);
             final float arrowSpan = arrowT * 2.0f;
             final int arrowNotch = Math.round(ChevronArrow.notchInset(arrowT));
-            // 箭尖与端点圆的间隙（0.03×面板高）：箭尖不顶圆、不压线。
-            final int arrowClear = Math.max(2, Math.round(height * 0.030f));
+            // 箭尖直接顶住端点圆（gap = 0，V 的 MITER 尖角正好落在圆环上；实机看就是“箭头戳进圆里”）。
+            // 以前留 0.03×面板高，横向拉伸后实机上是一条明显的白缝。
+            final int arrowClear = 0;
             final int rightTip = rightX - radius - arrowClear;
             final int leftTip = leftX + radius + arrowClear;
             final int lineLeft = arrowLeft ? leftTip + arrowNotch : leftX + radius;

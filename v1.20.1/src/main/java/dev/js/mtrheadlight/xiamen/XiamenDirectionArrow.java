@@ -8,7 +8,7 @@
 //    · 中文 0.30h 粗体黑；英文 0.14h
 //    · 左块左对齐、右块右对齐；两块在同一行里、垂直居中
 //    · 箭头：细杆 + 45° 方头 V（与 ShenzhenDirectionArrow#drawArrow 同一份形状），
-//      总高 ≈ 0.9×中文字号、杆粗 ≈ 0.22×总高、水平长 ≈ 0.55×总高，垂直居中于文字块；
+//      总高 ≈ 0.9×中文字号、杆粗 ≈ 0.16×总高、水平长 ≈ 1.10×总高，垂直居中于文字块；
 //      文字块与箭头之间留 0.05h，箭头尖端离右边 0.05h
 package dev.js.mtrheadlight.xiamen;
 
@@ -48,7 +48,7 @@ public final class XiamenDirectionArrow {
     /** 英文行字号 ÷ h。 */
     public static final float EN_RATIO = 0.14f;
 
-    /** 箭头长度：与深圳款同一个换算（按中文字号：总高 0.90×字号 × 长 0.55）。 */
+    /** 箭头长度：与深圳款同一个换算（按中文字号：总高 0.90×字号 × 长 1.10）。 */
     public static final float ARROW_LEN_RATIO = ShenzhenDirectionArrow.ARROW_LEN_RATIO;
 
     private XiamenDirectionArrow() {

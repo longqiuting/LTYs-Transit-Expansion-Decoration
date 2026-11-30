@@ -9,8 +9,8 @@
 //   [To ShaTian]    [    |Line 14]
 //    · 中文 0.40h 粗体黑；英文 0.28×中文，居中对齐中文块
 //    · 线路色圆角矩形高 0.55h、大圆角；号码 0.62×矩形高，右侧上下两行小字各 0.22~0.24
-//    · 箭头：细杆 + 45° 方头 V（臂粗 = 杆粗），按实拍比例：总高 ≈ 0.9×字号、杆粗 ≈ 0.22×总高、
-//      水平长 ≈ 0.55×总高 —— 比“往X”文字略矮、细而长的一支
+//    · 箭头：细杆 + 45° 方头 V（臂粗 = 杆粗），按实拍比例：总高 ≈ 0.9×字号、杆粗 ≈ 0.16×总高、
+//      水平长 ≈ 1.10×总高 —— 比“往X”文字略矮、又细又长的一支
 //    · 全体垂直居中（箭头对准文字块中线）；左边距 ≥0.06h，箭头尖端离右边 0.05h
 package dev.js.mtrheadlight.xiamen;
 
@@ -67,11 +67,11 @@ public final class ShenzhenDirectionArrow {
     /** 箭头垂直总高 ÷ 中文字号（实拍：比“往XX”文字略矮一点）。 */
     public static final float ARROW_HEIGHT_RATIO = 0.90f;
 
-    /** 箭杆 / V 臂粗细 ÷ 箭头总高（细杆：0.22×总高，约 0.20×字号）。 */
-    public static final float ARROW_THICK_RATIO = 0.22f;
+    /** 箭杆 / V 臂粗细 ÷ 箭头总高（细杆：0.16×总高，实机看不再糊成一块黑）。 */
+    public static final float ARROW_THICK_RATIO = 0.16f;
 
-    /** 箭头水平长度 ÷ 箭头总高（0.55×总高：细而长的一支「➜」）。 */
-    public static final float ARROW_LEN_RATIO = 0.85f;
+    /** 箭头水平长度 ÷ 箭头总高（1.10×总高：细而长的一支「➜」，箭杆一直拉到尾端）。 */
+    public static final float ARROW_LEN_RATIO = 1.10f;
 
     private ShenzhenDirectionArrow() {
     }
@@ -301,7 +301,7 @@ public final class ShenzhenDirectionArrow {
      * 独立方向箭头（细杆 + 45° 方头 V，{@code rightward = false} 时整支左右镜像）。
      *
      * <p>形状由 {@link ChevronArrow#paintStandalone} 给出，尺寸按<b>文字高度</b>而不是面板高换算：
-     * 垂直总高 0.90×字号、杆粗 / 臂粗 0.22×总高、水平长 0.55×总高 —— 比“往XX”文字略矮、细而长的一支。</p>
+     * 垂直总高 0.90×字号、杆粗 / 臂粗 0.16×总高、水平长 1.10×总高 —— 比“往XX”文字略矮、又细又长的一支。</p>
      *
      * @param x        占位区左边缘（右行时箭尖在 {@code x + 长度}，左行时箭尖在 {@code x}）
      * @param cy       箭头垂直中心（调用方传文字块中线，保证居中）
