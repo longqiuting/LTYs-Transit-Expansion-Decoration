@@ -464,6 +464,8 @@ public class ChargerBlock extends HorizontalFacingBlock implements BlockEntityPr
     @Override
     public void appendTooltip(final ItemStack stack, final BlockView world,
                               final List<Text> tooltip, final TooltipContext context) {
-        tooltip.add(Text.translatable(this.tooltipKey).formatted(Formatting.GRAY));
+        if (this.tooltipKey != null) {
+            tooltip.add(Text.translatable(this.tooltipKey).formatted(Formatting.GRAY));
+        }
     }
 }

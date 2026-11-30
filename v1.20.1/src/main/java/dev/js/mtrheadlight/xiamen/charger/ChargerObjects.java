@@ -116,8 +116,9 @@ public final class ChargerObjects {
                 new ChargerBlock(settings(true), true, "charger_top", "tooltip.mtrlte.charger_top"));
         topItem = Registry.register(Registries.ITEM, TOP_ID, new BlockItem(top, new Item.Settings()));
 
+        // 下半（机座）不再显示 tooltip（用户指定：只删下半，上半保留）
         bottom = Registry.register(Registries.BLOCK, BOTTOM_ID,
-                new ChargerBlock(settings(false), false, "charger_bottom", "tooltip.mtrlte.charger_bottom"));
+                new ChargerBlock(settings(false), false, "charger_bottom", null));
         bottomItem = Registry.register(Registries.ITEM, BOTTOM_ID, new BlockItem(bottom, new Item.Settings()));
 
         // 一个方块实体类型对两块方块（各自位置的实例）。

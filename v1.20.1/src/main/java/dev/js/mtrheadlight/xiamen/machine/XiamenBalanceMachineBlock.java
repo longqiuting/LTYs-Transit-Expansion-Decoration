@@ -40,7 +40,7 @@ public class XiamenBalanceMachineBlock extends XiamenMachineBlock implements Blo
 
     public XiamenBalanceMachineBlock(final AbstractBlock.Settings settings) {
         // 微光：上段（屏幕）8 级、下段（读卡区）6 级 —— 与售票机同一套（见 XiamenMachineBlock#screenGlow）。
-        super(screenGlow(settings), LOWER_BOX, UPPER_BOX, "tooltip.mtrlte.balance_machine_xiamen");
+        super(screenGlow(settings), LOWER_BOX, UPPER_BOX, null); // 下半（物品形态）不再显示 tooltip
 
     }
 

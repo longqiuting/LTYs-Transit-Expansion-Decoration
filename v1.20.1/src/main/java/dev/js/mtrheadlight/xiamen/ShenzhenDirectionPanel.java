@@ -121,7 +121,9 @@ public final class ShenzhenDirectionPanel {
             g.setStroke(new BasicStroke(Math.max(2, stroke / 2f)));
             final int nextCircleX = mirrored ? leftX : rightX;
             final int prevCircleX = mirrored ? rightX : leftX;
-            g.setColor(new Color(LINE_GRAY));
+            // 0（无方向）/ 3（两端）整条带子都是线路色，上一站那个圆圈也跟着线路色；
+            // 1 / 2 才区分「已过站」灰。
+            g.setColor(dir == 0 || dir == 3 ? lineColor : new Color(LINE_GRAY));
             g.drawOval(prevCircleX - radius, lineY - radius, radius * 2, radius * 2);
             g.setColor(lineColor);
             g.drawOval(nextCircleX - radius, lineY - radius, radius * 2, radius * 2);
