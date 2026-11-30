@@ -83,7 +83,7 @@ public final class ShenzhenRouteMap {
             // ---- 线路带
             final int arrowLen = Math.max(10, Math.round(thick * 2.6f));
             final int arrowHalf = Math.max(7, Math.round(thick * 1.7f));
-            final int endCx = leftward ? xs[0] : xs[n - 1];
+            final int endCx = xs[n - 1];
             final int tipX = leftward ? endCx + radius + 2 : endCx - radius - 2;
             final int shaftEnd = leftward ? tipX + 1 : tipX - 1;
 
@@ -116,7 +116,7 @@ public final class ShenzhenRouteMap {
                     g.setColor(new Color(DOT_RED));
                     g.fillOval(cx - dot, bandY - dot, dot * 2, dot * 2);
                 }
-                final boolean ringPassed = leftward ? i > current : i < current;
+                final boolean ringPassed = i < current;
                 g.setColor(ringPassed ? new Color(PASSED_GRAY) : lineColor);
                 g.setStroke(new BasicStroke(Math.max(2f, thick * 0.55f)));
                 g.drawOval(cx - radius, bandY - radius, radius * 2, radius * 2);
@@ -136,7 +136,7 @@ public final class ShenzhenRouteMap {
                 for (final java.util.Map.Entry<Integer, java.util.List<XiamenStripPainter.Interchange>> entry
                         : byStation.entrySet()) {
                     final int idx = entry.getKey().intValue();
-                    final boolean swapPassed = leftward ? idx > current : idx < current;
+                    final boolean swapPassed = idx < current;
                     drawInterchangeRow(g, xs[idx], bandY, radius,
                             entry.getValue(), height, swapPassed ? new Color(PASSED_GRAY) : lineColor,
                             swapPassed);
@@ -244,7 +244,7 @@ public final class ShenzhenRouteMap {
             final AffineTransform old = g.getTransform();
             g.rotate(Math.toRadians(45), xs[i], baselineY);
             // 行进方向已经过的站整站变灰；当前站（中英）变红
-            final boolean passed = leftward ? i > currentIndex : i < currentIndex;
+            final boolean passed = i < currentIndex;
             final int cjkRgb = i == currentIndex ? DOT_RED : (passed ? TEXT_GRAY : TEXT_DARK);
             final int enRgb = i == currentIndex ? DOT_RED : (passed ? PASSED_GRAY : TEXT_GRAY);
             g.setFont(cjkFont);
