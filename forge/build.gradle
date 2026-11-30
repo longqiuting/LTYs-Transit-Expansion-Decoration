@@ -155,3 +155,10 @@ jar {
         ])
     }
 }
+
+// sourcesJar 打的是 sourceSets.main.allSource：资源来自两个源集（forge 自己的 + ../v1.20.1），
+// 深圳那批文件两边都有 → 重复路径会让任务直接失败。与 processResources 同一套策略：
+// 取先出现的（forge 的）那份，不让构建挂掉。
+tasks.named('sourcesJar') {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}

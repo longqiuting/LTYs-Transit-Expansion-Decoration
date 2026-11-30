@@ -98,7 +98,7 @@ public final class XiamenPsdBlocks {
       /**
        * @param plain {@code true} 时这一块是「无线路图」的纯玻璃 —— 渲染器看到它就一点都不画
        *              （getRenderType → NONE、renderAdditional 直接 return），只剩 blockstate 里的透明玻璃模型。
-       *              Forge 树还没注册这种方块（Fabric 的 apg_glass_shenzhen_plain），先把标记和访问器备好。
+       *              Forge 树对应 {@code mtrlte:apg_glass_shenzhen_plain}（见 {@code XiamenObjects#registerShenzhenPlainGlass}）。
        */
       public ApgGlass(XiamenLine line, boolean plain) {
          this.line = line;
@@ -123,7 +123,7 @@ public final class XiamenPsdBlocks {
       }
 
       public Item asItem() {
-         return XiamenPsdBlocks.itemOrAir(XiamenObjects.set(this.line).apgGlassItem);
+         return XiamenPsdBlocks.itemOrAir(this.plain ? XiamenObjects.plainApgGlassItem() : XiamenObjects.set(this.line).apgGlassItem);
       }
    }
 
