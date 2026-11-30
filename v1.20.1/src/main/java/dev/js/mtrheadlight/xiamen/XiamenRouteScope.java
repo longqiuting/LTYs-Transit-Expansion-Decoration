@@ -99,6 +99,38 @@ public final class XiamenRouteScope {
     private static final java.util.concurrent.ConcurrentHashMap<Long, String[]> PLATFORM_INFO =
             new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** 请求参数 → {品牌, 部件}：getRouteMap 入参在渲染线程算 key 时是准的，生成图时按同一组参数反查。 */
+    private static final java.util.concurrent.ConcurrentHashMap<String, String[]> REQUEST_INFO =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 渲染线程：getRouteMap 被调用时记下这一次请求的品牌/部件。 */
+    public static void rememberRequest(final long platformId, final boolean vertical, final boolean flip,
+                                       final float aspectRatio, final String brand, final String kind) {
+        if (brand == null && kind == null) {
+            return;
+        }
+        REQUEST_INFO.put(requestKey(platformId, vertical, flip, aspectRatio),
+                new String[] {brand, kind});
+    }
+
+    private static String requestKey(final long platformId, final boolean vertical, final boolean flip,
+                                     final float aspectRatio) {
+        return platformId + "|" + vertical + "|" + flip + "|" + Float.floatToIntBits(aspectRatio);
+    }
+
+    /** 生成图时按请求参数找回品牌；找不到再退回站台表 / 线程局部。 */
+    public static String brandOf(final long platformId, final boolean vertical, final boolean flip,
+                                 final float aspectRatio) {
+        final String[] info = REQUEST_INFO.get(requestKey(platformId, vertical, flip, aspectRatio));
+        return info != null && info[0] != null ? info[0] : brandFor(platformId);
+    }
+
+    public static String kindOf(final long platformId, final boolean vertical, final boolean flip,
+                                final float aspectRatio) {
+        final String[] info = REQUEST_INFO.get(requestKey(platformId, vertical, flip, aspectRatio));
+        return info != null && info[1] != null ? info[1] : kindFor(platformId);
+    }
+
     /** 渲染线程上（key 生成时）把「这个站台属于哪个品牌/部件」记下来。 */
     public static void rememberPlatform(final long platformId, final String brand, final String kind) {
         if (brand == null && kind == null) {
@@ -190,7 +222,7 @@ public final class XiamenRouteScope {
             return "";
         }
         // 品牌 / 吊板或玻璃也必须进 key：否则深圳会直接拿到厦门那张缓存图（同一站台同一方向）。
-        return "_lte8" + STATE.get()[2]
+        return "_lte9" + STATE.get()[2]
                 + "_" + (brand() == null ? "" : brand())
                 + "_" + (kind() == null ? "" : kind());
     }

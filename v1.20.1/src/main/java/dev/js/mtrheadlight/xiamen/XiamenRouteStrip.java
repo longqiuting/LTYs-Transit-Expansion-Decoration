@@ -108,8 +108,8 @@ public final class XiamenRouteStrip {
             final int lineRgb = XiamenRouteStyle.lineColor(cfg, route, details.routeName);
 
             // 深圳的吊板画「本站 + 上一站/下一站」，不画整条线路图；玻璃仍然是线路图。
-            if ("shenzhen".equals(XiamenRouteScope.brandFor(platformId))
-                    && "top".equals(XiamenRouteScope.kindFor(platformId))) {
+            if ("shenzhen".equals(XiamenRouteScope.brandOf(platformId, vertical, flip, aspectRatio))
+                    && "top".equals(XiamenRouteScope.kindOf(platformId, vertical, flip, aspectRatio))) {
                 final int idx = Math.max(0, Math.min(count - 1, details.currentStationIndex));
                 final String cur = modelName(stations, idx);
                 final String curEn = modelNameEn(stations, idx);

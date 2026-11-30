@@ -5,7 +5,9 @@ import dev.js.mtrheadlight.xiamen.sign.WallSignLogos;
 import mtr.client.ClientCache;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * 给<b>我们自己的</b>线路图纹理单独开一个缓存键，避免和 MTR 原版屏蔽门的图互相顶掉。
@@ -28,6 +30,17 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  */
 @Mixin(value = ClientCache.class, remap = false)
 public abstract class RouteMapCacheKeyMixin {
+
+    /** 渲染线程上记下「这一次 getRouteMap 请求是哪个品牌/部件」（出图在别的线程，按参数反查）。 */
+    @Inject(method = "getRouteMap", at = @At("HEAD"), remap = false, require = 0)
+    private void lte$rememberRequest(final long platformId, final boolean vertical, final boolean flip,
+                                     final float aspectRatio, final boolean transparentWhite,
+                                     final CallbackInfo ci) {
+        if (XiamenRouteScope.active()) {
+            XiamenRouteScope.rememberRequest(platformId, vertical, flip, aspectRatio,
+                    XiamenRouteScope.brand(), XiamenRouteScope.kind());
+        }
+    }
 
     /** {@code route_map_…} / {@code direction_arrow_…} / {@code station_name_entrance_…} 的 key：我们的加后缀。 */
     @Redirect(
