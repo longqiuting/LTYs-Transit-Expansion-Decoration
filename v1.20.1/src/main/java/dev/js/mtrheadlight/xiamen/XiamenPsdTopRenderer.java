@@ -35,8 +35,9 @@ import net.minecraft.world.BlockView;
  * 吊板（全高 PSD 的 {@code y+2}）渲染器。
  *
  * <ul>
- *   <li><b>厦门</b>：返回 MTR 的 {@link RenderRouteBase.RenderType}，画面由 MTR 自己画，
- *       外面套一层 {@link XiamenRouteScope} 作用域标记（和改动前一致）；</li>
+ *   <li><b>厦门</b>：线路图 / 站名返回 MTR 的 {@link RenderRouteBase.RenderType}，画面由 MTR 自己画，
+ *       外面套一层 {@link XiamenRouteScope} 作用域标记；<b>「往 XX 方向」段改为本模组自绘</b>
+ *       （{@link dev.js.mtrheadlight.xiamen.XiamenDirectionArrow}，缓存键带 {@code xm}）；</li>
  *   <li><b>深圳</b>：{@link RenderRouteBase.RenderType#NONE} + {@link ShenzhenRouteCache}
  *       —— 三种段各用一张自己的贴图，完全不碰 MTR 的 route map。</li>
  * </ul>
@@ -45,6 +46,9 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
 
     /** 这一格吊板属于哪一段：{@code getRenderType} 记下、{@code renderAdditional} 取用。 */
     private static final ThreadLocal<SegmentPlanner.Segment> SZ_SEGMENT = new ThreadLocal<>();
+
+    /** 厦门方向段：{@code getRenderType} 判定为 DIRECTION 时记下，{@code renderAdditional} 取用。 */
+    private static final ThreadLocal<SegmentPlanner.Segment> XM_DIRECTION = new ThreadLocal<>();
 
     public XiamenPsdTopRenderer(final BlockEntityRenderDispatcher dispatcher) {
         super(dispatcher);
@@ -106,7 +110,7 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
         return false;
     }
 
-    /** 分段 → MTR 的 RenderType（厦门那条路：让 MTR 自己画）。 */
+    /** 分段 → MTR 的 RenderType（厦门那条路：让 MTR 自己画；方向段已由本类接管，不再走这里）。 */
     private static RenderRouteBase.RenderType mtrType(final SegmentPlanner.Segment segment) {
         if (segment == null) {
             return RenderRouteBase.RenderType.NONE;
@@ -114,8 +118,6 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
         switch (segment) {
             case STATION:
                 return RenderRouteBase.RenderType.STATION_NAME;
-            case DIRECTION:
-                return RenderRouteBase.RenderType.ARROW;
             case ROUTE:
             default:
                 return RenderRouteBase.RenderType.ROUTE;
@@ -128,15 +130,22 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
         final SegmentPlanner.Segment segment = segmentOf(world, pos, state);
         // ★ 深圳：直接 NONE —— MTR 那段 getRouteMap / getDirectionArrow / getStationName 一次都不会被调用。
         if (isShenzhen(state)) {
+            XM_DIRECTION.remove();
             SZ_SEGMENT.set(segment);
             return RenderRouteBase.RenderType.NONE;
         }
+        // ★ 厦门：方向段也自己画（下一站 + 方向 + 箭头），不再走 MTR 的 RenderType.ARROW。
+        if (segment == SegmentPlanner.Segment.DIRECTION) {
+            XM_DIRECTION.set(segment);
+            return RenderRouteBase.RenderType.NONE;
+        }
+        XM_DIRECTION.remove();
         XiamenRouteScope.push(true);
         XiamenRouteScope.brand(XiamenObjects.lineOf(state.getBlock()).brand);
         XiamenRouteScope.kind("top");
         // v7：把这一格方块的方向一起记下来（条带 / 终点三角的镜像规则由它决定）。
         XiamenRouteScope.arrow(XiamenRouteScope.arrowOf(state));
-        // 厦门：分段只决定 MTR 画哪一种，画面一点没改。
+        // 厦门：剩下的两段仍由 MTR 自己画，画面一点没改。
         return mtrType(segment);
     }
 
@@ -147,8 +156,16 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
                                     final Direction facing, final int color, final int light) {
         if (isShenzhen(state)) {
             // 深圳走自己的贴图；不 push 过作用域，所以这里也不 pop。
-            renderShenzhen(storedMatrixTransformations, platformId, state,
-                    leftBlocks, rightBlocks, facing, color, light);
+            renderOwnPanel(storedMatrixTransformations, platformId, state, SZ_SEGMENT.get(),
+                    true, leftBlocks, rightBlocks, facing, color, light);
+            return;
+        }
+        final SegmentPlanner.Segment xiamenDirection = XM_DIRECTION.get();
+        if (xiamenDirection != null) {
+            // 厦门方向段：同样用自己的贴图；没有 push 作用域，所以不走 pop。
+            XM_DIRECTION.remove();
+            renderOwnPanel(storedMatrixTransformations, platformId, state, xiamenDirection,
+                    false, leftBlocks, rightBlocks, facing, color, light);
             return;
         }
         try {
@@ -160,13 +177,15 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
     }
 
     /**
-     * 深圳吊板：按 {@link SegmentPlanner} 选的段取一张自己的贴图，按 MTR 的 route map
+     * 本模组自己画的段：按 {@link SegmentPlanner} 选的段取一张自己的贴图，按 MTR 的 route map
      * 同一套几何（leftBlocks / rightBlocks / sidePadding / topPadding / bottomPadding）画。
+     *
+     * @param shenzhen {@code true} = 深圳品牌（走 sz 缓存键），{@code false} = 厦门品牌（走 xm 缓存键）
      */
-    private void renderShenzhen(final StoredMatrixTransformations stored, final long platformId,
-                                final BlockState state, final int leftBlocks, final int rightBlocks,
+    private void renderOwnPanel(final StoredMatrixTransformations stored, final long platformId,
+                                final BlockState state, final SegmentPlanner.Segment segment,
+                                final boolean shenzhen, final int leftBlocks, final int rightBlocks,
                                 final Direction facing, final int color, final int light) {
-        final SegmentPlanner.Segment segment = SZ_SEGMENT.get();
         // MTR 对 SIDE_EXTENDED == SINGLE 的方块不画任何贴图面板 —— 保持一致。
         if (IBlock.getStatePropertySafe(state, SIDE_EXTENDED) == IBlock.EnumSide.SINGLE) {
             return;
@@ -188,7 +207,10 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
                 texture = ShenzhenRouteCache.routeMap(platformId, arrowDirection, aspect);
                 break;
             case DIRECTION:
-                texture = ShenzhenRouteCache.directionArrow(platformId, arrowDirection, aspect);
+                // 方向段：品牌决定用哪张缓存（sz_d… / xm_d…），两款的图不会互相顶。
+                texture = shenzhen
+                        ? ShenzhenRouteCache.directionArrow(platformId, arrowDirection, aspect)
+                        : ShenzhenRouteCache.xiamenDirectionArrow(platformId, arrowDirection, aspect);
                 break;
             case STATION:
             default:

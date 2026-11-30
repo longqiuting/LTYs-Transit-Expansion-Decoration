@@ -25,6 +25,7 @@ import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.xiamen.ShenzhenDirectionArrow;
 import dev.js.mtrheadlight.xiamen.ShenzhenDirectionPanel;
 import dev.js.mtrheadlight.xiamen.ShenzhenRouteMap;
+import dev.js.mtrheadlight.xiamen.XiamenDirectionArrow;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -42,9 +43,13 @@ import net.minecraft.util.profiler.Profiler;
  *
  * <h2>缓存键的构成</h2>
  * <pre>
- *   key = 部件(top|glass) | platformId | 方向(0..3) | Float.floatToIntBits(aspectRatio)
- *   id  = mtrlte:dynamic/sz_&lt;t|g&gt;&lt;dir&gt;_&lt;platformId 的 36 进制&gt;_&lt;宽高比的 16 进制位模式&gt;
+ *   key = 品牌(sz|xm) | 部件(top|glass|direction) | platformId | 方向(0..3) | Float.floatToIntBits(aspectRatio)
+ *   id  = mtrlte:dynamic/<品牌>_<部件><方向>_<platformId 的 36 进制>_<宽高比的 16 进制位模式>
+ *         例：mtrlte:dynamic/sz_d2_1k_40c00000   /   mtrlte:dynamic/xm_d2_1k_40c00000
  * </pre>
+ * <b>品牌进键</b>：同一个站台上厦门门和深圳门的 platformId / 宽高比完全一样，方向段又都用
+ * 同一个部件字符 —— 不带品牌的话两款的「往XX方向」会互相顶掉（先画的赢，之后一直显示它）。
+ * 品牌放在 key 的第一段、id 的第一节，肉眼可辨，也不会和 MTR 的 route_map_* 撞。
  * 方向取方块上的 {@code ARROW_DIRECTION} 原值（0/1/2/3），直接作为
  * {@code ShenzhenRouteMap.paint} 的 {@code direction} 参数 —— 不在生成之后再镜像。
  *
@@ -61,6 +66,12 @@ public final class ShenzhenRouteCache {
 
     /** 与 {@code fabric.mod.json} 的 mod id 一致。 */
     private static final String NAMESPACE = "mtrlte";
+
+    /** 品牌标记：深圳。进缓存 key 的第一段、纹理 id 的第一节。 */
+    private static final String BRAND_SHENZHEN = "sz";
+
+    /** 品牌标记：厦门。 */
+    private static final String BRAND_XIAMEN = "xm";
 
     /** 部件：吊板（写死画门上方车站面板）。 */
     private static final char KIND_TOP = 't';
@@ -105,7 +116,7 @@ public final class ShenzhenRouteCache {
      * @return 可直接交给 {@code RenderTrains.scheduleRender} 的 Identifier；{@code null} = 这一帧不画
      */
     public static Identifier stationPanel(final long platformId, final int direction, final float aspectRatio) {
-        return get(KIND_TOP, platformId, direction, aspectRatio,
+        return get(BRAND_SHENZHEN, KIND_TOP, platformId, direction, aspectRatio,
                 (data, dir, aspect) -> ShenzhenDirectionPanel.paint(
                         data.currentCjk, data.currentEn,
                         data.prevCjk, data.prevEn,
@@ -119,7 +130,7 @@ public final class ShenzhenRouteCache {
      * @return 可直接交给 {@code RenderTrains.scheduleRender} 的 Identifier；{@code null} = 这一帧不画
      */
     public static Identifier routeMap(final long platformId, final int direction, final float aspectRatio) {
-        return get(KIND_GLASS, platformId, direction, aspectRatio,
+        return get(BRAND_SHENZHEN, KIND_GLASS, platformId, direction, aspectRatio,
                 (data, dir, aspect) -> ShenzhenRouteMap.paint(
                         data.names, data.namesEn, data.currentIndex,
                         data.lineRgb, data.interchanges, dir, aspect));
@@ -134,18 +145,36 @@ public final class ShenzhenRouteCache {
      */
     public static Identifier directionArrow(final long platformId, final int direction,
                                             final float aspectRatio) {
-        return get(KIND_DIRECTION, platformId, direction, aspectRatio,
+        return get(BRAND_SHENZHEN, KIND_DIRECTION, platformId, direction, aspectRatio,
                 (data, dir, aspect) -> ShenzhenDirectionArrow.paint(
                         data.terminalCjk, data.terminalEn, data.lineRgb, data.lineNumber,
                         dir, aspect));
+    }
+
+    /**
+     * 厦门款「往 XX 方向」段（下一站 + 方向，不再交给 MTR 的 {@code RenderType.ARROW}）。
+     *
+     * <p>数据和深圳同一份（{@link ShenzhenRouteData} 只读 MTR 的 {@code ClientData}，本来就与品牌无关），
+     * 但<b>缓存键带品牌 {@code xm}</b>，和深圳那张分开存 —— 同站台同方向也不会互相顶。</p>
+     *
+     * @param direction MTR 的 {@code ARROW_DIRECTION} 原值（0/1/2/3）
+     * @return 可直接交给 {@code RenderTrains.scheduleRender} 的 Identifier；{@code null} = 这一帧不画
+     */
+    public static Identifier xiamenDirectionArrow(final long platformId, final int direction,
+                                                  final float aspectRatio) {
+        return get(BRAND_XIAMEN, KIND_DIRECTION, platformId, direction, aspectRatio,
+                (data, dir, aspect) -> XiamenDirectionArrow.paint(
+                        data.terminalCjk, data.terminalEn, data.nextCjk, data.nextEn,
+                        data.lineRgb, dir, aspect));
     }
 
     // ------------------------------------------------------------------
     // 缓存主体
     // ------------------------------------------------------------------
 
-    private static Identifier get(final char kind, final long platformId, final int direction,
-                                  final float aspectRatio, final Painter painter) {
+    private static Identifier get(final String brand, final char kind, final long platformId,
+                                  final int direction, final float aspectRatio,
+                                  final Painter painter) {
         if (platformId == 0L || !(aspectRatio > 0.05f)) {
             return null;
         }
@@ -156,7 +185,8 @@ public final class ShenzhenRouteCache {
         }
         final int dir = direction & 0x3;
         final int aspectBits = Float.floatToIntBits(aspectRatio);
-        final String key = kind + "|" + platformId + "|" + dir + "|" + Integer.toHexString(aspectBits);
+        final String key = brand + "|" + kind + "|" + platformId + "|" + dir + "|"
+                + Integer.toHexString(aspectBits);
 
         final Entry existing = ENTRIES.get(key);
         if (existing != null) {
@@ -180,7 +210,7 @@ public final class ShenzhenRouteCache {
             if (image == null) {
                 return null;
             }
-            final Identifier id = idOf(kind, platformId, dir, aspectBits);
+            final Identifier id = idOf(brand, kind, platformId, dir, aspectBits);
             final NativeImageBackedTexture texture = new NativeImageBackedTexture(toNativeImage(image));
             client.getTextureManager().registerTexture(id, texture);
             ENTRIES.put(key, new Entry(id, texture));
@@ -196,14 +226,15 @@ public final class ShenzhenRouteCache {
     }
 
     /**
-     * 纹理 id：{@code mtrlte:dynamic/sz_<t|g><dir>_<platformId base36>_<aspect bits hex>}。
+     * 纹理 id：{@code mtrlte:dynamic/<sz|xm>_<t|g|d><dir>_<platformId base36>_<aspect bits hex>}。
      *
      * <p>Identifier 的 path 只允许小写字母 / 数字 / {@code _ - . /}，所以站台 id 用 36 进制、
-     * 宽高比用 {@link Float#floatToIntBits(float)} 的 16 进制（都是合法字符，且不会撞）。</p>
+     * 宽高比用 {@link Float#floatToIntBits(float)} 的 16 进制（都是合法字符，且不会撞）。
+     * 品牌在最前面一节，所以深圳的 {@code sz_d2_…} 和厦门的 {@code xm_d2_…} 是两张不同的图。</p>
      */
-    private static Identifier idOf(final char kind, final long platformId, final int direction,
-                                   final int aspectBits) {
-        final String path = "dynamic/sz_" + kind + direction
+    private static Identifier idOf(final String brand, final char kind, final long platformId,
+                                   final int direction, final int aspectBits) {
+        final String path = "dynamic/" + brand + "_" + kind + direction
                 + "_" + Long.toString(platformId, 36)
                 + "_" + Integer.toHexString(aspectBits);
         return new Identifier(NAMESPACE, path);

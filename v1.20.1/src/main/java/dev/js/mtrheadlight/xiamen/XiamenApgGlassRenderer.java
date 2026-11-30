@@ -31,8 +31,9 @@ import net.minecraft.world.BlockView;
  * 半高 APG 玻璃的渲染器。
  *
  * <ul>
- *   <li><b>厦门</b>：返回 MTR 的 {@link RenderRouteBase.RenderType}，画面由 MTR 自己画，
- *       只多一层 {@link XiamenRouteScope} 作用域标记（和改动前一致）；</li>
+ *   <li><b>厦门</b>：线路图 / 站名返回 MTR 的 {@link RenderRouteBase.RenderType}，画面由 MTR 自己画，
+ *       只多一层 {@link XiamenRouteScope} 作用域标记；<b>「往 XX 方向」段改为本模组自绘</b>
+ *       （{@link XiamenDirectionArrow}，缓存键带 {@code xm}）；</li>
  *   <li><b>深圳</b>：线路图 / 「往 XX 方向」两段按 MTR 的 8 格公式自动交替，
  *       贴图全部来自 {@link ShenzhenRouteCache}，完全不碰 MTR 的 route map。</li>
  * </ul>
@@ -41,6 +42,9 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
 
     /** 这一格玻璃属于哪一段：{@code getRenderType} 记下、{@code renderAdditional} 取用。 */
     private static final ThreadLocal<SegmentPlanner.Segment> SZ_SEGMENT = new ThreadLocal<>();
+
+    /** 厦门方向段：{@code getRenderType} 判定为 DIRECTION 时记下，{@code renderAdditional} 取用。 */
+    private static final ThreadLocal<SegmentPlanner.Segment> XM_DIRECTION = new ThreadLocal<>();
 
     public XiamenApgGlassRenderer(final BlockEntityRenderDispatcher dispatcher) {
         super(dispatcher);
@@ -67,7 +71,7 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
         return IBlock.getStatePropertySafe(state, HALF) == DoubleBlockHalf.UPPER;
     }
 
-    /** 分段 → MTR 的 RenderType（厦门那条路：让 MTR 自己画）。 */
+    /** 分段 → MTR 的 RenderType（厦门那条路：让 MTR 自己画；方向段已由本类接管，不再走这里）。 */
     private static RenderRouteBase.RenderType mtrType(final SegmentPlanner.Segment segment) {
         if (segment == null) {
             return RenderRouteBase.RenderType.NONE;
@@ -75,8 +79,6 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
         switch (segment) {
             case STATION:
                 return RenderRouteBase.RenderType.STATION_NAME;
-            case DIRECTION:
-                return RenderRouteBase.RenderType.ARROW;
             case ROUTE:
             default:
                 return RenderRouteBase.RenderType.ROUTE;
@@ -92,15 +94,22 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
         final SegmentPlanner.Segment drawSegment = isContentHalf(state) ? segment : null;
         // ★ 深圳：直接 NONE —— 不请求 MTR 的 route map / direction arrow。
         if (isShenzhen(state)) {
+            XM_DIRECTION.remove();
             SZ_SEGMENT.set(drawSegment);
             return RenderRouteBase.RenderType.NONE;
         }
+        // ★ 厦门：方向段也自己画（下一站 + 方向 + 箭头），不再走 MTR 的 RenderType.ARROW。
+        if (drawSegment == SegmentPlanner.Segment.DIRECTION) {
+            XM_DIRECTION.set(drawSegment);
+            return RenderRouteBase.RenderType.NONE;
+        }
+        XM_DIRECTION.remove();
         XiamenRouteScope.push(true);
         XiamenRouteScope.brand(XiamenObjects.lineOf(state.getBlock()).brand);
         XiamenRouteScope.kind("glass");
         // v7：同吊板 —— 记下这一格的方向（玻璃的 ARROW_DIRECTION 在 BlockAPGGlass 上）。
         XiamenRouteScope.arrow(XiamenRouteScope.arrowOf(state));
-        // 厦门：分段只决定 MTR 画哪一种，画面一点没改。
+        // 厦门：剩下的两段仍由 MTR 自己画，画面一点没改。
         return mtrType(drawSegment);
     }
 
@@ -125,8 +134,16 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
                                     final int leftBlocks, final int rightBlocks,
                                     final Direction facing, final int color, final int light) {
         if (isShenzhen(state)) {
-            renderShenzhen(storedMatrixTransformations, platformId, state,
-                    leftBlocks, rightBlocks, facing, color, light);
+            renderOwnPanel(storedMatrixTransformations, platformId, state, SZ_SEGMENT.get(),
+                    true, leftBlocks, rightBlocks, facing, color, light);
+            return;
+        }
+        final SegmentPlanner.Segment xiamenDirection = XM_DIRECTION.get();
+        if (xiamenDirection != null) {
+            // 厦门方向段：用自己的贴图；没有 push 作用域，所以不走 pop。
+            XM_DIRECTION.remove();
+            renderOwnPanel(storedMatrixTransformations, platformId, state, xiamenDirection,
+                    false, leftBlocks, rightBlocks, facing, color, light);
             return;
         }
         try {
@@ -138,13 +155,15 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
     }
 
     /**
-     * 深圳玻璃：按 {@link SegmentPlanner} 选的段取一张自己的贴图，画在 MTR 原本放 route map 的
+     * 本模组自己画的段：按 {@link SegmentPlanner} 选的段取一张自己的贴图，画在 MTR 原本放 route map 的
      * 那块面上（z = 0），几何 / UV 与 {@code RenderRouteBase#render} 完全一致。
+     *
+     * @param shenzhen {@code true} = 深圳品牌（走 sz 缓存键），{@code false} = 厦门品牌（走 xm 缓存键）
      */
-    private void renderShenzhen(final StoredMatrixTransformations stored, final long platformId,
-                                final BlockState state, final int leftBlocks, final int rightBlocks,
+    private void renderOwnPanel(final StoredMatrixTransformations stored, final long platformId,
+                                final BlockState state, final SegmentPlanner.Segment segment,
+                                final boolean shenzhen, final int leftBlocks, final int rightBlocks,
                                 final Direction facing, final int color, final int light) {
-        final SegmentPlanner.Segment segment = SZ_SEGMENT.get();
         // 下半段 / 单格：MTR 不画面板，这里也不画。
         if (segment == null
                 || IBlock.getStatePropertySafe(state, SIDE_EXTENDED) == IBlock.EnumSide.SINGLE) {
@@ -161,8 +180,10 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
         final Identifier texture;
         switch (segment) {
             case DIRECTION:
-                // 方向段：ARROW_DIRECTION 原值（0/1/2/3）直接进缓存键 + paint 参数。
-                texture = ShenzhenRouteCache.directionArrow(platformId, arrowDirection, aspect);
+                // 方向段：品牌决定用哪张缓存（sz_d… / xm_d…），两款的图不会互相顶。
+                texture = shenzhen
+                        ? ShenzhenRouteCache.directionArrow(platformId, arrowDirection, aspect)
+                        : ShenzhenRouteCache.xiamenDirectionArrow(platformId, arrowDirection, aspect);
                 break;
             case STATION:
                 texture = ShenzhenRouteCache.stationPanel(platformId, arrowDirection, aspect);
