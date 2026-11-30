@@ -43,6 +43,11 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
       return FangsuTicketUi.loaded() ? XiamenTicketMachineBlock.TicketUi.FANGSU : XiamenTicketMachineBlock.TicketUi.VANILLA;
    }
 
+   /** 这一格当前的界面模式（通用配置面板 / ctrl+中键复制要用）。 */
+   public XiamenTicketMachineBlock.TicketUi uiOf(BlockState state) {
+      return state.hasProperty(UI) ? (XiamenTicketMachineBlock.TicketUi)state.getValue(UI) : defaultUi();
+   }
+
    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
       super.createBlockStateDefinition(builder);
       builder.add(new Property[]{UI});

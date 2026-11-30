@@ -67,6 +67,33 @@ public final class PoleColors {
         }
     }
 
+    /**
+     * 这一格的<b>线路色</b>（不管车站自带色，只按「服务该站的第一条线路」算）。
+     *
+     * <p>售票机那边「线路色 / 车站色」是两个不同的数据源，所以这里单独给一条。
+     * （福州售票机的面板颜色 / LED 渲染要用它。）
+     *
+     * @return {@code 0xRRGGBB}；{@code 0} = 没解析出来
+     */
+    public static int resolveLine(final Level level, final BlockPos pos) {
+        if (level == null || pos == null) {
+            return 0;
+        }
+        try {
+            if (level.isClientSide) {
+                return PoleColorsClient.resolveLine(pos);
+            }
+            final RailwayData data = RailwayData.getInstance(level);
+            if (data == null || data.dataCache == null) {
+                return 0;
+            }
+            final Station station = findStation(data.dataCache, pos, data.stations);
+            return station == null ? 0 : routeColor(data.routes, data.dataCache, station);
+        } catch (final Throwable t) {
+            return 0;
+        }
+    }
+
     public static Station findStation(final DataCache cache, final BlockPos pos, final Set<Station> stations) {
         if (cache == null || pos == null) {
             return null;

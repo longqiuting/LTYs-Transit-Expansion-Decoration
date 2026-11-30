@@ -29,6 +29,11 @@ public final class LtedClient implements ClientInit {
       (new DepOnWallClient()).onInitializeClient();
       (new LogoClient()).onInitializeClient();
       (new dev.js.mtrheadlight.region.RegionalLogosClient()).onInitializeClient();
+      (new dev.js.mtrheadlight.region.fuzhou.FuzhouMachinesClient()).onInitializeClient();
+      dev.js.mtrheadlight.region.hk.MosaicClient.init();
+      dev.js.mtrheadlight.forge.platform.Renderers.ber(
+              dev.js.mtrheadlight.region.hk.HkDestinationLights.entityType(),
+              dev.js.mtrheadlight.region.hk.HkDestinationLightRenderer::new);
       (new XiamenMachinesClient()).onInitializeClient();
       (new ChargerClient()).onInitializeClient();
       (new DrinksMachineClient()).onInitializeClient();

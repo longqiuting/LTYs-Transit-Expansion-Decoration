@@ -39,6 +39,9 @@ public final class LteServerDecor implements CommonInit {
       blockModule("xiamen objects", XiamenObjects::register);
       blockModule("regional tabs", dev.js.mtrheadlight.region.RegionalTabs::register);
       blockModule("regional logo blocks", dev.js.mtrheadlight.region.RegionalLogos::register);
+      blockModule("fuzhou ticket machine", dev.js.mtrheadlight.region.fuzhou.FuzhouMachines::register);
+      blockModule("hk destination light", dev.js.mtrheadlight.region.hk.HkDestinationLights::register);
+      blockModule("hk mosaic tile", dev.js.mtrheadlight.region.hk.HkMosaicTiles::register);
       blockModule("logo blocks", LogoObjects::register);
       module("lted dashboard item", LtedCoreItems::register);
       blockModule("wall sign blocks", WallSignObjects::register);

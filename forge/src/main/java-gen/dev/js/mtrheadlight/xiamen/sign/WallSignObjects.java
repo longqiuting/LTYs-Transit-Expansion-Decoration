@@ -52,10 +52,14 @@ public final class WallSignObjects {
          WallSignObjects.Entry fuzhou = add("wall_sign_fuzhou", "fuzhou_logo", dev.js.mtrheadlight.region.RegionalTabs.FUZHOU_TAB_ID);
          WallSignObjects.Entry shenzhen = add("wall_sign_shenzhen", "shenzhen_logo", dev.js.mtrheadlight.region.RegionalTabs.SHENZHEN_TAB_ID);
          WallSignObjects.Entry mtrHk = add("wall_sign_mtr_hk", "mtr_hk_logo", dev.js.mtrheadlight.region.RegionalTabs.MTR_HK_TAB_ID);
+         WallSignObjects.Entry shenzhenNew = add("wall_sign_shenzhen_new", "shenzhen_new_logo", dev.js.mtrheadlight.region.RegionalTabs.SHENZHEN_TAB_ID);
+         WallSignObjects.Entry mtrCorp = add("wall_sign_mtr_corp", "mtr_corp_logo", dev.js.mtrheadlight.region.RegionalTabs.MTR_HK_TAB_ID);
+         WallSignObjects.Entry kcr = add("wall_sign_kcr", "kcr_logo", dev.js.mtrheadlight.region.RegionalTabs.MTR_HK_TAB_ID);
 
          try {
             entityType = (BlockEntityType)Reg.blockEntityType(new ResourceLocation("mtrlte", "wall_sign_xiamen"), WallSignBlockEntity::new,
-               new Block[]{xiamen.block(), jiaomei.block(), lte.block(), fuzhou.block(), shenzhen.block(), mtrHk.block()});
+               new Block[]{xiamen.block(), jiaomei.block(), lte.block(), fuzhou.block(), shenzhen.block(), mtrHk.block(),
+                  shenzhenNew.block(), mtrCorp.block(), kcr.block()});
          } catch (Throwable var7) {
             LteLog.LOGGER.error("[lte] wall sign: could not register the block entity type", var7);
          }

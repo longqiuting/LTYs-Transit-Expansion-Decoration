@@ -47,6 +47,8 @@ public final class Net {
     private static final Map<ResourceLocation, SimpleChannel> CHANNELS = new ConcurrentHashMap<>();
     private static final Set<ResourceLocation> SERVER_REGISTERED = ConcurrentHashMap.newKeySet();
     private static final Set<ResourceLocation> CLIENT_REGISTERED = ConcurrentHashMap.newKeySet();
+    /** 客户端接收器：按频道惰性查表，这样「服务端先注册 ToClient 编解码、客户端后接接收器」也能用。 */
+    private static final Map<ResourceLocation, ClientReceiver> CLIENT_RECEIVERS = new ConcurrentHashMap<>();
 
     private static final List<JoinListener> JOIN_LISTENERS = new ArrayList<>();
     private static final List<Runnable> DISCONNECT_LISTENERS = new ArrayList<>();
@@ -81,6 +83,9 @@ public final class Net {
         if (!SERVER_REGISTERED.add(channelId)) {
             return;
         }
+        // S2C 编解码也必须存在：服务端主动发包的频道（面板打开、PIDS 数据）在专用服务器上
+        // 只有 registerServer 会跑，不先注册 ToClient 会在 send 时抛「message not registered」。
+        ensureClientMessage(channelId);
         channel(channelId)
                 .messageBuilder(ToServer.class, ID_TO_SERVER, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(ToServer::encode)
@@ -100,6 +105,12 @@ public final class Net {
     }
 
     public static void registerClient(ResourceLocation channelId, ClientReceiver receiver) {
+        CLIENT_RECEIVERS.put(channelId, receiver);
+        ensureClientMessage(channelId);
+    }
+
+    /** S2C 编解码只注册一次；真正的接收器从 {@link #CLIENT_RECEIVERS} 惰性取。 */
+    private static void ensureClientMessage(ResourceLocation channelId) {
         if (!CLIENT_REGISTERED.add(channelId)) {
             return;
         }
@@ -108,8 +119,11 @@ public final class Net {
                 .encoder(ToClient::encode)
                 .decoder(ToClient::decode)
                 .consumerMainThread((payload, context) -> {
-                    Minecraft client = Minecraft.getInstance();
-                    receiver.receive(client, payload.open());
+                    ClientReceiver receiver = CLIENT_RECEIVERS.get(channelId);
+                    if (receiver == null) {
+                        return;
+                    }
+                    receiver.receive(Minecraft.getInstance(), payload.open());
                 })
                 .add();
     }
