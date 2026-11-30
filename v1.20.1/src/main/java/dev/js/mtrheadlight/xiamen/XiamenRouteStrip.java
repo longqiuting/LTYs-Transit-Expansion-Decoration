@@ -86,8 +86,10 @@ public final class XiamenRouteStrip {
             if (!XiamenRouteScope.active()) {
                 return null;
             }
-            final String brand = XiamenRouteScope.brand();
-            final String kind = XiamenRouteScope.kind();
+            final String brand = XiamenRouteScope.brand() != null ? XiamenRouteScope.brand()
+                    : XiamenRouteScope.brandOf(platformId, vertical, flip, aspectRatio);
+            final String kind = XiamenRouteScope.kind() != null ? XiamenRouteScope.kind()
+                    : XiamenRouteScope.kindOf(platformId, vertical, flip, aspectRatio);
             if (brand == null) {
                 // 上下文丢了：不接管，让 MTR 画自己的图 —— 绝不用别的品牌的版式填空
                 LteLog.LOGGER.info("[lte] psd paint: skip (no brand) platform={}", Long.valueOf(platformId));
