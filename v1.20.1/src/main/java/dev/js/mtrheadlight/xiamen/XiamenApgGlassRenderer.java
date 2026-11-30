@@ -6,8 +6,9 @@
 //   · 深圳方块：getRenderType 仍返回 NONE（绕开 MTR 的 route map / direction arrow），
 //     在 renderAdditional 里用 ShenzhenRouteCache 的 Identifier 自己 scheduleRender。
 //
-// 玻璃的分段是 MTR 原生的 8 格循环（两条轴同时取模），逐字照抄
-// RenderAPGGlass#getRenderType：Math.floorMod(x, 8) < 4 == Math.floorMod(z, 8) < 4 ? ARROW : ROUTE
+// 玻璃的分段是 12 格三循环（两条轴同时取模，与吊板同一套“站台沿线位置”）：
+// Math.floorMod(x + z, 12) < 4 → ROUTE，< 8 → STATION，否则 DIRECTION。
+// 内容只落在**上半格**（见 isContentHalf）；下半格不画，避免整块面板被拉长一倍。
 package dev.js.mtrheadlight.xiamen;
 
 import dev.js.mtrheadlight.xiamen.sz.ShenzhenRouteCache;
@@ -50,13 +51,20 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
         return state != null && "shenzhen".equals(XiamenObjects.lineOf(state.getBlock()).brand);
     }
 
-    /** 这一块玻璃属于哪一段；{@code null} = 不画（下半段，MTR 本来就不画）。 */
-    private static SegmentPlanner.Segment segmentOf(final BlockPos pos, final BlockState state) {
-        // 玻璃是上下两格：只有上半段有面板，下半段留空（与 MTR 一致）。
-        if (IBlock.getStatePropertySafe(state, HALF) != DoubleBlockHalf.UPPER) {
-            return null;
-        }
-        return SegmentPlanner.forGlass(pos.getX(), pos.getZ());
+    /**
+     * 内容画在哪一半：<b>上半格</b>。
+     *
+     * <p>这不是照抄 MTR 的 {@code HALF == LOWER → NONE}，而是先定下<b>我们自己的</b>几何：
+     * APG 玻璃两格高，MTR 的线路图 / 色带 / 站名全部按「上半格」那 16px 的局部坐标画
+     * （{@code RenderAPGGlass} 的 {@code topPadding = 8/16}、{@code bottomPadding = 4/16}、
+     * 色带在 {@code y = 0.75~0.78125}，都是以上半格为原点）——所以内容属于上半格。
+     * 下半格如果再画一遍，同一块面板会从 y=0 铺到 y=2，看上去“被拉长一倍”。
+     *
+     * <p>分段（线路图 / 站名 / 往XX方向）照样按坐标算，<b>与上下半无关</b>：
+     * 只是“这一格要不要落笔”由这里决定。</p>
+     */
+    private static boolean isContentHalf(final BlockState state) {
+        return IBlock.getStatePropertySafe(state, HALF) == DoubleBlockHalf.UPPER;
     }
 
     /** 分段 → MTR 的 RenderType（厦门那条路：让 MTR 自己画）。 */
@@ -78,10 +86,13 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
     @Override
     protected RenderRouteBase.RenderType getRenderType(final BlockView world, final BlockPos pos,
                                                        final BlockState state) {
-        final SegmentPlanner.Segment segment = segmentOf(pos, state);
+        // 三档内容由我们自己的分段逻辑决定（与 MTR 的 HALF==LOWER → NONE 无关）。
+        // 注意 pos 是 MTR 传进来的「整段最左/最前一格」——整段共用一张图，段内每一格同值。
+        final SegmentPlanner.Segment segment = SegmentPlanner.forGlass(pos.getX(), pos.getZ());
+        final SegmentPlanner.Segment drawSegment = isContentHalf(state) ? segment : null;
         // ★ 深圳：直接 NONE —— 不请求 MTR 的 route map / direction arrow。
         if (isShenzhen(state)) {
-            SZ_SEGMENT.set(segment);
+            SZ_SEGMENT.set(drawSegment);
             return RenderRouteBase.RenderType.NONE;
         }
         XiamenRouteScope.push(true);
@@ -90,7 +101,22 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
         // v7：同吊板 —— 记下这一格的方向（玻璃的 ARROW_DIRECTION 在 BlockAPGGlass 上）。
         XiamenRouteScope.arrow(XiamenRouteScope.arrowOf(state));
         // 厦门：分段只决定 MTR 画哪一种，画面一点没改。
-        return mtrType(segment);
+        return mtrType(drawSegment);
+    }
+
+    /**
+     * 玻璃上「站名」那一段画什么。
+     *
+     * <p>MTR 的 {@code RenderAPGGlass} 没重写这个方法（基类返回 {@code null}），
+     * {@code RenderRouteBase#render} 拿不到站名时<b>退化成方向箭头</b> ——
+     * 结果玻璃上的三档循环在画面上只剩两档（线路图 / 箭头）。这里补上站名，
+     * 和吊板（{@code RenderPSDTop} 的同名方法）走同一份数据：站台 id → 车站名。</p>
+     */
+    @Override
+    protected String getStationNameForRendering(final long platformId) {
+        final mtr.data.Station station =
+                mtr.client.ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+        return station == null ? null : station.name;
     }
 
     @Override

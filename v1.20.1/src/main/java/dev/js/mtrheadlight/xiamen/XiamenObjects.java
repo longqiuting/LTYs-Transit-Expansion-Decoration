@@ -188,7 +188,11 @@ public final class XiamenObjects {
             cycleArrow(world, pos, arrow);
             cycleArrow(world, pos.offset(facing.rotateYClockwise()), arrow);
             cycleArrow(world, pos.offset(facing.rotateYCounterclockwise()), arrow);
-            return net.minecraft.util.ActionResult.PASS;
+            // ★ 服务端 cycle 完必须返回 SUCCESS：返回 PASS 会把这次交互继续交给方块的 onUse，
+            //   而方块自己的 onUse 也会 cycle 一次 —— 一次点击前进 2 档，画面上就只剩 0 / 2 两档
+            //   （用户实测：深圳吊板「刷子右键只剩两档」）。客户端那侧仍然返回 PASS，
+            //   交互包照常发给服务端（见上面的 `world.isClient()` 早退）。
+            return net.minecraft.util.ActionResult.SUCCESS;
         });
     }
 

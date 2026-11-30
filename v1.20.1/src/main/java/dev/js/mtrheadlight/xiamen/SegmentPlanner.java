@@ -6,12 +6,10 @@
 // 厦门拿到的段去映射 MTR 的 RenderType（让 MTR 画），深圳拿到的段决定用哪个画家。
 //
 // 两个品牌、两种方块，同一份公式：
-//   · 半高玻璃：8 格循环（与 MTR RenderAPGGlass#getRenderType 同一条公式）
-//         floorMod(x, 8) < 4 == floorMod(z, 8) < 4  →  DIRECTION，否则 ROUTE
-//   · 全高吊板：12 格三循环，沿站台方向取坐标
-//         floorMod(coord, 12) ∈ [0,4) → ROUTE
-//                             ∈ [4,8) → STATION（站名面板）
-//                             ∈ [8,12) → DIRECTION（往XX方向）
+//   · 半高玻璃：12 格三循环，两条轴同时取模（x + z）
+//         floorMod(x + z, 12) ∈ [0,4) → ROUTE / [4,8) → STATION / [8,12) → DIRECTION
+//   · 全高吊板：门洞正上方固定 STATION（不参与循环）；其余 8 格二循环
+//         floorMod(沿站台方向的那条坐标, 8) ∈ [0,4) → ROUTE，否则 DIRECTION
 //
 // 为什么用“整段”的坐标而不是每一格：MTR 的贴图宽度是「连续同类型方块」的整段
 // （RenderRouteBase#getTextureNumber 沿站台走，遇到 SIDE_EXTENDED 边界才停），
@@ -44,11 +42,12 @@ public final class SegmentPlanner {
     }
 
     /**
-     * 半高 APG 玻璃的 8 格循环 —— 与 MTR 的公式逐字一致：
-     * {@code Math.floorMod(x, 8) < 4 == Math.floorMod(z, 8) < 4 ? ARROW : ROUTE}。
+     * 半高 APG 玻璃的 12 格三循环 —— 与吊板共用「站台沿线位置」这一套坐标
+     * （两轴同时取模：{@code floorMod(x + z, 12)}），三种内容各占 4 格。
      *
-     * <p>MTR 这里不用“沿站台的那条轴”，因为它对两个轴同时取模；照抄即可，
-     * 这样深圳玻璃和 MTR 玻璃的交替位置完全对得上。</p>
+     * <p>注意这里<b>不是</b> MTR 的 8 格二循环：MTR 的 {@code RenderAPGGlass} 只有
+     * 线路图 / 箭头两档，站名靠 {@code renderAdditional} 那行小字；我们要的是和吊板一致的
+     * 三档循环（线路图 / 站名 / 往XX方向），所以由 {@link SegmentPlanner} 统一决定。</p>
      */
     public static Segment forGlass(final int x, final int z) {
         final int slot = Math.floorMod(x + z, TOP_CYCLE);

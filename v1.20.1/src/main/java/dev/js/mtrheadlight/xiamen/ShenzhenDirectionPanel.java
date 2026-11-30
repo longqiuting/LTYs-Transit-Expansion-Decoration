@@ -81,12 +81,14 @@ public final class ShenzhenDirectionPanel {
             final Color lineColor = new Color((lineRgb >> 16) & 0xFF, (lineRgb >> 8) & 0xFF,
                     lineRgb & 0xFF);
             final int arrowHalf = Math.max(6, Math.round(height * 0.058f));
-            final int arrowGap = Math.round(height * 0.012f);
-            // 箭尖顶住圆环外沿：右端朝右、左端朝左；箭杆一直画到箭尖（和原来一样让线压在 V 里）
-            final int rightTip = rightX - radius - arrowGap;
-            final int leftTip = leftX + radius + arrowGap;
-            final int lineLeft = arrowLeft ? leftTip : leftX + radius;
-            final int lineRight = arrowRight ? rightTip : rightX - radius;
+            // 箭尖与端点圆的<b>间隙</b>（0.03×面板高）：箭尖不顶圆、不压线；
+            // 线路带只画到箭头<b>根部</b>（V 的开口那一侧），所以线不会穿过 V 里。
+            final int arrowClear = Math.max(2, Math.round(height * 0.030f));
+            final int rightTip = rightX - radius - arrowClear;
+            final int leftTip = leftX + radius + arrowClear;
+            // 箭根 = 箭尖往圆的反方向退 arrowHalf；线路带停在箭根。
+            final int lineLeft = arrowLeft ? leftTip + arrowHalf : leftX + radius;
+            final int lineRight = arrowRight ? rightTip - arrowHalf : rightX - radius;
 
             // 线路带：行进方向前方 = 线路色，已过区间 = 灰（mirrored 时左右互换）
             g.setStroke(new BasicStroke(stroke, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
@@ -114,11 +116,14 @@ public final class ShenzhenDirectionPanel {
                 g.draw(arrowPath);
             }
 
-            // 站点圆：两端空心，本站实心红
+            // 站点圆：两端空心，本站实心红；<b>下一站 = 线路色</b>（行进方向那一侧），上一站 = 灰
             g.setStroke(new BasicStroke(Math.max(2, stroke / 2f)));
+            final int nextCircleX = mirrored ? leftX : rightX;
+            final int prevCircleX = mirrored ? rightX : leftX;
             g.setColor(new Color(LINE_GRAY));
-            g.drawOval(leftX - radius, lineY - radius, radius * 2, radius * 2);
-            g.drawOval(rightX - radius, lineY - radius, radius * 2, radius * 2);
+            g.drawOval(prevCircleX - radius, lineY - radius, radius * 2, radius * 2);
+            g.setColor(lineColor);
+            g.drawOval(nextCircleX - radius, lineY - radius, radius * 2, radius * 2);
             g.setColor(new Color(DOT_RED));
             g.fillOval(midX - radius, lineY - radius, radius * 2, radius * 2);
 

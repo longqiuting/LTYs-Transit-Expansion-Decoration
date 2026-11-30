@@ -574,8 +574,29 @@ public final class XiamenStripPainter {
             lastNameReserve = 0;
 
             final int count = model.names.length;
-            // v7：唯一的镜像规则 —— 方向 1 / 2 / 3 都是“列车朝左”，整条图一起镜像（含终点三角）。
-            final boolean flip = model.direction != 0;
+            // v15：<b>照 MTR 的规则逐条搬</b>（不再自定）。
+            //
+            // ① RenderRouteBase 决定「画线路图时 flip 传什么」——唯一的依据是方向 2：
+            //    {@code getRouteMap(platformId, false, arrowDirection == 2, aspect, transparentWhite)}
+            //    也就是 <b>flip = (direction == 2)</b>，其余 0 / 1 / 3 一律 flip = false。
+            // ② RouteMapGenerator.generateRouteMap 用 flip 选「哪一侧的站点列表放左边」：
+            //    {@code setup(..., flip ? stationsIdsBefore : stationsIdsAfter, ..., flip, true);
+            //          setup(..., flip ? stationsIdsAfter : stationsIdsBefore, ..., !flip, false);}
+            //    setup 里 {@code x = reverseMultiplier(=反转的那次) * stationX/2}、键 = passedMultiplier*...
+            //    → <b>flip = false：After（未走的站）在左、Before（已过的站）在右；
+            //       flip = true ：Before 在左、After 在右。</b>
+            // ③ RouteMapGenerator 全程<b>不画任何终点箭头</b>（全文件唯一的 ARROW_RESOURCE 出现在
+            //    generateDirectionArrow 里）；箭头只由 RenderRouteBase 的 ARROW 档按
+            //    {@code hasLeft = (dir & 1) > 0}、{@code hasRight = (dir & 2) > 0} 决定 → 见下面的 arrowLeft/arrowRight。
+            //
+            // 我们的 model.names[] 是 stationDetails 的顺序（= route.platformIds 顺序，与 MTR 同一份），
+            // 也就是说 <b>本类的 flip 与 MTR 的 flip 语义相反</b>（这里 flip = 反转数据序 = 让“终点”落在左边）。
+            // 所以本类 flip = !MTR.flip = (direction != 2)：
+            //   0 / 1 / 3 → 未走的站在左（终点在左）；2 → 未走的站在右（终点在右）。
+            final int arrowDir = model.direction & 0x3;
+            final boolean flip = arrowDir != 2;
+            // 灰段：只有「单箭头」的 1 / 2 分已过站（灰）与未走（线路色）；0 / 3 整条一色（用户指定）。
+            final boolean directional = arrowDir == 1 || arrowDir == 2;
             final int current = Math.max(0, Math.min(count - 1, model.currentIndex));
             final int lineRgb = model.lineRgb & 0xFFFFFF;
 
@@ -595,7 +616,8 @@ public final class XiamenStripPainter {
                 names[i] = model.names[d];
                 namesEn[i] = model.namesEn != null && d < model.namesEn.length ? model.namesEn[d] : "";
                 swaps[i] = dataInterchanges(model, d);
-                passed[i] = d < current;
+                // 0 / 3（整条一色）时一站都不灰：站名也跟着不变灰。
+                passed[i] = directional && d < current;
             }
             final int currentIndex = flip ? count - 1 - current : current;
 
@@ -696,8 +718,7 @@ public final class XiamenStripPainter {
 
             // ---- 终点箭头几何（先算出来，主线要停在箭头的底边上）----
             // 4 档：0 = 不画；1 = 左端朝左；2 = 右端朝右；3 = 两端各一个。
-            // 镜像（flip）照旧只由 direction != 0 决定，这里只决定箭头画在哪一端。
-            final int arrowDir = model.direction & 0x3;
+            // 镜像（flip）已在上面按 1 档定死，这里只决定箭头画在哪一端。
             final boolean arrowLeft = arrowDir == 1 || arrowDir == 3;
             final boolean arrowRight = arrowDir == 2 || arrowDir == 3;
             final int leftTipInset = Math.max(0, Math.round(visR[0]) - TERM_ARROW_TIP_OVERLAP);
@@ -722,13 +743,19 @@ public final class XiamenStripPainter {
             // 有箭头的一端停在箭头底边；0 / 3（或不画的那一端）停在端头标记外缘。
             final int lineFrom = arrowLeft ? leftBaseX : lineStartX;
             final int lineTo = arrowRight ? rightBaseX : lineEndX;
-            g.setColor(new Color(PASSED_SEGMENT_GREY));
-            g.fillRect(lineFrom, lineY - lineW / 2, Math.max(1, lineTo - lineFrom), lineW);
-            final int curX = xs[currentIndex];
-            final int futureA = flip ? lineFrom : Math.min(curX, lineTo);
-            final int futureB = flip ? Math.max(curX, lineFrom) : lineTo;
-            g.setColor(new Color(lineRgb));
-            g.fillRect(futureA, lineY - lineW / 2, Math.max(1, futureB - futureA), lineW);
+            // v13：0 / 3 档整条线路色（不分已过站），1 / 2 档才「先铺灰、再把未走的盖回线路色」。
+            if (directional) {
+                g.setColor(new Color(PASSED_SEGMENT_GREY));
+                g.fillRect(lineFrom, lineY - lineW / 2, Math.max(1, lineTo - lineFrom), lineW);
+                final int curX = xs[currentIndex];
+                final int futureA = flip ? lineFrom : Math.min(curX, lineTo);
+                final int futureB = flip ? Math.max(curX, lineFrom) : lineTo;
+                g.setColor(new Color(lineRgb));
+                g.fillRect(futureA, lineY - lineW / 2, Math.max(1, futureB - futureA), lineW);
+            } else {
+                g.setColor(new Color(lineRgb));
+                g.fillRect(lineFrom, lineY - lineW / 2, Math.max(1, lineTo - lineFrom), lineW);
+            }
 
             // ---- 站点标记（只画环；终点箭头放到最后，保证不被圆环盖住）----
             // v5：内容区缩到 60% 后，线路牌可以借用下方多出来的白边（最多借一半），
@@ -1082,6 +1109,16 @@ public final class XiamenStripPainter {
         arrowHead(g, cx, cy, rOut, rIn, IX_ARC_TOP_TO, ringRgb);
 
         // ---- 垂尾（v4）：环底伸出一条矩形杆，杆端再收成一个尖三角 ----
+        drawSwapTail(g, cx, cy, rOut, ringD, tipY, swapRgb);
+    }
+
+    /**
+     * 环底垂尾（矩形杆 + 尖三角）—— 追逐箭头环和「当前站圆环 + 红点」共用同一份几何，
+     * 垂尾根部 {@code shaftTop = cy + rOut - thick*0.45} 贴住环下沿，接缝处不会有白缝。
+     */
+    private static void drawSwapTail(final Graphics2D g, final int cx, final float cy, final float rOut,
+                                     final int ringD, final float tipY, final int rgb) {
+        final float thick = ringD * IX_RING_THICK;
         final float tailW = ringD * IX_TAIL_W;
         // 起点贴住环底下沿再往内压一点，接缝处不会有白缝。
         final float shaftTop = cy + rOut - thick * 0.45f;
@@ -1089,7 +1126,7 @@ public final class XiamenStripPainter {
         final float tailHead = Math.min(ringD * IX_TAIL_HEAD, Math.max(3f, (tipY - shaftTop) * 0.42f));
         final float headBaseY = tipY - tailHead;
         if (headBaseY > shaftTop + 1f) {
-            g.setColor(new Color(swapRgb));
+            g.setColor(new Color(rgb));
             // 矩形杆
             g.fillRect(Math.round(cx - tailW / 2f), Math.round(shaftTop),
                     Math.max(1, Math.round(tailW)), Math.max(1, Math.round(headBaseY - shaftTop)));
@@ -1098,7 +1135,7 @@ public final class XiamenStripPainter {
                     new int[]{Math.round(cx - tailW / 2f), Math.round(cx + tailW / 2f), cx},
                     new int[]{Math.round(headBaseY), Math.round(headBaseY), Math.round(tipY)}, 3);
         } else if (tipY > shaftTop) {
-            g.setColor(new Color(swapRgb));
+            g.setColor(new Color(rgb));
             g.fillRect(Math.round(cx - tailW / 2f), Math.round(shaftTop),
                     Math.max(1, Math.round(tailW)), Math.max(1, Math.round(tipY - shaftTop)));
         }

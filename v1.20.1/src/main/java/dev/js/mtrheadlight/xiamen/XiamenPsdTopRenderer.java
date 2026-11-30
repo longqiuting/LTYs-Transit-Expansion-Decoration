@@ -10,7 +10,8 @@
 //     在 renderAdditional 里用 ShenzhenRouteCache 的 Identifier 自己 scheduleRender。
 //
 // 分段（两个品牌共用 SegmentPlanner，按方块位置算、不加任何新属性）：
-//   12 格三循环 —— floorMod(沿站台的那条坐标, 12) → 0..3 线路图 / 4..7 站名 / 8..11 往XX方向
+//   门洞正上方 → 站名（固定，不参与循环）；其余位置 → floorMod(沿站台的那条坐标, 8) 二选一：
+//   0..3 线路图 / 4..7 往XX方向。厦门和深圳走的是同一份判定，画面不会各走一套。
 package dev.js.mtrheadlight.xiamen;
 
 import dev.js.mtrheadlight.xiamen.sz.ShenzhenRouteCache;
@@ -73,9 +74,36 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
         // 面板沿哪条轴排：面朝南北（z 轴）→ 整排沿 x；面朝东西（x 轴）→ 整排沿 z。
         final Direction facing = IBlock.getStatePropertySafe(state, Properties.HORIZONTAL_FACING);
         final boolean runAlongX = facing.getAxis() == Direction.Axis.Z;
-        final boolean belowIsDoor = world.getBlockState(pos.down()).getBlock()
-                instanceof mtr.block.BlockPSDAPGDoorBase;
-        return SegmentPlanner.forTop(pos.getX(), pos.getZ(), runAlongX, belowIsDoor);
+        return SegmentPlanner.forTop(pos.getX(), pos.getZ(), runAlongX, isAboveDoor(world, pos));
+    }
+
+    /**
+     * 这块吊板是不是压在门洞上。
+     *
+     * <p><b>不再只看 {@code pos.down()} 一格</b>：吊板在 {@code y+2}，门扇占 {@code y+0 / y+1}
+     * 两格，理论上 {@code pos.down()} 就是门的上半格 —— 但 APG（半高）那一支的玻璃比门矮，
+     * 有时候吊板下面先是一格空气、再往下才是门；旧写法在这种堆法下永远判不出门洞，
+     * 于是「站名」段掉回循环里（用户看到的「站名 / 线路图」交替）。
+     *
+     * <p>现在的规则：<b>向下 1~3 格内只要有一格是屏蔽门（任意半格 / 任意品牌）就算门洞</b>。
+     * 一旦遇到「不属于屏蔽门族」的方块（空气以外的普通方块、地面）就停 —— 免得穿楼层误判。</p>
+     */
+    private static boolean isAboveDoor(final BlockView world, final BlockPos pos) {
+        BlockPos cursor = pos;
+        for (int i = 0; i < 3; i++) {
+            cursor = cursor.down();
+            final BlockState below = world.getBlockState(cursor);
+            final net.minecraft.block.Block block = below.getBlock();
+            if (block instanceof mtr.block.BlockPSDAPGDoorBase) {
+                // 门扇任意半格（BlockPSDAPGDoorBase 的上下两格是同一个类的两个 HALF）。
+                return true;
+            }
+            // 玻璃 / 端部 / 空气：继续往下找门；其他方块到此为止。
+            if (!(block instanceof mtr.block.BlockPSDAPGBase) && !below.isAir()) {
+                return false;
+            }
+        }
+        return false;
     }
 
     /** 分段 → MTR 的 RenderType（厦门那条路：让 MTR 自己画）。 */
