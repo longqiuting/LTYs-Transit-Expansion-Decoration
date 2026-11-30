@@ -47,6 +47,8 @@ public final class XiamenEsbObjects {
         }
         registered = true;
 
+        XiamenEmergencyButton.registerSound();
+
         block = Registry.register(Registries.BLOCK, ID, new XiamenEmergencyButton(AbstractBlock.Settings
                 .create()
                 .mapColor(MapColor.IRON_GRAY)

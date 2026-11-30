@@ -141,7 +141,11 @@ public final class FuzhouLedTextures {
         final StringBuilder slug = new StringBuilder();
         for (int i = 0; i < text.length() && slug.length() < 16; i++) {
             final char c = text.charAt(i);
-            slug.append(Character.isLetterOrDigit(c) && c < 128 ? c : '_');
+            // 允许任意大小写：文字本身原样渲染（大写照打），只有贴图 id 这段 slug 转小写，
+            // 因为 ResourceLocation 只认 [a-z0-9_./-]，带大写会直接抛异常（贴图就没了）。
+            slug.append(c < 128 && Character.isLetterOrDigit(c)
+                    ? Character.toLowerCase(c)
+                    : '_');
         }
         return new ResourceLocation("mtrlte", "led/" + slug + "_" + Integer.toHexString(text.hashCode()));
     }

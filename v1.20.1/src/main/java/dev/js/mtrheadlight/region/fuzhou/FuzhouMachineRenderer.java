@@ -206,13 +206,16 @@ public final class FuzhouMachineRenderer implements BlockEntityRenderer<FuzhouMa
         }
     }
 
-    /** 朝向 → 绕 Y 的旋转角度（模型默认朝北）。 */
+    /**
+     * 朝向 → 绕 Y 的旋转角度。与厦门售票机的 blockstate {@code "y"} 表逐项相同
+     * （{@code XiamenMachineBlock#blockRotation}）：模型原生朝南，FACING 指向机器正面。
+     */
     private static float rotationOf(final net.minecraft.util.math.Direction facing) {
         return switch (facing) {
+            case NORTH -> 180.0F;
             case EAST -> 270.0F;
-            case SOUTH -> 180.0F;
             case WEST -> 90.0F;
-            default -> 0.0F;
+            default -> 0.0F; // SOUTH：模型原生朝向
         };
     }
 

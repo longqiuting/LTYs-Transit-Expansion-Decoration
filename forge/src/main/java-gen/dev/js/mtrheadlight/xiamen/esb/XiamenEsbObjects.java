@@ -60,6 +60,8 @@ public final class XiamenEsbObjects {
         }
         registered = true;
 
+        XiamenEmergencyButton.registerSound();
+
         block = Reg.block(ID, new XiamenEmergencyButton(Properties.of()
                 .mapColor(MapColor.METAL)
                 .strength(1.0F, 3.0F)

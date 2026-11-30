@@ -35,8 +35,9 @@ import net.minecraft.network.chat.Component;
 public final class MosaicScreen extends Screen {
 
     private static final int GRID = 8;
-    private static final int CELL = 20;
     private static final String[] FACE_NAMES = {"北", "南", "东", "西", "上", "下"};
+    /** 工具按钮的单字标签（画布要占 60% 以上宽度，工具行只留一字）。 */
+    private static final String[] TOOL_SHORT = {"刷", "选", "桶"};
 
     private static final int TOOL_BRUSH = 0;
     private static final int TOOL_SELECT = 1;
@@ -71,16 +72,27 @@ public final class MosaicScreen extends Screen {
 
     @Override
     protected void init() {
-        // 面板尺寸：左列 56 + 间隔 8 + 网格 160 = 224；上到下 = 工具 20 + 8 + 复制 20 + 8 + 网格 160 + 10 + 按钮 20
-        final int panelW = 232;
-        final int panelH = 20 + 8 + 20 + 8 + GRID * CELL + 10 + 20;
+        // 画布优先：格子边长按屏幕算，保证画布占界面 60% 以上（最小 14、最大 34 像素/格）。
+        final int cell = Math.max(14, Math.min(34,
+                (int) (Math.min(this.width * 0.62F, this.height * 0.62F) / GRID)));
+        final int canvas = cell * GRID;
+
+        // 左侧朝向列：2 列 × 3 行的小按钮（宽 38），只在画布左边占一条窄边。
+        final int faceW = 38;
+        final int faceH = 18;
+        final int sideW = faceW * 2 + 2 + 8;
+
+        final int toolsH = 18;
+        final int bottomH = 18;
+        final int panelW = sideW + canvas;
+        final int panelH = toolsH + 6 + canvas + 8 + bottomH;
         final int left = this.width / 2 - panelW / 2;
-        final int top = this.height / 2 - panelH / 2 - 10;
+        final int top = this.height / 2 - panelH / 2;
 
-        final int gridX = left + 64;
-        final int gridY = top + 56;
+        final int gridX = left + sideW;
+        final int gridY = top + toolsH + 6;
 
-        // 六个面（左列，和网格等高排布）
+        // 六个面（左列，2 列 × 3 行）
         this.faceButtons.clear();
         for (int i = 0; i < 6; i++) {
             final int index = i;
@@ -88,53 +100,62 @@ public final class MosaicScreen extends Screen {
                 this.face = index;
                 this.selX0 = this.selY0 = this.selX1 = this.selY1 = -1;
                 refresh();
-            }).bounds(left, top + i * 22, 56, 20).build();
+            }).bounds(left + (i % 2) * (faceW + 2), top + (i / 2) * (faceH + 2),
+                    faceW, faceH).build();
             this.faceButtons.add(button);
             this.addRenderableWidget(button);
         }
 
-        // 工具行
-        final String[] toolNames = {"笔刷", "选区", "油漆桶"};
+        // 工具行：画布正上方一行小按钮（单字标签，给画布让宽度）
+        final String[] toolNames = TOOL_SHORT;
         this.toolButtons.clear();
+        final int unit = (canvas - 6 * 3) / 6;
         for (int i = 0; i < 3; i++) {
             final int index = i;
             final Button button = Button.builder(Component.literal(toolNames[i]), b -> {
                 this.tool = index;
                 refresh();
-            }).bounds(gridX + i * 44, top, 42, 20).build();
+            }).bounds(gridX + i * (unit + 3), top, unit, toolsH).build();
             this.toolButtons.add(button);
             this.addRenderableWidget(button);
         }
 
         // 擦除模式开关：开了之后笔刷和油漆桶都变成「擦掉」
-        this.eraserButton = Button.builder(Component.literal("擦除"), b -> {
+        this.eraserButton = Button.builder(Component.literal("擦"), b -> {
             this.eraser = !this.eraser;
             refresh();
-        }).bounds(gridX + 3 * 44, top, 42, 20).build();
+        }).bounds(gridX + 3 * (unit + 3), top, unit, toolsH).build();
         this.addRenderableWidget(this.eraserButton);
 
-        this.colorButton = Button.builder(Component.literal("颜色…"), b ->
+        // 当前颜色：按钮本身就是色号（宽两格，放得下 #RRGGBB）
+        this.colorButton = Button.builder(Component.literal("色"), b ->
                 this.minecraft.setScreen(new ColorPickerScreen(this, "瓷砖颜色", this.currentColor, rgb -> {
                     this.currentColor = rgb & 0xFFFFFF;
                     this.minecraft.setScreen(this);
-                }))).bounds(gridX + 162, top, 46, 20).build();
+                }))).bounds(gridX + 4 * (unit + 3), top, unit * 2 + 3, toolsH).build();
         this.addRenderableWidget(this.colorButton);
 
-        // 复制 / 粘贴单面（整块复制走 ctrl+中键）
-        this.addRenderableWidget(Button.builder(Component.literal("复制本面"), b -> {
+        // 复制 / 粘贴单面（整块复制走 ctrl+中键）与确认 / 取消：画布下面一行紧凑排开
+        final int bottomY = gridY + canvas + 8;
+        final int bottomW = (canvas - 3 * 3) / 4;
+        this.addRenderableWidget(Button.builder(Component.literal("复制"), b -> {
             final int[] data = new int[GRID * GRID];
             System.arraycopy(this.colors, this.face * GRID * GRID, data, 0, data.length);
             MosaicClipboard.setFace(data);
             if (this.minecraft != null && this.minecraft.player != null) {
                 this.minecraft.player.displayClientMessage(Component.translatable("message.mtrlte.mosaic.copied"), true);
             }
-        }).bounds(gridX, top + 24, 76, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("粘贴本面"), b -> {
+        }).bounds(gridX, bottomY, bottomW, bottomH).build());
+        this.addRenderableWidget(Button.builder(Component.literal("粘贴"), b -> {
             final int[] data = MosaicClipboard.faceData();
             if (data != null && data.length == GRID * GRID) {
                 System.arraycopy(data, 0, this.colors, this.face * GRID * GRID, data.length);
             }
-        }).bounds(gridX + 82, top + 24, 76, 20).build());
+        }).bounds(gridX + (bottomW + 3), bottomY, bottomW, bottomH).build());
+        this.addRenderableWidget(Button.builder(Component.literal("确认"), b -> this.confirm())
+                .bounds(gridX + 2 * (bottomW + 3), bottomY, bottomW, bottomH).build());
+        this.addRenderableWidget(Button.builder(Component.literal("取消"), b -> this.onClose())
+                .bounds(gridX + 3 * (bottomW + 3), bottomY, bottomW, bottomH).build());
 
         // 64 个格子：每个都是按钮，画在哪就点在哪
         this.cellButtons.clear();
@@ -142,20 +163,13 @@ public final class MosaicScreen extends Screen {
             for (int col = 0; col < GRID; col++) {
                 final int c = col;
                 final int r = row;
-                final Button cell = Button.builder(Component.literal(""), b ->
-                        onCell(c, r)).bounds(gridX + col * CELL, gridY + row * CELL,
-                        CELL - 1, CELL - 1).build();
-                this.cellButtons.add(cell);
-                this.addRenderableWidget(cell);
+                final Button cellButton = Button.builder(Component.literal(""), b ->
+                        onCell(c, r)).bounds(gridX + col * cell, gridY + row * cell,
+                        cell - 1, cell - 1).build();
+                this.cellButtons.add(cellButton);
+                this.addRenderableWidget(cellButton);
             }
         }
-
-        // 确认 / 取消
-        final int buttonsY = gridY + GRID * CELL + 10;
-        this.addRenderableWidget(Button.builder(Component.literal("确认"), b -> this.confirm())
-                .bounds(gridX, buttonsY, 76, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("取消"), b -> this.onClose())
-                .bounds(gridX + 82, buttonsY, 76, 20).build());
 
         refresh();
     }
@@ -176,25 +190,32 @@ public final class MosaicScreen extends Screen {
         for (int i = 0; i < this.faceButtons.size(); i++) {
             this.faceButtons.get(i).setMessage(Component.literal((this.face == i ? "▶ " : "") + FACE_NAMES[i]));
         }
-        final String[] toolNames = {"笔刷", "选区", "油漆桶"};
+        final String[] toolNames = TOOL_SHORT;
         for (int i = 0; i < this.toolButtons.size(); i++) {
             this.toolButtons.get(i).setMessage(Component.literal((this.tool == i ? "▶ " : "") + toolNames[i]));
         }
         if (this.colorButton != null) {
-            this.colorButton.setMessage(Component.literal(String.format("#%06X", this.currentColor)));
+            // 窄屏放不下 7 个字符的色号时退回「色」字，别把文字挤出按钮
+            this.colorButton.setMessage(Component.literal(this.colorButton.getWidth() >= 44
+                    ? String.format("#%06X", this.currentColor) : "色"));
         }
         if (this.eraserButton != null) {
-            this.eraserButton.setMessage(Component.literal(this.eraser ? "▶擦除" : "擦除"));
+            this.eraserButton.setMessage(Component.literal(this.eraser ? "▶擦" : "擦"));
         }
     }
 
     @Override
     public void render(final GuiGraphics context, final int mouseX, final int mouseY, final float delta) {
-        this.renderBackground(context);
+        // 半透明底：不画原版那层不透明背景，机器与色块都还能看见。
+        context.fill(0, 0, this.width, this.height, 0x88101010);
         if (!this.cellButtons.isEmpty()) {
             context.drawCenteredString(this.font, this.title, this.width / 2,
                     this.faceButtons.isEmpty() ? 10 : this.faceButtons.get(0).getY() - 18, 0xFFFFFF);
         }
+
+        // 先画按钮（格子按钮本身就是命中区），再在上面填色 ——
+        // 顺序反了的话色块会被按钮自带的贴图整块盖掉，界面里就一条颜色都看不见。
+        super.render(context, mouseX, mouseY, delta);
 
         // 直接在格子按钮自己的位置上填色：和命中区完全一致
         for (int i = 0; i < this.cellButtons.size(); i++) {
@@ -208,10 +229,13 @@ public final class MosaicScreen extends Screen {
             if (inSelection(col, row)) {
                 context.renderOutline(cell.getX(), cell.getY(), cell.getWidth(), cell.getHeight(),
                         0xFFFFD54F);
+            } else if (mouseX >= cell.getX() && mouseX < cell.getX() + cell.getWidth()
+                    && mouseY >= cell.getY() && mouseY < cell.getY() + cell.getHeight()) {
+                // 鼠标悬停的格子补一圈细边，代替被色块盖住的按钮高亮
+                context.renderOutline(cell.getX(), cell.getY(), cell.getWidth(), cell.getHeight(),
+                        0xFFFFFFFF);
             }
         }
-
-        super.render(context, mouseX, mouseY, delta);
     }
 
     private boolean inSelection(final int col, final int row) {

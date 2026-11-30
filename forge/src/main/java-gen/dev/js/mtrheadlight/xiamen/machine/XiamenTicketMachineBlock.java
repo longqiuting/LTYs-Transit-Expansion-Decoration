@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.xiamen.machine;
 
 import mtr.Items;
 import mtr.packet.PacketTrainDataGuiServer;
+import dev.js.mtrheadlight.machine.MachineConfigNet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,16 +68,11 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
             if (world.isClientSide) {
                return InteractionResult.SUCCESS;
             } else {
-               XiamenTicketMachineBlock.TicketUi next = ((XiamenTicketMachineBlock.TicketUi)state.getValue(UI)).next();
-               if (next == XiamenTicketMachineBlock.TicketUi.FANGSU && !FangsuTicketUi.loaded()) {
-                  setUi(world, base, XiamenTicketMachineBlock.TicketUi.VANILLA);
-                  player.displayClientMessage(Component.translatable("message.mtrlte.ticket_machine.no_fangsu"), true);
-                  return InteractionResult.SUCCESS;
-               } else {
-                  setUi(world, base, next);
-                  player.displayClientMessage(next.poweredOff() ? Component.translatable("message.mtrlte.ticket_machine.eco") : Component.translatable("message.mtrlte.ticket_machine.ui", new Object[]{Component.translatable("message.mtrlte.ticket_machine.ui." + next.getSerializedName())}), true);
-                  return InteractionResult.SUCCESS;
+               // 刷子不再循环三档：跟福州那台一样开统一配置面板（模式在这里选）。
+               if (player instanceof ServerPlayer serverPlayer) {
+                  MachineConfigNet.open(serverPlayer, base);
                }
+               return InteractionResult.SUCCESS;
             }
          } else if (((XiamenTicketMachineBlock.TicketUi)state.getValue(UI)).poweredOff()) {
             if (!world.isClientSide) {

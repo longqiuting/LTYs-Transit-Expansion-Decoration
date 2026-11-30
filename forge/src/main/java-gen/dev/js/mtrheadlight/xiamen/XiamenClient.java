@@ -59,6 +59,13 @@ public final class XiamenClient implements ClientInit {
 
       put(XiamenObjects.logo(), "logo");
 
+      // 深圳半高玻璃「无线路图」版：和普通玻璃一样是 cutout（贴图中间 alpha=0）。
+      // 漏了这一步 → 落 solid 层，alpha 被丢弃，玻璃变成不透明黑白格 ——
+      // 就是 Forge 实测里那块「黑白格子玻璃」。
+      if (XiamenObjects.plainApgGlass() != null) {
+         put(XiamenObjects.plainApgGlass(), "shenzhen apg glass plain");
+      }
+
       for(StationSignObjects.Entry entry : StationSignObjects.entries()) {
          put(entry.block(), "station sign " + entry.id());
       }

@@ -109,8 +109,10 @@ public final class FuzhouMachineBlock extends BlockWithEntity {
     @Nullable
     @Override
     public BlockState getPlacementState(final ItemPlacementContext ctx) {
+        // 与厦门售票机同一套规矩：FACING = 机器正面朝向 = 玩家朝向的反面
+        // （正面朝玩家，和站外标志、厦门机器的 blockstate y 旋转表同一套语义）。
         return this.getDefaultState()
-                .with(FACING, ctx.getHorizontalPlayerFacing())
+                .with(FACING, ctx.getHorizontalPlayerFacing().getOpposite())
                 .with(HALF, DoubleBlockHalf.LOWER);
     }
 

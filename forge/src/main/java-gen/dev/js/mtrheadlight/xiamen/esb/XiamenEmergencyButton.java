@@ -1,6 +1,7 @@
 // 厦门地铁紧急停车按钮：贴墙一格薄片，右键播 ANTE 的发车铃（下一步接 YMTR 的扣车接口）。
 package dev.js.mtrheadlight.xiamen.esb;
 
+import dev.js.mtrheadlight.forge.platform.Reg;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -44,6 +45,28 @@ import org.jetbrains.annotations.Nullable;
 public class XiamenEmergencyButton extends HorizontalDirectionalBlock {
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+
+    /**
+     * 发车铃 {@code mtrlte:esb_bell}：音频取自 ANTE 的
+     * {@code assets/mtrsteamloco/sounds/bell.ogg}（MIT），复制成我们自己的
+     * {@code assets/mtrlte/sounds/esb_bell.ogg} 并注册成自己的 SoundEvent，
+     * 所以没装 ANTE 也有声（以前播 {@code mtrsteamloco:bell}，没装就静音）。
+     */
+    public static final ResourceLocation BELL_ID = new ResourceLocation("mtrlte", "esb_bell");
+
+    /** 注册好的铃（{@link #registerSound()} 之后非 null）。 */
+    public static SoundEvent BELL;
+
+    private static boolean soundRegistered;
+
+    /** 注册音效事件（两端都跑，幂等），由 {@code XiamenEsbObjects#register()} 调用。 */
+    public static void registerSound() {
+        if (soundRegistered) {
+            return;
+        }
+        soundRegistered = true;
+        BELL = Reg.sound(BELL_ID);
+    }
 
     public XiamenEmergencyButton(final Properties settings) {
         super(settings);
@@ -92,14 +115,17 @@ public class XiamenEmergencyButton extends HorizontalDirectionalBlock {
             return InteractionResult.PASS;
         }
         if (world.isClientSide) {
-            // 铃在客户端放：按键立刻响，不用等服务端往返
-            final SoundEvent bell = BuiltInRegistries.SOUND_EVENT.get(
-                    new ResourceLocation("mtrsteamloco", "bell"));
-            if (bell != null) {
-                world.playSound(player, pos, bell, SoundSource.BLOCKS, 1.4F, 1.0F);
-            }
+            // 铃在客户端放：按键立刻响，不用等服务端往返。
+            // 音频是我们自己打进 jar 的那一份（assets/mtrlte/sounds/esb_bell.ogg，
+            // 取自 ANTE 的发车铃），装不装 ANTE 都有声。
+            world.playSound(player, pos, bell(), SoundSource.BLOCKS, 1.4F, 1.0F);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    /** 我们自己的发车铃 {@code mtrlte:esb_bell}（未注册时退回原版音效，绝不静音）。 */
+    public static SoundEvent bell() {
+        return BELL != null ? BELL : net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value();
     }
 
     /** 与四份模型一一对应：薄片贴墙侧、贴图朝外（坐标逐项对齐 block 模型元素）。 */
