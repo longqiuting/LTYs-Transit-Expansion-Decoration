@@ -64,7 +64,7 @@ public final class ChargerObjects {
          registered = true;
          top = (ChargerBlock)Reg.block(TOP_ID, new ChargerBlock(settings(true), true, "charger_top", "tooltip.mtrlte.charger_top"));
          topItem = (Item)Reg.item(TOP_ID, new BlockItem(top, new Item.Properties()));
-         bottom = (ChargerBlock)Reg.block(BOTTOM_ID, new ChargerBlock(settings(false), false, "charger_bottom", "tooltip.mtrlte.charger_bottom"));
+         bottom = (ChargerBlock)Reg.block(BOTTOM_ID, new ChargerBlock(settings(false), false, "charger_bottom", null));
          bottomItem = (Item)Reg.item(BOTTOM_ID, new BlockItem(bottom, new Item.Properties()));
          blockEntityType = (BlockEntityType)Reg.blockEntityType(BE_ID, ChargerBlockEntity::new, new Block[]{top, bottom});
          powerBank = (PowerBankItem)Reg.item(POWER_BANK_ID, new PowerBankItem((new Item.Properties()).stacksTo(1)));

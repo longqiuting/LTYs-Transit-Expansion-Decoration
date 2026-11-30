@@ -44,7 +44,7 @@ public class PidsXiamenPoleBlock extends BlockPoleCheckBase {
    }
 
    public void appendHoverText(ItemStack stack, BlockGetter world, List<Component> tooltip, TooltipFlag context) {
-      tooltip.add(Component.translatable("tooltip.mtrlte.pids_xiamen_pole").withStyle(ChatFormatting.GRAY));
+      // 空实现：挂杆不再显示任何 tooltip（父类那条「只能放在 X 上面」也不成立）。
    }
 
    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {

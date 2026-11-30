@@ -273,6 +273,8 @@ public class ChargerBlock extends HorizontalDirectionalBlock implements EntityBl
    }
 
    public void appendHoverText(ItemStack stack, BlockGetter world, List<Component> tooltip, TooltipFlag context) {
-      tooltip.add(Component.translatable(this.tooltipKey).withStyle(ChatFormatting.GRAY));
+      if (this.tooltipKey != null) {
+         tooltip.add(Component.translatable(this.tooltipKey).withStyle(ChatFormatting.GRAY));
+      }
    }
 }

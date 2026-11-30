@@ -370,7 +370,6 @@ public class DrinksMachineBlock extends HorizontalDirectionalBlock implements En
 
    public void appendHoverText(ItemStack stack, BlockGetter world, List<Component> tooltip, TooltipFlag context) {
       tooltip.add(Component.translatable(this.tooltipKey).withStyle(ChatFormatting.GRAY));
-      tooltip.add(Component.translatable("tooltip.mtrlte.drinks_machine.price", new Object[]{3}).withStyle(ChatFormatting.GRAY));
    }
 
    public static enum Variant {

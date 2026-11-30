@@ -1,25 +1,19 @@
 package dev.js.mtrheadlight.xiamen;
 
-import java.util.List;
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.block.IBlock;
 import mtr.block.IBlock.EnumSide;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import org.jetbrains.annotations.Nullable;
 
 public class PsdAPGItem extends BlockItem {
    private final PsdAPGItem.Kind kind;
@@ -62,10 +56,7 @@ public class PsdAPGItem extends BlockItem {
       }
    }
 
-   public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> tooltip, TooltipFlag context) {
-      tooltip.add(Component.translatable(this.kind.translationKey()).withStyle(ChatFormatting.GRAY));
-      tooltip.add(Component.translatable("tooltip.mtrlte.texture_source").withStyle(ChatFormatting.DARK_GRAY));
-   }
+   // 物品 tooltip 已按需求整组删除（屏蔽门 / 玻璃 / 端部 / 半高 APG 一律不再加提示行）。
 
    public static boolean blocksNotReplaceable(UseOnContext context, int width, int height, Block blacklistBlock) {
       Direction facing = context.getHorizontalDirection();

@@ -23,7 +23,7 @@ public class XiamenBalanceMachineBlock extends XiamenMachineBlock implements Ent
    private static final double[] UPPER_BOX = new double[]{1.0D, 15.0D, 0.0D, 11.7D};
 
    public XiamenBalanceMachineBlock(BlockBehaviour.Properties settings) {
-      super(screenGlow(settings), LOWER_BOX, UPPER_BOX, "tooltip.mtrlte.balance_machine_xiamen");
+      super(screenGlow(settings), LOWER_BOX, UPPER_BOX, null); // 余额查询机不再显示 tooltip
    }
 
    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
