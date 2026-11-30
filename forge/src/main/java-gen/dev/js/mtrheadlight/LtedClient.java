@@ -31,6 +31,10 @@ public final class LtedClient implements ClientInit {
       (new dev.js.mtrheadlight.region.RegionalLogosClient()).onInitializeClient();
       (new dev.js.mtrheadlight.region.fuzhou.FuzhouMachinesClient()).onInitializeClient();
       dev.js.mtrheadlight.region.hk.MosaicClient.init();
+      // 第 3 批：PSL（cutout + 面板/门覆写接收器 + 第三方门补推）/ 紧急停车按钮 / 安全出口标志。
+      (new dev.js.mtrheadlight.xiamen.psl.PslClient()).onInitializeClient();
+      dev.js.mtrheadlight.xiamen.esb.XiamenEsbObjects.registerClient();
+      dev.js.mtrheadlight.xiamen.exit.ExitSignObjects.registerClient();
       dev.js.mtrheadlight.forge.platform.Renderers.ber(
               dev.js.mtrheadlight.region.hk.HkDestinationLights.entityType(),
               dev.js.mtrheadlight.region.hk.HkDestinationLightRenderer::new);

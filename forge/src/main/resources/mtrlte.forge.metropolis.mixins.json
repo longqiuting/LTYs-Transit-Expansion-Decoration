@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.js.mtrheadlight.mixin.metropolis",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "lted.refmap.json",
+  "plugin": "dev.js.mtrheadlight.mixin.metropolis.MetropolisMixinPlugin",
+  "mixins": [
+    "MetropolisDoorLockMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

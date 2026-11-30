@@ -45,3 +45,10 @@ side = "BOTH"
 # 保留它是为了让这份配置在以后迁 NeoForge 时不用再改。
 [[mixins]]
 config = "mtrlte.forge.mixins.json"
+# 第三批新增的两份软依赖配置（方速 / metropolis）：required:false + 类存在性插件，
+# 没装对应模组时整份跳过。与上面一样，只有 NeoForge 会读这一段，
+# Forge 1.20.1 真正生效的是 jar 清单里的 MixinConfigs（三份都在里面）。
+[[mixins]]
+config = "mtrlte.forge.fangsu.mixins.json"
+[[mixins]]
+config = "mtrlte.forge.metropolis.mixins.json"

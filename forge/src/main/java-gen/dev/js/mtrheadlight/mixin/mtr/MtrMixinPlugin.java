@@ -28,6 +28,12 @@ public final class MtrMixinPlugin implements IMixinConfigPlugin {
          return HostProbe.mtrRouteMap();
       } else if (mixinClassName.endsWith(".BlockPlatformDoorTypeMixin")) {
          return HostProbe.mtrBlockPlatform();
+      } else if (mixinClassName.endsWith(".PsdDoorOverrideMixin")) {
+         // PSL 隔离：目标是 MTR 的屏蔽门方块实体（两端都有，专用服务器也要生效）。
+         return HostProbe.mtrPsdDoorBlock();
+      } else if (mixinClassName.endsWith(".TrainDoorLockMixin")) {
+         // PSL 隔离：目标是 MTR 的列车开门逻辑（服务端类）。
+         return HostProbe.mtrTrain();
       } else {
          return !mixinClassName.endsWith(".RouteMapCacheKeyMixin") && !mixinClassName.endsWith(".RouteAsyncScopeMixin") ? HostProbe.mtrRouteMap() : HostProbe.mtrRouteMap();
       }

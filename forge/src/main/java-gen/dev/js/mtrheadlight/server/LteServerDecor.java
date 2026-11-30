@@ -37,6 +37,11 @@ public final class LteServerDecor implements CommonInit {
       }
 
       blockModule("xiamen objects", XiamenObjects::register);
+      // 厦门地铁紧急停车按钮（贴墙一格薄片，右键播发车铃）。
+      blockModule("xiamen emergency button", dev.js.mtrheadlight.xiamen.esb.XiamenEsbObjects::register);
+      // 厦门地铁屏蔽门 PSL（就地控制盘：隔离/复位 + 开关整个站台的门）。
+      blockModule("xiamen psl", dev.js.mtrheadlight.xiamen.psl.PslObjects::register);
+      blockModule("xiamen exit sign", dev.js.mtrheadlight.xiamen.exit.ExitSignObjects::register);
       blockModule("regional tabs", dev.js.mtrheadlight.region.RegionalTabs::register);
       blockModule("regional logo blocks", dev.js.mtrheadlight.region.RegionalLogos::register);
       blockModule("fuzhou ticket machine", dev.js.mtrheadlight.region.fuzhou.FuzhouMachines::register);

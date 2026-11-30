@@ -151,7 +151,10 @@ jar {
                 'Implementation-Vendor'   : 'LTE',
                 // Forge 1.20.1 靠 jar 清单里的 MixinConfigs 发现 mixin（ModFileParser 不读 mods.toml 的 [[mixins]]，
                 // 那是 NeoForge 才有的段落；见 net.minecraftforge.fml loading 的 MixinPlatformAgentDefault）。
-                'MixinConfigs'            : 'mtrlte.forge.mixins.json'
+                // 第三批起是三份配置：MTR（必需，含 PSL 隔离的门覆写/列车跳过）、方速、metropolis
+                // （后两份 required:false + 类存在性插件，没装对应模组时整份跳过）。
+                // 清单属性是逗号分隔的一份字符串。
+                'MixinConfigs'            : 'mtrlte.forge.mixins.json,mtrlte.forge.fangsu.mixins.json,mtrlte.forge.metropolis.mixins.json'
         ])
     }
 }
