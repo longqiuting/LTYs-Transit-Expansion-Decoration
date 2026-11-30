@@ -113,26 +113,20 @@ public final class XiamenStripPainter {
     public static final float INNER_RATIO = 0.58f;
 
     /**
-     * 终点箭头（v5.1，实拍照着来）：<b>长 / 宽（× 线宽）</b>。
+     * 终点箭头：<b>粗箭杆 + 粗 V 形 chevron</b>（与方向段 / 深圳线路图 / 门上面板同一个形状，
+     * 见 {@link ChevronArrow}）。两条 45° 臂、方头（CAP_BUTT）、尖端 MITER。
      *
-     * <p>实拍里箭尖顶住终点圆环、<b>箭杆就是线路本身</b>，头部是一个<b>宽三角</b>：
-     * 全长 ≈ 1.9×线宽、总宽 ≈ 2.3×线宽（{@link #TERM_ARROW_HALF} = 1.15×线宽 即半宽）。</p>
-     *
-     * <p>v5.1 的两处修正（实机截图暴露的问题）：</p>
      * <ul>
-     *   <li><b>主线必须停在箭头的底边</b>（v5 主线一直画到站点中心 = 箭尖那一带），
-     *       否则主线和箭头同色、粗细又大于箭尖附近，箭尖整个被“埋在”主线里 ——
-     *       看上去就是一个粗矩形 + 上下两根刺，不是箭头；</li>
+     *   <li><b>臂粗 = {@link #TERM_ARROW_THICK} × 线宽</b>；臂中线上下各
+     *       {@link ChevronArrow#SPAN_RATIO} × 臂粗（= 用户给的 0.46 : 0.13 垂直/粗细比例）；</li>
+     *   <li><b>主线画到 V 的内凹口</b>（{@code tipX ∓ √2×臂粗}），不是画到箭尖 —— 旧版主线停在
+     *       箭根外侧、和 V 之间留一条白缝，实机看着就是“带子和箭头断开了”；</li>
+     *   <li>凹口里再压 0.15×臂粗的同色填充，抗锯齿也咬得住；</li>
      *   <li><b>箭头是整张图最后画的一笔</b>，箭尖还要往环里压 {@link #TERM_ARROW_TIP_OVERLAP}px，
      *       这样箭尖 100% 露在最上层、又不会和圆环之间留白缝。</li>
      * </ul>
-     *
-     * <p><b>v7 结论：这里的几何 / 画序一点没动。</b>用户报的“尖没露出来”查下来是<b>镜像</b>的问题
-     * （{@link Model#direction} 只跟着 MTR 的 {@code flip} 走，方向 1 / 3 整条图不翻，箭头自然看着
-     * “停在原来那一端”），已按“一个方向值驱动全部元素”修好 —— 不要再改这里的尺寸 / 覆盖顺序。</p>
      */
-    public static final float TERM_ARROW_LEN = 1.90f;
-    public static final float TERM_ARROW_HALF = 1.15f;
+    public static final float TERM_ARROW_THICK = 1.45f;
 
     /** 箭尖往终点圆环里压的像素数（消掉描边抗锯齿留下的白缝；箭头最后画，压住也不算被覆盖）。 */
     public static final int TERM_ARROW_TIP_OVERLAP = 2;
@@ -640,10 +634,11 @@ public final class XiamenStripPainter {
             final int padLeft = Math.min(padX, Math.max(2, width / 3));
             final int padRight = padLeft;
             final int rightEdge = Math.max(padLeft + 2, width - padRight);
-            // v5.1：终点箭头改成“箭杆（= 主线）停在箭头底边 + 宽三角顶住圆环”——
-            // 主线不再画到站点中心，否则箭尖被同色的主线埋掉（实机截图里就是这个现象）。
-            final int termArrowLen = Math.max(4, Math.round(lineW * TERM_ARROW_LEN));
-            final int termArrowHalf = Math.max(3, Math.round(lineW * TERM_ARROW_HALF));
+            // 终点箭头：粗箭杆 + 粗 V 形 chevron（与方向段 / 深圳线路图 / 门上面板同一形状）。
+            // 主线画到 V 的内凹口（不是画到站心），否则箭尖会被同色的主线埋掉（实机截图里就是这个现象）。
+            final float termArrowT = Math.max(3f, lineW * TERM_ARROW_THICK);
+            final float termArrowSpan = termArrowT * ChevronArrow.SPAN_RATIO;
+            final int termArrowNotch = Math.round(ChevronArrow.notchInset(termArrowT));
             final float stepGuess = (float) Math.max(1, rightEdge - padLeft) / (count - 1);
             final float circle = Math.max(bandH * 0.09f,
                     Math.min(bandH * CIRCLE_RATIO, stepGuess * 0.62f));
@@ -725,9 +720,10 @@ public final class XiamenStripPainter {
             final int rightTipInset = Math.max(0, Math.round(visR[count - 1]) - TERM_ARROW_TIP_OVERLAP);
             // 箭尖顶住端点圆环的**外缘**（visR 已含描边），再往环里压 TERM_ARROW_TIP_OVERLAP px。
             final int leftTipX = xs[0] + leftTipInset;
-            final int leftBaseX = leftTipX + termArrowLen;
+            // V 的内凹口：主线要画到这里（不是停在箭尖下面）——箭头和主线同色连成一体。
+            final int leftBaseX = leftTipX + termArrowNotch;
             final int rightTipX = xs[count - 1] - rightTipInset;
-            final int rightBaseX = rightTipX - termArrowLen;
+            final int rightBaseX = rightTipX - termArrowNotch;
 
             // ---- 主线（v5.1：从 PAD_X 起、到 宽 - PAD_X 止；有箭头那一头停在箭头底边）----
             // v9：两端改成对齐「端头标记画出来的外缘」—— 起点站那侧 = 视觉首站的 markR，
@@ -809,10 +805,12 @@ public final class XiamenStripPainter {
             // 顺序：白底 → 主线 → 所有圆环 → 站名 → 箭头。箭头画在最后 = 箭尖永远在最上层，
             // 压在圆环上 1–2px 也是箭头在上，不会被任何东西盖住。
             if (arrowLeft) {
-                drawTerminalArrow(g, leftTipX, leftBaseX, lineY, termArrowHalf, lineRgb);
+                drawTerminalArrow(g, leftTipX, leftBaseX, lineY, termArrowT, termArrowSpan,
+                        lineRgb, false);
             }
             if (arrowRight) {
-                drawTerminalArrow(g, rightTipX, rightBaseX, lineY, termArrowHalf, lineRgb);
+                drawTerminalArrow(g, rightTipX, rightBaseX, lineY, termArrowT, termArrowSpan,
+                        lineRgb, true);
             }
 
             lastBandH = bandH;
@@ -821,7 +819,7 @@ public final class XiamenStripPainter {
             lastCurrent = Math.round(curD);
             lastNameSize = Math.round(nameSize);
             lastTerminalRing = Math.round(circle);
-            lastTerminalArrow = termArrowLen;
+            lastTerminalArrow = Math.round(ChevronArrow.width(termArrowT));
         } finally {
             g.dispose();
         }
@@ -829,26 +827,15 @@ public final class XiamenStripPainter {
     }
 
     /**
-     * 终点箭头（v5.1，实拍样式）：<b>与线路同色的实心宽三角</b>，三角形的底边接主线、箭尖顶住终点圆环。
+     * 终点箭头：粗箭杆 + 粗 V 形 chevron（形状统一走 {@link ChevronArrow}）。
      *
-     * <ul>
-     *   <li><b>箭杆 = 主线本身</b>：调用方让主线停在 {@code baseX}，所以这条三角就是“箭头”那一段，
-     *       不会和主线重叠成一根粗矩形（v5 的箭尖就是被同色主线埋掉的）；</li>
-     *   <li>{@code tipX} 由调用方算好：顶在圆环外缘、并往环里压 {@link #TERM_ARROW_TIP_OVERLAP}px，
-     *       且这一步是整张图<b>最后</b>画的 —— 重叠处也是箭头在上、箭尖 100% 露出；</li>
-     *   <li>宽三角：总宽 2.3×线宽、长 1.9×线宽（{@link #TERM_ARROW_HALF} / {@link #TERM_ARROW_LEN}）。</li>
-     * </ul>
-     *
-     * @param tipX    箭尖 x（flip 时在圆环右边、否则在左边）
-     * @param baseX   三角形底边 x（靠主线那一侧，主线正好画到这里）
+     * @param tipX  箭尖 x（顶住终点圆环，并按 {@link #TERM_ARROW_TIP_OVERLAP} 压进环里）
+     * @param baseX V 的内凹口 x —— 主线正好画到这里，箭头与主线同色相连，中间不留白缝
      */
-    private static void drawTerminalArrow(final Graphics2D g, final int tipX, final int baseX, final int lineY,
-                                          final int half, final int rgb) {
-        if (half <= 0 || tipX == baseX) {
-            return;
-        }
-        g.setColor(new Color(rgb));
-        g.fillPolygon(new int[]{tipX, baseX, baseX}, new int[]{lineY, lineY - half, lineY + half}, 3);
+    private static void drawTerminalArrow(final Graphics2D g, final int tipX, final int baseX,
+                                          final int lineY, final float thickness, final float span,
+                                          final int rgb, final boolean rightward) {
+        ChevronArrow.paint(g, new Color(rgb), baseX, tipX, lineY, thickness, span, rightward);
     }
 
     /**

@@ -80,15 +80,18 @@ public final class ShenzhenDirectionPanel {
 
             final Color lineColor = new Color((lineRgb >> 16) & 0xFF, (lineRgb >> 8) & 0xFF,
                     lineRgb & 0xFF);
-            final int arrowHalf = Math.max(6, Math.round(height * 0.058f));
-            // 箭尖与端点圆的<b>间隙</b>（0.03×面板高）：箭尖不顶圆、不压线；
-            // 线路带只画到箭头<b>根部</b>（V 的开口那一侧），所以线不会穿过 V 里。
+            // 箭头：粗箭杆 + 粗 V 形 chevron（形状统一走 {@link ChevronArrow}，与方向段 / 线路图一致）。
+            // 臂粗 ≈ 1.9× 线路带；线路带画到 V 的<b>内凹口</b>（不是箭尖），凹口里再压一小段同色
+            // 填充 —— 带子和箭头之间不再留白缝（旧版线路带停在 V 外侧，实机上就是断开的）。
+            final float arrowT = Math.max(5f, stroke * 1.9f);
+            final float arrowSpan = arrowT * ChevronArrow.SPAN_RATIO;
+            final int arrowNotch = Math.round(ChevronArrow.notchInset(arrowT));
+            // 箭尖与端点圆的间隙（0.03×面板高）：箭尖不顶圆、不压线。
             final int arrowClear = Math.max(2, Math.round(height * 0.030f));
             final int rightTip = rightX - radius - arrowClear;
             final int leftTip = leftX + radius + arrowClear;
-            // 箭根 = 箭尖往圆的反方向退 arrowHalf；线路带停在箭根。
-            final int lineLeft = arrowLeft ? leftTip + arrowHalf : leftX + radius;
-            final int lineRight = arrowRight ? rightTip - arrowHalf : rightX - radius;
+            final int lineLeft = arrowLeft ? leftTip + arrowNotch : leftX + radius;
+            final int lineRight = arrowRight ? rightTip - arrowNotch : rightX - radius;
 
             // 线路带：行进方向前方 = 线路色，已过区间 = 灰（mirrored 时左右互换）
             g.setStroke(new BasicStroke(stroke, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
@@ -97,23 +100,12 @@ public final class ShenzhenDirectionPanel {
             g.setColor(new Color(mirrored ? LINE_GRAY : lineRgb));
             g.drawLine(midX, lineY, lineRight, lineY);
 
-            // 箭头（线路色，粗 V 形）：0 不画 / 1 左端朝左 / 2 右端朝右 / 3 两端
-            final int bar = Math.max(4, Math.round(height * 0.030f));
-            g.setColor(lineColor);
-            g.setStroke(new BasicStroke(bar, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
+            // 箭头（线路色，粗箭杆 + 粗 V）：0 不画 / 1 左端朝左 / 2 右端朝右 / 3 两端
             if (arrowLeft) {
-                final java.awt.geom.Path2D.Float leftPath = new java.awt.geom.Path2D.Float();
-                leftPath.moveTo(leftTip + arrowHalf, lineY - arrowHalf);
-                leftPath.lineTo(leftTip, lineY);
-                leftPath.lineTo(leftTip + arrowHalf, lineY + arrowHalf);
-                g.draw(leftPath);
+                ChevronArrow.paint(g, lineColor, lineLeft, leftTip, lineY, arrowT, arrowSpan, false);
             }
             if (arrowRight) {
-                final java.awt.geom.Path2D.Float arrowPath = new java.awt.geom.Path2D.Float();
-                arrowPath.moveTo(rightTip - arrowHalf, lineY - arrowHalf);
-                arrowPath.lineTo(rightTip, lineY);
-                arrowPath.lineTo(rightTip - arrowHalf, lineY + arrowHalf);
-                g.draw(arrowPath);
+                ChevronArrow.paint(g, lineColor, lineRight, rightTip, lineY, arrowT, arrowSpan, true);
             }
 
             // 站点圆：两端空心，本站实心红；<b>下一站 = 线路色</b>（行进方向那一侧），上一站 = 灰

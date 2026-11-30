@@ -1,5 +1,6 @@
 // 深圳地铁版「往 XX 方向」段：中文「往X」+ 英文「To X」+ 线路色大圆角标（线路号 / 号线 / Line N）
-// + 黑色粗实心直角箭头。纯 AWT（不引用 MC / MTR 类型，可离线预览），与 ShenzhenRouteMap /
+// + 黑色「粗箭杆 + 粗 V 形 chevron」箭头（与厦门款、线路图、门上面板同一个形状，见 ChevronArrow）。
+// 纯 AWT（不引用 MC / MTR 类型，可离线预览），与 ShenzhenRouteMap /
 // ShenzhenDirectionPanel 是三套独立版式：线路图是站序条带，站名面板是本站/上下站，
 // 这一张是“往终点站方向”。
 //
@@ -8,18 +9,16 @@
 //   [To ShaTian]    [    |Line 14]
 //    · 中文 0.40h 粗体黑；英文 0.28×中文，居中对齐中文块
 //    · 线路色圆角矩形高 0.55h、大圆角；号码 0.62×矩形高，右侧上下两行小字各 0.22~0.24
-//    · 箭头：实心直角箭头（不是 V 形 chevron），总高 0.46h（≈ 线路号圆角标 0.55h 的视觉高度）、
-//      杆粗 0.13h、长 0.30h、头部长 0.15h，与厦门款共用同一个形状
+//    · 箭头：粗箭杆 + 粗 V（45°，臂粗 = 杆粗 0.13h，臂中线上下各 0.23h，方头臂端），
+//      箭杆从占位区左沿一直填到 V 的内凹口 —— 与箭头无缝相连
 //    · 全体垂直居中（箭头对准文字块中线）；左边距 ≥0.06h，箭头尖端离右边 0.05h
 package dev.js.mtrheadlight.xiamen;
 
-import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 
@@ -65,17 +64,11 @@ public final class ShenzhenDirectionArrow {
     /** 圆角标里「号线 / Line N」字号 ÷ 标高（0.22~0.24）。 */
     public static final float BADGE_SIDE_RATIO = 0.23f;
 
-    /** 箭头总长 ÷ h（粗大直角箭头，远看仍是一支「➜」）。 */
-    public static final float ARROW_LEN_RATIO = 0.30f;
+    /** 箭头总长 ÷ h（含箭杆；尾端到箭尖，放得下整支 V + 一段看得见的箭杆）。 */
+    public static final float ARROW_LEN_RATIO = 0.50f;
 
-    /** 箭头总高（上下三角尖到尖）÷ h —— 与线路号圆角标同高。 */
-    public static final float ARROW_HEIGHT_RATIO = 0.46f;
-
-    /** 箭杆粗细 ÷ h（明显粗于文字笔画）。 */
+    /** 箭杆粗细 ÷ h（= 臂粗）；垂直总高 = 3.54×杆粗 ≈ 0.46h。 */
     public static final float ARROW_THICK_RATIO = 0.13f;
-
-    /** 箭头头部水平长度 ÷ h。 */
-    public static final float ARROW_HEAD_LEN_RATIO = 0.15f;
 
     private ShenzhenDirectionArrow() {
     }
@@ -295,37 +288,23 @@ public final class ShenzhenDirectionArrow {
     }
 
     /**
-     * 实心直角箭头（{@code rightward = false} 时朝左）。
+     * 粗箭杆 + 粗 V 形 chevron（{@code rightward = false} 时整支左右镜像）。
      *
-     * <p>不是 V 形 chevron：一根粗箭杆 + 一个直角三角形箭头，整块填充。尺寸全部按面板高
-     * {@code h} 取比例 —— 总高 0.46h（三角半高 0.23h）、杆粗 0.13h、总长 0.30h、
-     * 头部长 0.15h。厦门款（{@link XiamenDirectionArrow}）用同一个方法，两款的箭头形状完全一致。</p>
+     * <p>形状由 {@link ChevronArrow} 统一给出：箭杆与两条 45° 臂同粗 0.13h、方头（CAP_BUTT）、
+     * 尖端 MITER；整支箭头高 3.54×臂粗 ≈ 0.46h、宽 ≈ 0.28h、总长 0.50h（含箭杆）。箭杆从占位区
+     * 左沿一直填到 V 的内凹口（不是停在箭尖），所以和色带 / 色块之间不会有白缝。</p>
      *
-     * @param x   占位区左边缘（箭头尖端在 {@code x} 或 {@code x + len}）
+     * @param x   占位区左边缘（右行时箭尖在 {@code x + len}，左行时箭尖在 {@code x}）
      * @param cy  箭头垂直中心（调用方传文字块中线，保证居中）
      * @param h   面板高（决定箭头尺寸）
      */
     static void drawArrow(final Graphics2D g, final Color color, final float x, final float cy,
                           final float h, final boolean rightward) {
         final float len = h * ARROW_LEN_RATIO;
-        final float thick = Math.min(h * ARROW_THICK_RATIO, len * 0.6f);
-        final float headHalf = h * ARROW_HEIGHT_RATIO * 0.5f;
-        // 头部长 0.15h（略短于半高 → 头比 45° 更张开一些，整体仍是粗「➜」）。
-        final float headLen = Math.min(h * ARROW_HEAD_LEN_RATIO, len * 0.7f);
+        final float thickness = h * ARROW_THICK_RATIO;
+        final float span = thickness * ChevronArrow.SPAN_RATIO;
         final float tipX = rightward ? x + len : x;
-        final float backX = rightward ? tipX - headLen : tipX + headLen;
         final float tailX = rightward ? x : x + len;
-        final Path2D.Float p = new Path2D.Float();
-        p.moveTo(tailX, cy - thick / 2f);
-        p.lineTo(backX, cy - thick / 2f);
-        p.lineTo(backX, cy - headHalf);
-        p.lineTo(tipX, cy);
-        p.lineTo(backX, cy + headHalf);
-        p.lineTo(backX, cy + thick / 2f);
-        p.lineTo(tailX, cy + thick / 2f);
-        p.closePath();
-        g.setColor(color);
-        g.fill(p);
-        g.setStroke(new BasicStroke(1f));
+        ChevronArrow.paint(g, color, tailX, tipX, cy, thickness, span, rightward);
     }
 }

@@ -91,15 +91,19 @@ public final class ShenzhenRouteMap {
             }
 
             // ---- 线路带 + 终点箭头（4 档：0 不画 / 1 左端 / 2 右端 / 3 两端）
-            final int arrowLen = Math.max(10, Math.round(thick * 2.6f));
-            final int arrowHalf = Math.max(7, Math.round(thick * 1.7f));
+            // 箭头：粗箭杆 + 粗 V 形 chevron（与方向段 / 门上面板同一个形状，见 {@link ChevronArrow}）；
+            // 臂粗 ≈ 1.45× 线路带、两条 45° 臂、方头。线路带画到 V 的<b>内凹口</b>（不是箭尖），
+            // 凹口里再压一小段同色填充 → 带子和箭头之间不会露白缝。
+            final float arrowT = Math.max(5f, thick * 1.45f);
+            final float arrowSpan = arrowT * ChevronArrow.SPAN_RATIO;
+            final int arrowNotch = Math.round(ChevronArrow.notchInset(arrowT));
             final int leftCx = xs[minIndex(xs)];
             final int rightCx = xs[maxIndex(xs)];
             // 箭尖顶着端点圆的外沿：左端箭尖朝左、右端箭尖朝右
             final int leftTipX = leftCx + radius + 2;
             final int rightTipX = rightCx - radius - 2;
-            final int lineLeft = arrowLeft ? leftTipX : leftCx;
-            final int lineRight = arrowRight ? rightTipX : rightCx;
+            final int lineLeft = arrowLeft ? leftTipX + arrowNotch : leftCx;
+            final int lineRight = arrowRight ? rightTipX - arrowNotch : rightCx;
 
             g.setStroke(new BasicStroke(thick, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
             final int curX = xs[current];
@@ -122,10 +126,10 @@ public final class ShenzhenRouteMap {
             }
 
             if (arrowLeft) {
-                drawChevron(g, lineColor, leftTipX, bandY, arrowLen, arrowHalf, false);
+                drawChevron(g, lineColor, lineLeft, leftTipX, bandY, arrowT, arrowSpan, false);
             }
             if (arrowRight) {
-                drawChevron(g, lineColor, rightTipX, bandY, arrowLen, arrowHalf, true);
+                drawChevron(g, lineColor, lineRight, rightTipX, bandY, arrowT, arrowSpan, true);
             }
 
             // ---- 站点圆
@@ -285,18 +289,16 @@ public final class ShenzhenRouteMap {
         }
     }
 
-    private static void drawChevron(final Graphics2D g, final Color color, final int tipX,
-                                    final int lineY, final int len, final int half,
-                                    final boolean rightward) {
-        final int dir = rightward ? 1 : -1;
-        final int bar = Math.max(3, Math.round(half * 0.42f));
-        final java.awt.geom.Path2D.Float path = new java.awt.geom.Path2D.Float();
-        path.moveTo(tipX - dir * half, lineY - half);
-        path.lineTo(tipX, lineY);
-        path.lineTo(tipX - dir * half, lineY + half);
-        g.setColor(color);
-        g.setStroke(new BasicStroke(bar, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
-        g.draw(path);
+    /**
+     * 终点箭头：粗箭杆 + 粗 V 形 chevron（形状统一走 {@link ChevronArrow}，与方向段 / 门上面板一致）。
+     *
+     * @param baseX 线路带终点 = V 的<b>内凹口</b>（线路带画到这里，不是画到箭尖，接缝无白线）
+     * @param tipX  箭尖 x（MITER 尖角正好落在这里，顶着端点圆）
+     */
+    private static void drawChevron(final Graphics2D g, final Color color, final float baseX,
+                                    final int tipX, final int lineY, final float thickness,
+                                    final float span, final boolean rightward) {
+        ChevronArrow.paint(g, color, baseX, tipX, lineY, thickness, span, rightward);
     }
 
     private static int minIndex(final int[] values) {
