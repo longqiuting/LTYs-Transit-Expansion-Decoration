@@ -36,6 +36,10 @@ public abstract class RouteMapCacheKeyMixin {
             remap = false)
     private String lte$scopedKey(final String format, final Object[] args) {
         final String key = String.format(format, args);
+        if (XiamenRouteScope.active() && args.length > 0 && args[0] instanceof Long) {
+            XiamenRouteScope.rememberPlatform(((Long) args[0]).longValue(),
+                    XiamenRouteScope.brand(), XiamenRouteScope.kind());
+        }
         final String suffix = XiamenRouteScope.cacheKeySuffix() + WallSignLogos.cacheKeySuffix();
         return suffix.isEmpty() ? key : key + suffix;
     }

@@ -108,7 +108,8 @@ public final class XiamenRouteStrip {
             final int lineRgb = XiamenRouteStyle.lineColor(cfg, route, details.routeName);
 
             // 深圳的吊板画「本站 + 上一站/下一站」，不画整条线路图；玻璃仍然是线路图。
-            if ("shenzhen".equals(XiamenRouteScope.brand()) && "top".equals(XiamenRouteScope.kind())) {
+            if ("shenzhen".equals(XiamenRouteScope.brandFor(platformId))
+                    && "top".equals(XiamenRouteScope.kindFor(platformId))) {
                 final int idx = Math.max(0, Math.min(count - 1, details.currentStationIndex));
                 final String cur = modelName(stations, idx);
                 final String curEn = modelNameEn(stations, idx);
@@ -466,7 +467,7 @@ public final class XiamenRouteStrip {
                 return null;
             }
             // 深圳：同一块位置改画「本站 + 上一站 / 下一站 + 线路带 + 实心红点」。
-            if ("shenzhen".equals(XiamenRouteScope.brand())) {
+            if ("shenzhen".equals(XiamenRouteScope.brandFor(platformId))) {
                 final ClientCache.PlatformRouteDetails primary = all.get(0);
                 if (primary != null) {
                     final java.util.List<ClientCache.PlatformRouteDetails.StationDetails> stations =

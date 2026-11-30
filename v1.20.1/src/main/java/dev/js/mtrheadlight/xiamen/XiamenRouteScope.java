@@ -95,6 +95,28 @@ public final class XiamenRouteScope {
     /** 线路图是在 ForkJoinPool 工作线程上生成的 —— ThreadLocal 传不过去，这里留一份“最近一次”兜底。 */
     private static volatile String lastBrand;
     private static volatile String lastKind;
+    /** 站台 id → {品牌, 部件}：线路图在别的线程生成，按站台查才不会串品牌。 */
+    private static final java.util.concurrent.ConcurrentHashMap<Long, String[]> PLATFORM_INFO =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 渲染线程上（key 生成时）把「这个站台属于哪个品牌/部件」记下来。 */
+    public static void rememberPlatform(final long platformId, final String brand, final String kind) {
+        if (brand == null && kind == null) {
+            return;
+        }
+        PLATFORM_INFO.put(Long.valueOf(platformId), new String[] {brand, kind});
+    }
+
+    /** 按站台查品牌；查不到再退回线程局部的值。 */
+    public static String brandFor(final long platformId) {
+        final String[] info = PLATFORM_INFO.get(Long.valueOf(platformId));
+        return info != null && info[0] != null ? info[0] : brand();
+    }
+
+    public static String kindFor(final long platformId) {
+        final String[] info = PLATFORM_INFO.get(Long.valueOf(platformId));
+        return info != null && info[1] != null ? info[1] : kind();
+    }
 
     /** 当前渲染的是哪个品牌的门（{@code xiamen} / {@code shenzhen}），吊板版式按它分流。 */
     public static void brand(final String brand) {
@@ -168,7 +190,7 @@ public final class XiamenRouteScope {
             return "";
         }
         // 品牌 / 吊板或玻璃也必须进 key：否则深圳会直接拿到厦门那张缓存图（同一站台同一方向）。
-        return "_lte" + STATE.get()[2]
+        return "_lte8" + STATE.get()[2]
                 + "_" + (brand() == null ? "" : brand())
                 + "_" + (kind() == null ? "" : kind());
     }
