@@ -469,8 +469,27 @@ public final class XiamenPsdBlocks {
 
         private final XiamenLine line;
 
+        /** {@code true} = 纯玻璃版（无线路图）：除了名字与「不画内容」以外与普通玻璃完全一致。 */
+        private final boolean plain;
+
         public ApgGlass(final XiamenLine line) {
+            this(line, false);
+        }
+
+        /**
+         * @param plain {@code true} 时这一块是「无线路图」的纯玻璃 ——
+         *              {@link XiamenApgGlassRenderer} 看到它就一点都不画（getRenderType → NONE、
+         *              renderAdditional 直接 return），只剩 blockstate 里的透明玻璃模型。
+         *              其余（属性、方块实体、放置、连边、掉落）与同线路的普通玻璃逐项相同。
+         */
+        public ApgGlass(final XiamenLine line, final boolean plain) {
             this.line = line;
+            this.plain = plain;
+        }
+
+        /** 纯玻璃（不画线路图 / 站名 / 方向）。 */
+        public boolean isPlain() {
+            return this.plain;
         }
 
         @Override
@@ -485,7 +504,10 @@ public final class XiamenPsdBlocks {
 
         @Override
         public Item asItem() {
-            return itemOrAir(XiamenObjects.set(this.line).apgGlassItem);
+            // 纯玻璃版有自己的物品（同一个方块 id）；普通玻璃一个字节都没变。
+            return this.plain
+                    ? itemOrAir(XiamenObjects.plainApgGlassItem())
+                    : itemOrAir(XiamenObjects.set(this.line).apgGlassItem);
         }
 
         /**

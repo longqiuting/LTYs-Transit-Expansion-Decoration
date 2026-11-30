@@ -739,5 +739,6 @@
   "block.mtrlte.psd_top_shenzhen": "Shenzhen Metro PSD Top",
   "block.mtrlte.apg_door_shenzhen": "Shenzhen Metro APG Door",
   "block.mtrlte.apg_glass_shenzhen": "Shenzhen Metro APG Glass",
+  "block.mtrlte.apg_glass_shenzhen_plain": "Shenzhen APG Glass (Plain)",
   "block.mtrlte.apg_end_shenzhen": "Shenzhen Metro APG End"
 }

@@ -93,12 +93,21 @@ public final class ShenzhenDirectionPanel {
             final int lineLeft = arrowLeft ? leftTip + arrowNotch : leftX + radius;
             final int lineRight = arrowRight ? rightTip - arrowNotch : rightX - radius;
 
-            // 线路带：行进方向前方 = 线路色，已过区间 = 灰（mirrored 时左右互换）
+            // 线路带：只有 1（向左）/ 2（向右）才区分已过区间（灰）；
+            // 0（无方向）和 3（两端）整条带子都是线路色，不分左右 —— 以前默认「左灰右色」，
+            // 结果 0 / 3 左边那半截永远是灰的。
             g.setStroke(new BasicStroke(stroke, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
-            g.setColor(new Color(mirrored ? lineRgb : LINE_GRAY));
-            g.drawLine(lineLeft, lineY, midX, lineY);
-            g.setColor(new Color(mirrored ? LINE_GRAY : lineRgb));
-            g.drawLine(midX, lineY, lineRight, lineY);
+            final int bandLeft = dir == 2 ? LINE_GRAY : lineRgb;
+            final int bandRight = dir == 1 ? LINE_GRAY : lineRgb;
+            if (bandLeft == bandRight) {
+                g.setColor(new Color(lineRgb));
+                g.drawLine(lineLeft, lineY, lineRight, lineY);
+            } else {
+                g.setColor(new Color(bandLeft));
+                g.drawLine(lineLeft, lineY, midX, lineY);
+                g.setColor(new Color(bandRight));
+                g.drawLine(midX, lineY, lineRight, lineY);
+            }
 
             // 箭头（线路色，粗箭杆 + 粗 V）：0 不画 / 1 左端朝左 / 2 右端朝右 / 3 两端
             if (arrowLeft) {

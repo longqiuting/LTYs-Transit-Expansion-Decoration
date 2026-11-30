@@ -95,6 +95,20 @@ public final class XiamenObjects {
     public static final Identifier CORE_TAB_ID = new Identifier(NAMESPACE, "core");
 
     /**
+     * 深圳半高玻璃「无线路图」版：{@code mtrlte:apg_glass_shenzhen_plain}。
+     *
+     * <p>和 {@code apg_glass_shenzhen} 是<b>同一套东西</b>（同方块类、同属性、同方块实体类型、
+     * 同 blockstate / 模型、同一个物品栏图标），差别只有两处：
+     * <ol>
+     *   <li>名字（lang 里单独一条）；</li>
+     *   <li>渲染器看到它就不画 —— 线路图 / 站名 / 方向箭头 / 色带全无，只剩透明玻璃模型。</li>
+     * </ol>
+     * 它<b>不</b>参与 {@link #blocksOf} 的「每线路一块」逻辑，所以普通玻璃那一套 id / 行为零改动。
+     */
+    public static final Identifier PLAIN_APG_GLASS_ID =
+            new Identifier(NAMESPACE, "apg_glass_shenzhen_plain");
+
+    /**
      * 一条线路的整套屏蔽门：7 个方块、6 个物品（吊板没有物品形态）、7 个 id。
      *
      * <p>字段在 {@link #register()} 里按线路逐个填，所以是 public 而非 final —— 注册完成后就只读。
@@ -159,6 +173,9 @@ public final class XiamenObjects {
     private static BlockEntityType<XiamenPsdBlocks.TileEntityXiamenPSDTop> psdTopEntityType;
     private static BlockEntityType<XiamenPsdBlocks.TileEntityXiamenAPGDoor> apgDoorEntityType;
     private static BlockEntityType<XiamenPsdBlocks.TileEntityXiamenAPGGlass> apgGlassEntityType;
+    /** 深圳纯玻璃（{@link #PLAIN_APG_GLASS_ID}）：一个方块 + 一个同 id 物品。 */
+    private static XiamenPsdBlocks.ApgGlass plainApgGlass;
+    private static Item plainApgGlassItem;
     private static boolean registered;
 
     private XiamenObjects() {
@@ -262,6 +279,16 @@ public final class XiamenObjects {
         return apgGlassEntityType;
     }
 
+    /** 深圳半高玻璃「无线路图」版方块（{@code mtrlte:apg_glass_shenzhen_plain}），未注册时为 {@code null}。 */
+    public static XiamenPsdBlocks.ApgGlass plainApgGlass() {
+        return plainApgGlass;
+    }
+
+    /** 深圳半高玻璃「无线路图」版的物品（同 id，图标与普通深圳玻璃完全一样）。 */
+    public static Item plainApgGlassItem() {
+        return plainApgGlassItem;
+    }
+
     /** 方块 + 方块物品 + BlockEntity + 创造页签，{@code main} 入口调一次。 */
     public static void register() {
         if (registered) {
@@ -279,6 +306,7 @@ public final class XiamenObjects {
             }
         }
         logo = registerLogo(LOGO_ID);
+        registerShenzhenPlainGlass();
 
         // 一个 BE 类型对五条线路的同种方块（老存档的 BE id 不变）。
         psdDoorEntityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, PSD_DOOR_BE_ID,
@@ -292,7 +320,7 @@ public final class XiamenObjects {
                         blocksOf(s -> s.apgDoor)).build());
         apgGlassEntityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, APG_GLASS_BE_ID,
                 FabricBlockEntityTypeBuilder.create(XiamenPsdBlocks.TileEntityXiamenAPGGlass::new,
-                        blocksOf(s -> s.apgGlass)).build());
+                        apgGlassBlocks()).build());
 
         // 页签图标是一个只画图标的物品（见 TabIcons 的类注释），不是这一页里的门扇 / 玻璃。
         TabIcons.register();
@@ -342,7 +370,45 @@ public final class XiamenObjects {
         entries.add(set.end);
         entries.add(set.apgDoor);
         entries.add(set.apgGlass);
+        // 深圳那一套在半高玻璃后面紧跟「无线路图」版（仅名称 / 画面不同）。
+        if (set.line == XiamenLine.SZ && plainApgGlass != null) {
+            entries.add(plainApgGlass);
+        }
         entries.add(set.apgEnd);
+    }
+
+    /**
+     * 深圳纯玻璃（{@code mtrlte:apg_glass_shenzhen_plain}）的注册。
+     *
+     * <p>单独一个方法、单独 try/catch：它<b>不是</b> {@link LineSet} 的第七块，
+     * 也没进 {@code blocksOf(...)}，所以任何一步出问题都只影响这一块，
+     * 五条线路的普通玻璃（id / BE / NBT / 行为）一个字节都不动。
+     */
+    private static void registerShenzhenPlainGlass() {
+        try {
+            // 同一个方块类，只多一个 plain 标记：属性、方块实体、放置、连边全部走同一份代码。
+            plainApgGlass = new XiamenPsdBlocks.ApgGlass(XiamenLine.SZ, true);
+            Registry.register(Registries.BLOCK, PLAIN_APG_GLASS_ID, plainApgGlass);
+            plainApgGlassItem = Registry.register(Registries.ITEM, PLAIN_APG_GLASS_ID,
+                    new PsdAPGItem(plainApgGlass, PsdAPGItem.Kind.APG_GLASS, new Item.Settings()));
+            LteLog.LOGGER.info("[lte] shenzhen plain apg glass: {}", PLAIN_APG_GLASS_ID);
+        } catch (final Throwable t) {
+            plainApgGlass = null;
+            plainApgGlassItem = null;
+            RegistrySelfCheck.purgePending("shenzhen plain apg glass");
+            LteLog.LOGGER.error("[lte] shenzhen plain apg glass failed to register - skipping", t);
+        }
+    }
+
+    /** 半高玻璃的 BE 类型要覆盖的方块：五条线路各一块 + 深圳纯玻璃。 */
+    private static Block[] apgGlassBlocks() {
+        final Block[] normal = blocksOf(s -> s.apgGlass);
+        if (plainApgGlass == null) {
+            return normal;
+        }
+        final Block[] all = java.util.Arrays.copyOf(normal, normal.length + 1);
+        all[normal.length] = plainApgGlass;
+        return all;
     }
 
     /** 五条线路的同种方块（给 BE 类型用）。 */

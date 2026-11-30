@@ -103,6 +103,10 @@ public final class XiamenClient implements ClientModInitializer {
             put(set.apgEnd, line + " apg end");
         }
         put(XiamenObjects.logo(), "logo");
+        // 深圳半高玻璃「无线路图」版：同普通玻璃一样是 cutout（贴图中间 alpha=0）。
+        if (XiamenObjects.plainApgGlass() != null) {
+            put(XiamenObjects.plainApgGlass(), "shenzhen apg glass plain");
+        }
 
         // 6) 站外标志（4 个）：贴图是大片 alpha=0 的灯箱牌，同样必须 cutout。
         for (dev.js.mtrheadlight.xiamen.sign.StationSignObjects.Entry entry

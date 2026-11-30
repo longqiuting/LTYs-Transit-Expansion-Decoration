@@ -56,6 +56,20 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
     }
 
     /**
+     * 这一格是不是「无线路图」的纯玻璃（深圳半高玻璃 plain 版）。
+     *
+     * <p>它和深圳普通玻璃是同一套方块类、同一套属性 / 模型，唯一区别就是这个实例上的
+     * {@link XiamenPsdBlocks.ApgGlass#isPlain()} 标记。命中时
+     * {@link #getRenderType} 返回 {@code NONE}、{@link #renderAdditional} 直接 return ——
+     * 线路图 / 站名 / 方向箭头 / 色带一样都不画，画面只剩 blockstate 里的透明玻璃模型。
+     */
+    private static boolean isPlainGlass(final BlockState state) {
+        return state != null
+                && state.getBlock() instanceof XiamenPsdBlocks.ApgGlass glass
+                && glass.isPlain();
+    }
+
+    /**
      * 内容画在哪一半：<b>上半格</b>。
      *
      * <p>这不是照抄 MTR 的 {@code HALF == LOWER → NONE}，而是先定下<b>我们自己的</b>几何：
@@ -92,6 +106,12 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
         // 注意 pos 是 MTR 传进来的「整段最左/最前一格」——整段共用一张图，段内每一格同值。
         final SegmentPlanner.Segment segment = SegmentPlanner.forGlass(pos.getX(), pos.getZ());
         final SegmentPlanner.Segment drawSegment = isContentHalf(state) ? segment : null;
+        // ★ 深圳纯玻璃：什么都不画（MTR 的 route map / 站名 / 方向箭头 / 色带全部跳过）。
+        if (isPlainGlass(state)) {
+            XM_DIRECTION.remove();
+            SZ_SEGMENT.remove();
+            return RenderRouteBase.RenderType.NONE;
+        }
         // ★ 深圳：直接 NONE —— 不请求 MTR 的 route map / direction arrow。
         if (isShenzhen(state)) {
             XM_DIRECTION.remove();
@@ -133,6 +153,12 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
                                     final long platformId, final BlockState state,
                                     final int leftBlocks, final int rightBlocks,
                                     final Direction facing, final int color, final int light) {
+        // 深圳纯玻璃：不画内容（也不画色带）。
+        if (isPlainGlass(state)) {
+            XM_DIRECTION.remove();
+            SZ_SEGMENT.remove();
+            return;
+        }
         if (isShenzhen(state)) {
             renderOwnPanel(storedMatrixTransformations, platformId, state, SZ_SEGMENT.get(),
                     true, leftBlocks, rightBlocks, facing, color, light);

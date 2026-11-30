@@ -741,5 +741,6 @@
   "block.mtrlte.psd_top_shenzhen": "深圳地铁 屏蔽门吊板",
   "block.mtrlte.apg_door_shenzhen": "深圳地铁 半高屏蔽门",
   "block.mtrlte.apg_glass_shenzhen": "深圳地铁 半高玻璃",
+  "block.mtrlte.apg_glass_shenzhen_plain": "深圳地铁半高玻璃（无线路图）",
   "block.mtrlte.apg_end_shenzhen": "深圳地铁 半高端头"
 }

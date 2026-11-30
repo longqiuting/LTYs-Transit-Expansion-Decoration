@@ -141,17 +141,18 @@ public final class ShenzhenDirectionArrow {
             final Font enBase = XiamenStripPainter.font().deriveFont(Font.PLAIN, 100f);
 
             // ---- 尺寸：先按版式比例，宽度放不下时整体等比缩（最多迭代 4 次）----
-            // 箭头跟着整组走（紧贴色标），只有方向 3 的另一个箭头单独钉在左端。
+            // 方向 3 的两端箭头都跟着整组走：左箭头紧贴文字块左侧、右箭头紧贴色标右侧 ——
+            // 不再把左箭头钉死在面板左边距上（实机看就是「左箭头不跟文字块对齐」）。
             final boolean groupArrow = mirrored ? arrowLeft : arrowRight;
             final boolean fixedLeftArrow = arrowLeft && !mirrored;
             float cjkSize = h * CJK_RATIO;
             float badgeH = h * BADGE_RATIO;
             // 箭头尺寸跟中文字号走：总高 0.90×字号、杆粗 0.22×总高、水平长 0.55×总高。
             float arrowLen = arrowLength(cjkSize);
-            final float lead = fixedLeftArrow ? arrowLen + gapBadge : 0f;
-            final float avail = Math.max(16f, width - ml - mr - lead);
+            final float avail = Math.max(16f, width - ml - mr);
             float textW = 0f;
             float badgeW = 0f;
+            float lead = 0f;
             float groupW = 0f;
             for (int iter = 0; iter < 4; iter++) {
                 final Font cjkFont = cjkBase.deriveFont(cjkSize);
@@ -161,7 +162,8 @@ public final class ShenzhenDirectionArrow {
                 textW = Math.max(cjkW, enW);
                 badgeW = number.isEmpty() ? 0f : badgeWidth(g, badgeH, number);
                 arrowLen = arrowLength(cjkSize);
-                groupW = textW
+                lead = fixedLeftArrow ? arrowLen + gapBadge : 0f;
+                groupW = lead + textW
                         + (badgeW > 0f ? gapText + badgeW : 0f)
                         + (groupArrow ? gapBadge + arrowLen : 0f);
                 if (groupW <= avail) {
@@ -180,7 +182,7 @@ public final class ShenzhenDirectionArrow {
                     line2.isEmpty() ? 0 : enFm.stringWidth(line2));
 
             // 整组在内容区里居中偏左（0.42），最小值同时满足左边距 0.06h。
-            final float groupX = ml + lead + Math.max(0f, (avail - groupW) * 0.42f);
+            final float groupX = ml + Math.max(0f, (avail - groupW) * 0.42f);
 
             final float cy = h * 0.5f;
 
@@ -206,8 +208,8 @@ public final class ShenzhenDirectionArrow {
                 textRight = groupX + groupW;
                 textLeft = textRight - textW;
             } else {
-                // [文字][色标][→]
-                textLeft = groupX;
+                // [←][文字][色标][→] —— 方向 3 时左箭头就在文字块左边，和右箭头一起夹住整块内容
+                textLeft = groupX + lead;
                 textRight = textLeft + textW;
                 badgeX = badgeW > 0f ? textRight + gapText : textRight;
                 arrowX = badgeX + badgeW + (groupArrow ? gapBadge : 0f);
@@ -215,7 +217,7 @@ public final class ShenzhenDirectionArrow {
 
             // ---- 方向箭头（细杆 + 45° 方头 V，垂直居中于文字块）----
             if (fixedLeftArrow) {
-                drawArrow(g, Color.BLACK, ml, textCenterY, cjkSize, false);
+                drawArrow(g, Color.BLACK, groupX, textCenterY, cjkSize, false);
             }
             if (arrowRight && !mirrored) {
                 drawArrow(g, Color.BLACK, arrowX, textCenterY, cjkSize, true);
