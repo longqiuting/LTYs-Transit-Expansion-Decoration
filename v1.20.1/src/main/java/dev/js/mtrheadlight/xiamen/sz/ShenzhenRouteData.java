@@ -233,11 +233,10 @@ final class ShenzhenRouteData {
                 } else {
                     rgb = XiamenRouteStyle.lineColor(cfg, swapRoute, tuple.name);
                 }
-                final String cjk = XiamenStripPainter.cjkPart(tuple.name);
-                // 英文名跟着 MTR 的「中文||English」走；没有就是空串，换乘标只画中文一行。
-                final String en = XiamenStripPainter.enPart(tuple.name);
-                found.add(new XiamenStripPainter.Interchange(i, rgb,
-                        XiamenRouteStyle.lineNumber(swapRoute, tuple.name), cjk, en));
+                // 中英同串也拆得开（单轨线 monorail line）；线路号只保留纯数字，
+                // 非数字（K3 / 整串名）走无编号两行版式，不会被当成大号数字画成长条。
+                found.add(XiamenStripPainter.Interchange.ofLine(i, rgb,
+                        XiamenRouteStyle.lineNumber(swapRoute, tuple.name), tuple.name));
             }
         }
         return found.isEmpty() ? null : found.toArray(new XiamenStripPainter.Interchange[0]);

@@ -135,10 +135,9 @@ public final class XiamenRouteStrip {
                rgb = XiamenRouteStyle.lineColor(cfg, swapRoute, tuple.name);
             }
 
-            String cjk = XiamenStripPainter.cjkPart(tuple.name);
-            String number = XiamenRouteStyle.lineNumber(swapRoute, tuple.name);
-            String en = XiamenStripPainter.enPart(tuple.name);
-            found.add(new XiamenStripPainter.Interchange(i, rgb, number, cjk, en));
+            // 中英同串也拆得开（单轨线 monorail line）；线路号只保留纯数字。
+            found.add(XiamenStripPainter.Interchange.ofLine(i, rgb,
+                    XiamenRouteStyle.lineNumber(swapRoute, tuple.name), tuple.name));
          }
       }
 

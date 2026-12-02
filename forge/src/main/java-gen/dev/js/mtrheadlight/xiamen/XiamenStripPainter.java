@@ -1087,6 +1087,53 @@ public final class XiamenStripPainter {
       return new Font("SansSerif", 1, 100);
    }
 
+   /**
+    * 中英同串拆分：{@code 单轨线||Monorail} 与 {@code 单轨线 monorail line} 都要能拆。
+    * 先按 MTR 的 | / || 切；没有竖线时取「最后一个中文字符之后」的英文尾段。
+    *
+    * @return {中文段, 英文段}，缺的那段是空串
+    */
+   public static String[] splitBilingual(String raw) {
+      String text = raw == null ? "" : raw.trim();
+      if (text.isEmpty()) {
+         return new String[]{"", ""};
+      } else {
+         String piped = text.replace("||", "|");
+         int cut = piped.indexOf(124);
+         if (cut >= 0) {
+            String head = piped.substring(0, cut).trim();
+            String tail = piped.substring(cut + 1).trim();
+            if (!head.isEmpty() || !tail.isEmpty()) {
+               return new String[]{head, tail};
+            }
+         }
+
+         int lastCjkEnd = -1;
+         int i = 0;
+         while (i < text.length()) {
+            int cp = text.codePointAt(i);
+            if (isCjk(cp)) {
+               lastCjkEnd = i + Character.charCount(cp);
+            }
+            i += Character.charCount(cp);
+         }
+
+         if (lastCjkEnd > 0 && lastCjkEnd < text.length()) {
+            String head = text.substring(0, lastCjkEnd).trim();
+            String tail = text.substring(lastCjkEnd).trim();
+            if (!head.isEmpty() && !tail.isEmpty() && !isCjk(tail.codePointAt(0)) && Character.isLetter(tail.codePointAt(0))) {
+               return new String[]{head, tail};
+            }
+         }
+
+         return new String[]{text, ""};
+      }
+   }
+
+   private static boolean isCjk(int cp) {
+      return cp >= 13312 && cp <= 19903 || cp >= 19968 && cp <= 40959 || cp >= 63744 && cp <= 64255;
+   }
+
    public static String cjkPart(String raw) {
       String text = raw == null ? "" : raw.replace("||", "|").trim();
       if (text.isEmpty()) {
@@ -1151,6 +1198,16 @@ public final class XiamenStripPainter {
          this.number = number == null ? "" : number;
          this.name = name == null ? "" : name;
          this.en = en == null ? "" : en;
+      }
+
+      /**
+       * 从 MTR 的原始线路名建一个换乘：中英同串也拆得开（单轨线||Monorail / 单轨线 monorail line），
+       * 线路号只保留纯数字 —— 否则 K3 / 整串名字会被当成大号数字画成一根长条。
+       */
+      public static Interchange ofLine(int stationIndex, int rgb, String number, String rawName) {
+         String[] parts = splitBilingual(rawName);
+         String num = number == null ? "" : number.trim();
+         return new Interchange(stationIndex, rgb, isAllDigits(num) ? num : "", parts[0], parts[1]);
       }
    }
 

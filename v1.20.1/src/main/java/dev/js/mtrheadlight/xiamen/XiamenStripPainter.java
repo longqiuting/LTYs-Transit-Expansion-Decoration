@@ -468,6 +468,20 @@ public final class XiamenStripPainter {
             this.name = name == null ? "" : name;
             this.en = en == null ? "" : en;
         }
+
+        /**
+         * 从 MTR 的<b>原始线路名</b>建一个换乘：中文 / 英文自己拆（兼容 {@code 单轨线||Monorail}
+         * 和 {@code 单轨线 monorail line} 两种写法），线路号只保留<b>纯数字</b>——
+         * 否则 {@code K3} / 整串名字会被当成大号数字画成一根长条。
+         *
+         * @param rawName MTR 的线路名原值（可能中英同串）
+         */
+        public static Interchange ofLine(final int stationIndex, final int rgb, final String number,
+                                         final String rawName) {
+            final String[] parts = splitBilingual(rawName);
+            final String num = number == null ? "" : number.trim();
+            return new Interchange(stationIndex, rgb, isAllDigits(num) ? num : "", parts[0], parts[1]);
+        }
     }
 
     /**
@@ -1928,6 +1942,53 @@ public final class XiamenStripPainter {
             lastFontName = "logical";
         }
         return new Font(Font.SANS_SERIF, Font.BOLD, 100);
+    }
+
+    /**
+     * 中英同串拆分：{@code 单轨线||Monorail} 与 {@code 单轨线 monorail line} 都要能拆。
+     *
+     * <p>先按 MTR 的分隔符 {@code ||} / {@code |} 切；没有竖线时，取<b>最后一个中文字符之后</b>
+     * 的英文尾段当英文名（英文段必须以字母开头、且不含中文，否则不拆）。纯英文 / 纯中文
+     * 原样返回（第二段空串），所以站名「Shenzhen Bay Park」不会被拆坏。</p>
+     *
+     * @return {@code {中文段, 英文段}}，缺的那段是空串
+     */
+    public static String[] splitBilingual(final String raw) {
+        final String text = raw == null ? "" : raw.trim();
+        if (text.isEmpty()) {
+            return new String[] {"", ""};
+        }
+        final String piped = text.replace("||", "|");
+        final int cut = piped.indexOf('|');
+        if (cut >= 0) {
+            final String head = piped.substring(0, cut).trim();
+            final String tail = piped.substring(cut + 1).trim();
+            if (!head.isEmpty() || !tail.isEmpty()) {
+                return new String[] {head, tail};
+            }
+        }
+        int lastCjkEnd = -1;
+        for (int i = 0; i < text.length(); ) {
+            final int cp = text.codePointAt(i);
+            if (isCjk(cp)) {
+                lastCjkEnd = i + Character.charCount(cp);
+            }
+            i += Character.charCount(cp);
+        }
+        if (lastCjkEnd > 0 && lastCjkEnd < text.length()) {
+            final String head = text.substring(0, lastCjkEnd).trim();
+            final String tail = text.substring(lastCjkEnd).trim();
+            if (!head.isEmpty() && !tail.isEmpty() && !isCjk(tail.codePointAt(0))
+                    && Character.isLetter(tail.codePointAt(0))) {
+                return new String[] {head, tail};
+            }
+        }
+        return new String[] {text, ""};
+    }
+
+    private static boolean isCjk(final int cp) {
+        return (cp >= 0x3400 && cp <= 0x4DBF) || (cp >= 0x4E00 && cp <= 0x9FFF)
+                || (cp >= 0xF900 && cp <= 0xFAFF);
     }
 
     /** 站名里 “中文|English” 只取中文段。 */
