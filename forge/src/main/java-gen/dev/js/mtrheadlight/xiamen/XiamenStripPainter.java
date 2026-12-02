@@ -51,6 +51,8 @@ public final class XiamenStripPainter {
    public static final float BADGE_TEXT_RATIO = 0.52F;
    public static final float BADGE_MIN_SCALE = 0.55F;
    public static final float BADGE_AVAIL_RATIO = 0.92F;
+   /** 换乘线路牌宽度硬上限 = 图像宽度的 22%（无编号时牌里是线路名，不许拉成长条）。 */
+   public static final float BADGE_MAX_W_RATIO = 0.22F;
    public static final float NAME_MAX_RATIO = 0.095F;
    public static final float NAME_AREA_TOP_RATIO = 0.035F;
    public static final float NAME_CLEARANCE_MIN = 8.0F;
@@ -436,7 +438,7 @@ public final class XiamenStripPainter {
 
       int maxByEdge = Math.max(18, 2 * (Math.min(cx, width - cx) - 2));
       int maxByStep = Math.max(18, Math.round(step * 1.5F));
-      int maxW = Math.max(18, Math.min(maxByEdge, maxByStep));
+      int maxW = Math.max(18, Math.min(Math.min(maxByEdge, maxByStep), Math.round((float)width * BADGE_MAX_W_RATIO)));
       String cn = plateCjk(swap);
       String en = plateEn(swap);
       float cjkSize = 0.0F;
@@ -698,7 +700,11 @@ public final class XiamenStripPainter {
 
    private static String plateEn(XiamenStripPainter.Interchange swap) {
       String number = swap.number == null ? "" : swap.number.trim();
-      return isAllDigits(number) ? "Line " + number : "";
+      if (isAllDigits(number)) {
+         return "Line " + number;
+      } else {
+         return swap.en == null ? "" : swap.en.trim();
+      }
    }
 
    private static boolean isAllDigits(String text) {
@@ -1129,15 +1135,22 @@ public final class XiamenStripPainter {
       public int rgb;
       public String number;
       public String name;
+      /** 换乘线路英文名（没有就是空串，例如「单轨线||Monorail」里的 Monorail）。 */
+      public String en;
 
       public Interchange() {
       }
 
       public Interchange(int stationIndex, int rgb, String number, String name) {
+         this(stationIndex, rgb, number, name, "");
+      }
+
+      public Interchange(int stationIndex, int rgb, String number, String name, String en) {
          this.stationIndex = stationIndex;
          this.rgb = rgb;
          this.number = number == null ? "" : number;
          this.name = name == null ? "" : name;
+         this.en = en == null ? "" : en;
       }
    }
 

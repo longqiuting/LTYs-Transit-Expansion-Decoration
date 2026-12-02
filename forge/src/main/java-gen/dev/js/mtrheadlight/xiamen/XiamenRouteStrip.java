@@ -137,7 +137,8 @@ public final class XiamenRouteStrip {
 
             String cjk = XiamenStripPainter.cjkPart(tuple.name);
             String number = XiamenRouteStyle.lineNumber(swapRoute, tuple.name);
-            found.add(new XiamenStripPainter.Interchange(i, rgb, number, cjk));
+            String en = XiamenStripPainter.enPart(tuple.name);
+            found.add(new XiamenStripPainter.Interchange(i, rgb, number, cjk, en));
          }
       }
 

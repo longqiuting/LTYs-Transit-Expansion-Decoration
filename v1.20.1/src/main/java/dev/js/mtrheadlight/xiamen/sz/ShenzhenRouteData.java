@@ -234,8 +234,10 @@ final class ShenzhenRouteData {
                     rgb = XiamenRouteStyle.lineColor(cfg, swapRoute, tuple.name);
                 }
                 final String cjk = XiamenStripPainter.cjkPart(tuple.name);
+                // 英文名跟着 MTR 的「中文||English」走；没有就是空串，换乘标只画中文一行。
+                final String en = XiamenStripPainter.enPart(tuple.name);
                 found.add(new XiamenStripPainter.Interchange(i, rgb,
-                        XiamenRouteStyle.lineNumber(swapRoute, tuple.name), cjk));
+                        XiamenRouteStyle.lineNumber(swapRoute, tuple.name), cjk, en));
             }
         }
         return found.isEmpty() ? null : found.toArray(new XiamenStripPainter.Interchange[0]);

@@ -219,6 +219,12 @@ public final class XiamenStripPainter {
     public static final float BADGE_AVAIL_RATIO = 0.92f;
 
     /**
+     * 换乘线路牌（单条换乘的两行牌）宽度硬上限 = 图像宽度的 22%。
+     * 没有数字编号时牌里写的是线路中文名，这一上限保证它不会变成一根横贯画面的长条。
+     */
+    public static final float BADGE_MAX_W_RATIO = 0.22f;
+
+    /**
      * 站名字号上限：<b>图片高度的 9.5%</b>（v5）。
      *
      * <p>v4 是“内容区高度的 14%”（= 图片高度的 9.5%）。v5 内容区缩到 60% 后如果还按内容区算，
@@ -441,15 +447,26 @@ public final class XiamenStripPainter {
         public String number;
         /** 换乘线路中文短名：{@code 4号线}（可能为空串）。 */
         public String name;
+        /**
+         * 换乘线路英文名（可能为空串）：MTR 的线路名形如 {@code 单轨线||Monorail}，这里取竖线后面的英文段。
+         * 无数字编号的换乘标用它画第二行；拿不到就空着（不造拼音）。
+         */
+        public String en;
 
         public Interchange() {
         }
 
         public Interchange(final int stationIndex, final int rgb, final String number, final String name) {
+            this(stationIndex, rgb, number, name, "");
+        }
+
+        public Interchange(final int stationIndex, final int rgb, final String number, final String name,
+                           final String en) {
             this.stationIndex = stationIndex;
             this.rgb = rgb;
             this.number = number == null ? "" : number;
             this.name = name == null ? "" : name;
+            this.en = en == null ? "" : en;
         }
     }
 
@@ -993,10 +1010,12 @@ public final class XiamenStripPainter {
         if (plateTop + plateH > floorY) {
             plateH = Math.max(10, floorY - plateTop);
         }
-        // 始终居中：牌宽先按“到图片最近边界的 2 倍”夹住，再按站距夹住。
+        // 始终居中：牌宽先按“到图片最近边界的 2 倍”夹住，再按站距夹住；
+        // 最后按图宽的 22% 兜一道底 —— 无编号时牌里是线路名，绝不拉成一根长条。
         final int maxByEdge = Math.max(18, 2 * (Math.min(cx, width - cx) - 2));
         final int maxByStep = Math.max(18, Math.round(step * 1.50f));
-        final int maxW = Math.max(18, Math.min(maxByEdge, maxByStep));
+        final int maxW = Math.max(18, Math.min(Math.min(maxByEdge, maxByStep),
+                Math.round(width * BADGE_MAX_W_RATIO)));
 
         final String cn = plateCjk(swap);
         final String en = plateEn(swap);
@@ -1350,10 +1369,13 @@ public final class XiamenStripPainter {
         return name.isEmpty() ? number : name;
     }
 
-    /** 线路牌第二行：{@code Line N}（线路号不是纯数字时留空，第二行不画）。 */
+    /** 没有数字编号时，英文行取数据里的英文名；拿不到就空串（不画第二行，不造字）。 */
     private static String plateEn(final Interchange swap) {
         final String number = swap.number == null ? "" : swap.number.trim();
-        return isAllDigits(number) ? "Line " + number : "";
+        if (isAllDigits(number)) {
+            return "Line " + number;
+        }
+        return swap.en == null ? "" : swap.en.trim();
     }
 
     private static boolean isAllDigits(final String text) {

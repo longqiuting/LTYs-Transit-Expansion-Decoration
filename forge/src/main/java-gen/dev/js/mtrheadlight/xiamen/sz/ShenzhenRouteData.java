@@ -234,8 +234,9 @@ final class ShenzhenRouteData {
                     rgb = XiamenRouteStyle.lineColor(cfg, swapRoute, tuple.name);
                 }
                 final String cjk = XiamenStripPainter.cjkPart(tuple.name);
+                final String en = XiamenStripPainter.enPart(tuple.name);
                 found.add(new XiamenStripPainter.Interchange(i, rgb,
-                        XiamenRouteStyle.lineNumber(swapRoute, tuple.name), cjk));
+                        XiamenRouteStyle.lineNumber(swapRoute, tuple.name), cjk, en));
             }
         }
         return found.isEmpty() ? null : found.toArray(new XiamenStripPainter.Interchange[0]);

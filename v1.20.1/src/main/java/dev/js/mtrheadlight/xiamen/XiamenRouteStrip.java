@@ -249,7 +249,8 @@ public final class XiamenRouteStrip {
                 }
                 final String cjk = XiamenStripPainter.cjkPart(tuple.name);
                 final String number = XiamenRouteStyle.lineNumber(swapRoute, tuple.name);
-                found.add(new XiamenStripPainter.Interchange(i, rgb, number, cjk));
+                final String en = XiamenStripPainter.enPart(tuple.name);
+                found.add(new XiamenStripPainter.Interchange(i, rgb, number, cjk, en));
             }
         }
         return found.isEmpty() ? null : found.toArray(new XiamenStripPainter.Interchange[0]);

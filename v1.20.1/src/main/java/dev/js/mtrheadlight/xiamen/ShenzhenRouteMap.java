@@ -15,6 +15,9 @@ import java.awt.image.BufferedImage;
  * 深圳地铁吊板 / 屏蔽门上的线路图：线路色横带 + 站点圆 + 45° 斜排中英站名 +
  * 换乘站「尖角箭头引出 → 线路色圆角矩形 + 悬浮线路号 + 号线/英文两行」+ 两端终点箭头。
  *
+ * <p>换乘标分两种：<b>有线路号</b> = 大号数字 + 右侧「号线 / Line N」；<b>无线路号</b>（如「单轨线」）
+ * = 中文短名 / 英文名两行，标宽不超过图宽的 22%，不会再画成一条长色块。</p>
+ *
  * <p>和厦门那套（{@link XiamenStripPainter}）是<b>两套独立实现</b>：厦门的换乘标是一排小标签，
  * 深圳是圆角矩形 + 大号数字，版式不同，所以不共用绘制代码。
  */
@@ -27,6 +30,9 @@ public final class ShenzhenRouteMap {
     private static final int TEXT_GRAY = 0x6E6E6E;
     private static final int PASSED_GRAY = 0xB0B0B0;
     private static final int DOT_RED = 0xE01B1B;
+
+    /** 无编号换乘标的宽度硬上限 = 图像宽度的 22%（再长就该缩字号，不能拉成一条长条）。 */
+    private static final float NO_NUM_MAX_W_RATIO = 0.22f;
 
     private ShenzhenRouteMap() {
     }
@@ -178,7 +184,8 @@ public final class ShenzhenRouteMap {
                     final int idx = entry.getKey().intValue();
                     final boolean swapPassed = showPassed && idx < current;
                     drawInterchangeRow(g, xs[idx], bandY, radius,
-                            entry.getValue(), height, swapPassed ? new Color(PASSED_GRAY) : lineColor,
+                            entry.getValue(), height, width,
+                            swapPassed ? new Color(PASSED_GRAY) : lineColor,
                             swapPassed);
                 }
             }
@@ -196,7 +203,8 @@ public final class ShenzhenRouteMap {
     private static void drawInterchangeRow(final Graphics2D g, final int cx, final int bandY,
                                            final int radius,
                                            final java.util.List<XiamenStripPainter.Interchange> swaps,
-                                           final int height, final Color lineColor, final boolean passed) {
+                                           final int height, final int imageWidth,
+                                           final Color lineColor, final boolean passed) {
         // 标的高度按可用空间自适应（多线换乘要能竖着排完）
         final int count = swaps.size();
         final int plateY = bandY + radius + Math.round(height * 0.075f);
@@ -222,31 +230,142 @@ public final class ShenzhenRouteMap {
         final String tail = "号线";
         final Font numFont = XiamenStripPainter.font().deriveFont(Font.BOLD, boxH * 0.74f);
         final Font tailFont = XiamenStripPainter.font().deriveFont(Font.PLAIN, boxH * 0.34f);
+        final Font tailEnFont = XiamenStripPainter.font().deriveFont(Font.PLAIN, boxH * 0.26f);
         final FontMetrics numFm = g.getFontMetrics(numFont);
         final FontMetrics tailFm = g.getFontMetrics(tailFont);
+        final FontMetrics tailEnFm = g.getFontMetrics(tailEnFont);
         final int gap = Math.max(1, Math.round(boxH * 0.10f));
         final int padX = Math.max(2, Math.round(boxH * 0.22f));
+        // 无编号换乘标的宽度硬上限（图宽的 22%）：中文线路名再长也只缩字号，
+        // 绝不会把色块拉成一根长条。
+        final int maxBadgeW = Math.max(boxH, Math.round(imageWidth * NO_NUM_MAX_W_RATIO));
 
         // 竖着排：每条换乘线路一个标，自上而下堆叠，全部以站心中线对齐
         for (int i = 0; i < swaps.size(); i++) {
-            final String number = swaps.get(i).number == null ? "" : swaps.get(i).number.trim();
-            final int numW = number.isEmpty() ? 0 : numFm.stringWidth(number);
-            final Font tailEnFont = XiamenStripPainter.font().deriveFont(Font.PLAIN, boxH * 0.26f);
-            final int tailEnW = number.isEmpty() ? 0
-                    : g.getFontMetrics(tailEnFont).stringWidth("Line " + number);
+            final XiamenStripPainter.Interchange swap = swaps.get(i);
+            final String number = swap.number == null ? "" : swap.number.trim();
+            final int y = plateY + i * (boxH + gapV);
+            if (number.isEmpty()) {
+                // 无数字编号：不写「号线 / Line N」，改画中英两行（中文短名 / 英文名）。
+                drawNoNumberBadge(g, cx, y, boxH, swap, padX, maxBadgeW, passed);
+                continue;
+            }
+            final int numW = numFm.stringWidth(number);
+            final int tailEnW = tailEnFm.stringWidth("Line " + number);
             final int boxW = Math.max(boxH,
                     numW + gap + Math.max(tailFm.stringWidth(tail), tailEnW) + padX * 2);
-            final int y = plateY + i * (boxH + gapV);
-            drawBadge(g, cx - boxW / 2, y, boxH, boxW, swaps.get(i), numFont, tailFont, numFm,
-                    tailFm, padX, gap, tail, passed);
+            drawBadge(g, cx - boxW / 2, y, boxH, boxW, swap, numFont, tailFont, numFm,
+                    tailFm, tailEnFont, padX, gap, tail, passed);
         }
+    }
+
+    /**
+     * 无编号换乘标：色块里不写「号线 / Line N」，改成中英两行 ——
+     * 上行中文短名（去掉「号线 / 线 / Line N」后缀），下行英文名（数据里有才画，不造拼音）。
+     *
+     * <p>标宽 = 最长一行文字 + 左右内边距，硬上限 {@code 0.22 × 图宽}：超了按 12% 逐档缩字号
+     * （中文最低 6px、英文最低 5px），缩到底还超就按字宽截断加「…」。高度沿用调用方算好的
+     * {@code boxH}，与同站数字标等高对齐，不越过图像底部。</p>
+     *
+     * @return 标宽（0 = 中文 / 英文都空，没画）
+     */
+    private static int drawNoNumberBadge(final Graphics2D g, final int cx, final int y, final int boxH,
+                                         final XiamenStripPainter.Interchange swap, final int padX,
+                                         final int maxBadgeW, final boolean passed) {
+        final String cn = shortLineName(swap.name);
+        final String en = swap.en == null ? "" : swap.en.trim();
+        if (cn.isEmpty() && en.isEmpty()) {
+            return 0;
+        }
+        final int textBudget = Math.max(4, maxBadgeW - padX * 2);
+        final Font cnBase = XiamenStripPainter.font().deriveFont(Font.BOLD, Math.max(6f, boxH * 0.40f));
+        final Font enBase = XiamenStripPainter.font().deriveFont(Font.PLAIN, Math.max(5f, boxH * 0.30f));
+        Font cnFont = cnBase;
+        Font enFont = enBase;
+        int cnW = cn.isEmpty() ? 0 : g.getFontMetrics(cnFont).stringWidth(cn);
+        int enW = en.isEmpty() ? 0 : g.getFontMetrics(enFont).stringWidth(en);
+        for (int attempt = 1; attempt <= 8 && Math.max(cnW, enW) > textBudget; attempt++) {
+            cnFont = cnBase.deriveFont(Math.max(6f, cnBase.getSize2D() * (float) Math.pow(0.88, attempt)));
+            enFont = enBase.deriveFont(Math.max(5f, enBase.getSize2D() * (float) Math.pow(0.88, attempt)));
+            cnW = cn.isEmpty() ? 0 : g.getFontMetrics(cnFont).stringWidth(cn);
+            enW = en.isEmpty() ? 0 : g.getFontMetrics(enFont).stringWidth(en);
+        }
+        String cnText = cn;
+        String enText = en;
+        if (cnW > textBudget) {
+            cnText = fitToWidth(g, cnFont, cn, textBudget);
+            cnW = g.getFontMetrics(cnFont).stringWidth(cnText);
+        }
+        if (enW > textBudget) {
+            enText = fitToWidth(g, enFont, en, textBudget);
+            enW = g.getFontMetrics(enFont).stringWidth(enText);
+        }
+
+        final int boxW = Math.max(boxH, Math.min(maxBadgeW, Math.max(cnW, enW) + padX * 2));
+        final int x = cx - boxW / 2;
+        final int rgb = passed ? PASSED_GRAY : swap.rgb;
+        g.setColor(new Color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF));
+        g.fill(new RoundRectangle2D.Float(x, y, boxW, boxH, boxH * 0.16f, boxH * 0.16f));
+
+        g.setColor(Color.WHITE);
+        final boolean twoLines = !cnText.isEmpty() && !enText.isEmpty();
+        if (!cnText.isEmpty()) {
+            g.setFont(cnFont);
+            final FontMetrics fm = g.getFontMetrics(cnFont);
+            final int tw = fm.stringWidth(cnText);
+            final float baseline = twoLines
+                    ? y + boxH * 0.46f + (fm.getAscent() - fm.getDescent()) / 2f - boxH * 0.04f
+                    : y + (boxH + fm.getAscent() - fm.getDescent()) / 2f;
+            g.drawString(cnText, x + (boxW - tw) / 2f, baseline);
+        }
+        if (!enText.isEmpty()) {
+            g.setFont(enFont);
+            final FontMetrics fm = g.getFontMetrics(enFont);
+            final int tw = fm.stringWidth(enText);
+            final float baseline = cnText.isEmpty()
+                    ? y + (boxH + fm.getAscent() - fm.getDescent()) / 2f
+                    : y + boxH * 0.86f + (fm.getAscent() - fm.getDescent()) / 2f - boxH * 0.08f;
+            g.drawString(enText, x + (boxW - tw) / 2f, baseline);
+        }
+        return boxW;
+    }
+
+    /** 换乘线路中文短名：「单轨线」→「单轨」；去掉 号线 / 线 / Line N 这类后缀（剥空就保留原名）。 */
+    private static String shortLineName(final String raw) {
+        final String original = raw == null ? "" : raw.trim();
+        String name = original;
+        final int cut = name.indexOf("||");
+        if (cut >= 0) {
+            name = name.substring(0, cut).trim();
+        }
+        name = name.replaceAll("(?i)\\s*line\\s*\\d*$", "").trim();
+        if (name.endsWith("号线")) {
+            name = name.substring(0, name.length() - 2).trim();
+        } else if (name.endsWith("线")) {
+            name = name.substring(0, name.length() - 1).trim();
+        }
+        return name.isEmpty() ? original : name;
+    }
+
+    /** 把文字缩到给定宽度内（极端兜底）：超出就裁字加「…」。 */
+    private static String fitToWidth(final Graphics2D g, final Font font, final String text,
+                                     final int maxWidth) {
+        if (text == null || text.isEmpty() || maxWidth <= 4) {
+            return text == null ? "" : text;
+        }
+        String cut = text;
+        while (cut.length() > 1
+                && g.getFontMetrics(font).stringWidth(cut + "…") > maxWidth) {
+            cut = cut.substring(0, cut.length() - 1);
+        }
+        return cut.length() < text.length() ? cut + "…" : text;
     }
 
     private static void drawBadge(final Graphics2D g, final int x, final int y, final int boxH,
                                   final int boxW, final XiamenStripPainter.Interchange swap,
                                   final Font numFont, final Font tailFont, final FontMetrics numFm,
-                                  final FontMetrics tailFm, final int padX, final int gap,
-                                  final String tail, final boolean passed) {
+                                  final FontMetrics tailFm, final Font tailEnFont, final int padX,
+                                  final int gap, final String tail, final boolean passed) {
         final int rgb = passed ? PASSED_GRAY : swap.rgb;
         g.setColor(new Color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF));
         g.fill(new RoundRectangle2D.Float(x, y, boxW, boxH, boxH * 0.16f, boxH * 0.16f));
@@ -254,20 +373,14 @@ public final class ShenzhenRouteMap {
         final String number = swap.number == null ? "" : swap.number.trim();
         int textX = x + padX;
         g.setColor(Color.WHITE);
-        if (!number.isEmpty()) {
-            g.setFont(numFont);
-            g.drawString(number, textX, y + (boxH + numFm.getAscent() - numFm.getDescent()) / 2);
-            textX += numFm.stringWidth(number) + gap;
-        }
+        g.setFont(numFont);
+        g.drawString(number, textX, y + (boxH + numFm.getAscent() - numFm.getDescent()) / 2);
+        textX += numFm.stringWidth(number) + gap;
         // 右边两行：「号线」在上、英文在下
-        final Font tailEnFont = XiamenStripPainter.font().deriveFont(Font.PLAIN, boxH * 0.26f);
         g.setFont(tailFont);
         g.drawString(tail, textX, y + boxH * 0.18f + tailFm.getAscent() * 0.5f + tailFm.getHeight() * 0.30f);
-        final String en = number.isEmpty() ? "" : "Line " + number;
-        if (!en.isEmpty()) {
-            g.setFont(tailEnFont);
-            g.drawString(en, textX, y + boxH * 0.86f);
-        }
+        g.setFont(tailEnFont);
+        g.drawString("Line " + number, textX, y + boxH * 0.86f);
     }
 
     private static void drawNames(final Graphics2D g, final int[] xs, final String[] cjk,
@@ -359,6 +472,17 @@ public final class ShenzhenRouteMap {
             final BufferedImage variant = paint(cjk, en, 5, 0x0DA64A, swaps, d, 5.2f);
             javax.imageio.ImageIO.write(variant, "png", new java.io.File(dir, "sz-route-map-d" + d + ".png"));
         }
+
+        // 无编号换乘标：「单轨线 / Monorail」（有英文 = 中英两行）、「机场线」（无英文 = 只画中文），
+        // 宽度都受 0.22×图宽 限制，不再拉成长条。
+        final XiamenStripPainter.Interchange[] noNumber = new XiamenStripPainter.Interchange[] {
+                new XiamenStripPainter.Interchange(2, 0x00A551, "", "单轨线", "Monorail"),
+                new XiamenStripPainter.Interchange(5, 0x8E2B32, "11", "11号线"),
+                new XiamenStripPainter.Interchange(5, 0x00A551, "", "单轨线", "Monorail"),
+                new XiamenStripPainter.Interchange(6, 0x2F6FB2, "", "机场线", ""),
+        };
+        final BufferedImage noNumMap = paint(cjk, en, 5, 0x0DA64A, noNumber, 2, 5.2f);
+        javax.imageio.ImageIO.write(noNumMap, "png", new java.io.File(dir, "sz-route-map-nonumber.png"));
 
         final BufferedImage panel = ShenzhenDirectionPanel.paint("老街", "Laojie",
                 "国贸", "Guomao", "大剧院", "Grand Theater", 0x0DA64A, 0, 4.6f);
