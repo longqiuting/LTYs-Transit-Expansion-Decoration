@@ -78,8 +78,13 @@ import java.util.Set;
  */
 public final class XiamenStripPainter {
 
-    /** 纹理基准高度（像素）。宽度 = 高度 x 面板长宽比。 */
-    public static final int IMG_HEIGHT = 320;
+    /** 纹理高度上限。实际高度跟随 MTR 动态纹理分辨率，见 {@link #imgHeight()}。 */
+    public static final int IMG_HEIGHT_MAX = 320;
+
+    /** 当前纹理高度 = {@code min(320, 2^(MTR 分辨率 + 5))}。 */
+    public static int imgHeight() {
+        return DynamicTexScale.height(IMG_HEIGHT_MAX);
+    }
 
     /** 纹理宽度上限。 */
     public static final int MAX_WIDTH = 4096;
@@ -585,7 +590,7 @@ public final class XiamenStripPainter {
         if (model == null || model.names == null || model.names.length < 2 || !(model.aspectRatio > 0.05f)) {
             return null;
         }
-        int height = IMG_HEIGHT;
+        int height = imgHeight();
         int width = Math.max(height, Math.round(height * model.aspectRatio));
         if (width > MAX_WIDTH) {
             height = Math.max(48, Math.round(height * (float) MAX_WIDTH / width));

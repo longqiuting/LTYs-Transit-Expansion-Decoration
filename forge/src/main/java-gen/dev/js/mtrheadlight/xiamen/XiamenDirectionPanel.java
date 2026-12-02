@@ -8,8 +8,13 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 
 public final class XiamenDirectionPanel {
-   public static final int IMG_HEIGHT = 256;
-   public static final int MAX_WIDTH = 8192;
+   public static final int IMG_HEIGHT_MAX = 256;
+   public static final int MAX_WIDTH = 4096;
+
+   /** 当前纹理高度 = {@code min(256, 2^(MTR 分辨率 + 5))}。 */
+   public static int imgHeight() {
+      return DynamicTexScale.height(IMG_HEIGHT_MAX);
+   }
    public static final float PAD_RATIO = 0.055F;
    public static final float CJK_RATIO = 0.385F;
    public static final float EN_RATIO = 0.41F;
@@ -32,11 +37,11 @@ public final class XiamenDirectionPanel {
       if (!(aspectRatio > 0.05F)) {
          return null;
       } else {
-         int height = 256;
+         int height = imgHeight();
          int width = Math.max(height, Math.round((float)height * aspectRatio));
-         if (width > 8192) {
-            height = Math.max(48, Math.round((float)height * 8192.0F / (float)width));
-            width = 8192;
+         if (width > 4096) {
+            height = Math.max(48, Math.round((float)height * 4096.0F / (float)width));
+            width = 4096;
          }
 
          if (width >= 16 && height >= 16) {

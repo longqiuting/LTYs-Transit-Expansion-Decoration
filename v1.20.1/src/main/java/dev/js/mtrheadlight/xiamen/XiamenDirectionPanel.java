@@ -35,11 +35,16 @@ import java.awt.image.BufferedImage;
  */
 public final class XiamenDirectionPanel {
 
-    /** 纹理高度（像素）。宽度 = 高度 × 面板宽高比。 */
-    public static final int IMG_HEIGHT = 256;
+    /** 纹理高度上限；实际高度跟随 MTR 动态纹理分辨率，见 {@link #imgHeight()}。 */
+    public static final int IMG_HEIGHT_MAX = 256;
 
     /** 纹理宽度上限。 */
-    public static final int MAX_WIDTH = 8192;
+    public static final int MAX_WIDTH = 4096;
+
+    /** 当前纹理高度 = {@code min(256, 2^(MTR 分辨率 + 5))}。 */
+    public static int imgHeight() {
+        return DynamicTexScale.height(IMG_HEIGHT_MAX);
+    }
 
     /** 左右内边距 / 高度。 */
     public static final float PAD_RATIO = 0.055f;
@@ -98,7 +103,7 @@ public final class XiamenDirectionPanel {
         if (!(aspectRatio > 0.05f)) {
             return null;
         }
-        int height = IMG_HEIGHT;
+        int height = imgHeight();
         int width = Math.max(height, Math.round(height * aspectRatio));
         if (width > MAX_WIDTH) {
             height = Math.max(48, Math.round(height * (float) MAX_WIDTH / width));
@@ -218,7 +223,7 @@ public final class XiamenDirectionPanel {
         if (!(aspectRatio > 0.05f)) {
             return null;
         }
-        int height = IMG_HEIGHT;
+        int height = imgHeight();
         int width = Math.max(height, Math.round(height * aspectRatio));
         if (width > MAX_WIDTH) {
             height = Math.max(48, Math.round(height * (float) MAX_WIDTH / width));

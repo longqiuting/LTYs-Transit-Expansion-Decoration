@@ -22,6 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.xiamen.DynamicTexScale;
 import dev.js.mtrheadlight.xiamen.ShenzhenDirectionArrow;
 import dev.js.mtrheadlight.xiamen.ShenzhenDirectionPanel;
 import dev.js.mtrheadlight.xiamen.ShenzhenRouteMap;
@@ -43,7 +44,7 @@ import net.minecraft.util.profiler.Profiler;
  *
  * <h2>缓存键的构成</h2>
  * <pre>
- *   key = 品牌(sz|xm) | 部件(top|glass|direction) | platformId | 方向(0..3) | Float.floatToIntBits(aspectRatio)
+ *   key = 品牌(sz|xm) | 部件(top|glass|direction) | platformId | 方向(0..3) | Float.floatToIntBits(aspectRatio) | 动态纹理档位(0..7)
  *   id  = mtrlte:dynamic/<品牌>_<部件><方向>_<platformId 的 36 进制>_<宽高比的 16 进制位模式>
  *         例：mtrlte:dynamic/sz_d2_1k_40c00000   /   mtrlte:dynamic/xm_d2_1k_40c00000
  * </pre>
@@ -82,6 +83,15 @@ public final class ShenzhenRouteCache {
 
     private static final Map<String, Entry> ENTRIES = new ConcurrentHashMap<>();
 
+    /**
+     * 最多缓存多少张动态纹理。每张 = 面板高度 × 宽高比 × 4 字节，48 条把显存占用钉在上限内；
+     * 超出按「最近最少使用」整条释放（TextureManager.destroyTexture / release）。
+     */
+    private static final int MAX_ENTRIES = 48;
+
+    /** 上一次生成用的 MTR 动态纹理档位；玩家改设置后整表清掉重画。 */
+    private static volatile int lastResolution = Integer.MIN_VALUE;
+
     private static volatile boolean warned;
 
     private static boolean eventsRegistered;
@@ -99,6 +109,8 @@ public final class ShenzhenRouteCache {
     private static final class Entry {
         final Identifier id;
         final NativeImageBackedTexture texture;
+        /** 最近一次被取用的时间（LRU 淘汰依据）。 */
+        volatile long lastUse;
 
         Entry(final Identifier id, final NativeImageBackedTexture texture) {
             this.id = id;
@@ -186,13 +198,20 @@ public final class ShenzhenRouteCache {
             return null;
         }
         final int dir = direction & 0x3;
+        final int resolution = DynamicTexScale.resolution();
+        if (resolution != lastResolution) {
+            // 玩家在 MTR 设置里改了「动态纹理分辨率」：旧尺寸的贴图全部作废。
+            lastResolution = resolution;
+            clear();
+        }
         final int aspectBits = Float.floatToIntBits(aspectRatio);
         final String key = brand + "|" + kind + "|" + (transparent ? "tr" : "op") + "|" + platformId + "|"
-                + dir + "|" + Integer.toHexString(aspectBits);
+                + dir + "|" + Integer.toHexString(aspectBits) + "|r" + resolution;
 
         final Entry existing = ENTRIES.get(key);
         if (existing != null) {
             if (stillRegistered(client, existing)) {
+                existing.lastUse = System.nanoTime();
                 return existing.id;
             }
             // 资源重载把动态贴图关了：旧的作废，下面按同一个 id 重新注册。
@@ -212,10 +231,13 @@ public final class ShenzhenRouteCache {
             if (image == null) {
                 return null;
             }
-            final Identifier id = idOf(brand, kind, platformId, dir, aspectBits, transparent);
+            final Identifier id = idOf(brand, kind, platformId, dir, aspectBits, transparent, resolution);
             final NativeImageBackedTexture texture = new NativeImageBackedTexture(toNativeImage(image));
             client.getTextureManager().registerTexture(id, texture);
-            ENTRIES.put(key, new Entry(id, texture));
+            final Entry entry = new Entry(id, texture);
+            entry.lastUse = System.nanoTime();
+            ENTRIES.put(key, entry);
+            evictIfNeeded(client);
             return id;
         } catch (final Throwable t) {
             // 任何异常都只让这一帧留白：绝不影响渲染管线，也不会变成紫黑格。
@@ -235,11 +257,32 @@ public final class ShenzhenRouteCache {
      * 品牌在最前面一节，所以深圳的 {@code sz_d2_…} 和厦门的 {@code xm_d2_…} 是两张不同的图。</p>
      */
     private static Identifier idOf(final String brand, final char kind, final long platformId,
-                                   final int direction, final int aspectBits, final boolean transparent) {
+                                   final int direction, final int aspectBits, final boolean transparent,
+                                   final int resolution) {
         final String path = "dynamic/" + brand + "_" + kind + (transparent ? "t" : "w") + direction
                 + "_" + Long.toString(platformId, 36)
-                + "_" + Integer.toHexString(aspectBits);
+                + "_" + Integer.toHexString(aspectBits)
+                + "_r" + resolution;
         return new Identifier(NAMESPACE, path);
+    }
+
+    /** 超过 {@link #MAX_ENTRIES} 时按最近使用时间淘汰最旧的条目（只销毁本类注册的贴图）。 */
+    private static void evictIfNeeded(final MinecraftClient client) {
+        while (ENTRIES.size() > MAX_ENTRIES) {
+            String oldestKey = null;
+            Entry oldest = null;
+            for (final Map.Entry<String, Entry> candidate : ENTRIES.entrySet()) {
+                final Entry value = candidate.getValue();
+                if (oldest == null || value.lastUse < oldest.lastUse) {
+                    oldest = value;
+                    oldestKey = candidate.getKey();
+                }
+            }
+            if (oldestKey == null || !ENTRIES.remove(oldestKey, oldest)) {
+                return;
+            }
+            destroy(client, oldest);
+        }
     }
 
     private static boolean stillRegistered(final MinecraftClient client, final Entry entry) {
