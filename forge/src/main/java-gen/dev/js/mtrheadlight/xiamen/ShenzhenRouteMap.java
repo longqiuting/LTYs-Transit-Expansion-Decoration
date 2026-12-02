@@ -319,7 +319,8 @@ public final class ShenzhenRouteMap {
         final int x = cx - boxW / 2;
         final int rgb = passed ? PASSED_GRAY : swap.rgb;
         g.setColor(new Color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF));
-        g.fill(new RoundRectangle2D.Float(x, y, boxW, boxH, boxH * 0.16f, boxH * 0.16f));
+        g.fill(new RoundRectangle2D.Float(x, y, boxW, boxH,
+                Math.min(boxW, boxH) * 0.30f, Math.min(boxW, boxH) * 0.30f));
 
         g.setColor(Color.WHITE);
         if (digits) {
