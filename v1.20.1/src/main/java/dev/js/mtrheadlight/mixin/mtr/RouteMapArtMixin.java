@@ -50,7 +50,7 @@ public abstract class RouteMapArtMixin {
     private static void lte$routeMap(final long platformId, final boolean vertical, final boolean flip,
                                      final float aspectRatio, final boolean transparentWhite,
                                      final CallbackInfoReturnable<NativeImage> cir) {
-        final NativeImage image = XiamenRouteStrip.paint(platformId, vertical, flip, aspectRatio);
+        final NativeImage image = XiamenRouteStrip.paint(platformId, vertical, flip, aspectRatio, transparentWhite);
         if (image != null) {
             cir.setReturnValue(image);
         }

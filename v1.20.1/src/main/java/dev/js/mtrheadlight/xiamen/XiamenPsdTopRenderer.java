@@ -204,17 +204,19 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
         final Identifier texture;
         switch (segment) {
             case ROUTE:
-                texture = ShenzhenRouteCache.routeMap(platformId, arrowDirection, aspect);
+                // 吊板：透明底（白底抠掉，露出吊板本体）。
+                texture = ShenzhenRouteCache.routeMap(platformId, arrowDirection, aspect, true);
                 break;
             case DIRECTION:
                 // 方向段：品牌决定用哪张缓存（sz_d… / xm_d…），两款的图不会互相顶。
                 texture = shenzhen
-                        ? ShenzhenRouteCache.directionArrow(platformId, arrowDirection, aspect)
-                        : ShenzhenRouteCache.xiamenDirectionArrow(platformId, arrowDirection, aspect);
+                        ? ShenzhenRouteCache.directionArrow(platformId, arrowDirection, aspect, true)
+                        : ShenzhenRouteCache.xiamenDirectionArrow(platformId, arrowDirection, aspect, true);
                 break;
             case STATION:
             default:
-                texture = ShenzhenRouteCache.stationPanel(platformId, arrowDirection, aspect);
+                // 吊板：透明底（本站 / 上下站面板只留文字 / 线路带）。
+                texture = ShenzhenRouteCache.stationPanel(platformId, arrowDirection, aspect, true);
                 break;
         }
         if (texture != null) {

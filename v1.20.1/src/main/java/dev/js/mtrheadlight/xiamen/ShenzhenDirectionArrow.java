@@ -95,6 +95,17 @@ public final class ShenzhenDirectionArrow {
     public static BufferedImage paint(final String terminalCjk, final String terminalEn,
                                       final int lineRgb, final String lineNumber,
                                       final int direction, final float aspectRatio) {
+        // 旧签名 = 白底（玻璃 / 离线预览）。
+        return paint(terminalCjk, terminalEn, lineRgb, lineNumber, direction, aspectRatio, false);
+    }
+
+    /**
+     * @param transparent {@code true} = 不铺白底（吊板：透明底）；{@code false} = 整图铺不透明纯白（玻璃）
+     */
+    public static BufferedImage paint(final String terminalCjk, final String terminalEn,
+                                      final int lineRgb, final String lineNumber,
+                                      final int direction, final float aspectRatio,
+                                      final boolean transparent) {
         if (!(aspectRatio > 0.05f)) {
             return null;
         }
@@ -113,8 +124,11 @@ public final class ShenzhenDirectionArrow {
                     RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,
                     RenderingHints.VALUE_STROKE_PURE);
-            g.setColor(Color.WHITE);
-            g.fillRect(0, 0, width, height);
+            // 吊板用透明画布：不预填任何颜色（尤其不能填黑 —— 抗锯齿会沿边缘发黑边）。
+            if (!transparent) {
+                g.setColor(Color.WHITE);
+                g.fillRect(0, 0, width, height);
+            }
 
             final Color lineColor = new Color((lineRgb >> 16) & 0xFF, (lineRgb >> 8) & 0xFF,
                     lineRgb & 0xFF);

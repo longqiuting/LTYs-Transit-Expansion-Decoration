@@ -206,8 +206,11 @@ public final class XiamenStripPainter {
                }
 
                int currentIndex = flip ? count - 1 - current : current;
-               g.setColor(Color.WHITE);
-               g.fillRect(0, 0, width, height);
+               // 吊板（model.transparent）用透明画布：不预填任何颜色 —— 填黑会在抗锯齿边缘留黑边。
+               if (!model.transparent) {
+                  g.setColor(Color.WHITE);
+                  g.fillRect(0, 0, width, height);
+               }
                int bandH = Math.max(8, Math.round((float)height * 0.6F));
                int bandTop = (height - bandH) / 2;
                int bandBottom = bandTop + bandH;
@@ -1147,6 +1150,11 @@ public final class XiamenStripPainter {
       public int direction;
       public boolean namesBelow;
       public float aspectRatio;
+      /**
+       * {@code true} = 透明底（吊板：只画线路 / 站名 / 色块，不铺白）；
+       * {@code false} = 整图铺不透明纯白（玻璃）。默认 {@code false} = 旧行为。
+       */
+      public boolean transparent;
       public XiamenStripPainter.Interchange[] interchanges;
    }
 

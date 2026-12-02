@@ -418,6 +418,11 @@ public final class XiamenStripPainter {
         public boolean namesBelow;
         /** 面板宽/高。 */
         public float aspectRatio;
+        /**
+         * {@code true} = 透明底（吊板：只画线路 / 站名 / 色块，不铺白）；
+         * {@code false} = 整图铺不透明纯白（玻璃）。默认 {@code false} = 旧行为。
+         */
+        public boolean transparent;
         /** 换乘站（可空）：命中的站点改画追逐箭头环 + 线路牌。 */
         public Interchange[] interchanges;
     }
@@ -622,8 +627,11 @@ public final class XiamenStripPainter {
             final int currentIndex = flip ? count - 1 - current : current;
 
             // ---- 白底：铺满整张图（面板尺寸不变；v4 只缩内容，不缩背景）----
-            g.setColor(Color.WHITE);
-            g.fillRect(0, 0, width, height);
+            // 吊板（model.transparent）用透明画布：不预填任何颜色 —— 填黑会在抗锯齿边缘留黑边。
+            if (!model.transparent) {
+                g.setColor(Color.WHITE);
+                g.fillRect(0, 0, width, height);
+            }
 
             // ---- 内容区：所有线条 / 圆环 / 字号 / 间距只占高度的 CONTENT_RATIO，上下居中 ----
             final int bandH = Math.max(8, Math.round(height * CONTENT_RATIO));

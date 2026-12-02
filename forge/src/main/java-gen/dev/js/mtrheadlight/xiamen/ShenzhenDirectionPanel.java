@@ -45,6 +45,18 @@ public final class ShenzhenDirectionPanel {
                                       final String prevCjk, final String prevEn,
                                       final String nextCjk, final String nextEn,
                                       final int lineRgb, final int direction, final float aspectRatio) {
+        // 旧签名 = 白底（玻璃 / 离线预览）。
+        return paint(curCjk, curEn, prevCjk, prevEn, nextCjk, nextEn, lineRgb, direction, aspectRatio, false);
+    }
+
+    /**
+     * @param transparent {@code true} = 不铺白底（吊板：透明底）；{@code false} = 整图铺不透明纯白（玻璃）
+     */
+    public static BufferedImage paint(final String curCjk, final String curEn,
+                                      final String prevCjk, final String prevEn,
+                                      final String nextCjk, final String nextEn,
+                                      final int lineRgb, final int direction, final float aspectRatio,
+                                      final boolean transparent) {
         if (!(aspectRatio > 0.05f)) {
             return null;
         }
@@ -61,8 +73,11 @@ public final class ShenzhenDirectionPanel {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
                     RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g.setColor(Color.WHITE);
-            g.fillRect(0, 0, width, height);
+            // 吊板用透明画布：不预填任何颜色（尤其不能填黑 —— 抗锯齿会沿边缘发黑边）。
+            if (!transparent) {
+                g.setColor(Color.WHITE);
+                g.fillRect(0, 0, width, height);
+            }
 
             final int lineY = Math.round(height * 0.72f);
             final int stroke = Math.max(2, Math.round(height * 0.028f));

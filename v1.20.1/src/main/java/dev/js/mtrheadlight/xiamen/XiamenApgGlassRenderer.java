@@ -240,16 +240,17 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
             case DIRECTION:
                 // 方向段：品牌决定用哪张缓存（sz_d… / xm_d…），两款的图不会互相顶。
                 texture = shenzhen
-                        ? ShenzhenRouteCache.directionArrow(platformId, arrowDirection, aspect)
-                        : ShenzhenRouteCache.xiamenDirectionArrow(platformId, arrowDirection, aspect);
+                        ? ShenzhenRouteCache.directionArrow(platformId, arrowDirection, aspect, false)
+                        : ShenzhenRouteCache.xiamenDirectionArrow(platformId, arrowDirection, aspect, false);
                 break;
             case STATION:
-                texture = ShenzhenRouteCache.stationPanel(platformId, arrowDirection, aspect);
+                // 玻璃：白底。
+                texture = ShenzhenRouteCache.stationPanel(platformId, arrowDirection, aspect, false);
                 break;
             case ROUTE:
             default:
-                // 线路图：方向（0/1/2/3）直接进缓存键 + paint 的参数，不在生成之后再镜像。
-                texture = ShenzhenRouteCache.routeMap(platformId, arrowDirection, aspect);
+                // 线路图：方向（0/1/2/3）直接进缓存键 + paint 的参数，不在生成之后再镜像。玻璃：白底。
+                texture = ShenzhenRouteCache.routeMap(platformId, arrowDirection, aspect, false);
                 break;
         }
         if (texture != null) {

@@ -24,6 +24,11 @@ public final class XiamenRouteStrip {
    }
 
    public static NativeImage paint(long platformId, boolean vertical, boolean flip, float aspectRatio) {
+      // 旧签名 = 白底（保持既有调用方 / 离线预览行为）。
+      return paint(platformId, vertical, flip, aspectRatio, false);
+   }
+
+   public static NativeImage paint(long platformId, boolean vertical, boolean flip, float aspectRatio, boolean transparentWhite) {
       try {
          if (!XiamenRouteScope.active()) {
             return null;
@@ -60,6 +65,8 @@ public final class XiamenRouteStrip {
                      model.direction = direction != 0 ? direction : (flip ? 2 : 0);
                      model.namesBelow = cfg.routeStripNamesBelow;
                      model.aspectRatio = aspectRatio;
+                     // 吊板 = 透明底（MTR 的 transparentWhite = true），半高玻璃 = 白底。
+                     model.transparent = transparentWhite;
                      model.interchanges = interchanges(cfg, all, stations, details.routeName, route);
                      BufferedImage image = XiamenStripPainter.paint(model);
                      if (image == null) {

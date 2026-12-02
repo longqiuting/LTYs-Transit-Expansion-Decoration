@@ -89,10 +89,10 @@ public final class ShenzhenRouteCache {
     private ShenzhenRouteCache() {
     }
 
-    /** 只画一张位图的东西：给 {@link ShenzhenRouteData} 出图。 */
+    /** 只画一张位图的东西：给 {@link ShenzhenRouteData} 出图。{@code transparent} = 吊板透明底 / 玻璃白底。 */
     @FunctionalInterface
     private interface Painter {
-        BufferedImage paint(ShenzhenRouteData data, int direction, float aspectRatio);
+        BufferedImage paint(ShenzhenRouteData data, int direction, float aspectRatio, boolean transparent);
     }
 
     /** 一张注册进 TextureManager 的贴图。 */
@@ -115,13 +115,14 @@ public final class ShenzhenRouteCache {
      *
      * @return 可直接交给 {@code RenderTrains.scheduleRender} 的 Identifier；{@code null} = 这一帧不画
      */
-    public static Identifier stationPanel(final long platformId, final int direction, final float aspectRatio) {
-        return get(BRAND_SHENZHEN, KIND_TOP, platformId, direction, aspectRatio,
-                (data, dir, aspect) -> ShenzhenDirectionPanel.paint(
+    public static Identifier stationPanel(final long platformId, final int direction, final float aspectRatio,
+                                          final boolean transparent) {
+        return get(BRAND_SHENZHEN, KIND_TOP, platformId, direction, aspectRatio, transparent,
+                (data, dir, aspect, clear) -> ShenzhenDirectionPanel.paint(
                         data.currentCjk, data.currentEn,
                         data.prevCjk, data.prevEn,
                         data.nextCjk, data.nextEn,
-                        data.lineRgb, dir, aspect));
+                        data.lineRgb, dir, aspect, clear));
     }
 
     /**
@@ -129,11 +130,12 @@ public final class ShenzhenRouteCache {
      *
      * @return 可直接交给 {@code RenderTrains.scheduleRender} 的 Identifier；{@code null} = 这一帧不画
      */
-    public static Identifier routeMap(final long platformId, final int direction, final float aspectRatio) {
-        return get(BRAND_SHENZHEN, KIND_GLASS, platformId, direction, aspectRatio,
-                (data, dir, aspect) -> ShenzhenRouteMap.paint(
+    public static Identifier routeMap(final long platformId, final int direction, final float aspectRatio,
+                                      final boolean transparent) {
+        return get(BRAND_SHENZHEN, KIND_GLASS, platformId, direction, aspectRatio, transparent,
+                (data, dir, aspect, clear) -> ShenzhenRouteMap.paint(
                         data.names, data.namesEn, data.currentIndex,
-                        data.lineRgb, data.interchanges, dir, aspect));
+                        data.lineRgb, data.interchanges, dir, aspect, clear));
     }
 
     /**
@@ -144,11 +146,11 @@ public final class ShenzhenRouteCache {
      * @return 可直接交给 {@code RenderTrains.scheduleRender} 的 Identifier；{@code null} = 这一帧不画
      */
     public static Identifier directionArrow(final long platformId, final int direction,
-                                            final float aspectRatio) {
-        return get(BRAND_SHENZHEN, KIND_DIRECTION, platformId, direction, aspectRatio,
-                (data, dir, aspect) -> ShenzhenDirectionArrow.paint(
+                                            final float aspectRatio, final boolean transparent) {
+        return get(BRAND_SHENZHEN, KIND_DIRECTION, platformId, direction, aspectRatio, transparent,
+                (data, dir, aspect, clear) -> ShenzhenDirectionArrow.paint(
                         data.terminalCjk, data.terminalEn, data.lineRgb, data.lineNumber,
-                        dir, aspect));
+                        dir, aspect, clear));
     }
 
     /**
@@ -161,11 +163,11 @@ public final class ShenzhenRouteCache {
      * @return 可直接交给 {@code RenderTrains.scheduleRender} 的 Identifier；{@code null} = 这一帧不画
      */
     public static Identifier xiamenDirectionArrow(final long platformId, final int direction,
-                                                  final float aspectRatio) {
-        return get(BRAND_XIAMEN, KIND_DIRECTION, platformId, direction, aspectRatio,
-                (data, dir, aspect) -> XiamenDirectionArrow.paint(
+                                                  final float aspectRatio, final boolean transparent) {
+        return get(BRAND_XIAMEN, KIND_DIRECTION, platformId, direction, aspectRatio, transparent,
+                (data, dir, aspect, clear) -> XiamenDirectionArrow.paint(
                         data.terminalCjk, data.terminalEn, data.nextCjk, data.nextEn,
-                        data.lineRgb, dir, aspect));
+                        data.lineRgb, dir, aspect, clear));
     }
 
     // ------------------------------------------------------------------
@@ -173,7 +175,7 @@ public final class ShenzhenRouteCache {
     // ------------------------------------------------------------------
 
     private static Identifier get(final String brand, final char kind, final long platformId,
-                                  final int direction, final float aspectRatio,
+                                  final int direction, final float aspectRatio, final boolean transparent,
                                   final Painter painter) {
         if (platformId == 0L || !(aspectRatio > 0.05f)) {
             return null;
@@ -185,8 +187,8 @@ public final class ShenzhenRouteCache {
         }
         final int dir = direction & 0x3;
         final int aspectBits = Float.floatToIntBits(aspectRatio);
-        final String key = brand + "|" + kind + "|" + platformId + "|" + dir + "|"
-                + Integer.toHexString(aspectBits);
+        final String key = brand + "|" + kind + "|" + (transparent ? "tr" : "op") + "|" + platformId + "|"
+                + dir + "|" + Integer.toHexString(aspectBits);
 
         final Entry existing = ENTRIES.get(key);
         if (existing != null) {
@@ -206,11 +208,11 @@ public final class ShenzhenRouteCache {
             if (kind != KIND_TOP && !data.hasRoute()) {
                 return null;
             }
-            final BufferedImage image = painter.paint(data, dir, aspectRatio);
+            final BufferedImage image = painter.paint(data, dir, aspectRatio, transparent);
             if (image == null) {
                 return null;
             }
-            final Identifier id = idOf(brand, kind, platformId, dir, aspectBits);
+            final Identifier id = idOf(brand, kind, platformId, dir, aspectBits, transparent);
             final NativeImageBackedTexture texture = new NativeImageBackedTexture(toNativeImage(image));
             client.getTextureManager().registerTexture(id, texture);
             ENTRIES.put(key, new Entry(id, texture));
@@ -233,8 +235,8 @@ public final class ShenzhenRouteCache {
      * 品牌在最前面一节，所以深圳的 {@code sz_d2_…} 和厦门的 {@code xm_d2_…} 是两张不同的图。</p>
      */
     private static Identifier idOf(final String brand, final char kind, final long platformId,
-                                   final int direction, final int aspectBits) {
-        final String path = "dynamic/" + brand + "_" + kind + direction
+                                   final int direction, final int aspectBits, final boolean transparent) {
+        final String path = "dynamic/" + brand + "_" + kind + (transparent ? "t" : "w") + direction
                 + "_" + Long.toString(platformId, 36)
                 + "_" + Integer.toHexString(aspectBits);
         return new Identifier(NAMESPACE, path);

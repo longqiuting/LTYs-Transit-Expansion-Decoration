@@ -46,6 +46,18 @@ public final class ShenzhenRouteMap {
     public static BufferedImage paint(final String[] cjk, final String[] en, final int current,
                                       final int lineRgb, final XiamenStripPainter.Interchange[] interchanges,
                                       final int direction, final float aspectRatio) {
+        // 旧签名 = 白底（玻璃 / 离线预览），保持既有行为。
+        return paint(cjk, en, current, lineRgb, interchanges, direction, aspectRatio, false);
+    }
+
+    /**
+     * @param transparent {@code true} = 不铺白底（吊板：透明底，只留线路 / 文字 / 色块）；
+     *                    {@code false} = 整图铺不透明纯白（玻璃）
+     */
+    public static BufferedImage paint(final String[] cjk, final String[] en, final int current,
+                                      final int lineRgb, final XiamenStripPainter.Interchange[] interchanges,
+                                      final int direction, final float aspectRatio,
+                                      final boolean transparent) {
         if (cjk == null || cjk.length < 2 || !(aspectRatio > 0.05f)) {
             return null;
         }
@@ -62,8 +74,11 @@ public final class ShenzhenRouteMap {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
                     RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g.setColor(Color.WHITE);
-            g.fillRect(0, 0, width, height);
+            // 吊板用透明画布：不预填任何颜色（尤其不能填黑 —— 抗锯齿会沿边缘发黑边）。
+            if (!transparent) {
+                g.setColor(Color.WHITE);
+                g.fillRect(0, 0, width, height);
+            }
 
             final int n = cjk.length;
             final int pad = Math.max(6, Math.round(width * 0.045f));

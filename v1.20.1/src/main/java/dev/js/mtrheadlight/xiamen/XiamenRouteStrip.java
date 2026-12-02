@@ -71,6 +71,18 @@ public final class XiamenRouteStrip {
 
     public static NativeImage paint(final long platformId, final boolean vertical, final boolean flip,
                                     final float aspectRatio) {
+        // 旧签名 = 白底（保持既有调用方 / 离线预览行为）。
+        return paint(platformId, vertical, flip, aspectRatio, false);
+    }
+
+    /**
+     * 画一张条带。<b>返回 null 表示“这段我不画”</b>（调用方随即让 MTR 画它自己那张）。
+     *
+     * @param transparentWhite MTR 原样传进来的 {@code transparentWhite}：吊板 = {@code true}（透明底），
+     *                         半高玻璃 = {@code false}（白底）；直接透传给 {@link XiamenStripPainter.Model#transparent}
+     */
+    public static NativeImage paint(final long platformId, final boolean vertical, final boolean flip,
+                                    final float aspectRatio, final boolean transparentWhite) {
         try {
             // ★ 作用域闸门：只有“正在渲染本模组的吊板 / 玻璃”时才接管，MTR 原版屏蔽门一律走它自己那张。
             if (!XiamenRouteScope.active()) {
@@ -112,6 +124,8 @@ public final class XiamenRouteStrip {
             model.direction = direction != 0 ? direction : (flip ? 2 : 0);
             model.namesBelow = cfg.routeStripNamesBelow;
             model.aspectRatio = aspectRatio;
+            // 吊板 = 透明底（MTR 的 transparentWhite = true），半高玻璃 = 白底。
+            model.transparent = transparentWhite;
             model.interchanges = interchanges(cfg, all, stations, details.routeName, route);
 
             // ★ 深圳独立一套：线路图不走厦门 XiamenStripPainter
