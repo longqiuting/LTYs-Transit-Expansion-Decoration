@@ -13,8 +13,6 @@ import net.minecraft.resources.ResourceLocation;
 
 final class PsdLcdTextures {
    private static final long TTL_MS = 30000L;
-   private static final int MAX_ENTRIES = 48;
-   private static final long MAX_BYTES = 64L * 1024L * 1024L;
    private static final Map<String, PsdLcdTextures.Entry> ENTRIES = new HashMap();
    private static boolean warned;
 
@@ -43,7 +41,6 @@ final class PsdLcdTextures {
             entry.height = height;
             entry.lastUse = now;
             ENTRIES.put(key, entry);
-            evictIfNeeded(key);
             return entry;
          } catch (Throwable var10) {
             if (!warned) {
@@ -115,42 +112,6 @@ final class PsdLcdTextures {
          }
 
       }
-   }
-
-   private static void evictIfNeeded(String keepKey) {
-      long bytes = 0L;
-
-      for(PsdLcdTextures.Entry value : ENTRIES.values()) {
-         bytes += bytesOf(value);
-      }
-
-      while(ENTRIES.size() > 1 && (ENTRIES.size() > MAX_ENTRIES || bytes > MAX_BYTES)) {
-         String oldestKey = null;
-         PsdLcdTextures.Entry oldest = null;
-
-         for(Map.Entry<String, PsdLcdTextures.Entry> candidate : ENTRIES.entrySet()) {
-            if (!candidate.getKey().equals(keepKey)) {
-               PsdLcdTextures.Entry value = (PsdLcdTextures.Entry)candidate.getValue();
-               if (oldest == null || value.lastUse < oldest.lastUse) {
-                  oldest = value;
-                  oldestKey = (String)candidate.getKey();
-               }
-            }
-         }
-
-         if (oldestKey == null) {
-            return;
-         }
-
-         ENTRIES.remove(oldestKey);
-         bytes -= bytesOf(oldest);
-         destroy(oldest);
-      }
-
-   }
-
-   private static long bytesOf(PsdLcdTextures.Entry entry) {
-      return (long)entry.width * (long)entry.height * 4L;
    }
 
    private static void release(String key) {

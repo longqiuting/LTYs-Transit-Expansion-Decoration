@@ -23,14 +23,8 @@ import java.awt.image.BufferedImage;
  */
 public final class ShenzhenRouteMap {
 
-    /** 纹理高度上限。实际高度跟随 MTR 动态纹理分辨率，见 {@link #imgHeight()}。 */
-    public static final int IMG_HEIGHT_MAX = 320;
-    public static final int MAX_WIDTH = 4096;
-
-    /** 当前纹理高度 = {@code min(320, 2^(MTR 分辨率 + 5))}。 */
-    public static int imgHeight() {
-        return DynamicTexScale.height(IMG_HEIGHT_MAX);
-    }
+    public static final int IMG_HEIGHT = 320;
+    public static final int MAX_WIDTH = 8192;
 
     private static final int TEXT_DARK = 0x1A1A1A;
     private static final int TEXT_GRAY = 0x6E6E6E;
@@ -77,7 +71,7 @@ public final class ShenzhenRouteMap {
         if (cjk == null || cjk.length < 2 || !(aspectRatio > 0.05f)) {
             return null;
         }
-        int height = imgHeight();
+        int height = IMG_HEIGHT;
         int width = Math.max(height, Math.round(height * aspectRatio));
         if (width > MAX_WIDTH) {
             height = Math.max(64, Math.round(height * (float) MAX_WIDTH / width));

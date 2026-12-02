@@ -17,12 +17,7 @@ import java.awt.image.BufferedImage;
 import java.util.Locale;
 
 public final class XiamenStripPainter {
-   public static final int IMG_HEIGHT_MAX = 320;
-
-   /** 当前纹理高度 = {@code min(320, 2^(MTR 分辨率 + 5))}。 */
-   public static int imgHeight() {
-      return DynamicTexScale.height(IMG_HEIGHT_MAX);
-   }
+   public static final int IMG_HEIGHT = 320;
    public static final int MAX_WIDTH = 4096;
    public static final float BAND_RATIO = 1.0F;
    public static final float CONTENT_RATIO = 0.6F;
@@ -174,7 +169,7 @@ public final class XiamenStripPainter {
 
    public static BufferedImage paint(XiamenStripPainter.Model model) {
       if (model != null && model.names != null && model.names.length >= 2 && model.aspectRatio > 0.05F) {
-         int height = imgHeight();
+         int height = 320;
          int width = Math.max(height, Math.round((float)height * model.aspectRatio));
          if (width > 4096) {
             height = Math.max(48, Math.round((float)height * 4096.0F / (float)width));

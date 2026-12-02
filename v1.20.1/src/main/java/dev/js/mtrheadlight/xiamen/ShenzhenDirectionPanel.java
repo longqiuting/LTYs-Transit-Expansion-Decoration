@@ -12,15 +12,10 @@ import java.awt.image.BufferedImage;
 /** 纯 AWT 绘制（不引用任何 MC / MTR 类型，可离线预览）。 */
 public final class ShenzhenDirectionPanel {
 
-    /** 纹理高度上限；实际高度跟随 MTR 动态纹理分辨率，见 {@link #imgHeight()}。 */
-    public static final int IMG_HEIGHT_MAX = 256;
+    /** 与 {@link XiamenDirectionPanel} 同一档高度，最终由 MTR 拉伸到面板面。 */
+    public static final int IMG_HEIGHT = 256;
 
-    public static final int MAX_WIDTH = 4096;
-
-    /** 当前纹理高度 = {@code min(256, 2^(MTR 分辨率 + 5))}。 */
-    public static int imgHeight() {
-        return DynamicTexScale.height(IMG_HEIGHT_MAX);
-    }
+    public static final int MAX_WIDTH = 8192;
 
     private static final float PAD_RATIO = 0.055f;
 
@@ -65,7 +60,7 @@ public final class ShenzhenDirectionPanel {
         if (!(aspectRatio > 0.05f)) {
             return null;
         }
-        int height = imgHeight();
+        int height = IMG_HEIGHT;
         int width = Math.max(height, Math.round(height * aspectRatio));
         if (width > MAX_WIDTH) {
             height = Math.max(48, Math.round(height * (float) MAX_WIDTH / width));

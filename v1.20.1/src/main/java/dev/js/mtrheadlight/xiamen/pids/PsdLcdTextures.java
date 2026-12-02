@@ -24,15 +24,6 @@ public final class PsdLcdTextures {
     /** 多久没人渲染就注销（ms）。拆屏 / 走远之后贴图自然回收。 */
     private static final long TTL_MS = 30_000L;
 
-    /** 条数上限（与线路图缓存同量级）。 */
-    private static final int MAX_ENTRIES = 48;
-
-    /**
-     * 字节上限：PSD-LCD 整屏比线路图大得多（4 段 4160×455 ≈ 7.2 MiB/张），
-     * 光按 48 条能吃到 350 MB 显存，所以再加一道 64 MiB 的硬顶。
-     */
-    private static final long MAX_BYTES = 64L * 1024L * 1024L;
-
     private static final Map<String, Entry> ENTRIES = new HashMap<>();
 
     private static boolean warned;
@@ -81,7 +72,6 @@ public final class PsdLcdTextures {
             entry.height = height;
             entry.lastUse = now;
             ENTRIES.put(key, entry);
-            evictIfNeeded(key);
             return entry;
         } catch (final Throwable t) {
             if (!warned) {
@@ -166,42 +156,6 @@ public final class PsdLcdTextures {
                 destroy(entry);
             }
         }
-    }
-
-    /**
-     * 超过条数 / 字节上限时按最近使用时间淘汰（新加入的这一条不会被立刻淘汰）。
-     * 与线路图缓存同一套 LRU 思路，只是这里多一道字节硬顶（整屏比线路图大一个量级）。
-     */
-    private static void evictIfNeeded(final String keepKey) {
-        long bytes = 0L;
-        for (final Entry value : ENTRIES.values()) {
-            bytes += bytesOf(value);
-        }
-        while (ENTRIES.size() > 1
-                && (ENTRIES.size() > MAX_ENTRIES || bytes > MAX_BYTES)) {
-            String oldestKey = null;
-            Entry oldest = null;
-            for (final Map.Entry<String, Entry> candidate : ENTRIES.entrySet()) {
-                if (candidate.getKey().equals(keepKey)) {
-                    continue;
-                }
-                final Entry value = candidate.getValue();
-                if (oldest == null || value.lastUse < oldest.lastUse) {
-                    oldest = value;
-                    oldestKey = candidate.getKey();
-                }
-            }
-            if (oldestKey == null) {
-                return;
-            }
-            ENTRIES.remove(oldestKey);
-            bytes -= bytesOf(oldest);
-            destroy(oldest);
-        }
-    }
-
-    private static long bytesOf(final Entry entry) {
-        return (long) entry.width * (long) entry.height * 4L;
     }
 
     /** 注销一条（尺寸变了 / 超时）。 */

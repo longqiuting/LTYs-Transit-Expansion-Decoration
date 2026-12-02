@@ -32,15 +32,9 @@ import java.awt.image.BufferedImage;
  */
 public final class XiamenDirectionArrow {
 
-    /** 纹理高度上限；实际高度跟随 MTR 动态纹理分辨率，见 {@link #imgHeight()}。 */
-    public static final int IMG_HEIGHT_MAX = 256;
+    public static final int IMG_HEIGHT = 256;
 
-    public static final int MAX_WIDTH = 4096;
-
-    /** 当前纹理高度 = {@code min(256, 2^(MTR 分辨率 + 5))}。 */
-    public static int imgHeight() {
-        return DynamicTexScale.height(IMG_HEIGHT_MAX);
-    }
+    public static final int MAX_WIDTH = 8192;
 
     private static final int TEXT_DARK = 0x111111;
 
@@ -89,7 +83,7 @@ public final class XiamenDirectionArrow {
         if (!(aspectRatio > 0.05f)) {
             return null;
         }
-        int height = imgHeight();
+        int height = IMG_HEIGHT;
         int width = Math.max(height, Math.round(height * aspectRatio));
         if (width > MAX_WIDTH) {
             height = Math.max(48, Math.round(height * (float) MAX_WIDTH / width));
