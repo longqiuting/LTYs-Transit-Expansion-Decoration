@@ -10,7 +10,10 @@
     "TrainDoorLockMixin"
   ],
   "client": [
-    "RenderPsdDoorTextureMixin"
+    "RenderPsdDoorTextureMixin",
+    "MinecraftClientPickMixin",
+    "RouteAsyncScopeMixin",
+    "StationNameEntranceLogoMixin"
   ],
   "injectors": {
     "defaultRequire": 0

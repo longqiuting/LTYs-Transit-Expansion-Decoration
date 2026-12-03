@@ -119,6 +119,54 @@ public final class XiamenClient implements ClientModInitializer {
         } catch (Throwable t) {
             LteLog.LOGGER.error("[lte] could not register the fangsu psd renderers", t);
         }
+
+        // 9) 第四批：机器与显示类装饰物的客户端部分（顺序照 1.20.1 的 LtedClient）。
+        client("regional logos", () -> new dev.js.mtrheadlight.region.RegionalLogosClient().onInitializeClient());
+        client("fuzhou machine", () ->
+                new dev.js.mtrheadlight.region.fuzhou.FuzhouMachinesClient().onInitializeClient());
+        client("mosaic tint", dev.js.mtrheadlight.region.hk.MosaicClient::init);
+        client("hk destination light", () ->
+                BlockEntityRendererRegistry.register(dev.js.mtrheadlight.region.hk.HkDestinationLights.entityType(),
+                        context -> new dev.js.mtrheadlight.region.hk.HkDestinationLightRenderer()));
+        client("wall signs", () -> new dev.js.mtrheadlight.xiamen.sign.WallSignClient().onInitializeClient());
+        client("xiamen pids", () -> new dev.js.mtrheadlight.xiamen.pids.PidsXiamenClient().onInitializeClient());
+        client("psd lcd", () -> new dev.js.mtrheadlight.xiamen.pids.PsdLcdClient().onInitializeClient());
+        client("xiamen machines", () ->
+                new dev.js.mtrheadlight.xiamen.machine.XiamenMachinesClient().onInitializeClient());
+        client("power bank charger", () ->
+                new dev.js.mtrheadlight.xiamen.charger.ChargerClient().onInitializeClient());
+        client("drinks machine", () ->
+                new dev.js.mtrheadlight.xiamen.drinks.DrinksMachineClient().onInitializeClient());
+        client("clock", dev.js.mtrheadlight.clock.ClockClient::register);
+
+        // 10) 动态贴图的生存期：断线整表释放，每 tick 回收过期的那几张
+        //     （不挂的话静态 map 会一直钉住 NativeImage + GL 贴图）。
+        client("dynamic texture lifecycle", () -> {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT
+                    .register((handler, mc) -> {
+                        dev.js.mtrheadlight.region.fuzhou.FuzhouLedTextures.clear();
+                        dev.js.mtrheadlight.xiamen.pids.PsdLcdTextures.clear();
+                        dev.js.mtrheadlight.xiamen.pids.PidsXiamenConsistTextures.clear();
+                        dev.js.mtrheadlight.region.hk.DestinationColors.clear();
+                        dev.js.mtrheadlight.region.hk.HkDestinationLightRenderer.clear();
+                        dev.js.mtrheadlight.bind.PidsStationResolver.resetCaches();
+                    });
+            net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK
+                    .register(mc -> {
+                        dev.js.mtrheadlight.region.fuzhou.FuzhouLedTextures.sweep();
+                        dev.js.mtrheadlight.xiamen.pids.PsdLcdTextures.sweep();
+                        dev.js.mtrheadlight.xiamen.pids.PidsXiamenConsistTextures.sweep();
+                    });
+        });
+    }
+
+    /** 跑一段客户端初始化；失败只记 ERROR，不影响别的渲染器。 */
+    private static void client(final String what, final Runnable body) {
+        try {
+            body.run();
+        } catch (Throwable t) {
+            LteLog.LOGGER.error("[lte] could not set up the {} client side", what, t);
+        }
     }
 
     private static void put(net.minecraft.block.Block block, String what) {
