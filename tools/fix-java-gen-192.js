@@ -91,6 +91,90 @@ function rewriteTabBuilder(src) {
   return src;
 }
 
+/* 1b) 1.19.2 的旧注册 API：Registry.register(Registry.X, id, value) → Reg.* */
+const OLD_REG = 'Registry.register(';
+const OLD_REGISTRIES = {
+  'Registry.BLOCK': 'Reg.block',
+  'Registry.ITEM': 'Reg.item',
+  'Registry.SOUND_EVENT': 'Reg.sound',
+  'Registry.BLOCK_ENTITY_TYPE': 'Reg.blockEntityType',
+  'Registry.ENTITY_TYPE': 'Reg.entityType',
+};
+
+function splitArgs(s) {
+  const out = [];
+  let depth = 0;
+  let quote = null;
+  let last = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quote) {
+      if (c === '\\') { i++; continue; }
+      if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'") { quote = c; continue; }
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (c === ',' && depth === 0) {
+      out.push(s.slice(last, i));
+      last = i + 1;
+    }
+  }
+  out.push(s.slice(last));
+  return out.map((x) => x.trim());
+}
+
+function rewriteOldRegistrations(src) {
+  let i = 0;
+  let guard = 0;
+  while ((i = src.indexOf(OLD_REG, i)) !== -1 && guard++ < 2000) {
+    const open = i + OLD_REG.length - 1;
+    const close = findClose(src, open);
+    if (close < 0) break;
+    const args = splitArgs(src.slice(open + 1, close));
+    if (args.length !== 3) { i = close + 1; continue; }
+    const target = OLD_REGISTRIES[args[0]];
+    if (!target) { i = close + 1; continue; }
+
+    let repl = null;
+    const value = args[2];
+    if (args[0] === 'Registry.BLOCK_ENTITY_TYPE') {
+      const m = /^FabricBlockEntityTypeBuilder\.create\(([\s\S]+?)\)\.build\(\)$/.exec(value);
+      if (!m) { i = close + 1; continue; }
+      const inner = splitArgs(m[1]);
+      repl = `${target}(${args[1]}, ${inner[0]}${inner.length > 1 ? ', ' + inner.slice(1).join(', ') : ''})`;
+    } else if (args[0] === 'Registry.ENTITY_TYPE') {
+      const m = /^FabricEntityTypeBuilder\.create\(([^,]+),\s*([\s\S]+?)\)\.dimensions\(EntityDimensions\.fixed\(([^,]+),\s*([^)]+)\)\)\.trackRangeBlocks\((\d+)\)\.trackedUpdateRate\((\d+)\)\.build\(\)$/.exec(value);
+      if (!m) { i = close + 1; continue; }
+      repl = `${target}(${args[1]}, ${m[2].trim()}, ${m[1].trim()}, ${m[3].trim()}, ${m[4].trim()}, ${m[5]}, ${m[6]})`;
+    } else if (args[0] === 'Registry.SOUND_EVENT') {
+      repl = `Reg.sound(${args[1]})`;
+    } else {
+      repl = `${target}(${args[1]}, ${value})`;
+    }
+
+    // 去掉紧贴在前面的强转：(BlockEntityType)Reg.xxx / (ClockBlock)Reg.xxx
+    let start = i;
+    const before = src.slice(0, start);
+    const cast = /\([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\)$/.exec(before);
+    if (cast) start -= cast[0].length;
+
+    src = src.slice(0, start) + repl + src.slice(close + 1);
+    i = start + repl.length;
+  }
+  return src;
+}
+
+/* 1c) 1.19.2 的 5 参接收器 / tick / 服务端工具方法 */
+const CALL_192 = [
+  [/ClientPlayConnectionEvents\.DISCONNECT\.register\(\(Disconnect\)\(handler, \w+\) ->/g, 'Net.onDisconnect(() ->'],
+  [/ServerPlayConnectionEvents\.JOIN\.register\(\(Join\)\(handler, sender, server\) ->/g, 'Net.onJoin((player, server) ->'],
+  [/ClientTickEvents\.END_CLIENT_TICK\.register\(\(EndTick\)\((\w+)\) ->/g, 'Ticks.client(($1) ->'],
+  [/server\.C\(\)/g, 'server.getLevel(net.minecraft.world.level.Level.OVERWORLD)'],
+  [/server\.k\(\)/g, 'server.isDedicatedServer()'],
+];
+
 /* 2) ItemGroupEvents.modifyEntriesEvent(id).register(arg) → Reg.tabEntries(id, arg) */
 function rewriteTabEntries(src) {
   const NEEDLE = 'ItemGroupEvents.modifyEntriesEvent(';
@@ -232,26 +316,160 @@ const FILE_OVERRIDES = {
 
 const PLATFORM = 'dev.js.mtrheadlight.forge.platform.';
 
+/* 结构性修复：整段精确替换（反编译产物是 CRLF，先归一化再比）。 */
+const STRUCTURAL = [
+  {
+    rel: 'dev/js/mtrheadlight/xiamen/psl/PslAdapters.java',
+    from: `      for(Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+         try {
+            return c.getDeclaredField(name);
+         }
+      }`,
+    to: `      for(Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+         try {
+            return c.getDeclaredField(name);
+         } catch (NoSuchFieldException ignored) {
+            // 往父类找（反编译把空 catch 丢了）
+         }
+      }`,
+  },
+  {
+    rel: 'dev/js/mtrheadlight/region/hk/MosaicNet.java',
+    from: `                     MosaicTileBlockEntity mosaic;
+                     label24: {
+                        mosaic = (MosaicTileBlockEntity)patt0$temp;
+                        stack = player.getMainHandItem();
+                        Item patt1$temp = stack.getItem();
+                        if (patt1$temp instanceof BlockItem) {
+                           BlockItem item = (BlockItem)patt1$temp;
+                           if (item.getBlock() == HkMosaicTiles.block()) {
+                              break label24;
+                           }
+                        }
+
+                        stack = new ItemStack(HkMosaicTiles.block());
+                        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                     }`,
+    to: `                     MosaicTileBlockEntity mosaic = (MosaicTileBlockEntity)patt0$temp;
+                     ItemStack stack = player.getMainHandItem();
+                     Item patt1$temp = stack.getItem();
+                     if (!(patt1$temp instanceof BlockItem item) || item.getBlock() != HkMosaicTiles.block()) {
+                        stack = new ItemStack(HkMosaicTiles.block());
+                        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                     }`,
+  },
+  {
+    rel: 'dev/js/mtrheadlight/region/fuzhou/FuzhouMachineCopy.java',
+    from: `         Block stack = state.getBlock();
+         if (stack instanceof XiamenTicketMachineBlock) {
+            XiamenTicketMachineBlock block;
+            label16: {
+               block = (XiamenTicketMachineBlock)stack;
+               stack = player.getMainHandItem();
+               Item var8 = stack.getItem();
+               if (var8 instanceof BlockItem) {
+                  BlockItem item = (BlockItem)var8;
+                  if (item.getBlock() == block) {
+                     break label16;
+                  }
+               }
+
+               stack = new ItemStack(block);
+               player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            }
+
+            CompoundTag config = new CompoundTag();
+            config.putInt("Mode", block.uiOf(state).ordinal());
+            stack.getOrCreateTag().put("MachineConfig", config);
+            player.displayClientMessage(Component.translatable("message.mtrlte.mosaic.copied"), true);
+            return;
+         }`,
+    to: `         if (!(state.getBlock() instanceof XiamenTicketMachineBlock block)) {
+            continue;
+         }
+         ItemStack stack = player.getMainHandItem();
+         Item heldItem = stack.getItem();
+         if (!(heldItem instanceof BlockItem item) || item.getBlock() != block) {
+            stack = new ItemStack(block);
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+         }
+
+         CompoundTag config = new CompoundTag();
+         config.putInt("Mode", block.uiOf(state).ordinal());
+         stack.getOrCreateTag().put("MachineConfig", config);
+         player.displayClientMessage(Component.translatable("message.mtrlte.mosaic.copied"), true);
+         return;`,
+  },
+  {
+    rel: 'dev/js/mtrheadlight/region/hk/MosaicScreen.java',
+    from: `      for(int i = 0; i < 6; ++i) {
+         Button button = ButtonWidgetBuilder.create(Component.literal(FACE_NAMES[i]), (b) -> {
+            this.face = i;`,
+    to: `      for(int i = 0; i < 6; ++i) {
+         int faceIndex = i;
+         Button button = ButtonWidgetBuilder.create(Component.literal(FACE_NAMES[i]), (b) -> {
+            this.face = faceIndex;`,
+  },
+  {
+    rel: 'dev/js/mtrheadlight/region/hk/MosaicScreen.java',
+    from: `      for(int i = 0; i < 3; ++i) {
+         Button button = ButtonWidgetBuilder.create(Component.literal(toolNames[i]), (b) -> {
+            this.tool = i;`,
+    to: `      for(int i = 0; i < 3; ++i) {
+         int toolIndex = i;
+         Button button = ButtonWidgetBuilder.create(Component.literal(toolNames[i]), (b) -> {
+            this.tool = toolIndex;`,
+  },
+  {
+    rel: 'dev/js/mtrheadlight/machine/MachineConfigScreen.java',
+    from: `      for(int i = 0; i < 3; ++i) {
+         Button button = ButtonWidgetBuilder.create(Component.literal(modeNames[i]), (b) -> {
+            this.config = this.config.with(i, this.config.colorSource(), this.config.custom(), this.config.line(), this.config.text(), this.config.scroll());`,
+    to: `      for(int i = 0; i < 3; ++i) {
+         int value = i;
+         Button button = ButtonWidgetBuilder.create(Component.literal(modeNames[i]), (b) -> {
+            this.config = this.config.with(value, this.config.colorSource(), this.config.custom(), this.config.line(), this.config.text(), this.config.scroll());`,
+  },
+  {
+    rel: 'dev/js/mtrheadlight/xiamen/XiamenObjects.java',
+    from: 'private static void addSet(ItemGroupEvents.Entries entries, XiamenObjects.LineSet set) {',
+    to: 'private static void addSet(Reg.TabEntries entries, XiamenObjects.LineSet set) {',
+  },
+];
+
 function ensureImports(out) {
   const needed = [];
   if (/\bReg\./.test(out)) needed.push(`import ${PLATFORM}Reg;`);
-  if (/\bTicks\./.test(out) && !out.includes('import ' + PLATFORM + 'Ticks;')) needed.push(`import ${PLATFORM}Ticks;`);
+  if (/\bTicks\./.test(out)) needed.push(`import ${PLATFORM}Ticks;`);
+  if (/\bNet\./.test(out)) needed.push(`import ${PLATFORM}Net;`);
+  if (/RenderRouteBase\.RenderType/.test(out)) needed.push('import mtr.render.RenderRouteBase;');
+  if (/ItemGroupEvents\./.test(out) && !/^package dev\.js\.mtrheadlight\.compat;/m.test(out)) {
+    needed.push('import dev.js.mtrheadlight.compat.ItemGroupEvents;');
+  }
   for (const imp of needed) {
-    if (out.includes(imp)) continue;
+    if (out.includes(imp + '\n') || out.includes(imp + '\r\n')) continue;
     const nl = out.indexOf('\n');
     out = out.slice(0, nl + 1) + imp + '\n' + out.slice(nl + 1);
   }
   return out;
 }
 
-function transform(src) {
+function transform(src, rel) {
   let out = src;
+  for (const entry of STRUCTURAL) {
+    if (entry.rel !== rel) continue;
+    const normalized = out.replace(/\r\n/g, '\n');
+    if (normalized.includes(entry.from)) {
+      out = normalized.split(entry.from).join(entry.to);
+    }
+  }
+  out = rewriteOldRegistrations(out);
   out = rewriteTabBuilder(out);
   out = rewriteTabEntries(out);
+  for (const [re, to] of CALL_192) out = out.replace(re, to);
+  out = out.replace(/\bhandler\.player\b/g, 'player');
   // 删掉纯 Fabric 的 import（compat 自己的 import 保留：那是本模块的类）
   out = out.replace(/^import net\.fabricmc\.[^\n]*\r?\n/gm, '');
-  out = out.replace(/^import dev\.js\.mtrheadlight\.compat\.ItemGroupEvents;\r?\n/gm, '');
-  out = out.replace(/^import dev\.js\.mtrheadlight\.compat\.FabricItemGroup;\r?\n/gm, '');
   return ensureImports(out);
 }
 
@@ -264,7 +482,7 @@ for (const file of walk(GEN)) {
   } else if (rel.includes('/compat/')) {
     after = before; // compat 下其它类原样
   } else {
-    after = transform(before);
+    after = transform(before, rel);
   }
   if (after === before) continue;
   if (!DRY) fs.writeFileSync(file, after, 'utf8');

@@ -18,7 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
@@ -86,12 +86,12 @@ public final class Net {
         // S2C 编解码也必须存在：服务端主动发包的频道（面板打开、PIDS 数据）在专用服务器上
         // 只有 registerServer 会跑，不先注册 ToClient 会在 send 时抛「message not registered」。
         ensureClientMessage(channelId);
-        channel(channelId)
-                .messageBuilder(ToServer.class, ID_TO_SERVER, NetworkDirection.PLAY_TO_SERVER)
-                .encoder(ToServer::encode)
-                .decoder(ToServer::decode)
-                .consumerMainThread((payload, context) -> {
-                    ServerPlayer sender = context.get().getSender();
+        // 1.18.2 的 SimpleChannel 没有 messageBuilder(...).consumerMainThread(...)（1.19 才有），
+        // 用最基础的 registerMessage + NetworkEvent.Context#enqueueWork。
+        channel(channelId).registerMessage(ID_TO_SERVER, ToServer.class, ToServer::encode, ToServer::decode,
+                (payload, contextSupplier) -> {
+                    NetworkEvent.Context context = contextSupplier.get();
+                    ServerPlayer sender = context.getSender();
                     if (sender == null) {
                         return;
                     }
@@ -99,9 +99,8 @@ public final class Net {
                     if (server == null) {
                         return;
                     }
-                    receiver.receive(server, sender, payload.open());
-                })
-                .add();
+                    context.enqueueWork(() -> receiver.receive(server, sender, payload.open()));
+                });
     }
 
     public static void registerClient(ResourceLocation channelId, ClientReceiver receiver) {
@@ -114,18 +113,15 @@ public final class Net {
         if (!CLIENT_REGISTERED.add(channelId)) {
             return;
         }
-        channel(channelId)
-                .messageBuilder(ToClient.class, ID_TO_CLIENT, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder(ToClient::encode)
-                .decoder(ToClient::decode)
-                .consumerMainThread((payload, context) -> {
+        channel(channelId).registerMessage(ID_TO_CLIENT, ToClient.class, ToClient::encode, ToClient::decode,
+                (payload, contextSupplier) -> {
                     ClientReceiver receiver = CLIENT_RECEIVERS.get(channelId);
                     if (receiver == null) {
                         return;
                     }
-                    receiver.receive(Minecraft.getInstance(), payload.open());
-                })
-                .add();
+                    contextSupplier.get().enqueueWork(
+                            () -> receiver.receive(Minecraft.getInstance(), payload.open()));
+                });
     }
 
     /** {@code ServerPlayNetworking.canSend(player, id)} */
@@ -199,7 +195,7 @@ public final class Net {
     }
 
     private static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
+        if (!(event.getPlayer() instanceof ServerPlayer player)) {
             return;
         }
         MinecraftServer server = player.server;
@@ -216,7 +212,7 @@ public final class Net {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Net::onLoggingOut);
     }
 
-    private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+    private static void onLoggingOut(ClientPlayerNetworkEvent.LoggedOutEvent event) {
         for (Runnable listener : DISCONNECT_LISTENERS) {
             listener.run();
         }

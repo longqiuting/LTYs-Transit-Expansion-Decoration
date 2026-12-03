@@ -1,0 +1,55 @@
+package dev.js.mtrheadlight.xiamen.esb;
+
+import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.compat.ItemGroupEvents;
+import dev.js.mtrheadlight.xiamen.XiamenObjects;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.material.Material;
+import net.minecraft.world.level.material.MaterialColor;
+
+public final class XiamenEsbObjects {
+   public static final String NAMESPACE = "mtrlte";
+   public static final ResourceLocation ID = new ResourceLocation("mtrlte", "xiamen_emergency_button");
+   private static boolean registered;
+   private static XiamenEmergencyButton block;
+
+   private XiamenEsbObjects() {
+   }
+
+   public static XiamenEmergencyButton block() {
+      return block;
+   }
+
+   public static void registerClient() {
+      try {
+         BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutout());
+      } catch (Throwable var1) {
+         LteLog.LOGGER.warn("[lte] emergency button cutout layer unavailable", var1);
+      }
+
+   }
+
+   public static void register() {
+      if (!registered) {
+         registered = true;
+         XiamenEmergencyButton.registerSound();
+         block = (XiamenEmergencyButton)Registry.register(Registry.BLOCK, ID, new XiamenEmergencyButton(Properties.of(Material.METAL, MaterialColor.METAL).strength(1.0F, 3.0F).noOcclusion().sound(SoundType.METAL)));
+         Item item = (Item)Registry.register(Registry.ITEM, ID, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
+
+         try {
+            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((entries) -> entries.add(item));
+         } catch (Throwable var2) {
+            LteLog.LOGGER.warn("[lte] emergency button could not be added to the Xiamen tab", var2);
+         }
+
+         LteLog.LOGGER.info("[lte] xiamen emergency button: {}", ID);
+      }
+   }
+}

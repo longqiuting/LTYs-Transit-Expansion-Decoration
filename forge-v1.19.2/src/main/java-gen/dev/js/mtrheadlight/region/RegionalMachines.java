@@ -1,0 +1,47 @@
+package dev.js.mtrheadlight.region;
+import dev.js.mtrheadlight.forge.platform.Reg;
+
+import dev.js.mtrheadlight.LteLog;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.material.Material;
+import net.minecraft.world.level.material.MaterialColor;
+
+public final class RegionalMachines {
+   public static final String NAMESPACE = "mtrlte";
+   public static final ResourceLocation MTR_TICKET_ID = new ResourceLocation("mtrlte", "ticket_machine_mtr");
+   private static MtrTicketMachineBlock ticket;
+   private static Item ticketItem;
+   private static boolean registered;
+
+   private RegionalMachines() {
+   }
+
+   public static MtrTicketMachineBlock ticket() {
+      return ticket;
+   }
+
+   public static void register() {
+      if (!registered) {
+         registered = true;
+         ticket = Reg.block(MTR_TICKET_ID, new MtrTicketMachineBlock(settings()));
+         ticketItem = Reg.item(MTR_TICKET_ID, new BlockItem(ticket, new Properties()));
+
+         try {
+            Reg.tabEntries(RegionalTabs.MTR_HK_TAB_ID, (entries) -> entries.add(ticketItem));
+         } catch (Throwable var1) {
+            LteLog.LOGGER.warn("[lte] mtr ticket machine: could not add the creative tab entry", var1);
+         }
+
+         LteLog.LOGGER.info("[lte] mtr ticket machine: {} (default ui={})", MTR_TICKET_ID, MtrTicketMachineBlock.defaultUi());
+      }
+   }
+
+   private static net.minecraft.world.level.block.state.BlockBehaviour.Properties settings() {
+      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL).color(MaterialColor.METAL).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
+   }
+}

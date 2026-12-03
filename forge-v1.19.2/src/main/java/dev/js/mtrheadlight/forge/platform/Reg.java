@@ -105,7 +105,8 @@ public final class Reg {
     }
 
     public static SoundEvent sound(ResourceLocation id) {
-        SoundEvent event = SoundEvent.createVariableRangeEvent(id);
+        // 1.19.2 还没有 SoundEvent.createVariableRangeEvent：直接构造（Forge 的 SOUNDS 注册表负责注册）。
+        SoundEvent event = new SoundEvent(id);
         SOUNDS.register(id.getPath(), () -> event);
         return event;
     }

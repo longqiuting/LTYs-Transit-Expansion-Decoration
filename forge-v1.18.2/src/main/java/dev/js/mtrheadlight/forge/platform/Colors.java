@@ -4,15 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.color.block.BlockColor;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.client.event.ColorHandlerEvent;
 
 /**
  * 方块染色 shim：Fabric 的 {@code ColorProviderRegistry.BLOCK.register(provider, blocks...)}
- * → Forge 的 {@link RegisterColorHandlersEvent.Block}。
+ * → Forge 的 {@link ColorHandlerEvent.Block}。
  *
  * <p>Fabric 侧可以在 {@code ClientModInitializer} 里随时注册；Forge 必须等到
- * {@code RegisterColorHandlersEvent.Block}，所以先把（provider, blocks）排队，
- * 由 {@link #onRegisterBlockColours(RegisterColorHandlersEvent.Block)} 回放。
+ * {@code ColorHandlerEvent.Block}，所以先把（provider, blocks）排队，
+ * 由 {@link #onRegisterBlockColours(ColorHandlerEvent.Block)} 回放。
  *
  * <p>Forge 1.19.4 里这个事件早于 {@code FMLClientSetupEvent} 的实测顺序与 1.20.1 相同，
  * 所以 {@code ClientBootstrap} 也在 {@code Renderers} 的初始化钩子里确保客户端初始化跑过。
@@ -44,7 +44,7 @@ public final class Colors {
     }
 
     /** mod 总线监听器：把攒下的 provider 挂到 Forge 的 BlockColors 上。 */
-    public static void onRegisterBlockColours(RegisterColorHandlersEvent.Block event) {
+    public static void onRegisterBlockColours(ColorHandlerEvent.Block event) {
         List<Registration> queued = new ArrayList<>(PENDING);
         PENDING.clear();
         for (Registration registration : queued) {

@@ -1,7 +1,7 @@
-// Forge 侧的「ctrl+中键复制属性」挂点（1.19.4）。
+// Forge 侧的「ctrl+中键复制属性」挂点（1.18.2）。
 //
 // Fabric 树用 mixin 拦 MinecraftClient#doItemPick（mixin/mtr/MinecraftClientPickMixin）；
-// Forge 在 Minecraft#pickBlock 之前就 post InputEvent.InteractionKeyMappingTriggered，
+// Forge 在 Minecraft#pickBlock 之前就 post InputEvent.ClickInputEvent，
 // 取消它等于跳过原版拾取 —— 所以 Forge 侧不需要那个 mixin，改挂事件即可。
 // 因此 mtrlte.forge.mixins.json 里没有列出 MinecraftClientPickMixin。
 package dev.js.mtrheadlight.forge.client;
@@ -24,7 +24,7 @@ public final class ForgeClient {
         MinecraftForge.EVENT_BUS.addListener(ForgeClient::onInteractionKey);
     }
 
-    private static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
+    private static void onInteractionKey(InputEvent.ClickInputEvent event) {
         if (!event.isPickBlock()) {
             return;
         }

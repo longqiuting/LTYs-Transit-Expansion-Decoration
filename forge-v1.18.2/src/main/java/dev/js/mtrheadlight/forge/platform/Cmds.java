@@ -60,7 +60,7 @@ public final class Cmds {
     /** 替代 {@code FabricClientCommandSource#sendFeedback(Component)}。 */
     public static void feedback(CommandSourceStack source, Component message) {
         if (source != null && message != null) {
-            source.sendSystemMessage(message);
+            source.sendSuccess(message, false);
         }
     }
 
