@@ -24,6 +24,11 @@ import net.fabricmc.api.ModInitializer;
  * 贴墙标 / 站外标志。这一批<b>带配置界面</b>（{@code DecorConfig} + 仪表板 / 时钟 / 售票机 /
  * 马赛克 / PIDS 的各 {@code ConfigScreen} 均已移植，刷子右键打开），<b>复制属性（ctrl+中键）</b>
  * 与它的服务端 NBT 写入也在。
+ *
+ * <h2>安检机（{@code security} 包）</h2>
+ * 液体安检机 {@code mtrlte:liquid_scanner} 与屏蔽门 / 装饰物都无关，单开一个包：
+ * 拿药水右键检测（有害就没收、无害原样返还），拿刷子右键开
+ * {@code LiquidScannerConfigScreen} 选「哪些液体直接没收」（名单存在方块实体里，每台机器一份）。
  */
 public final class Lted1194 implements ModInitializer {
     public static final String MOD_ID = "mtrlte";
@@ -76,6 +81,9 @@ public final class Lted1194 implements ModInitializer {
         module("drinks machine", dev.js.mtrheadlight.xiamen.drinks.DrinksMachineObjects::register);
         // 时钟（代码画钟面 + 整点报时 + 红石控制）。
         module("clock blocks", dev.js.mtrheadlight.clock.ClockObjects::register);
+
+        // 安检类方块（液体安检机）：方块 + 物品 + 创造页签条目，排在厦门那一组之后注册。
+        module("security blocks", dev.js.mtrheadlight.security.SecurityObjects::register);
 
         LteLog.LOGGER.info("[lte] 1.19.4 xiamen psd + machines/display content initialised");
     }
