@@ -1,0 +1,89 @@
+{
+	"format_version": "1.9.0",
+	"credit": "LTE - Xiamen PSD-LCD hanging board. Converted from the user's Blockbench export (psd_lcd_xiamen.json) by tools/psd-lcd-models.js: bake each element's own rotation (Rz*Ry*Rx about its origin), then mirror z (z -> 16 - z). No coordinate was typed by hand.",
+	"textures": {
+		"particle": "mtrlte:block/psd_top"
+	},
+	"elements": [
+		{
+			"name": "Main particle",
+			"from": [0, 1, 10],
+			"to": [16, 1.5, 15],
+			"faces": {
+				"east": {"uv": [10, 0, 0, 6.75], "texture": "#particle"},
+				"north": {"uv": [13.75, 0, 0, 6.25], "texture": "#particle"},
+				"west": {"uv": [13.25, 0, 6, 6], "texture": "#particle"},
+				"south": {"uv": [12.25, 0, 0, 6.25], "texture": "#particle", "cullface": "south"},
+				"up": {"uv": [0, 4.75, 4.75, 0], "texture": "#particle", "cullface": "up"}
+			}
+		},
+		{
+			"name": "Bottom part",
+			"from": [0, 0, 11],
+			"to": [16, 1, 16],
+			"faces": {
+				"east": {"uv": [5, 15, 0, 16], "texture": "#particle"},
+				"west": {"uv": [16, 15, 11, 16], "texture": "#particle"},
+				"south": {"uv": [16, 15, 0, 16], "texture": "#particle", "cullface": "south"},
+				"down": {"uv": [0, 16, 5, 13], "texture": "#particle"}
+			}
+		},
+		{
+			"name": "Bottom curve lower",
+			"from": [0, 0, 10.2346],
+			"to": [16, 1, 11],
+			"rotation": {"angle": 22.5, "axis": "x", "origin": [0, 0, 11]},
+			"faces": {
+				"east": {"uv": [5.7654, 15, 5, 16], "texture": "#particle"},
+				"west": {"uv": [11, 15, 10.2346, 16], "texture": "#particle"},
+				"down": {"uv": [5, 5.5, 8.2654, 0], "texture": "#particle"}
+			}
+		},
+		{
+			"name": "Bottom curve upper",
+			"from": [0, 0.2346, 10],
+			"to": [16, 1, 11],
+			"rotation": {"angle": -22.5, "axis": "x", "origin": [0, 1, 10]},
+			"faces": {
+				"east": {"uv": [6, 15, 5, 15.7654], "texture": "#particle"},
+				"north": {"uv": [16, 15, 0, 15.7654], "texture": "#particle"},
+				"west": {"uv": [11, 15, 10, 15.7654], "texture": "#particle"}
+			}
+		},
+		{
+			"name": "Main particle",
+			"from": [0, 1, 10.2],
+			"to": [16, 16, 16],
+			"faces": {
+				"east": {"uv": [6, 0, 0, 15], "texture": "#particle"},
+				"north": {"uv": [16, 0, 0, 15], "texture": "#particle"},
+				"west": {"uv": [16, 0, 10, 15], "texture": "#particle"},
+				"south": {"uv": [16, 0, 0, 15], "texture": "#particle", "cullface": "south"},
+				"up": {"uv": [0, 4.75, 4.75, 0], "texture": "#particle", "cullface": "up"}
+			}
+		},
+		{
+			"name": "Main particle",
+			"from": [0, 8.5, 10],
+			"to": [16, 16, 15.8],
+			"faces": {
+				"east": {"uv": [6, 0, 0, 7.5], "texture": "#particle"},
+				"north": {"uv": [16, 0, 0, 7.5], "texture": "#particle"},
+				"west": {"uv": [16, 0, 10, 7.5], "texture": "#particle"},
+				"south": {"uv": [16, 0, 0, 7.5], "texture": "#particle", "cullface": "south"},
+				"up": {"uv": [0, 4.75, 4.75, 0], "texture": "#particle", "cullface": "up"}
+			}
+		},
+		{
+			"name": "Bottom part",
+			"from": [0, 8.5, 10],
+			"to": [16, 8.5, 11],
+			"faces": {
+				"east": {"uv": [5, 15, 0, 16], "texture": "#particle"},
+				"west": {"uv": [16, 15, 11, 16], "texture": "#particle"},
+				"south": {"uv": [16, 15, 0, 16], "texture": "#particle", "cullface": "south"},
+				"down": {"uv": [0, 16, 5, 13], "texture": "#particle"}
+			}
+		}
+	]
+}
