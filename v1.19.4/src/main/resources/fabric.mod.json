@@ -3,7 +3,7 @@
   "id": "mtrlte",
   "version": "${version}",
   "name": "LTY's Transit Expansion Decoration (1.19.4)",
-  "description": "LTY's Transit Expansion Decoration（LTED）1.19.4 版本。首批内容：厦门地铁线路的屏蔽门（全高 PSD + 半高 APG，五种线路配色）。",
+  "description": "LTY's Transit Expansion Decoration（LTED）1.19.4 版本。内容：厦门地铁 1/2/3/4/6 号线 + 深圳地铁的屏蔽门（全高 PSD + 半高 APG，含深圳无线路图玻璃）。",
   "authors": [
     "厦航在拍车的无名机长 (kigurumiLTY)"
   ],

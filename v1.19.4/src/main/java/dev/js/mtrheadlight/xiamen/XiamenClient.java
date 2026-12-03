@@ -70,7 +70,7 @@ public final class XiamenClient implements ClientModInitializer {
             LteLog.LOGGER.error("[lte] could not register the xiamen apg glass renderer", t);
         }
 
-        // 5) 方块渲染层：五条线路各 7 个方块。
+        // 5) 方块渲染层：每条线路各 7 个方块（厦门 5 条 + 深圳 1 套）。
         for (XiamenLine line : XiamenLine.values()) {
             final XiamenObjects.LineSet set = XiamenObjects.set(line);
             put(set.door, line + " psd door");
@@ -81,6 +81,8 @@ public final class XiamenClient implements ClientModInitializer {
             put(set.apgGlass, line + " apg glass");
             put(set.apgEnd, line + " apg end");
         }
+        // 深圳「无线路图」纯玻璃（同一套方块类，单独注册的第八块）。
+        put(XiamenObjects.plainApgGlass(), "shenzhen plain apg glass");
 
         // 6) 面板贴图缓存的生命周期（退出 / 断线 / 资源重载时清掉自己注册的贴图）。
         try {
@@ -88,9 +90,18 @@ public final class XiamenClient implements ClientModInitializer {
         } catch (Throwable t) {
             LteLog.LOGGER.warn("[lte] could not hook the xiamen panel cache lifecycle", t);
         }
+        // 7) 深圳那套独立缓存（mtrlte:dynamic/sz_*）自己的生命周期。
+        try {
+            dev.js.mtrheadlight.xiamen.sz.ShenzhenRouteCache.registerClientEvents();
+        } catch (Throwable t) {
+            LteLog.LOGGER.warn("[lte] could not hook the shenzhen route cache lifecycle", t);
+        }
     }
 
     private static void put(net.minecraft.block.Block block, String what) {
+        if (block == null) {
+            return;
+        }
         try {
             BlockRenderLayerMap.INSTANCE.putBlock(block, RenderLayer.getCutout());
         } catch (Throwable t) {

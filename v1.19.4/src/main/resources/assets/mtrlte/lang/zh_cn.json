@@ -34,5 +34,13 @@
   "block.mtrlte.psd_top_xiamen_l3": "厦门地铁三号线全高屏蔽门（吊板）",
   "block.mtrlte.psd_top_xiamen_l4": "厦门地铁四号线全高屏蔽门（吊板）",
   "block.mtrlte.psd_top_xiamen_l6": "厦门地铁六号线全高屏蔽门（吊板）",
+  "block.mtrlte.psd_door_shenzhen": "深圳地铁全高屏蔽门（门扇）",
+  "block.mtrlte.psd_glass_shenzhen": "深圳地铁全高屏蔽门（玻璃）",
+  "block.mtrlte.psd_end_shenzhen": "深圳地铁全高屏蔽门（端部）",
+  "block.mtrlte.psd_top_shenzhen": "深圳地铁全高屏蔽门（吊板）",
+  "block.mtrlte.apg_door_shenzhen": "深圳地铁半高屏蔽门（门扇）",
+  "block.mtrlte.apg_glass_shenzhen": "深圳地铁半高屏蔽门（玻璃）",
+  "block.mtrlte.apg_glass_shenzhen_plain": "深圳地铁半高屏蔽门（玻璃，无线路图）",
+  "block.mtrlte.apg_end_shenzhen": "深圳地铁半高屏蔽门（端部）",
   "itemGroup.mtrlte.core": "厦门风格物件"
 }
