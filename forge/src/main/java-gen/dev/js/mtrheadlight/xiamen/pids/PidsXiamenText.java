@@ -2,8 +2,6 @@ package dev.js.mtrheadlight.xiamen.pids;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.HashMap;
-import java.util.Map;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Font.DisplayMode;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -81,7 +79,8 @@ final class PidsXiamenText {
    }
 
    private static final class ClippingConsumer implements VertexConsumer {
-      private final VertexConsumer delegate;
+      // 当前这个字形要写进去的 buffer —— ClippingProvider#getBuffer 每字都换一次。
+      private VertexConsumer delegate;
       private final float left;
       private final float right;
       private final Matrix4f world;
@@ -107,11 +106,15 @@ final class PidsXiamenText {
       private float nz;
       private final Vector4f vector = new Vector4f();
 
-      ClippingConsumer(VertexConsumer delegate, float left, float right, Matrix4f world) {
-         this.delegate = delegate;
+      ClippingConsumer(float left, float right, Matrix4f world) {
          this.left = left;
          this.right = right;
          this.world = world;
+      }
+
+      /** 换到「这个字形的层」对应的 buffer（每字一次）。 */
+      void bind(VertexConsumer delegate) {
+         this.delegate = delegate;
       }
 
       public VertexConsumer vertex(double x, double y, double z) {
@@ -176,11 +179,15 @@ final class PidsXiamenText {
       }
 
       public void defaultColor(int r, int g, int b, int a) {
-         this.delegate.defaultColor(r, g, b, a);
+         if (this.delegate != null) {
+            this.delegate.defaultColor(r, g, b, a);
+         }
       }
 
       public void unsetDefaultColor() {
-         this.delegate.unsetDefaultColor();
+         if (this.delegate != null) {
+            this.delegate.unsetDefaultColor();
+         }
       }
 
       public void endVertex() {
@@ -242,6 +249,10 @@ final class PidsXiamenText {
       }
 
       private void emit(float x, float y, float z, float u, float v) {
+         if (this.delegate == null) {
+            // 还没 bind 过（理论上不会发生：getBuffer 一定先调）：宁可丢这一点几何，别 NPE 掉整块屏。
+            return;
+         }
          this.delegate.vertex(this.world, x, y, z).color(this.red, this.green, this.blue, this.alpha).uv(u, v);
          if (this.hasOverlay) {
             this.delegate.overlayCoords(this.overlayU, this.overlayV);
@@ -264,17 +275,24 @@ final class PidsXiamenText {
       private final float left;
       private final float right;
       private final Matrix4f world;
-      private final Map<RenderType, PidsXiamenText.ClippingConsumer> consumers = new HashMap();
+      // 只有一个 consumer，绝不按层缓存：第二次用到某一层时若不再调 delegate.getBuffer()，
+      // BufferSource 的 currentRenderType 还停在上一个图集上 → 顶点写进上一层、按上一层贴图采样。
+      // 一条中文会跨 >=2 个字体图集层，逐字交替 → 「英文正常、中文全乱」。
+      // （1.20.1 多数层共用同一个 fallback BufferBuilder，层归属由绘制那一刻的 currentRenderType 决定。）
+      private final PidsXiamenText.ClippingConsumer consumer;
 
       ClippingProvider(MultiBufferSource delegate, float left, float right, Matrix4f world) {
          this.delegate = delegate;
          this.left = left;
          this.right = right;
          this.world = world;
+         this.consumer = new PidsXiamenText.ClippingConsumer(left, right, world);
       }
 
       public VertexConsumer getBuffer(RenderType layer) {
-         return (VertexConsumer)this.consumers.computeIfAbsent(layer, (key) -> new PidsXiamenText.ClippingConsumer(this.delegate.getBuffer(key), this.left, this.right, this.world));
+         // 关键：每个字形都重新问一次 delegate —— 这一步才会切换当前的 RenderType。
+         this.consumer.bind(this.delegate.getBuffer(layer));
+         return this.consumer;
       }
    }
 
