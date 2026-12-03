@@ -328,6 +328,11 @@ public final class LtedDashboardScreen extends Screen {
         } catch (Throwable t) {
             LteLog.LOGGER.warn("[lte] could not save the decor config", t);
         }
+        // 条带 / 站名上下 / 线路色都画进了面板贴图：清掉缓存，下一帧按新配置重画。
+        try {
+            dev.js.mtrheadlight.xiamen.XiamenPanelCache.clear();
+        } catch (Throwable ignored) {
+        }
     }
 
     // ---------------------------------------------------------------------------------------------

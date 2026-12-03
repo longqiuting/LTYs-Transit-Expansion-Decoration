@@ -78,6 +78,8 @@ public final class Lted1182 implements ModInitializer {
         module("drinks machine", dev.js.mtrheadlight.xiamen.drinks.DrinksMachineObjects::register);
         // 时钟（代码画钟面 + 整点报时 + 红石控制）。
         module("clock blocks", dev.js.mtrheadlight.clock.ClockObjects::register);
+        // 安检机（药水检测 + 结果灯 + 刷子配置界面，界面在客户端 SecurityClient）。
+        module("security blocks", dev.js.mtrheadlight.security.SecurityObjects::register);
 
         LteLog.LOGGER.info("[lte] 1.18.2 xiamen psd + machines/display content initialised");
     }

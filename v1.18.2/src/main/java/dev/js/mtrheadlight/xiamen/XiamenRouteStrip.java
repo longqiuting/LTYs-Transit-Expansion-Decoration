@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.decor.DecorConfig;
 import mtr.client.ClientCache;
 import mtr.client.ClientData;
 import mtr.data.Route;
@@ -15,7 +16,8 @@ import net.minecraft.client.texture.NativeImage;
  * 吊板（{@code BlockPSDTop}）与半高 APG 玻璃（{@code BlockAPGGlass}）上那条线路图的<b>重绘</b>：
  * 只负责“拿数据 + 换位图”，版式全部在 {@link XiamenStripPainter}（纯 AWT，可离线预览）。
  *
- * <p>1.19.4 首批实现：只保留厦门线路（不含深圳独立画法、不含 {@code DecorConfig} 配置开关）。
+ * <p>1.19.4 首批实现：只保留厦门线路（不含深圳独立画法）。线路色 / 站名上下 / 总开关读
+ * {@code DecorConfig}（仪表板里可切换）。
  * 作用域闸门仍是 {@link XiamenRouteScope#active()}：只有本模组自己的渲染器压栈时才接管，
  * MTR 原版屏蔽门一律走它自己那张图。
  *
@@ -48,6 +50,10 @@ public final class XiamenRouteStrip {
             if (!XiamenRouteScope.active()) {
                 return null;
             }
+            final DecorConfig cfg = DecorConfig.get();
+            if (cfg == null || !cfg.xiamenRouteStrip) {
+                return null;
+            }
             if (vertical || !(aspectRatio > 0.05f)) {
                 return null;
             }
@@ -63,7 +69,7 @@ public final class XiamenRouteStrip {
                 return null;
             }
             final Route route = XiamenRouteStyle.findRoute(platformId, details.routeName);
-            final int lineRgb = XiamenRouteStyle.lineColor(route, details.routeName);
+            final int lineRgb = XiamenRouteStyle.lineColor(cfg, route, details.routeName);
 
             final XiamenStripPainter.Model model = new XiamenStripPainter.Model();
             model.names = new String[count];
@@ -80,10 +86,10 @@ public final class XiamenRouteStrip {
             // 镜像由「这一格方块上的 ARROW_DIRECTION」决定（0 = 不镜像，1/2/3 = 镜像）。
             final int direction = XiamenRouteScope.arrowDirection();
             model.direction = direction != 0 ? direction : (flip ? 2 : 0);
-            model.namesBelow = false;
+            model.namesBelow = cfg.routeStripNamesBelow;
             model.aspectRatio = aspectRatio;
             model.transparent = transparentWhite;
-            model.interchanges = interchanges(all, stations, details.routeName, route);
+            model.interchanges = interchanges(cfg, all, stations, details.routeName, route);
 
             final BufferedImage image = XiamenStripPainter.paint(model);
             if (image == null) {
@@ -126,6 +132,7 @@ public final class XiamenRouteStrip {
      * 再用「本站台所有线路的颜色 / 名称」排除自己。
      */
     private static XiamenStripPainter.Interchange[] interchanges(
+            final DecorConfig cfg,
             final List<ClientCache.PlatformRouteDetails> allDetails,
             final List<ClientCache.PlatformRouteDetails.StationDetails> stations,
             final String routeName,
@@ -141,7 +148,7 @@ public final class XiamenRouteStrip {
                 ownNames.add(XiamenRouteStyle.shortName(details.routeName));
             }
         }
-        ownColors.add(Integer.valueOf(XiamenRouteStyle.lineColor(route, routeName) & 0xFFFFFF));
+        ownColors.add(Integer.valueOf(XiamenRouteStyle.lineColor(cfg, route, routeName) & 0xFFFFFF));
         ownNames.add(XiamenRouteStyle.shortName(routeName));
 
         final java.util.List<XiamenStripPainter.Interchange> found = new java.util.ArrayList<>();
@@ -154,9 +161,15 @@ public final class XiamenRouteStrip {
             }
             for (final ClientCache.ColorNameTuple tuple : tuples) {
                 final Route swapRoute = XiamenRouteStyle.findRouteByName(tuple.name);
-                final int rgb = (tuple.color & 0xFFFFFF) != 0
-                        ? tuple.color & 0xFFFFFF
-                        : XiamenRouteStyle.lineColor(swapRoute, tuple.name);
+                final Integer override = XiamenRouteStyle.overrideColor(cfg, swapRoute, tuple.name);
+                final int rgb;
+                if (override != null) {
+                    rgb = override.intValue();
+                } else if ((tuple.color & 0xFFFFFF) != 0) {
+                    rgb = tuple.color & 0xFFFFFF;
+                } else {
+                    rgb = XiamenRouteStyle.lineColor(cfg, swapRoute, tuple.name);
+                }
                 found.add(XiamenStripPainter.Interchange.ofLine(i, rgb,
                         XiamenRouteStyle.lineNumber(swapRoute, tuple.name), tuple.name));
             }
@@ -230,6 +243,10 @@ public final class XiamenRouteStrip {
                                              final boolean showToString, final float aspectRatio) {
         try {
             if (!XiamenRouteScope.active()) {
+                return null;
+            }
+            final DecorConfig cfg = DecorConfig.get();
+            if (cfg == null || !cfg.xiamenRouteStrip) {
                 return null;
             }
             if (!(aspectRatio > 0.05f)) {

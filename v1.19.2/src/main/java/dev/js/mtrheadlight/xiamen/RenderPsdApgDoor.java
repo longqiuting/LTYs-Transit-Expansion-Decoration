@@ -38,7 +38,7 @@ public class RenderPsdApgDoor extends RenderPSDAPGDoor<BlockPSDAPGDoorBase.TileE
     public void render(BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase entity, float tickDelta, MatrixStack matrices,
                        VertexConsumerProvider vertexConsumers, int light, int overlay) {
         final String variant = XiamenObjects.textureVariantOf(entity.getCachedState().getBlock());
-        final String lightColor = XiamenObjects.lineOf(entity.getCachedState().getBlock()).doorLight();
+        final String lightColor = XiamenDoorLights.colorFor(entity.getCachedState().getBlock());
         XiamenTextures.withVariant(variant, lightColor,
                 () -> this.drawInMtr(entity, tickDelta, matrices, vertexConsumers, light, overlay));
     }

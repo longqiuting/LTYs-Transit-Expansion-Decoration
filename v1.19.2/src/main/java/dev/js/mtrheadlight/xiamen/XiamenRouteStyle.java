@@ -4,6 +4,7 @@ package dev.js.mtrheadlight.xiamen;
 import java.awt.Color;
 import java.util.Locale;
 
+import dev.js.mtrheadlight.decor.DecorConfig;
 import mtr.client.ClientData;
 import mtr.data.Route;
 
@@ -12,13 +13,12 @@ import mtr.data.Route;
  *
  * <h2>颜色从哪来</h2>
  * <ol>
- *   <li>用 MTR 里这条线路自己的 {@code Route#color}（厦门 1 号线是绿的、4 号线是红的，
+ *   <li>{@link DecorConfig#lineColors} 里有这条线路的手工覆盖 → 用覆盖色
+ *       （键匹配顺序：线路 id → 线路全名 → 线路号 {@code 1}）；</li>
+ *   <li>否则用 MTR 里这条线路自己的 {@code Route#color}（厦门 1 号线是绿的、4 号线是红的，
  *       <b>自动跟随</b>，本模组不预设任何线路色）；</li>
  *   <li>线路色是 0（MTR 里没设色）→ {@link #FALLBACK_RGB} 灰白。</li>
  * </ol>
- *
- * <p>1.20.1 里的 {@code DecorConfig#lineColors} 手工覆盖在 1.19.4 首批没有移植（配置文件整套
- * 不在本批次范围内），所以这里只剩「MTR 线路色 → fallback」两级。
  */
 public final class XiamenRouteStyle {
 
@@ -124,12 +124,64 @@ public final class XiamenRouteStyle {
         return null;
     }
 
-    /** 线路色（见类注释的优先级）。返回 {@code 0xRRGGBB}。 */
+    /** 线路色（读当前 {@link DecorConfig}）。 */
     public static int lineColor(final Route route, final String routeName) {
+        return lineColor(DecorConfig.get(), route, routeName);
+    }
+
+    /** 线路色（见类注释的优先级）。返回 {@code 0xRRGGBB}。 */
+    public static int lineColor(final DecorConfig cfg, final Route route, final String routeName) {
+        final Integer override = overrideColor(cfg, route, routeName);
+        if (override != null) {
+            return override.intValue();
+        }
         if (route != null && (route.color & 0xFFFFFF) != 0) {
             return route.color & 0xFFFFFF;
         }
         return FALLBACK_RGB;
+    }
+
+    /** {@code lineColors} 里这条线路的手工覆盖，没有就 null。 */
+    public static Integer overrideColor(final DecorConfig cfg, final Route route, final String routeName) {
+        if (cfg == null || cfg.lineColors == null || cfg.lineColors.isEmpty()) {
+            return null;
+        }
+        final String name = shortName(routeName);
+        final String number = lineNumber(route, routeName);
+        if (route != null) {
+            final Integer byId = lookup(cfg, String.valueOf(route.id));
+            if (byId != null) {
+                return byId;
+            }
+        }
+        final Integer byName = lookup(cfg, name);
+        if (byName != null) {
+            return byName;
+        }
+        if (!number.isEmpty()) {
+            final Integer byNumber = lookup(cfg, number);
+            if (byNumber != null) {
+                return byNumber;
+            }
+            // “1号线” 这种键也能命中线路号 “1” 的查询（反之亦然）。
+            final Integer bySuffix = lookup(cfg, number + "号线");
+            if (bySuffix != null) {
+                return bySuffix;
+            }
+        }
+        return null;
+    }
+
+    private static Integer lookup(final DecorConfig cfg, final String key) {
+        if (key == null || key.isEmpty()) {
+            return null;
+        }
+        final String value = cfg.lineColors.get(key);
+        if (value == null) {
+            return null;
+        }
+        final int rgb = DecorConfig.parseColor(value, -1);
+        return rgb >= 0 ? Integer.valueOf(rgb) : null;
     }
 
     /** 亮色（透亮度 &gt; 128）=&gt; 上面该写黑字。同 LCD 的 {@code isLightColor}。 */
@@ -158,6 +210,31 @@ public final class XiamenRouteStyle {
     /** 线路色加深一点（当前站名/终点名用，避免亮色线路在白底上发飘）。 */
     public static int darken(final int rgb, final double factor) {
         return XiamenStripPainter.darken(rgb, factor);
+    }
+
+    /**
+     * 门灯颜色：先查 {@link DecorConfig#doorLightByLine}（键 = 线路号，{@code 4} / {@code 4号线}），
+     * 再退回 {@link DecorConfig#doorLightColor}。
+     */
+    public static String doorLightColor(final DecorConfig cfg, final String lineNumber) {
+        if (cfg == null) {
+            return DecorConfig.DOOR_LIGHT_ORANGE;
+        }
+        if (lineNumber != null && cfg.doorLightByLine != null && !cfg.doorLightByLine.isEmpty()) {
+            final String key = lineNumber.trim();
+            String value = cfg.doorLightByLine.get(key);
+            if (value == null && !key.isEmpty()) {
+                value = cfg.doorLightByLine.get(key + "号线");
+            }
+            if (value != null) {
+                return DecorConfig.normalizeDoorLightColor(value);
+            }
+            final String lower = key.toLowerCase(Locale.ROOT);
+            if (cfg.doorLightByLine.containsKey(lower)) {
+                return DecorConfig.normalizeDoorLightColor(cfg.doorLightByLine.get(lower));
+            }
+        }
+        return DecorConfig.normalizeDoorLightColor(cfg.doorLightColor);
     }
 
     /** {@code 0xRRGGBB} 的 {@link Color}（AWT 用）。 */

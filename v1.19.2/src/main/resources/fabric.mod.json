@@ -17,7 +17,8 @@
       "dev.js.mtrheadlight.Lted1192"
     ],
     "client": [
-      "dev.js.mtrheadlight.xiamen.XiamenClient"
+      "dev.js.mtrheadlight.xiamen.XiamenClient",
+      "dev.js.mtrheadlight.security.SecurityClient"
     ]
   },
   "depends": {

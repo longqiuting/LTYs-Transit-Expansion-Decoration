@@ -47,7 +47,7 @@ public class RenderPsdDoor extends RenderPSDAPGDoor<BlockPSDAPGDoorBase.TileEnti
                        VertexConsumerProvider vertexConsumers, int light, int overlay) {
         final String variant = XiamenObjects.textureVariantOf(entity.getCachedState().getBlock());
         // 门灯颜色按「方块属于哪条线路」取（1/2/3 橙、4/6 绿）。
-        final String lightColor = XiamenObjects.lineOf(entity.getCachedState().getBlock()).doorLight();
+        final String lightColor = XiamenDoorLights.colorFor(entity.getCachedState().getBlock());
         XiamenTextures.withVariant(variant, lightColor,
                 () -> this.drawInMtr(entity, tickDelta, matrices, vertexConsumers, light, overlay));
     }
