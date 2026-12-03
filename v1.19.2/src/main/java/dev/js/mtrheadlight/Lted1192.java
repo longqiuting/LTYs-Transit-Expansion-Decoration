@@ -21,15 +21,23 @@ import net.fabricmc.api.ModInitializer;
  * <h2>第四批：机器与显示类装饰物</h2>
  * <p>PIDS 挂杆 / 显示屏 / PSD-LCD 挂板、售票机（厦门 / 港铁 / 福州）、余额查询机、饮料贩卖机、
  * 充电宝租借机、时钟、港铁马赛克瓷砖与到站指示灯、地区 logo（九广 / 地铁公司 / 深圳新版等）、
- * 贴墙标 / 站外标志。这一批<b>不带配置界面</b>（{@code DecorConfig} 与各 {@code ConfigScreen}
- * 在 1.19.4 未移植，方块走固定默认值 / 方块属性 / NBT 开关），但<b>复制属性（ctrl+中键）</b>
- * 与它的服务端 NBT 写入一起搬过来了。
+ * 贴墙标 / 站外标志。这一批<b>带配置界面</b>（{@code DecorConfig} + 仪表板 / 时钟 / 售票机 /
+ * 马赛克 / PIDS 的各 {@code ConfigScreen} 均已移植，刷子右键打开），<b>复制属性（ctrl+中键）</b>
+ * 与它的服务端 NBT 写入也在。
  */
 public final class Lted1192 implements ModInitializer {
     public static final String MOD_ID = "mtrlte";
 
     @Override
     public void onInitialize() {
+        // 装饰侧配置（线路条带 / 门灯配色 / 方速门声音量）—— 仪表板与配色读取的同一份。
+        try {
+            dev.js.mtrheadlight.decor.DecorConfig.load();
+        } catch (final Throwable t) {
+            LteLog.LOGGER.warn("[lte] could not load the decor config", t);
+        }
+        // LTED 仪表板物品（右键开配置界面，界面本身在客户端）。
+        module("lted core items", dev.js.mtrheadlight.decor.LtedCoreItems::register);
         XiamenObjects.register();
         // 装饰物第三批：PSL 控制盘 / 紧急停车按钮 / 安全出口标志 / 方速屏蔽门（BRT 低高滑动门 +
         // 玻璃 + 5 款端门）。每个都自己 try/catch，坏一套不影响屏蔽门本体。

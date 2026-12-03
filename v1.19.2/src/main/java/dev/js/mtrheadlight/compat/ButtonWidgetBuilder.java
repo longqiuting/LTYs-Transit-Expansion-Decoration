@@ -24,6 +24,7 @@ public final class ButtonWidgetBuilder {
         private int y;
         private int width = 150;
         private int height = 20;
+        private Tooltip tooltip;
 
         private Builder(final Text message, final ButtonWidget.PressAction onPress) {
             this.message = message;
@@ -35,6 +36,17 @@ public final class ButtonWidgetBuilder {
             this.y = y;
             this.width = width;
             this.height = height;
+            return this;
+        }
+
+        /**
+         * 1.19.4 的 {@code .tooltip(Tooltip.of(text))}。
+         *
+         * <p>1.19.2 的控件没有悬浮提示 API（{@code ClickableWidget} 没有 {@code setTooltip}），
+         * 这里收下就好，不画 —— 调用点的代码因此不用改。
+         */
+        public Builder tooltip(final Tooltip tooltip) {
+            this.tooltip = tooltip;
             return this;
         }
 

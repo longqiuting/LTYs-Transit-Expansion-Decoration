@@ -32,6 +32,14 @@ public final class Lted1182 implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        // 装饰侧配置（线路条带 / 门灯配色 / 方速门声音量）—— 仪表板与配色读取的同一份。
+        try {
+            dev.js.mtrheadlight.decor.DecorConfig.load();
+        } catch (final Throwable t) {
+            LteLog.LOGGER.warn("[lte] could not load the decor config", t);
+        }
+        // LTED 仪表板物品（右键开配置界面，界面本身在客户端）。
+        module("lted core items", dev.js.mtrheadlight.decor.LtedCoreItems::register);
         XiamenObjects.register();
         // 装饰物第三批：PSL 控制盘 / 紧急停车按钮 / 安全出口标志 / 方速屏蔽门（BRT 低高滑动门 +
         // 玻璃 + 5 款端门）。每个都自己 try/catch，坏一套不影响屏蔽门本体。

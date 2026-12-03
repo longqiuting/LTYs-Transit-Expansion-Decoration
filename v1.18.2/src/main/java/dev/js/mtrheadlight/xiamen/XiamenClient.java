@@ -28,6 +28,12 @@ public final class XiamenClient implements ClientModInitializer {
     @Override
     @SuppressWarnings("unchecked")
     public void onInitializeClient() {
+        // 装饰侧配置最先读：所有配色 / 仪表板都依赖它（未加载时 get() 返回一份出厂默认）。
+        try {
+            dev.js.mtrheadlight.decor.DecorConfig.load();
+        } catch (Throwable t) {
+            LteLog.LOGGER.warn("[lte] could not load the decor config on the client", t);
+        }
         // 1) 全高 PSD 门扇渲染器
         try {
             @SuppressWarnings({"unchecked", "rawtypes"})
