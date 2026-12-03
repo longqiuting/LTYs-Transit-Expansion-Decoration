@@ -31,7 +31,8 @@ public final class XiamenMachinesClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        // 机器配置面板（MachineConfigClient）在 1.19.4 本批次不带。
+        // 机器配置面板（刷子右键售票机 / 余额查询机时服务端发 OPEN）。
+        dev.js.mtrheadlight.machine.MachineConfigClient.init();
         // 余额查询机的渲染器：失败只记日志，不影响方速那条懒加载路径。
         try {
             BlockEntityRendererRegistry.register(XiamenMachines.balanceEntityType(),

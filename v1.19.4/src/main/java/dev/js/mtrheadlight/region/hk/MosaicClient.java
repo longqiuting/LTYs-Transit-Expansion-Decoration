@@ -36,16 +36,17 @@ public final class MosaicClient {
             LteLog.LOGGER.warn("[lte] mosaic colour provider unavailable", t);
         }
 
-        // 1.19.4 本批次不带马赛克配置界面（MosaicScreen 未移植）：OPEN 包照收，只读干净不弹窗。
+        // 马赛克配置界面：服务端发 OPEN，这里回主线程 setScreen。
         try {
             ClientPlayNetworking.registerGlobalReceiver(MosaicNet.CHANNEL_OPEN,
                     (client, handler, buf, responseSender) -> {
-                        // 把包体读完，免得半包留在缓冲区里（服务端照旧发，只是这边没有界面）。
-                        buf.readBlockPos();
-                        for (int i = 0; i < MosaicTileBlockEntity.TILES; i++) {
-                            buf.readInt();
+                        final var pos = buf.readBlockPos();
+                        final int[] colors = new int[MosaicTileBlockEntity.TILES];
+                        for (int i = 0; i < colors.length; i++) {
+                            colors[i] = buf.readInt();
                         }
-                        LteLog.LOGGER.debug("[lte] mosaic panel not available on 1.19.4 yet");
+                        client.execute(() -> MinecraftClient.getInstance().setScreen(
+                                new MosaicScreen(pos, colors)));
                     });
         } catch (final Throwable t) {
             LteLog.LOGGER.warn("[lte] mosaic panel unavailable on the client", t);

@@ -66,9 +66,7 @@ public final class ClockClient {
                 // 网络回调在 Netty 线程，开界面 / 改方块实体都必须回到客户端主线程。
                 client.execute(() -> {
                     if (kind == ClockNet.KIND_OPEN) {
-                        // 1.19.4 本批次不带配置界面（DecorConfig / 各 ConfigScreen 未移植）：
-                        // 服务端仍然发 OPEN，这里只回一行日志，不做任何事。
-                        LteLog.LOGGER.debug("[lte] clock config panel not available on 1.19.4 yet");
+                        client.setScreen(new ClockConfigScreen(pos, cfg));
                     } else if (kind == ClockNet.KIND_SYNC) {
                         applySynced(client, pos, cfg);
                     }
@@ -171,8 +169,12 @@ public final class ClockClient {
         }
     }
 
-    /** 打开「全局模式」的配置界面 —— 1.19.4 本批次没有配置界面，保留空实现给仪表板调用点。 */
+    /** 打开「全局模式」的配置界面（仪表板「其他 → 时钟全局设置」用）。 */
     public static void openGlobalScreen(final MinecraftClient client) {
-        // 无界面（ClockConfigScreen 未移植）。
+        if (client == null) {
+            return;
+        }
+        final ClockGlobalConfig cfg = ClockGlobalCache.get();
+        client.setScreen(new ClockConfigScreen(null, cfg));
     }
 }

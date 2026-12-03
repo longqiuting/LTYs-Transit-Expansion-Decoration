@@ -59,16 +59,16 @@ public final class PidsXiamenClient implements ClientModInitializer {
             LteLog.LOGGER.warn("[lte] xiamen pids ads: reload listener unavailable", t);
         }
 
-        // 刷子右键：1.19.4 本批次不带配置界面（PidsXiamenConfigScreen 未移植）。
-        // 服务端照旧 syncData + 发 OPEN，这里只把包读完，不弹窗。
+        // 刷子界面：服务端发「打开」，这里回到主线程 setScreen（网络线程碰 GUI 会崩）。
         try {
             ClientPlayNetworking.registerGlobalReceiver(PidsXiamenNet.ID, (client, handler, buf, sender) -> {
                 try {
                     if (!PidsXiamenNet.isOpen(PidsXiamenNet.readKind(buf))) {
                         return;
                     }
-                    PidsXiamenNet.readOpen(buf); // 读干净：dataPos + partnerPos
-                    LteLog.LOGGER.debug("[lte] xiamen pids config panel not available on 1.19.4 yet");
+                    final PidsXiamenNet.OpenPacket packet = PidsXiamenNet.readOpen(buf);
+                    client.execute(() -> client.setScreen(
+                            new PidsXiamenConfigScreen(packet.dataPos(), packet.partnerPos())));
                 } catch (Throwable t) {
                     LteLog.LOGGER.warn("[lte] xiamen pids: bad open packet", t);
                 }
