@@ -1,0 +1,59 @@
+plugins {
+    id 'fabric-loom' version '1.11.8'
+}
+
+// 版本号与其它版本模块保持一致：固定取 mod_version。
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+    // MTR for 1.18.2 is not on a reachable maven; it lives in the repo root libs/.
+    flatDir { dirs '../libs' }
+}
+
+sourceSets {
+    main {
+        // 纯 Java 绘制/几何类（ChevronArrow、SegmentPlanner、Shenzhen*、XiamenDirectionArrow）
+        // 放在仓库根的 common/ 里，各版本模块共用同一份源码。
+        java { srcDirs = ['../common/src/main/java', 'src/main/java'] }
+        resources { srcDirs = ['src/main/resources'] }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // MTR 3.2.x for 1.18.2：与其它模块同样的做法，用 compileOnly 跳过 remap。
+    // 这份 -named jar 由 tools/remap-mtr-named.sh 从同一份 MTR jar 生成，只用于编译；
+    // 运行期 MTR 由已安装的模组提供（fabric.mod.json depends.mtr = *）。
+    compileOnly files("../libs/MTR-fabric-1.18.2-${project.mtr_version}-named.jar")
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+    from(file("../LICENSE")) { into "META-INF" rename { "LICENSE-mtrlte" } }
+    from(file("../NOTICE.md")) { into "META-INF" rename { "NOTICE-mtrlte.md" } }
+    from(file("../LICENSES")) { into "META-INF/LICENSES" }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 17
+    it.options.encoding = "UTF-8"
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
