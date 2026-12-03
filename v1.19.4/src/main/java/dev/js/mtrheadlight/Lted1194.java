@@ -1,6 +1,10 @@
 package dev.js.mtrheadlight;
 
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
+import dev.js.mtrheadlight.xiamen.esb.XiamenEsbObjects;
+import dev.js.mtrheadlight.xiamen.exit.ExitSignObjects;
+import dev.js.mtrheadlight.xiamen.fangsu.FangsuPsdBlocks;
+import dev.js.mtrheadlight.xiamen.psl.PslObjects;
 import net.fabricmc.api.ModInitializer;
 
 /**
@@ -20,6 +24,12 @@ public final class Lted1194 implements ModInitializer {
     @Override
     public void onInitialize() {
         XiamenObjects.register();
+        // 装饰物第三批：PSL 控制盘 / 紧急停车按钮 / 安全出口标志 / 方速屏蔽门（BRT 低高滑动门 +
+        // 玻璃 + 5 款端门）。每个都自己 try/catch，坏一套不影响屏蔽门本体。
+        PslObjects.register();
+        XiamenEsbObjects.register();
+        ExitSignObjects.register();
+        FangsuPsdBlocks.register();
         LteLog.LOGGER.info("[lte] 1.19.4 xiamen psd content initialised");
     }
 }

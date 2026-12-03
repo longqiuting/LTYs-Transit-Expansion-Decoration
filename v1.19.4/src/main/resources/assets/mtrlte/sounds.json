@@ -1,0 +1,20 @@
+{
+  "brt_door": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "mtrlte:brt_door",
+        "pitch": 1
+      }
+    ]
+  },
+  "esb_bell": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "mtrlte:esb_bell",
+        "pitch": 1
+      }
+    ]
+  }
+}

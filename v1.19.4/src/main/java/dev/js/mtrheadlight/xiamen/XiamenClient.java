@@ -96,6 +96,29 @@ public final class XiamenClient implements ClientModInitializer {
         } catch (Throwable t) {
             LteLog.LOGGER.warn("[lte] could not hook the shenzhen route cache lifecycle", t);
         }
+
+        // 8) 装饰物第三批的客户端部分：PSL 面板收包 / 紧急按钮与出口标志的 cutout 层 /
+        //    方速屏蔽门三个渲染器。
+        try {
+            dev.js.mtrheadlight.xiamen.psl.PslObjects.registerClient();
+        } catch (Throwable t) {
+            LteLog.LOGGER.error("[lte] could not set up the PSL client side", t);
+        }
+        try {
+            dev.js.mtrheadlight.xiamen.esb.XiamenEsbObjects.registerClient();
+        } catch (Throwable t) {
+            LteLog.LOGGER.error("[lte] could not set the emergency button render layer", t);
+        }
+        try {
+            dev.js.mtrheadlight.xiamen.exit.ExitSignObjects.registerClient();
+        } catch (Throwable t) {
+            LteLog.LOGGER.error("[lte] could not set the exit sign render layer", t);
+        }
+        try {
+            new dev.js.mtrheadlight.xiamen.fangsu.FangsuPsdClient().onInitializeClient();
+        } catch (Throwable t) {
+            LteLog.LOGGER.error("[lte] could not register the fangsu psd renderers", t);
+        }
     }
 
     private static void put(net.minecraft.block.Block block, String what) {

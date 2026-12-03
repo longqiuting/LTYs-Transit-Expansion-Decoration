@@ -3,7 +3,7 @@
   "id": "mtrlte",
   "version": "${version}",
   "name": "LTY's Transit Expansion Decoration (1.19.4)",
-  "description": "LTY's Transit Expansion Decoration（LTED）1.19.4 版本。内容：厦门地铁 1/2/3/4/6 号线 + 深圳地铁的屏蔽门（全高 PSD + 半高 APG，含深圳无线路图玻璃）。",
+  "description": "LTY's Transit Expansion Decoration（LTED）1.19.4 版本。内容：厦门地铁 1/2/3/4/6 号线 + 深圳地铁的屏蔽门（全高 PSD + 半高 APG，含深圳无线路图玻璃），以及 PSL 就地控制盘、紧急停车按钮、安全出口标志、方速屏蔽门的搬运版（BRT 低 / 高滑动门、BRT 玻璃、MTR 低 / 迪士尼 / 上海电动栏杆 / 上海屏蔽门端门）。",
   "authors": [
     "厦航在拍车的无名机长 (kigurumiLTY)"
   ],
