@@ -1,0 +1,14 @@
+pluginManagement {
+    repositories {
+        // maven.minecraftforge.net 的国内镜像（BMCLAPI），国内直连比官方/部分镜像稳。
+        maven { name = 'ForgeBmcl'; url = 'https://bmclapi2.bangbang93.com/maven/' }
+        // 国内可直连的 Forge maven 镜像（creeperhost 完整镜像了 maven.minecraftforge.net）。
+        maven { name = 'ForgeMirror'; url = 'https://maven.creeperhost.net' }
+        maven { name = 'Forge'; url = 'https://maven.minecraftforge.net/' }
+        maven { name = 'Mojang'; url = 'https://libraries.minecraft.net/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'lted-forge-1.18.2'

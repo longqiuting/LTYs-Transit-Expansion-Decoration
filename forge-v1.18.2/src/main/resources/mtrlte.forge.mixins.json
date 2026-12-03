@@ -1,0 +1,19 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.js.mtrheadlight.mixin.mtr",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "PsdDoorAccessor",
+    "PsdDoorOverrideMixin",
+    "TrainDoorLockMixin"
+  ],
+  "client": [
+    "RenderPsdDoorTextureMixin",
+    "RouteAsyncScopeMixin",
+    "StationNameEntranceLogoMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
