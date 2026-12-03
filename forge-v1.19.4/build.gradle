@@ -1,0 +1,79 @@
+// LTE 的 Forge 侧模块（1.19.4，M4 系列工具链骨架）。
+// 与 forge/（1.20.1）和 v1.19.4/（Fabric + Loom）完全隔离：各自独立 root project。
+// 构建：./forge-v1.19.4/gradlew -p forge-v1.19.4 build   （JAVA_HOME 指向 JDK 17）
+buildscript {
+    repositories {
+        maven { name = 'ForgeBmcl'; url = 'https://bmclapi2.bangbang93.com/maven/' }
+        maven { name = 'ForgeMirror'; url = 'https://maven.creeperhost.net' }
+        maven { name = 'Forge'; url = 'https://maven.minecraftforge.net/' }
+        maven { name = 'Mojang'; url = 'https://libraries.minecraft.net/' }
+        mavenCentral()
+    }
+    dependencies {
+        // ForgeGradle 6 —— 1.19.4 / Forge 45.x 这一代。
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '6.0.24', changing: true
+    }
+}
+
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'java'
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+    withSourcesJar()
+}
+
+minecraft {
+    // official = Mojang 官方映射（mojmap）。Forge 1.17+ 运行期就是 official 名。
+    mappings channel: 'official', version: "${project.minecraft_version}"
+}
+
+repositories {
+    maven { name = 'ForgeMirror'; url = 'https://maven.creeperhost.net' }
+    maven { name = 'Forge'; url = 'https://maven.minecraftforge.net/' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${project.forge_version}"
+
+    // MTR 的 Forge 版，只做编译期依赖（运行期由已安装的 MTR 提供）。
+    // 1.19.4 Forge 产物已按 mojmap 编译，一般无需 remap；tools/remap-mtr-forge-named.sh
+    // 会先探测命名空间，只在确实是 SRG/obf 时才重映射。
+    compileOnly files(project.mtr_jar)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filteringCharset = 'UTF-8'
+    filesMatching('META-INF/mods.toml') {
+        expand 'version': project.version,
+               'forge_version': project.forge_version,
+               'minecraft_version': project.minecraft_version
+    }
+}
+
+jar {
+    manifest {
+        attributes([
+                'Specification-Title'   : 'lted',
+                'Specification-Vendor'  : 'LTE',
+                'Specification-Version' : '1',
+                'Implementation-Title'  : project.name,
+                'Implementation-Version': project.version,
+                'Implementation-Vendor' : 'LTE'
+        ])
+    }
+}
