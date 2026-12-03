@@ -1,5 +1,7 @@
-// LTE 的 Forge 侧模块（1.19.4，M4 系列工具链骨架）。
-// 与 forge/（1.20.1）和 v1.19.4/（Fabric + Loom）完全隔离：各自独立 root project。
+// LTE 的 Forge 侧模块（1.19.4）。内容来自 v1.19.4 的 Fabric jar：
+//   tools/remap-to-mojmap.sh（MC_VERSION=1.19.4）intermediary -> official/mojmap
+//   -> forgeflower 反编译 -> src/main/java-gen，再由 tools/fix-java-gen-platform.js
+//   把 Fabric API 调用点改写到 dev.js.mtrheadlight.forge.platform.* 的 Forge shim。
 // 构建：./forge-v1.19.4/gradlew -p forge-v1.19.4 build   （JAVA_HOME 指向 JDK 17）
 buildscript {
     repositories {
@@ -45,18 +47,48 @@ dependencies {
     minecraft "net.minecraftforge:forge:${project.forge_version}"
 
     // MTR 的 Forge 版，只做编译期依赖（运行期由已安装的 MTR 提供）。
-    // 1.19.4 Forge 产物已按 mojmap 编译，一般无需 remap；tools/remap-mtr-forge-named.sh
-    // 会先探测命名空间，只在确实是 SRG/obf 时才重映射。
+    // 该 jar 已按 official( mojmap ) + SRG 成员名 编译，reobf 后能对上 m_xxxxx_。
     compileOnly files(project.mtr_jar)
+}
+
+// java-gen 是反编译产物（脚本可重跑覆盖），与 forge/（1.20.1）同一套平台 shim。
+// 资源直接并 v1.19.4/src/main/resources（Fabric 树是资源真身），Forge 自己的
+// META-INF/mods.toml + mixin 配置留在 src/main/resources。
+sourceSets {
+    main {
+        java {
+            srcDir 'src/main/java-gen'
+        }
+        resources {
+            // Fabric 树在前：它的 assets 是全量真身；本模块的 src/main/resources 只放
+            // Forge 独有文件（META-INF/mods.toml、mixin 配置、pack.mcmeta），不再带 assets/，
+            // 否则骨架时代的 assets/mtrlte/lang/en_us.json 会把 27 KB 的真语言文件顶掉。
+            srcDirs = ['../v1.19.4/src/main/resources', 'src/main/resources']
+            exclude 'fabric.mod.json'
+            exclude 'mtrlte.mtrdecor.mixins.json'
+            exclude 'hd/**'
+        }
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 17
+    options.compilerArgs += ['-Xmaxerrs', '5000']
+}
+
+// 诊断用：导出 compileJava 的完整 classpath
+tasks.register('printCompileCp') {
+    doLast {
+        println "CP_BEGIN"
+        println sourceSets.main.compileClasspath.asPath
+        println "CP_END"
+    }
 }
 
 processResources {
     inputs.property 'version', project.version
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     filteringCharset = 'UTF-8'
     filesMatching('META-INF/mods.toml') {
         expand 'version': project.version,
@@ -73,7 +105,12 @@ jar {
                 'Specification-Version' : '1',
                 'Implementation-Title'  : project.name,
                 'Implementation-Version': project.version,
-                'Implementation-Vendor' : 'LTE'
+                'Implementation-Vendor' : 'LTE',
+                'MixinConfigs'          : 'mtrlte.forge.mixins.json'
         ])
     }
+}
+
+tasks.named('sourcesJar') {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }

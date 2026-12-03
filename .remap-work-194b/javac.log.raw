@@ -1,0 +1,25 @@
+
+> Task :compileJava
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\region\hk\HkMosaicTiles.java:21: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation ID = new ResourceLocation("mtrlte", "hk_mosaic_tile");
+                                             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\region\hk\MosaicNet.java:18: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation CHANNEL_OPEN = new ResourceLocation("mtrlte", "mosaic_open");
+                                                       ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\region\hk\MosaicNet.java:19: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation CHANNEL_SAVE = new ResourceLocation("mtrlte", "mosaic_save");
+                                                       ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\region\hk\MosaicNet.java:20: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation CHANNEL_COPY_ITEM = new ResourceLocation("mtrlte", "mosaic_copy_item");
+                                                            ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\psl\PslObjects.java:27: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation ID = new ResourceLocation("mtrlte", "xiamen_psl");
+                                             ^
+注: 某些输入文件使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+注: 某些输入文件使用了未经检查或不安全的操作。
+注: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
+5 个警告
+
+BUILD SUCCESSFUL in 3s
+1 actionable task: 1 executed

@@ -1,45 +1,63 @@
+// @Mod 入口：Forge 平台层（1.19.4）。
+//
+// 业务注册全部在 java-gen 的 dev.js.mtrheadlight.Lted1194（ModInitializer 的 Forge 替身
+// CommonInit）与 dev.js.mtrheadlight.xiamen.XiamenClient / security.SecurityClient
+// （ClientModInitializer 的替身 ClientInit）里，与 Fabric 树同构。这里只做事件总线接线：
+//   1) Reg（DeferredRegister）先绑 mod 总线；
+//   2) RegisterEvent 期间跑 Lted1194#onInitialize —— Fabric 是「new 完立刻 register」，
+//      Forge 的 Block/Item 构造器会写注册表，注册表在 RegisterEvent 之外是 frozen 的；
+//   3) FMLCommonSetupEvent —— 注册后的自检；
+//   4) 客户端（Dist.CLIENT 才加载）：FMLClientSetupEvent -> XiamenClient#onInitializeClient。
 package dev.js.mtrheadlight.forge;
 
-import dev.js.mtrheadlight.forge.block.TestBlock;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.material.Material;
+import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.Lted1194;
+import dev.js.mtrheadlight.forge.platform.Cmds;
+import dev.js.mtrheadlight.forge.platform.Net;
+import dev.js.mtrheadlight.forge.platform.Reg;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.registries.RegisterEvent;
 
-/**
- * Forge 1.19.4 侧入口（骨架阶段）。
- *
- * <p>只证明三件事：ForgeGradle 能拉到 1.19.4-45.x 的 userdev、mods.toml 能被展开、
- * 方块 / 物品的 DeferredRegister 链路能编译并打进 jar。业务内容后续从 v1.19.4 搬。
- */
 @Mod(LtedForge.MOD_ID)
 public final class LtedForge {
 
-    public static final String MOD_ID = "mtrlte";
-
-    public static final DeferredRegister<Block> BLOCKS =
-            DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID);
-    public static final DeferredRegister<Item> ITEMS =
-            DeferredRegister.create(ForgeRegistries.ITEMS, MOD_ID);
-
-    public static final RegistryObject<Block> TEST_BLOCK =
-            BLOCKS.register("test_block", () -> new TestBlock(
-                    BlockBehaviour.Properties.of(Material.STONE).strength(1.5F)));
-
-    public static final RegistryObject<Item> TEST_BLOCK_ITEM =
-            ITEMS.register("test_block", () -> new BlockItem(TEST_BLOCK.get(),
-                    new Item.Properties()));
+    public static final String MOD_ID = Reg.MOD_ID;
 
     public LtedForge() {
         final IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
-        BLOCKS.register(modBus);
-        ITEMS.register(modBus);
+
+        modBus.addListener(LtedForge::onRegister);
+        Reg.register(modBus);
+
+        modBus.addListener(Reg::onRegisterTabs);
+        modBus.addListener(Reg::onBuildTabContents);
+        modBus.addListener(LtedForge::onCommonSetup);
+
+        Net.installCommonHooks();
+        MinecraftForge.EVENT_BUS.addListener(Cmds::onRegisterServerCommands);
+
+        if (FMLEnvironment.dist.isClient()) {
+            ClientBootstrap.init(modBus);
+        }
+    }
+
+    /** 注册阶段：在第一个 RegisterEvent 里跑 java-gen 的整套注册流程（只跑一次）。 */
+    private static boolean registered;
+
+    private static void onRegister(final RegisterEvent event) {
+        if (registered) {
+            return;
+        }
+        registered = true;
+        new Lted1194().onInitialize();
+    }
+
+    private static void onCommonSetup(final FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> LteLog.LOGGER.info("[lte] common setup done for {}", MOD_ID));
     }
 }

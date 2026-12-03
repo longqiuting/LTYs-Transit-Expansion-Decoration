@@ -31,7 +31,10 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const GEN = path.join(ROOT, 'forge/src/main/java-gen');
+// JAVA_GEN 环境变量可指向别的 java-gen（如 forge-v1.19.4/src/main/java-gen），默认仍是 forge/。
+const GEN = process.env.JAVA_GEN
+  ? path.resolve(process.env.JAVA_GEN)
+  : path.join(ROOT, 'forge/src/main/java-gen');
 const DRY = process.argv.includes('--dry-run');
 const changed = [];
 

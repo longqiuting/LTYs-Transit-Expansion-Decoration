@@ -21,13 +21,20 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const GEN = path.join(ROOT, 'forge/src/main/java-gen');
-const LOG = path.join(ROOT, '.remap-work/m4b3-javac.log');
+// JAVA_GEN 环境变量可指向别的 java-gen（如 forge-v1.19.4/src/main/java-gen），默认仍是 forge/。
+const GEN = process.env.JAVA_GEN
+  ? path.resolve(process.env.JAVA_GEN)
+  : path.join(ROOT, 'forge/src/main/java-gen');
+const LOG = process.env.JAVAC_LOG
+  ? path.resolve(process.env.JAVAC_LOG)
+  : path.join(ROOT, '.remap-work/m4b3-javac.log');
 const DRY = process.argv.includes('--dry-run');
 
 const changed = [];
 function read(rel) {
-  return fs.readFileSync(path.join(GEN, rel), 'utf8');
+  const p = path.join(GEN, rel);
+  // 1.19.4 树里没有 1.20.1 独有的文件（eyecandy 等），跳过而不是抛错
+  return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
 }
 function write(rel, text, why) {
   if (DRY) { changed.push(`${rel}  (${why})`); return; }
@@ -328,9 +335,9 @@ if (fs.existsSync(LOG)) {
     const mm = line.match(re);
     if (!mm) continue;
     const abs = mm[1].replace(/\\/g, '/');
-    const idx = abs.indexOf('/forge/src/main/java-gen/');
+    const idx = abs.indexOf('/src/main/java-gen/');
     if (idx < 0) continue;
-    hits.push({ rel: abs.slice(idx + '/forge/src/main/java-gen/'.length), line: +mm[2] });
+    hits.push({ rel: abs.slice(idx + '/src/main/java-gen/'.length), line: +mm[2] });
   }
   // 同一文件按行号从大到小处理；每个文件每轮只改一处——行号始终来自最新一次 javac
   hits.sort((a, b) => (a.rel === b.rel ? b.line - a.line : a.rel.localeCompare(b.rel)));

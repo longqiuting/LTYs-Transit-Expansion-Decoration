@@ -1,0 +1,47 @@
+package dev.js.mtrheadlight.region.fuzhou;
+
+import dev.js.mtrheadlight.LteLog;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import mtr.client.ClientData;
+import mtr.data.Route;
+import dev.js.mtrheadlight.forge.platform.ClientInit;
+import dev.js.mtrheadlight.forge.platform.Renderers;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+
+public final class FuzhouMachinesClient implements ClientInit {
+   public void onInitializeClient() {
+      try {
+         BlockEntityType<FuzhouMachineBlockEntity> type = FuzhouMachines.entityType();
+         if (type != null) {
+            Renderers.ber(type, FuzhouMachineRenderer::new);
+            LteLog.LOGGER.info("[lte] fuzhou machine renderer registered");
+         }
+      } catch (Throwable var2) {
+         LteLog.LOGGER.warn("[lte] fuzhou machine renderer unavailable", var2);
+      }
+
+   }
+
+   private static List<Integer> lineColors() {
+      Set<Integer> colors = new LinkedHashSet();
+
+      try {
+         for(Route route : ClientData.ROUTES) {
+            int rgb = route.color & 16777215;
+            if (rgb != 0) {
+               colors.add(rgb);
+            }
+
+            if (colors.size() >= 8) {
+               break;
+            }
+         }
+      } catch (Throwable var4) {
+      }
+
+      return new ArrayList(colors);
+   }
+}
