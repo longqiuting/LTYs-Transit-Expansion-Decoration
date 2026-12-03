@@ -3,15 +3,21 @@
   "id": "mtrlte",
   "version": "${version}",
   "name": "LTY's Transit Expansion Decoration (1.18.2)",
-  "description": "LTY's Transit Expansion Decoration（LTED）1.18.2 版本。当前为骨架构建：只注册模组元数据与一个测试物品。",
+  "description": "LTY's Transit Expansion Decoration（LTED）1.18.2 版本。首批内容：厦门地铁线路的屏蔽门（全高 PSD + 半高 APG，五种线路配色）。",
   "authors": [
     "厦航在拍车的无名机长 (kigurumiLTY)"
   ],
   "license": "MIT",
   "environment": "*",
+  "mixins": [
+    "mtrlte.mtrdecor.mixins.json"
+  ],
   "entrypoints": {
     "main": [
       "dev.js.mtrheadlight.Lted1182"
+    ],
+    "client": [
+      "dev.js.mtrheadlight.xiamen.XiamenClient"
     ]
   },
   "depends": {

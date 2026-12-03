@@ -16,6 +16,13 @@ repositories {
     flatDir { dirs '../libs' }
 }
 
+loom {
+    mixin {
+        // Refmap for the RenderPSDAPGDoor texture-id injection.
+        defaultRefmapName = "lte.refmap.json"
+    }
+}
+
 sourceSets {
     main {
         // 纯 Java 绘制/几何类（ChevronArrow、SegmentPlanner、Shenzhen*、XiamenDirectionArrow）

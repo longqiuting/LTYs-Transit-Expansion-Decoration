@@ -1,0 +1,154 @@
+// 吊板渲染器：MTR 的 RenderPSDTop 子类；“哪一段画什么”由 SegmentPlanner 按方块位置决定。
+//
+// 1.19.4 首批：只保留厦门线路。三档内容（线路图 / 站名 / 往 XX 方向）全部由本模组自绘，
+// 贴图来自 XiamenPanelCache（其内容是 XiamenRouteStrip / XiamenStripPainter 画的）。
+// 这样不需要 mixin 拦 MTR 的 RouteMapGenerator，也不会和 MTR 原版吊板互相覆盖缓存。
+package dev.js.mtrheadlight.xiamen;
+
+import mtr.block.BlockPSDAPGGlassEndBase;
+import mtr.block.BlockPSDTop;
+import mtr.block.IBlock;
+import mtr.client.IDrawing;
+import mtr.render.RenderPSDTop;
+import mtr.render.RenderRouteBase;
+import mtr.render.RenderTrains;
+import mtr.render.StoredMatrixTransformations;
+import net.minecraft.block.BlockState;
+import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
+import net.minecraft.state.property.Properties;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.BlockView;
+
+/**
+ * 吊板（全高 PSD 的 {@code y+2}）渲染器。
+ *
+ * <p>分段（两个品牌共用 {@link SegmentPlanner}，按方块位置算、不加任何新属性）：
+ * 门洞正上方 → 站名（固定，不参与循环）；其余位置 → {@code floorMod(沿站台的那条坐标, 8)}
+ * 二选一：0..3 线路图 / 4..7 往 XX 方向。
+ */
+public class XiamenPsdTopRenderer extends RenderPSDTop {
+
+    /** 这一格吊板属于哪一段：{@code getRenderType} 记下、{@code renderAdditional} 取用。 */
+    private static final ThreadLocal<SegmentPlanner.Segment> SEGMENT = new ThreadLocal<>();
+
+    public XiamenPsdTopRenderer(final BlockEntityRenderDispatcher dispatcher) {
+        super(dispatcher);
+    }
+
+    /**
+     * 这一块吊板属于哪一段；{@code null} = 不画（MTR 对「端部玻璃上方的吊板」就是留空）。
+     *
+     * <p>{@code pos} 是 MTR 传进来的<b>整段最左/最前那一格</b>，所以一次判定就是整段的面板
+     * —— 和 MTR 的贴图宽度（整段共一张）对齐。
+     */
+    private static SegmentPlanner.Segment segmentOf(final BlockView world, final BlockPos pos,
+                                                    final BlockState state) {
+        // MTR 的几何规则（与品牌无关）：不固定的吊板压在端部玻璃上时不画面板。
+        final BlockPSDTop.EnumPersistent persistent =
+                IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT);
+        if (persistent == BlockPSDTop.EnumPersistent.NONE
+                && world.getBlockState(pos.down()).getBlock() instanceof BlockPSDAPGGlassEndBase) {
+            return null;
+        }
+        // 面板沿哪条轴排：面朝南北（z 轴）→ 整排沿 x；面朝东西（x 轴）→ 整排沿 z。
+        final Direction facing = IBlock.getStatePropertySafe(state, Properties.HORIZONTAL_FACING);
+        final boolean runAlongX = facing.getAxis() == Direction.Axis.Z;
+        return SegmentPlanner.forTop(pos.getX(), pos.getZ(), runAlongX, isAboveDoor(world, pos));
+    }
+
+    /**
+     * 这块吊板是不是压在门洞上：<b>向下 1~3 格内只要有一格是屏蔽门（任意半格 / 任意线路）就算门洞</b>。
+     * 一旦遇到「不属于屏蔽门族」的方块（空气以外的普通方块、地面）就停 —— 免得穿楼层误判。
+     */
+    private static boolean isAboveDoor(final BlockView world, final BlockPos pos) {
+        BlockPos cursor = pos;
+        for (int i = 0; i < 3; i++) {
+            cursor = cursor.down();
+            final BlockState below = world.getBlockState(cursor);
+            final net.minecraft.block.Block block = below.getBlock();
+            if (block instanceof mtr.block.BlockPSDAPGDoorBase) {
+                return true;
+            }
+            // 玻璃 / 端部 / 空气：继续往下找门；其他方块到此为止。
+            if (!(block instanceof mtr.block.BlockPSDAPGBase) && !below.isAir()) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    protected RenderRouteBase.RenderType getRenderType(final BlockView world, final BlockPos pos,
+                                                       final BlockState state) {
+        // 三档内容都由本模组自绘（renderAdditional），MTR 不再画线路图 / 站名 / 方向箭头。
+        SEGMENT.set(segmentOf(world, pos, state));
+        XiamenRouteScope.push(true);
+        XiamenRouteScope.brand(XiamenObjects.lineOf(state.getBlock()).brand);
+        XiamenRouteScope.kind("top");
+        XiamenRouteScope.arrow(XiamenRouteScope.arrowOf(state));
+        return RenderRouteBase.RenderType.NONE;
+    }
+
+    @Override
+    protected void renderAdditional(final StoredMatrixTransformations storedMatrixTransformations,
+                                    final long platformId, final BlockState state,
+                                    final int leftBlocks, final int rightBlocks,
+                                    final Direction facing, final int color, final int light) {
+        try {
+            final SegmentPlanner.Segment segment = SEGMENT.get();
+            if (segment != null) {
+                drawPanel(storedMatrixTransformations, platformId, state,
+                        leftBlocks, rightBlocks, facing, color, light);
+            }
+            // 面板下沿那条 1px 色带仍旧交给 MTR（RenderPSDTop#renderAdditional 只画色带）。
+            super.renderAdditional(storedMatrixTransformations, platformId, state,
+                    leftBlocks, rightBlocks, facing, color, light);
+        } finally {
+            SEGMENT.remove();
+            XiamenRouteScope.pop();
+        }
+    }
+
+    /** 按 MTR 的 route map 同一套几何（leftBlocks / rightBlocks / sidePadding / padding）铺一张面板。 */
+    private void drawPanel(final StoredMatrixTransformations stored, final long platformId,
+                           final BlockState state, final int leftBlocks, final int rightBlocks,
+                           final Direction facing, final int color, final int light) {
+        // MTR 对 SIDE_EXTENDED == SINGLE 的方块不画任何贴图面板 —— 保持一致。
+        if (IBlock.getStatePropertySafe(state, SIDE_EXTENDED) == IBlock.EnumSide.SINGLE) {
+            return;
+        }
+        final float width = (float) (leftBlocks + rightBlocks + 1) - this.sidePadding * 2.0f;
+        final float height = 1.0f - this.topPadding - this.bottomPadding;
+        if (!(width > 0.0f) || !(height > 0.0f)) {
+            return;
+        }
+        final float aspect = width / height;
+        final int arrowDirection = XiamenRouteScope.arrowOf(state);
+
+        Identifier texture = XiamenPanelCache.topPanel(platformId, arrowDirection, aspect);
+        if (texture == null) {
+            // 数据没到 / 画不出来：退回 MTR 自己的线路图（与改造前的画面一致）。
+            texture = XiamenPanelCache.mtrRouteMap(platformId, arrowDirection == 2, aspect, true);
+        }
+        if (texture == null) {
+            return;
+        }
+        final Identifier finalTexture = texture;
+        RenderTrains.scheduleRender(finalTexture, false, RenderTrains.QueuedRenderLayer.EXTERIOR,
+                (matrices, vertexConsumer) -> {
+                    stored.transform(matrices);
+                    IDrawing.drawTexture(matrices, vertexConsumer,
+                            leftBlocks == 0 ? this.sidePadding : 0.0f, this.topPadding, 0.0f,
+                            1.0f - (rightBlocks == 0 ? this.sidePadding : 0.0f),
+                            1.0f - this.bottomPadding, 0.0f,
+                            ((float) leftBlocks - (leftBlocks == 0 ? 0.0f : this.sidePadding)) / width, 0.0f,
+                            (width - (float) rightBlocks
+                                    + (rightBlocks == 0 ? 0.0f : this.sidePadding)) / width,
+                            1.0f,
+                            facing, color, light);
+                    matrices.pop();
+                });
+    }
+}

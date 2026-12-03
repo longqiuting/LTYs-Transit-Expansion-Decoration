@@ -16,6 +16,14 @@ repositories {
     flatDir { dirs '../libs' }
 }
 
+loom {
+    mixin {
+        // 与 mtrlte.mtrdecor.mixins.json 里的 "refmap" 对齐；不设的话 loom 会
+        // 按工程名生成 lte-1.18.2-refmap.json，运行期 refmap 找不到 → 注入静默失效。
+        defaultRefmapName = "lte.refmap.json"
+    }
+}
+
 sourceSets {
     main {
         // 纯 Java 绘制/几何类（ChevronArrow、SegmentPlanner、Shenzhen*、XiamenDirectionArrow）

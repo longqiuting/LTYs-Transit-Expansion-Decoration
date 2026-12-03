@@ -1,0 +1,100 @@
+// Xiamen client setup: render layers + block entity renderers.
+package dev.js.mtrheadlight.xiamen;
+
+import dev.js.mtrheadlight.LteLog;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.block.entity.BlockEntityRenderer;
+import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
+
+/**
+ * 厦门物件的客户端部分：挂渲染层 + 注册四个方块实体的渲染器。
+ *
+ * <ul>
+ *   <li>门扇：{@link RenderPsdDoor} / {@link RenderPsdApgDoor} —— <b>继承 MTR 的
+ *       {@code RenderPSDAPGDoor}</b>（type 0 = PSD、type 2 = APG），几何 / UV / 贴图 id /
+ *       门灯 / 开合动画全部是 MTR 那一份代码，只有方块实体是我们自己的；</li>
+ *   <li>吊板：{@link XiamenPsdTopRenderer}（{@code extends RenderPSDTop}）；</li>
+ *   <li>半高 APG 玻璃：{@link XiamenApgGlassRenderer}（{@code extends RenderAPGGlass}）。</li>
+ * </ul>
+ *
+ * <p>渲染层与 MTR 自己的 {@code MTRClient} 一致：屏蔽门那一族（门 / 玻璃 / 端部 / 吊板）都是
+ * {@code RenderLayer.getCutout()}。这些贴图中间是 alpha=0（玻璃），挂 solid 层会把透明像素画成黑色。
+ */
+public final class XiamenClient implements ClientModInitializer {
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public void onInitializeClient() {
+        // 1) 全高 PSD 门扇渲染器
+        try {
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            final BlockEntityRendererFactory<XiamenPsdBlocks.TileEntityXiamenPSDDoor> factory =
+                    (BlockEntityRendererFactory) RenderPsdDoor::new;
+            BlockEntityRendererRegistry.register(XiamenObjects.psdDoorEntityType(), factory);
+            LteLog.LOGGER.info("[lte] xiamen door renderer registered: {}", RenderPsdDoor.class.getName());
+        } catch (Throwable t) {
+            LteLog.LOGGER.error("[lte] could not register the xiamen door renderer", t);
+        }
+
+        // 2) 吊板渲染器
+        try {
+            BlockEntityRendererRegistry.register(XiamenObjects.psdTopEntityType(), context ->
+                    (BlockEntityRenderer<XiamenPsdBlocks.TileEntityXiamenPSDTop>) (Object)
+                            new XiamenPsdTopRenderer(context.getRenderDispatcher()));
+        } catch (Throwable t) {
+            LteLog.LOGGER.error("[lte] could not register the xiamen psd top renderer", t);
+        }
+
+        // 3) 半高 APG 门扇渲染器（MTR 的 RenderPSDAPGDoor，type = 2）
+        try {
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            final BlockEntityRendererFactory<XiamenPsdBlocks.TileEntityXiamenAPGDoor> factory =
+                    (BlockEntityRendererFactory) RenderPsdApgDoor::new;
+            BlockEntityRendererRegistry.register(XiamenObjects.apgDoorEntityType(), factory);
+            LteLog.LOGGER.info("[lte] xiamen apg door renderer registered: {}", RenderPsdApgDoor.class.getName());
+        } catch (Throwable t) {
+            LteLog.LOGGER.error("[lte] could not register the xiamen apg door renderer", t);
+        }
+
+        // 4) 半高 APG 玻璃渲染器
+        try {
+            BlockEntityRendererRegistry.register(XiamenObjects.apgGlassEntityType(), context ->
+                    (BlockEntityRenderer<XiamenPsdBlocks.TileEntityXiamenAPGGlass>) (Object)
+                            new XiamenApgGlassRenderer(context.getRenderDispatcher()));
+            LteLog.LOGGER.info("[lte] xiamen apg glass route map renderer registered: {}",
+                    XiamenApgGlassRenderer.class.getName());
+        } catch (Throwable t) {
+            LteLog.LOGGER.error("[lte] could not register the xiamen apg glass renderer", t);
+        }
+
+        // 5) 方块渲染层：五条线路各 7 个方块。
+        for (XiamenLine line : XiamenLine.values()) {
+            final XiamenObjects.LineSet set = XiamenObjects.set(line);
+            put(set.door, line + " psd door");
+            put(set.glass, line + " psd glass");
+            put(set.end, line + " psd end");
+            put(set.top, line + " psd top");
+            put(set.apgDoor, line + " apg door");
+            put(set.apgGlass, line + " apg glass");
+            put(set.apgEnd, line + " apg end");
+        }
+
+        // 6) 面板贴图缓存的生命周期（退出 / 断线 / 资源重载时清掉自己注册的贴图）。
+        try {
+            XiamenPanelCache.registerClientEvents();
+        } catch (Throwable t) {
+            LteLog.LOGGER.warn("[lte] could not hook the xiamen panel cache lifecycle", t);
+        }
+    }
+
+    private static void put(net.minecraft.block.Block block, String what) {
+        try {
+            BlockRenderLayerMap.INSTANCE.putBlock(block, RenderLayer.getCutout());
+        } catch (Throwable t) {
+            LteLog.LOGGER.warn("[lte] could not set the cutout layer for the xiamen {} block", what, t);
+        }
+    }
+}
