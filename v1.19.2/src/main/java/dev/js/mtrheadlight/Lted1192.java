@@ -1,15 +1,29 @@
 package dev.js.mtrheadlight;
 
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
+import dev.js.mtrheadlight.xiamen.esb.XiamenEsbObjects;
+import dev.js.mtrheadlight.xiamen.exit.ExitSignObjects;
+import dev.js.mtrheadlight.xiamen.fangsu.FangsuPsdBlocks;
+import dev.js.mtrheadlight.xiamen.psl.PslObjects;
 import net.fabricmc.api.ModInitializer;
 
 /**
- * 1.19.2 模块的入口。首批内容：厦门线路的屏蔽门一套
- * （全高 PSD 门 / 玻璃 / 端头 / 吊板 + 半高 APG 门 / 玻璃 / 端头，五种线路配色）。
+ * 1.19.2 模块的入口（内容与 1.19.4 同步：四批全在）。厦门地铁 1/2/3/4/6 号线 + 深圳地铁的屏蔽门
+ * （全高 PSD 门 / 玻璃 / 端头 / 吊板 + 半高 APG 门 / 玻璃 / 端头，含深圳「无线路图」玻璃）。
  *
  * <p>纯 Java 的绘制类（{@code xiamen/ChevronArrow}、{@code ShenzhenRouteMap}、
+ * {@code ShenzhenDirectionPanel}、{@code ShenzhenDirectionArrow}、
  * {@code XiamenStripPainter} 等）已经在共同源码 {@code ../common/src/main/java} 里，
- * 由本模块的 {@code sourceSets} 一并编译。
+ * 由本模块的 {@code sourceSets} 一并编译。深圳的线路图 / 站名 / 方向段走
+ * {@code xiamen/sz/ShenzhenRouteCache} 的独立纹理缓存（{@code mtrlte:dynamic/sz_*}），
+ * 不复用 MTR 的 route map。
+ *
+ * <h2>第四批：机器与显示类装饰物</h2>
+ * <p>PIDS 挂杆 / 显示屏 / PSD-LCD 挂板、售票机（厦门 / 港铁 / 福州）、余额查询机、饮料贩卖机、
+ * 充电宝租借机、时钟、港铁马赛克瓷砖与到站指示灯、地区 logo（九广 / 地铁公司 / 深圳新版等）、
+ * 贴墙标 / 站外标志。这一批<b>不带配置界面</b>（{@code DecorConfig} 与各 {@code ConfigScreen}
+ * 在 1.19.4 未移植，方块走固定默认值 / 方块属性 / NBT 开关），但<b>复制属性（ctrl+中键）</b>
+ * 与它的服务端 NBT 写入一起搬过来了。
  */
 public final class Lted1192 implements ModInitializer {
     public static final String MOD_ID = "mtrlte";
@@ -17,6 +31,56 @@ public final class Lted1192 implements ModInitializer {
     @Override
     public void onInitialize() {
         XiamenObjects.register();
-        LteLog.LOGGER.info("[lte] 1.19.2 xiamen psd content initialised");
+        // 装饰物第三批：PSL 控制盘 / 紧急停车按钮 / 安全出口标志 / 方速屏蔽门（BRT 低高滑动门 +
+        // 玻璃 + 5 款端门）。每个都自己 try/catch，坏一套不影响屏蔽门本体。
+        PslObjects.register();
+        XiamenEsbObjects.register();
+        ExitSignObjects.register();
+        FangsuPsdBlocks.register();
+
+        // ---------------- 第四批：机器与显示类装饰物 ----------------
+        // 顺序照 1.20.1 的 LteServerDecor：地区页签必须早于「往页签里加条目」的模块。
+        module("regional tabs", dev.js.mtrheadlight.region.RegionalTabs::register);
+        module("regional logo blocks", dev.js.mtrheadlight.region.RegionalLogos::register);
+        module("fuzhou ticket machine", dev.js.mtrheadlight.region.fuzhou.FuzhouMachines::register);
+        module("hk destination light", dev.js.mtrheadlight.region.hk.HkDestinationLights::register);
+        module("hk mosaic tile", dev.js.mtrheadlight.region.hk.HkMosaicTiles::register);
+        // 贴墙标识（厦门 / 角美 / LTE）：继承 MTR 的 station_name_entrance。
+        module("wall sign blocks", dev.js.mtrheadlight.xiamen.sign.WallSignObjects::register);
+        // 厦门 PIDS（地铁 / BRT）+ 挂杆；广告表走资源包。
+        module("xiamen pids blocks", dev.js.mtrheadlight.xiamen.pids.PidsXiamenObjects::register);
+        // 屏蔽门顶板 LCD 挂板（排版 / 文字 / 广告复用厦门 PIDS 那一套）。
+        module("psd lcd block", dev.js.mtrheadlight.xiamen.pids.PsdLcdObjects::register);
+        // PIDS 界面通道（C2S 改广告 / 分类；S2C 开界面在 1.19.4 只做接收）。
+        module("xiamen pids channel", dev.js.mtrheadlight.xiamen.pids.PidsXiamenNet::registerServer);
+        // 全局广告集通道（服务端存档 + 快照 / 保存）。
+        module("xiamen pids ad set channel", dev.js.mtrheadlight.xiamen.pids.PidsAdSetNet::register);
+        // 站外标志（厦门 / 角美 × 挂墙 / 杆上）。
+        module("station sign blocks", dev.js.mtrheadlight.xiamen.sign.StationSignObjects::register);
+        // 售票机 / 余额查询机（各两格高）。
+        module("xiamen ticket / balance machines",
+                dev.js.mtrheadlight.xiamen.machine.XiamenMachines::register);
+        // 港铁新售票机。
+        module("mtr hk ticket machine", dev.js.mtrheadlight.region.RegionalMachines::register);
+        // 共享充电宝租借机 + 充电宝物品 + 投掷实体。
+        module("power bank charger", dev.js.mtrheadlight.xiamen.charger.ChargerObjects::register);
+        // 饮料售卖机（上下两块联动）。
+        module("drinks machine", dev.js.mtrheadlight.xiamen.drinks.DrinksMachineObjects::register);
+        // 时钟（代码画钟面 + 整点报时 + 红石控制）。
+        module("clock blocks", dev.js.mtrheadlight.clock.ClockObjects::register);
+
+        LteLog.LOGGER.info("[lte] 1.19.4 xiamen psd + machines/display content initialised");
+    }
+
+    /**
+     * 跑一个模块的注册；失败时 <b>ERROR + 全栈</b>，但绝不让游戏起不来。
+     * 与 1.20.1 的 {@code LteServerDecor#module} 同一形状。
+     */
+    private static void module(final String name, final Runnable body) {
+        try {
+            body.run();
+        } catch (final Throwable t) {
+            LteLog.LOGGER.error("[lte] {} registration aborted (the rest of the mod keeps working)", name, t);
+        }
     }
 }

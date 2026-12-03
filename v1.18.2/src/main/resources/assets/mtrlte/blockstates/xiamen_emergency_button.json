@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mtrlte:block/xiamen_emergency_button_north"
+    },
+    "facing=south": {
+      "model": "mtrlte:block/xiamen_emergency_button_south"
+    },
+    "facing=east": {
+      "model": "mtrlte:block/xiamen_emergency_button_east"
+    },
+    "facing=west": {
+      "model": "mtrlte:block/xiamen_emergency_button_west"
+    }
+  }
+}

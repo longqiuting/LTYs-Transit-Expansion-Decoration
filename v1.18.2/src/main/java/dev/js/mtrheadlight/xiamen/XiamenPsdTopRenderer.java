@@ -13,6 +13,7 @@ import mtr.render.RenderPSDTop;
 import mtr.render.RenderRouteBase;
 import mtr.render.RenderTrains;
 import mtr.render.StoredMatrixTransformations;
+import dev.js.mtrheadlight.xiamen.sz.ShenzhenRouteCache;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
 import net.minecraft.state.property.Properties;
@@ -27,14 +28,27 @@ import net.minecraft.world.BlockView;
  * <p>分段（两个品牌共用 {@link SegmentPlanner}，按方块位置算、不加任何新属性）：
  * 门洞正上方 → 站名（固定，不参与循环）；其余位置 → {@code floorMod(沿站台的那条坐标, 8)}
  * 二选一：0..3 线路图 / 4..7 往 XX 方向。
+ *
+ * <p><b>深圳</b>（方块品牌 {@code shenzhen}）走 {@code ShenzhenRouteCache} 的独立贴图：
+ * {@code getRenderType} 返回 {@link mtr.render.RenderRouteBase.RenderType#NONE}，
+ * 三种段各取一张自己生成的图 scheduleRender —— 一次都不请求 MTR 的 route map，
+ * 所以同一站台上厦门门和深圳门不会互相顶掉缓存。厦门沿用原来的 {@code XiamenPanelCache}。
  */
 public class XiamenPsdTopRenderer extends RenderPSDTop {
 
     /** 这一格吊板属于哪一段：{@code getRenderType} 记下、{@code renderAdditional} 取用。 */
     private static final ThreadLocal<SegmentPlanner.Segment> SEGMENT = new ThreadLocal<>();
 
+    /** 深圳吊板的分段：与 SEGMENT 分开存（深圳走自己的贴图缓存，不 push 厦门作用域）。 */
+    private static final ThreadLocal<SegmentPlanner.Segment> SZ_SEGMENT = new ThreadLocal<>();
+
     public XiamenPsdTopRenderer(final BlockEntityRenderDispatcher dispatcher) {
         super(dispatcher);
+    }
+
+    /** 这一块吊板是不是深圳版本（由方块实例上的线路品牌决定，白名单式，不做字符串猜测）。 */
+    private static boolean isShenzhen(final BlockState state) {
+        return state != null && "shenzhen".equals(XiamenObjects.lineOf(state.getBlock()).brand);
     }
 
     /**
@@ -82,7 +96,14 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
     @Override
     protected RenderRouteBase.RenderType getRenderType(final BlockView world, final BlockPos pos,
                                                        final BlockState state) {
+        // ★ 深圳：直接 NONE —— MTR 的 getRouteMap / getDirectionArrow / getStationName 一次都不会被调用。
+        if (isShenzhen(state)) {
+            SEGMENT.remove();
+            SZ_SEGMENT.set(segmentOf(world, pos, state));
+            return RenderRouteBase.RenderType.NONE;
+        }
         // 三档内容都由本模组自绘（renderAdditional），MTR 不再画线路图 / 站名 / 方向箭头。
+        SZ_SEGMENT.remove();
         SEGMENT.set(segmentOf(world, pos, state));
         XiamenRouteScope.push(true);
         XiamenRouteScope.brand(XiamenObjects.lineOf(state.getBlock()).brand);
@@ -96,6 +117,14 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
                                     final long platformId, final BlockState state,
                                     final int leftBlocks, final int rightBlocks,
                                     final Direction facing, final int color, final int light) {
+        if (isShenzhen(state)) {
+            // 深圳走自己的贴图；没有 push 过作用域，所以这里也不 pop。
+            final SegmentPlanner.Segment szSegment = SZ_SEGMENT.get();
+            SZ_SEGMENT.remove();
+            renderShenzhenPanel(storedMatrixTransformations, platformId, state, szSegment,
+                    leftBlocks, rightBlocks, facing, color, light);
+            return;
+        }
         try {
             final SegmentPlanner.Segment segment = SEGMENT.get();
             if (segment != null) {
@@ -109,6 +138,64 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
             SEGMENT.remove();
             XiamenRouteScope.pop();
         }
+    }
+
+    /**
+     * 深圳吊板：线路图 / 门上方车站面板 / 往 XX 方向三种段各取一张
+     * {@link dev.js.mtrheadlight.xiamen.sz.ShenzhenRouteCache} 的贴图，按 MTR 的 route map
+     * 同一套几何（leftBlocks / rightBlocks / sidePadding / padding）铺满整段面板。
+     *
+     * <p>透明底（{@code transparent = true}）：吊板本体由方块模型画，面板只叠文字 / 线路带。</p>
+     */
+    private void renderShenzhenPanel(final StoredMatrixTransformations stored, final long platformId,
+                                     final BlockState state, final SegmentPlanner.Segment segment,
+                                     final int leftBlocks, final int rightBlocks,
+                                     final Direction facing, final int color, final int light) {
+        // MTR 对 SIDE_EXTENDED == SINGLE 的方块不画任何贴图面板 —— 保持一致。
+        if (IBlock.getStatePropertySafe(state, SIDE_EXTENDED) == IBlock.EnumSide.SINGLE) {
+            return;
+        }
+        final float width = (float) (leftBlocks + rightBlocks + 1) - this.sidePadding * 2.0f;
+        final float height = 1.0f - this.topPadding - this.bottomPadding;
+        if (segment == null || !(width > 0.0f) || !(height > 0.0f)) {
+            // 面板不画，但下沿的色带照旧（MTR 在任何吊板上都画它）。
+            super.renderAdditional(stored, platformId, state, leftBlocks, rightBlocks, facing, color, light);
+            return;
+        }
+        final float aspect = width / height;
+        final int arrowDirection = XiamenRouteScope.arrowOf(state);
+
+        final Identifier texture;
+        switch (segment) {
+            case ROUTE:
+                texture = ShenzhenRouteCache.routeMap(platformId, arrowDirection, aspect, true);
+                break;
+            case DIRECTION:
+                texture = ShenzhenRouteCache.directionArrow(platformId, arrowDirection, aspect, true);
+                break;
+            case STATION:
+            default:
+                texture = ShenzhenRouteCache.stationPanel(platformId, arrowDirection, aspect, true);
+                break;
+        }
+        if (texture != null) {
+            RenderTrains.scheduleRender(texture, false, RenderTrains.QueuedRenderLayer.EXTERIOR,
+                    (matrices, vertexConsumer) -> {
+                        stored.transform(matrices);
+                        IDrawing.drawTexture(matrices, vertexConsumer,
+                                leftBlocks == 0 ? this.sidePadding : 0.0f, this.topPadding, 0.0f,
+                                1.0f - (rightBlocks == 0 ? this.sidePadding : 0.0f),
+                                1.0f - this.bottomPadding, 0.0f,
+                                ((float) leftBlocks - (leftBlocks == 0 ? 0.0f : this.sidePadding)) / width, 0.0f,
+                                (width - (float) rightBlocks
+                                        + (rightBlocks == 0 ? 0.0f : this.sidePadding)) / width,
+                                1.0f,
+                                facing, color, light);
+                        matrices.pop();
+                    });
+        }
+        // 面板下沿那条 1px 色带仍旧交给 MTR（RenderPSDTop#renderAdditional 只画色带，不碰线路图）。
+        super.renderAdditional(stored, platformId, state, leftBlocks, rightBlocks, facing, color, light);
     }
 
     /** 按 MTR 的 route map 同一套几何（leftBlocks / rightBlocks / sidePadding / padding）铺一张面板。 */

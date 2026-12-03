@@ -3,7 +3,7 @@
   "id": "mtrlte",
   "version": "${version}",
   "name": "LTY's Transit Expansion Decoration (1.18.2)",
-  "description": "LTY's Transit Expansion Decoration（LTED）1.18.2 版本。首批内容：厦门地铁线路的屏蔽门（全高 PSD + 半高 APG，五种线路配色）。",
+  "description": "LTY's Transit Expansion Decoration（LTED）1.18.2 版本。内容与 1.19.4 对齐：厦门地铁 1/2/3/4/6 号线 + 深圳地铁的屏蔽门（全高 PSD + 半高 APG，含深圳无线路图玻璃），PSL 就地控制盘、紧急停车按钮、安全出口标志、方速屏蔽门搬运版，以及 PIDS 挂杆与显示屏、售票机、余额查询机、饮料贩卖机、充电宝租借机、时钟、港铁马赛克瓷砖与到站灯、地区 logo、贴墙标 / 站外标志。",
   "authors": [
     "厦航在拍车的无名机长 (kigurumiLTY)"
   ],

@@ -6,28 +6,30 @@ import java.util.EnumMap;
 import java.util.Map;
 
 import dev.js.mtrheadlight.LteLog;
-import net.fabricmc.fabric.api.client.itemgroup.FabricItemGroupBuilder;
+import dev.js.mtrheadlight.compat.FabricItemGroup;
+import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.block.Block;
 import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
-import net.minecraft.text.TranslatableText;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.registry.Registry;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 /**
  * 厦门风格物件：创造模式页签 {@code mtrlte:core}（「厦门风格物件 / Xiamen Style Objects」）以及里面的方块。
  *
- * <h2>五套屏蔽门 = 五条线路 × 七个方块</h2>
+ * <h2>屏蔽门 = 线路 × 七个方块（厦门 5 条线 + 深圳 1 套，另有深圳纯玻璃一块）</h2>
  * <p>1 / 2 / 3 / 4 / 6 号线的屏蔽门<b>几何、属性、方块实体、放置逻辑完全一样</b>，唯一的差别是
  * 「门扇上段那张线路色贴图」。所以每个方块类只写一份（{@link XiamenPsdBlocks.Door} 等），
  * 按 {@link XiamenLine} 分别实例化、分别注册，线路信息挂在方块实例上
  * （{@link XiamenPsdBlocks.LineAware}），渲染器渲染时再按方块反查。
  *
- * <p>与 1.20.1 的实现相比，本批删掉了：厦门标志方块（{@code xiamen_logo}）、深圳线路与
- * 「无线路图」纯玻璃（{@code apg_glass_shenzhen_plain}），以及它们的页签接线。
+ * <p>与 1.20.1 的实现相比，本批仍然没有：厦门标志方块（{@code xiamen_logo}）、深圳标志 /
+ * 贴墙标识、深圳页签、配置文件覆盖（{@code DecorConfig}）。屏蔽门本体（厦门五条线 + 深圳一套
+ * + 深圳「无线路图」纯玻璃）全部在内。
  */
 public final class XiamenObjects {
 
@@ -56,6 +58,16 @@ public final class XiamenObjects {
 
     /** 页签 id：{@code mtrlte:core} —— 名字由 {@code itemGroup.mtrlte.core} 决定。 */
     public static final Identifier CORE_TAB_ID = new Identifier(NAMESPACE, "core");
+
+    /**
+     * 深圳半高玻璃「无线路图」版：{@code mtrlte:apg_glass_shenzhen_plain}。
+     *
+     * <p>和 {@code apg_glass_shenzhen} 是<b>同一套东西</b>（同方块类、同属性、同方块实体类型、
+     * 同 blockstate / 模型），差别只有两处：名字（lang 单独一条）和渲染器看到它就一点都不画。
+     * 它<b>不</b>参与 {@link #blocksOf} 的「每线路一块」逻辑，所以普通玻璃那一套 id / 行为零改动。
+     */
+    public static final Identifier PLAIN_APG_GLASS_ID =
+            new Identifier(NAMESPACE, "apg_glass_shenzhen_plain");
 
     /**
      * 一条线路的整套屏蔽门：7 个方块、6 个物品（吊板没有物品形态）、7 个 id。
@@ -118,6 +130,9 @@ public final class XiamenObjects {
     private static BlockEntityType<XiamenPsdBlocks.TileEntityXiamenPSDTop> psdTopEntityType;
     private static BlockEntityType<XiamenPsdBlocks.TileEntityXiamenAPGDoor> apgDoorEntityType;
     private static BlockEntityType<XiamenPsdBlocks.TileEntityXiamenAPGGlass> apgGlassEntityType;
+    /** 深圳纯玻璃（{@link #PLAIN_APG_GLASS_ID}）：一个方块 + 一个同 id 物品。 */
+    private static XiamenPsdBlocks.ApgGlass plainApgGlass;
+    private static Item plainApgGlassItem;
     private static ItemGroup coreTab;
     private static boolean registered;
 
@@ -217,6 +232,16 @@ public final class XiamenObjects {
         return apgGlassEntityType;
     }
 
+    /** 深圳半高玻璃「无线路图」版方块（{@code mtrlte:apg_glass_shenzhen_plain}），失败时 {@code null}。 */
+    public static XiamenPsdBlocks.ApgGlass plainApgGlass() {
+        return plainApgGlass;
+    }
+
+    /** 深圳半高玻璃「无线路图」版的物品（与方块同 id），失败时 {@code null}。 */
+    public static Item plainApgGlassItem() {
+        return plainApgGlassItem;
+    }
+
     /** 方块 + 方块物品 + BlockEntity + 创造页签，{@code main} 入口调一次。 */
     public static void register() {
         if (registered) {
@@ -233,7 +258,10 @@ public final class XiamenObjects {
             }
         }
 
-        // 一个 BE 类型对五条线路的同种方块（老存档的 BE id 不变）。
+        // 深圳「无线路图」纯玻璃必须在 BE 类型注册之前 —— apgGlassBlocks() 要把它一起覆盖。
+        registerShenzhenPlainGlass();
+
+        // 一个 BE 类型对六套方块（厦门 5 条线 + 深圳）的同种门（老存档的 BE id 不变）。
         psdDoorEntityType = Registry.register(Registry.BLOCK_ENTITY_TYPE, PSD_DOOR_BE_ID,
                 FabricBlockEntityTypeBuilder.create(XiamenPsdBlocks.TileEntityXiamenPSDDoor::new,
                         blocksOf(s -> s.door)).build());
@@ -248,18 +276,19 @@ public final class XiamenObjects {
                         apgGlassBlocks()).build());
 
         // 页签图标直接用 1 号线的门扇物品（本批没有单独的图标物品）。
-        // 1.18.2 没有 itemgroup-v1 / ItemGroupEvents：用 FabricItemGroupBuilder（fabric-item-groups-v0），
-        // 它按 Identifier 自行登记，内容在 appendItems 回调里填入。
-        coreTab = FabricItemGroupBuilder.create(CORE_TAB_ID)
+        // 1.19.4 的 ItemGroup 不在注册表里：FabricItemGroup.builder(Identifier).build() 会自行登记。
+        coreTab = FabricItemGroup.builder(CORE_TAB_ID)
+                .displayName(new net.minecraft.text.TranslatableText("itemGroup.mtrlte.core"))
                 .icon(() -> new ItemStack(set(XiamenLine.L1).doorItem))
-                .appendItems(stacks -> {
-                    // 顺序 = 页签里从左到右的顺序：1/2/3/4/6 号线各一组
-                    // （门扇 → 玻璃 → 端头 → 半高三件）。
-                    for (final XiamenLine line : XiamenLine.values()) {
-                        addSet(stacks, set(line));
-                    }
-                })
                 .build();
+
+        // 顺序 = 页签里从左到右的顺序：1/2/3/4/6 号线各一组（门扇 → 玻璃 → 端头 → 半高三件）。
+        ItemGroupEvents.modifyEntriesEvent(CORE_TAB_ID)
+                .register(entries -> {
+                    for (final XiamenLine line : XiamenLine.values()) {
+                        addSet(entries, set(line));
+                    }
+                });
 
         for (final XiamenLine line : XiamenLine.values()) {
             final LineSet set = set(line);
@@ -270,18 +299,50 @@ public final class XiamenObjects {
     }
 
     /** 往页签里加一套门（门扇 → 玻璃 → 端头 → 半高三件）。 */
-    private static void addSet(final java.util.List<ItemStack> stacks, final LineSet set) {
-        stacks.add(new ItemStack(set.doorItem));
-        stacks.add(new ItemStack(set.glassItem));
-        stacks.add(new ItemStack(set.endItem));
-        stacks.add(new ItemStack(set.apgDoorItem));
-        stacks.add(new ItemStack(set.apgGlassItem));
-        stacks.add(new ItemStack(set.apgEndItem));
+    private static void addSet(final ItemGroupEvents.Entries entries, final LineSet set) {
+        entries.add(set.door);
+        entries.add(set.glass);
+        entries.add(set.end);
+        entries.add(set.apgDoor);
+        entries.add(set.apgGlass);
+        // 深圳那一套在半高玻璃后面紧跟「无线路图」版（仅名称 / 画面不同）。
+        if (set.line == XiamenLine.SZ && plainApgGlass != null) {
+            entries.add(plainApgGlass);
+        }
+        entries.add(set.apgEnd);
     }
 
-    /** 半高玻璃的 BE 类型要覆盖的方块：五条线路各一块。 */
+    /**
+     * 深圳纯玻璃（{@code mtrlte:apg_glass_shenzhen_plain}）的注册。
+     *
+     * <p>单独一个方法、单独 try/catch：它<b>不是</b> {@link LineSet} 的第八块，
+     * 也没进 {@code blocksOf(...)}，所以任何一步出问题都只影响这一块，
+     * 厦门五条线路 + 深圳普通玻璃的 id / BE / 行为一个字节都不动。
+     */
+    private static void registerShenzhenPlainGlass() {
+        try {
+            // 同一个方块类，只多一个 plain 标记：属性、方块实体、放置、连边全部走同一份代码。
+            plainApgGlass = new XiamenPsdBlocks.ApgGlass(XiamenLine.SZ, true);
+            Registry.register(Registry.BLOCK, PLAIN_APG_GLASS_ID, plainApgGlass);
+            plainApgGlassItem = Registry.register(Registry.ITEM, PLAIN_APG_GLASS_ID,
+                    new PsdAPGItem(plainApgGlass, PsdAPGItem.Kind.APG_GLASS, new Item.Settings()));
+            LteLog.LOGGER.info("[lte] shenzhen plain apg glass: {}", PLAIN_APG_GLASS_ID);
+        } catch (final Throwable t) {
+            plainApgGlass = null;
+            plainApgGlassItem = null;
+            LteLog.LOGGER.error("[lte] shenzhen plain apg glass failed to register - skipping", t);
+        }
+    }
+
+    /** 半高玻璃的 BE 类型要覆盖的方块：六套（厦门 5 + 深圳 1）各一块 + 深圳纯玻璃。 */
     private static Block[] apgGlassBlocks() {
-        return blocksOf(s -> s.apgGlass);
+        final Block[] normal = blocksOf(s -> s.apgGlass);
+        if (plainApgGlass == null) {
+            return normal;
+        }
+        final Block[] all = java.util.Arrays.copyOf(normal, normal.length + 1);
+        all[normal.length] = plainApgGlass;
+        return all;
     }
 
     /** 五条线路的同种方块（给 BE 类型用）。 */

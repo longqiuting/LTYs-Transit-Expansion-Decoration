@@ -2,11 +2,11 @@
 package dev.js.mtrheadlight.xiamen;
 
 /**
- * 厦门地铁 1 / 2 / 3 / 4 / 6 号线 —— <b>屏蔽门几何完全一样，只有贴图（线路色 / 站名横幅）不同</b>。
+ * 厦门地铁 1 / 2 / 3 / 4 / 6 号线 + 深圳地铁 —— <b>屏蔽门几何完全一样，只有贴图（线路色 / 站名横幅）不同</b>。
  *
  * <p>这个枚举就是「一条线路」的全部差异：{@link #suffix} 拼进方块 id 与贴图文件名，
- * {@link #doorLight()} 是这条线路门灯的内置颜色（1/2/3 橙、4/6 绿）。
- * 1.19.4 首批内容只移植厦门线路本身，不包含深圳（原先的 {@code SZ} 常量已删除）。
+ * {@link #doorLight()} 是这条线路门灯的内置颜色（1/2/3 橙、4/6 绿、深圳红）。
+ * {@link #brand} 决定方块 id 的中段（{@code xiamen} / {@code shenzhen}）。
  */
 public enum XiamenLine {
 
@@ -19,7 +19,16 @@ public enum XiamenLine {
     /** 4 号线（门灯绿）。 */
     L4("_l4", "4", "green", "xiamen", "_l4"),
     /** 6 号线（门灯绿）。 */
-    L6("_l6", "6", "green", "xiamen", "_l6");
+    L6("_l6", "6", "green", "xiamen", "_l6"),
+    /**
+     * 深圳地铁（一套门，没有线路变体；贴图用 {@code _sz} 后缀，门灯红）。
+     *
+     * <p>id 是 {@code psd_door_shenzhen} / {@code apg_glass_shenzhen} 这种（{@link #suffix} 为空、
+     * 品牌是 {@code shenzhen}）；贴图变体 {@code _sz} 让 {@code psd_door_top_left_1.png} 换成
+     * {@code psd_door_top_left_1_sz.png}，门灯换成 {@code light_on_sz.png} /
+     * {@code apg_door_light_on_red.png}（降级链见 {@code XiamenTextures}）。</p>
+     */
+    SZ("", "SZ", "red", "shenzhen", "_sz");
 
     /** id / 贴图文件名共用的后缀（1 号线为空串）。 */
     public final String suffix;
@@ -66,6 +75,7 @@ public enum XiamenLine {
 
     @Override
     public String toString() {
-        return "xiamen L" + this.number;
+        // 日志 / 渲染层名字：厦门带线路号，深圳只有一套（不带 L 号）。
+        return "xiamen".equals(this.brand) ? "xiamen L" + this.number : this.brand;
     }
 }

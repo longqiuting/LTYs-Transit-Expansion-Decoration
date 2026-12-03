@@ -146,7 +146,7 @@ public final class XiamenPsdBlocks {
          *
          * <h2>朝向：父类的写法就是对的，不要再「修」</h2>
          * <p>父类 {@code BlockDirectionalDoubleBlockBase#getPlacementState} 的字节码是
-         * {@code ItemPlacementContext.getHorizontalPlayerFacing()} → {@code FACING}
+         * {@code ItemPlacementContext.getPlayerFacing()} → {@code FACING}
          * （<b>没有</b> {@code getOpposite()}，片段见 {@code FangsuPsdDoorBlock#getPlacementState}）。
          * {@code FACING} 的语义是「门扇贴的那条边」：{@code IBlock.getVoxelShapeByDirection(0,0,0,16,h,4,FACING)}
          * 在 {@code FACING=NORTH} 时是 {@code z 0..4}（北边）。所以玩家朝北放 → 门扇落在北边 =
@@ -504,7 +504,14 @@ public final class XiamenPsdBlocks {
 
         @Override
         public Item asItem() {
-            // 1.19.4 首批不注册「无线路图」纯玻璃版本，所有 APG 玻璃都走普通玻璃物品。
+            // 纯玻璃版（深圳 plain）用自己的物品；其余（含深圳普通玻璃）走本线路的玻璃物品。
+            // plain 物品注册失败时退回普通玻璃物品，不会变成 null → AIR。
+            if (this.plain) {
+                final Item plainItem = XiamenObjects.plainApgGlassItem();
+                if (plainItem != null) {
+                    return plainItem;
+                }
+            }
             return itemOrAir(XiamenObjects.set(this.line).apgGlassItem);
         }
 
