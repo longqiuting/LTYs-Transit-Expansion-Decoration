@@ -132,15 +132,18 @@ public final class XiamenClient implements ClientInit {
       client("drinks machine", () -> (new DrinksMachineClient()).onInitializeClient());
       client("clock", ClockClient::register);
       client("dynamic texture lifecycle", () -> {
-         Net.onDisconnect(() -> {
-            FuzhouLedTextures.clear();
-            PsdLcdTextures.clear();
-            PidsXiamenConsistTextures.clear();
-            DestinationColors.clear();
-            HkDestinationLightRenderer.clear();
-            PidsStationResolver.resetCaches();
-         });
+         Net.onDisconnect(() -> PENDING_TEXTURE_CLEAR = true);
          Ticks.client((mc) -> {
+            if (PENDING_TEXTURE_CLEAR) {
+               PENDING_TEXTURE_CLEAR = false;
+               FuzhouLedTextures.clear();
+               PsdLcdTextures.clear();
+               PidsXiamenConsistTextures.clear();
+               DestinationColors.clear();
+               HkDestinationLightRenderer.clear();
+               PidsStationResolver.resetCaches();
+            }
+
             FuzhouLedTextures.sweep();
             PsdLcdTextures.sweep();
             PidsXiamenConsistTextures.sweep();
@@ -167,4 +170,7 @@ public final class XiamenClient implements ClientInit {
 
       }
    }
+
+   /** 断线后延迟到下一个 tick 末尾再释放动态贴图（避开本帧排队的贴图上传）。 */
+   private static boolean PENDING_TEXTURE_CLEAR;
 }

@@ -147,18 +147,23 @@ public final class XiamenClient implements ClientModInitializer {
 
         // 10) 动态贴图的生存期：断线整表释放，每 tick 回收过期的那几张
         //     （不挂的话静态 map 会一直钉住 NativeImage + GL 贴图）。
+        //     断线当下不能立刻 destroyTexture —— 本帧可能还有排队未执行的贴图上传
+        //     （RenderSystem.replayQueue 在 flipFrame 里跑），先关 NativeImage 会在上传时
+        //     抛 "Image is not allocated"。所以只置标记，等 END_CLIENT_TICK（帧已 flip）再释放。
         client("dynamic texture lifecycle", () -> {
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT
-                    .register((handler, mc) -> {
-                        dev.js.mtrheadlight.region.fuzhou.FuzhouLedTextures.clear();
-                        dev.js.mtrheadlight.xiamen.pids.PsdLcdTextures.clear();
-                        dev.js.mtrheadlight.xiamen.pids.PidsXiamenConsistTextures.clear();
-                        dev.js.mtrheadlight.region.hk.DestinationColors.clear();
-                        dev.js.mtrheadlight.region.hk.HkDestinationLightRenderer.clear();
-                        dev.js.mtrheadlight.bind.PidsStationResolver.resetCaches();
-                    });
+                    .register((handler, mc) -> PENDING_TEXTURE_CLEAR = true);
             net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK
                     .register(mc -> {
+                        if (PENDING_TEXTURE_CLEAR) {
+                            PENDING_TEXTURE_CLEAR = false;
+                            dev.js.mtrheadlight.region.fuzhou.FuzhouLedTextures.clear();
+                            dev.js.mtrheadlight.xiamen.pids.PsdLcdTextures.clear();
+                            dev.js.mtrheadlight.xiamen.pids.PidsXiamenConsistTextures.clear();
+                            dev.js.mtrheadlight.region.hk.DestinationColors.clear();
+                            dev.js.mtrheadlight.region.hk.HkDestinationLightRenderer.clear();
+                            dev.js.mtrheadlight.bind.PidsStationResolver.resetCaches();
+                        }
                         dev.js.mtrheadlight.region.fuzhou.FuzhouLedTextures.sweep();
                         dev.js.mtrheadlight.xiamen.pids.PsdLcdTextures.sweep();
                         dev.js.mtrheadlight.xiamen.pids.PidsXiamenConsistTextures.sweep();
@@ -185,4 +190,7 @@ public final class XiamenClient implements ClientModInitializer {
             LteLog.LOGGER.warn("[lte] could not set the cutout layer for the xiamen {} block", what, t);
         }
     }
+
+    /** 断线后延迟到下一个 tick 末尾再释放动态贴图（避开本帧排队的贴图上传）。 */
+    private static boolean PENDING_TEXTURE_CLEAR;
 }

@@ -43,7 +43,7 @@ public final class LtedForge {
             LteLog.LOGGER.error("[lte] initialisation failed", t);
         }
 
-        // 1.18.2 没有 CreativeModeTabEvent：页签条目在 common setup 里折进原版页签（见 Reg#onCommonSetup）。
+        // 1.18.2 没有 CreativeModeTabEvent：自建页签在客户端初始化时装（见 Reg#installTabs）。
         modBus.addListener(LtedForge::onCommonSetup);
 
         Net.installCommonHooks();

@@ -53,6 +53,9 @@ const TABLE = [
   // （Forge 1.20.1 jar 里 MC 类名是 official，成员是 SRG；构造函数名不变，类名必须换）。
   { rel: 'dev/js/mtrheadlight/mixin/mtr/StationNameEntranceLogoMixin.java', re: /Lnet\/minecraft\/util\/Identifier;<init>\(Ljava\/lang\/String;Ljava\/lang\/String;\)V/g, to: 'Lnet/minecraft/resources/ResourceLocation;<init>(Ljava/lang/String;Ljava/lang/String;)V', why: 'yarn Identifier → mojmap ResourceLocation（两处 @At target）' },
   { rel: 'dev/js/mtrheadlight/mixin/mtr/StationNameEntranceLogoMixin.java', re: /remap = true/g, to: 'remap = false', why: 'Forge 侧选择器已是最终名，不需要 refmap 重映射' },
+  // TrainDoorLockMixin：Fabric 那份的 @Inject 选择器是 intermediary 描述符（运行期才匹配得上），
+  // Forge 运行期类名是 official，必须换成 mojmap 描述符；否则注入永远找不到目标（defaultRequire=0 静默跳过）。
+  { rel: 'dev/js/mtrheadlight/mixin/mtr/TrainDoorLockMixin.java', re: /openDoors\(Lnet\/minecraft\/class_1937;Lnet\/minecraft\/class_2248;Lnet\/minecraft\/class_2338;I\)Z/g, to: 'openDoors(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/core/BlockPos;I)Z', why: 'intermediary 描述符 → Forge mojmap 描述符' },
   { rel: 'dev/js/mtrheadlight/clock/ClockBlockEntity.java', from: '.orElse((Object)null)', to: '.orElse((SoundEvent)null)', why: 'Optional<SoundEvent>.orElse 参数被擦成 Object' },
   { rel: 'dev/js/mtrheadlight/security/LiquidScannerConfigScreen.java', from: 'Comparator.comparing((id) -> nameOf(id)', to: 'Comparator.comparing((ResourceLocation id) -> nameOf(id)', why: 'lambda 形参缺类型（擦除）' },
   { rel: 'dev/js/mtrheadlight/xiamen/eyecandy/EyecandyBlocks.java', from: 'for(int[] run : (List)rows.get(z0))', to: 'for(int[] run : (List<int[]>)rows.get(z0))', why: '裸 List 无法迭代成 int[]' },
