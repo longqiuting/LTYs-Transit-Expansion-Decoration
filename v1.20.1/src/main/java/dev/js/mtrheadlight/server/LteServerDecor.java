@@ -12,9 +12,10 @@ import net.fabricmc.api.ModInitializer;
  *
  * <h2>顺序</h2>
  * 厦门物件页签（core）+ 通用装饰物件页签 → 深圳 / 福州 / 香港三个地区页签与标志块 → 两个 logo →
- * 贴墙标识 → 扶手 → 装饰 / RCC 站台 → 「LTED 工具」页签 → PIDS / PSD-LCD
+ * 贴墙标识 → 扶手 → 装饰 / RCC 站台 → LTED 仪表板（进通用装饰页）
+ * → PIDS / PSD-LCD
  * → 网络通道 → 发车倒数器 → 站外标志 → <b>厦门页签重排</b> → <b>地区页签重排</b> → 售票机 / 港铁售票机 / 充电宝 / 售卖机 / 安检 /
- * 时钟 / 闸机 / eyecandy / 方速屏蔽门。页签重排必须在「往这一页加条目的模块都注册完」之后，
+ * 时钟 / 闸机 / eyecandy / 方速屏蔽门 → <b>通用装饰页重排</b>。页签重排必须在「往这一页加条目的模块都注册完」之后，
  * 之后注册的模块只会往末尾追加，排不回来。
  */
 public final class LteServerDecor implements ModInitializer {
@@ -54,12 +55,12 @@ public final class LteServerDecor implements ModInitializer {
         // 港铁彩虹马赛克瓷砖（6 面 × 8×8 小瓷砖各自染色的方块）。
         blockModule("hk mosaic tile", dev.js.mtrheadlight.region.hk.HkMosaicTiles::register);
 
-        // 标志方块：LTE logo + 角美地铁 logo（都进「厦门风格物件」页签）。
+        // 标志方块：LTE logo（进「通用装饰物件」）+ 角美地铁 logo（进「厦门风格物件」）。
         // 必须排在上面两个页签之后 —— 往还没建的页签里加条目会抛异常。
         blockModule("logo blocks", dev.js.mtrheadlight.logo.LogoObjects::register);
 
-        // LTED 仪表板物品（mtrlte:lted_dashboard）：注册在本文件后面（「rcc platforms」之后），
-        // 让创造菜单里「LTED 工具」排在「站台方块（RCC）」后面。
+        // LTED 仪表板物品（mtrlte:lted_dashboard）注册在下面「rcc platforms」之后；
+        // 它进的是「通用装饰物件」页签（第一件），不再单独占一页。
 
         // 贴墙标识（厦门 / 角美 / LTE）：方块直接继承 MTR 的 station_name_entrance，渲染器也是 MTR
         // 自己的 RenderStationNameTiled(dispatcher, true) —— 放置 / 朝向 / 站名 / 刷子 / 相邻连接全走 MTR。
@@ -80,8 +81,8 @@ public final class LteServerDecor implements ModInitializer {
         // RCC 三种站台（平齐 / 内凹 / 石英）：独立页签 mtrlte:rcc_platform，同样继承 BlockPlatform。
         blockModule("rcc platforms", dev.js.mtrheadlight.decor.RccPlatforms::register);
 
-        // LTED 仪表板物品（mtrlte:lted_dashboard）+「LTED 工具」页签：排在这一段，创造菜单里
-        // 就落在「站台方块（RCC）」之后、是最后一条地铁/工具页签。
+        // LTED 仪表板物品（mtrlte:lted_dashboard）：进「通用装饰物件」页签（第一件），
+        // 不再单独占一页「LTED 工具」。
         module("lted dashboard item", dev.js.mtrheadlight.decor.LtedCoreItems::register);
 
         // 厦门 PIDS（地铁 / BRT）：模型与渲染照天津地铁，广告表走资源包。
@@ -120,8 +121,8 @@ public final class LteServerDecor implements ModInitializer {
         // 同样必须排在 LogoObjects / WallSignObjects 之后。
         module("regional tab order", dev.js.mtrheadlight.region.RegionalLogos::pinRegionalTabOrder);
 
-        // LTED 仪表板排进「LTE 工具」页签（本模组唯一一页「工具」页，只剩这一件）。
-        module("lted dashboard tab", dev.js.mtrheadlight.decor.LtedCoreItems::pinToolsTabOrder);
+        // 以前的「LTED 工具」页签（mtrlte:tools）已删除：仪表板改由上面的 LtedCoreItems 加进
+        // 「通用装饰物件」，整页顺序在文件末尾由 GenericDecorOrder 统一排。
 
         // 售票机 / 余额查询机（各两格高）：售票机接方速 / 原版两套界面（刷子切），
         // 余额查询机服务端读记分板 mtr_balance 后用一句文字报余额。同样进「厦门风格物件」页签。
@@ -162,6 +163,12 @@ public final class LteServerDecor implements ModInitializer {
         // 不需要装方速。滑动门继承 MTR 的 BlockPSDAPGDoorBase（列车到站自动开门、发车自动关门）；
         // 端门是普通方块 + 方块实体，玩家手持 MTR 驾驶钥匙右键开关（不接列车）。
         blockModule("fangsu psd doors", dev.js.mtrheadlight.xiamen.fangsu.FangsuPsdBlocks::register);
+
+        // 「通用装饰物件」页签的最终顺序（用户点名）：仪表板 → 通用 eyecandy（单车/桥墩/石柱/消防柜）
+        // → 挂墙扶手 11 → MSD 转角栏杆 4 → 玻璃栏杆 11 → 其余（方速非 BRT 端门等）。
+        // 必须是最后一步 —— 往这一页加条目的模块（eyecandy / 扶手 / 时钟 / 方速 …）全都注册完了，
+        // 重排才看得见所有条目；之后没人再往里加东西。
+        module("generic decor order", dev.js.mtrheadlight.decor.GenericDecorOrder::pin);
     }
 
     /**

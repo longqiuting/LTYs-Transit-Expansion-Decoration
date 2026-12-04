@@ -6,7 +6,7 @@ import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
 
 /**
- * 创造页签的图标物品：{@code mtrlte:tab_core} / {@code tab_tools}，以及三个地区页签的
+ * 创造页签的图标物品：{@code mtrlte:tab_core}，以及三个地区页签的
  * {@code tab_fuzhou} / {@code tab_shenzhen} / {@code tab_mtr_hk}。
  *
  * <h2>为什么要有「物品」</h2>
@@ -17,15 +17,13 @@ import net.minecraft.util.Identifier;
  * 直接 {@code new ItemStack(Items.PAPER)} 只能画成纸，改不到（除非覆盖原版 paper 的模型，那会影响
  * 全世界的纸）。
  *
- * <p>所以这里注册的都是<b>纯图标物品</b>：无功能、不进任何创造页签（{@link ItemGroupEvents} 从不
- * add 它们，创造模式里翻不到，只能在搜索不到的孤儿位置用 {@code /give} 拿到），存在的唯一意义就是
- * 让页签有一个可以指向的模型：
+ * <p>页签的最终顺序都由各自的注册类定，图标物品只是「模型指向贴图」的载体：
  * <ul>
  *   <li>{@code item/tab_core.json} → {@code mtrlte:item/tab_core}</li>
- *   <li>{@code item/tab_tools.json} → {@code mtrlte:item/tab_tools}</li>
  *   <li>{@code item/tab_fuzhou.json} / {@code tab_shenzhen.json} / {@code tab_mtr_hk.json}
  *       → 三个地区页签</li>
  * </ul>
+ * （{@code tab_tools} 随「LTED 工具」页签一起删掉了，{@code lted_dashboard} 现在进「通用装饰物件」。）
  * 厦门 / LTE 两张图标是 16×16 PNG，透明背景：厦门地铁 M 标（{@code mtr/textures/block/sign/logo.png}，
  * 600×600）与 LTE 标识（{@code C:\Users\AD\Desktop\标准封面\LTE.png}，2048×2048），
  * 都按内容框裁到 16×16（保比例、居中、NEAREST 采样、alpha 不动），转换脚本见
@@ -44,9 +42,6 @@ public final class TabIcons {
     /** 图标物品 id：{@code mtrlte:tab_core}（「厦门风格物件」页签）。 */
     public static final Identifier CORE_ID = new Identifier("mtrlte", "tab_core");
 
-    /** 图标物品 id：{@code mtrlte:tab_tools}（「LTE 工具」页签）。 */
-    public static final Identifier TOOLS_ID = new Identifier("mtrlte", "tab_tools");
-
     /** 图标物品 id：{@code mtrlte:tab_fuzhou}（「福州地铁风格物件」页签）。 */
     public static final Identifier FUZHOU_ID = new Identifier("mtrlte", "tab_fuzhou");
 
@@ -57,7 +52,6 @@ public final class TabIcons {
     public static final Identifier MTR_HK_ID = new Identifier("mtrlte", "tab_mtr_hk");
 
     private static Item core;
-    private static Item tools;
     private static Item fuzhou;
     private static Item shenzhen;
     private static Item mtrHk;
@@ -73,7 +67,6 @@ public final class TabIcons {
         }
         registered = true;
         core = Registry.register(Registries.ITEM, CORE_ID, new Item(new Item.Settings()));
-        tools = Registry.register(Registries.ITEM, TOOLS_ID, new Item(new Item.Settings()));
         fuzhou = Registry.register(Registries.ITEM, FUZHOU_ID, new Item(new Item.Settings()));
         shenzhen = Registry.register(Registries.ITEM, SHENZHEN_ID, new Item(new Item.Settings()));
         mtrHk = Registry.register(Registries.ITEM, MTR_HK_ID, new Item(new Item.Settings()));
@@ -83,12 +76,6 @@ public final class TabIcons {
     public static Item core() {
         register();
         return core;
-    }
-
-    /** 「LTE 工具」页签的图标物品。 */
-    public static Item tools() {
-        register();
-        return tools;
     }
 
     /** 「福州地铁风格物件」页签的图标物品（贴图 {@code mtrlte:item/tab_fuzhou}）。 */

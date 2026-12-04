@@ -27,7 +27,7 @@ import net.minecraft.util.Identifier;
  *   <caption>方块 / 贴图 / 页签</caption>
  *   <tr><th>id</th><th>贴图</th><th>进哪个页签</th></tr>
  *   <tr><td>{@code mtrlte:lte_logo}</td><td>{@code block/lte_logo}（LTE 标志）</td>
- *       <td>{@code mtrlte:generic_decor}「通用装饰物件」（<b>第 1 位</b>）</td></tr>
+ *       <td>{@code mtrlte:generic_decor}「通用装饰物件」（第 2 位，仪表板之后）</td></tr>
  *   <tr><td>{@code mtrlte:jiaomei_logo}</td><td>{@code block/jiaomei_logo}（角美地铁标志）</td>
  *       <td>{@code mtrlte:core}「厦门风格物件」（{@link XiamenObjects#CORE_TAB_ID}）</td></tr>
  * </table>
@@ -60,7 +60,7 @@ public final class LogoObjects {
     /** 模组命名空间。 */
     public static final String NAMESPACE = XiamenObjects.NAMESPACE;
 
-    /** LTE 自己的标志：{@code mtrlte:lte_logo}（「LTE 工具」页签）。 */
+    /** LTE 自己的标志：{@code mtrlte:lte_logo}（「通用装饰物件」页签）。 */
     public static final Identifier LTE_ID = new Identifier(NAMESPACE, "lte_logo");
 
     /** 角美地铁标志：{@code mtrlte:jiaomei_logo}（「厦门风格物件」页签）。 */

@@ -97,8 +97,10 @@ public final class XiamenObjects {
     /**
      * 页签 id：{@code mtrlte:generic_decor}「通用装饰物件」——
      * 厦门风格物件里那些<b>与厦门无关</b>的通用件（公共装饰 15、栏杆 22、饮料机 / 充电宝 / 安检 / 出口标 /
-     * 时钟 / 大理石 / 柱子 / DEP / 非厦门BRT 端门 …，共 62 件），从 {@code mtrlte:core} 分出来单开一页。
-     * 名字由 {@code itemGroup.mtrlte.generic_decor} 决定，图标是蓝色的那辆共享单车。
+     * 时钟 / 大理石 / 柱子 / DEP / 非厦门BRT 端门 …，共 62 件）+ LTED 仪表板 1 件 = <b>63 件</b>，
+     * 从 {@code mtrlte:core} 分出来单开一页。
+     * 名字由 {@code itemGroup.mtrlte.generic_decor} 决定，图标是蓝色的那辆共享单车；
+     * 页内顺序见 {@code dev.js.mtrheadlight.decor.GenericDecorOrder}。
      */
     public static final Identifier GENERIC_DECOR_TAB_ID = new Identifier(NAMESPACE, "generic_decor");
 

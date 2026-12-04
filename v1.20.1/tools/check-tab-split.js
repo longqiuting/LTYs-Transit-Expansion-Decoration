@@ -13,7 +13,8 @@
  * 校验三层：
  *   A. 源码：14 个 eyecandy key 全部真实存在；移出集合恰好 54 件且都在审计清单的 core 里；
  *      各模块的 entries 回调都挂到 generic_decor；注册顺序 core → generic_decor → 深圳 → 福州 → 香港 → RCC → tools。
- *   B. 数量：112 / 54 / 11 / 3 / 10 / 3 / 1 = 194，无重复、无遗漏，core 里南普陀在厦门之后。
+ *   B. 数量：104 / 63 / 11 / 3 / 10 / 3 = 194，无重复、无遗漏；core 里「厦门本体（含方速 BRT 7 件）→ 南普陀」，
+ *      generic_decor 里仪表板第一件、MSD 转角栏杆排在挂墙扶手之后。
  *   C. 产物 jar：页签标题键 7 个、各页签的注册点唯一、回挂到 generic_decor 的类齐全、nanputuo_decor 彻底消失。
  *
  * 用法：node tools/check-tab-split.js [--jar <path>] [--audit <path>]
@@ -135,7 +136,7 @@ check(langEn['itemGroup.mtrlte.generic_decor'] === 'Generic Decorations',
 check(langZh['itemGroup.mtrlte.core'] === '厦门风格物件', 'core 名字未改（厦门风格物件）',
     String(langZh['itemGroup.mtrlte.core']));
 
-// 注册顺序：core → generic_decor → 深圳 → 福州 → 香港 → RCC → tools
+// 注册顺序：core → generic_decor → 深圳 → 福州 → 香港 → RCC；通用装饰页的重排放最后
 const idx = (src, needle) => src.indexOf(needle);
 check(idx(xiamenSrc, 'Registries.ITEM_GROUP, CORE_TAB_ID') < idx(xiamenSrc, 'Registries.ITEM_GROUP, GENERIC_DECOR_TAB_ID'),
     'XiamenObjects：core 先于 generic_decor 注册');
@@ -143,9 +144,12 @@ check(idx(regionalSrc, 'register(SHENZHEN_TAB_ID') < idx(regionalSrc, 'register(
     && idx(regionalSrc, 'register(FUZHOU_TAB_ID') < idx(regionalSrc, 'register(MTR_HK_TAB_ID'),
     'RegionalTabs：深圳 → 福州 → 香港');
 check(idx(serverSrc, 'XiamenObjects::register') < idx(serverSrc, 'RegionalTabs::register')
-    && idx(serverSrc, 'RegionalTabs::register') < idx(serverSrc, 'RccPlatforms::register')
-    && idx(serverSrc, 'RccPlatforms::register') < idx(serverSrc, 'LtedCoreItems::register'),
-    'LteServerDecor：core/generic → 地区页签 → RCC → LTED 工具');
+    && idx(serverSrc, 'RegionalTabs::register') < idx(serverSrc, 'RccPlatforms::register'),
+    'LteServerDecor：core/generic → 地区页签 → RCC');
+check(serverSrc.includes('LtedCoreItems::register') && !serverSrc.includes('pinToolsTabOrder'),
+    'LteServerDecor：仪表板只走 LtedCoreItems::register，没有 pinToolsTabOrder');
+check(idx(serverSrc, 'FangsuPsdBlocks::register') < idx(serverSrc, 'GenericDecorOrder::pin'),
+    'LteServerDecor：通用装饰页重排（GenericDecorOrder::pin）排在所有加条目的模块之后');
 
 // ---------------------------------------------------------------- B. 数量
 console.log('\nB. 页签件数（审计清单 + 本轮调整）');
@@ -206,15 +210,14 @@ check(notInCore.length === 0, '62 件都来自审计清单的 core', notInCore.j
 const coreAfter = audit.core.ids.filter((id) => !moved.includes(id)).concat(audit.nanputuo_decor.ids);
 const tabs = {
     core: coreAfter,
-    generic_decor: moved,
+    generic_decor: moved.concat(audit.tools.ids),
     shenzhen: audit.shenzhen.ids,
     fuzhou: audit.fuzhou.ids,
     mtr_hk: audit.mtr_hk.ids,
     rcc_platform: audit.rcc_platform.ids,
-    tools: ['lted_dashboard'],
 };
-const expected = { core: 104, generic_decor: 62, shenzhen: 11, fuzhou: 3, mtr_hk: 10, rcc_platform: 3, tools: 1 };
-const order = ['core', 'generic_decor', 'shenzhen', 'fuzhou', 'mtr_hk', 'rcc_platform', 'tools'];
+const expected = { core: 104, generic_decor: 63, shenzhen: 11, fuzhou: 3, mtr_hk: 10, rcc_platform: 3 };
+const order = ['core', 'generic_decor', 'shenzhen', 'fuzhou', 'mtr_hk', 'rcc_platform'];
 
 let total = 0;
 const seen = new Map();
@@ -250,6 +253,39 @@ const firstNanputuo = Math.min(...nanputuoInCore.map(([, i]) => i));
 check(firstNanputuo > lastXiamen, 'core 里南普陀排在厦门本体之后',
     `南普陀首件 #${firstNanputuo}, 厦门末件 #${lastXiamen}`);
 
+const fangsuXiamen = [
+    'fangsu_psd_brtduanmen_left', 'fangsu_psd_brtduanmen_right',
+    'fangsu_psd_screendoor_low_left', 'fangsu_psd_screendoor_low_right',
+    'fangsu_psd_screendoor_high_left', 'fangsu_psd_screendoor_high_right',
+    'fangsu_psd_screendoor_high_glass',
+];
+check(fangsuXiamen.length === 7, '方速厦门 7 件（BRT 端门 2 + 滑动门 4 + 高玻璃板 1）', `${fangsuXiamen.length}`);
+check(fangsuXiamen.every((id) => tabs.core.includes(id)), '方速 7 件都在 core 里');
+
+// 这 7 件在运行时由 FangsuPsdBlocks 插到「第一件南普陀」前面（源码里的插入点）
+const fangsuSrc = read('xiamen', 'fangsu', 'FangsuPsdBlocks.java');
+check(/isNanputuo\(/.test(fangsuSrc) && /stacks\.add\(insertAt\+\+/.test(fangsuSrc),
+    'FangsuPsdBlocks：core 条目插在第一件南普陀之前（insertAt）');
+
+// generic_decor 内部顺序：仪表板第一件，MSD 转角栏杆排在挂墙扶手之后
+const orderSrc = fs.readFileSync(path.join(srcDir, 'decor', 'GenericDecorOrder.java'), 'utf8');
+const bucketNo = (name) => {
+    const m = orderSrc.match(new RegExp(name + '\\s*=\\s*(\\d+)'));
+    return m ? Number(m[1]) : NaN;
+};
+check(bucketNo('BUCKET_DASHBOARD') === 0, 'generic_decor：仪表板是第 0 桶（第一件）');
+check(bucketNo('BUCKET_EYECANDY') < bucketNo('BUCKET_WALL_RAILING'),
+    'generic_decor：通用 eyecandy 在挂墙扶手之前');
+check(bucketNo('BUCKET_WALL_RAILING') < bucketNo('BUCKET_CORNER_RAILING'),
+    'generic_decor：MSD 转角栏杆排在挂墙扶手之后');
+check(bucketNo('BUCKET_CORNER_RAILING') < bucketNo('BUCKET_GLASS_RAILING'),
+    'generic_decor：玻璃栏杆在 MSD 转角栏杆之后');
+check(orderSrc.indexOf('path.startsWith("eyecandy_msd_corner_")')
+    < orderSrc.indexOf('return BUCKET_EYECANDY'),
+    'GenericDecorOrder：转角栏杆先于「eyecandy_ 一律算通用 eyecandy」判断');
+check(orderSrc.includes('stacks.sort(Comparator.comparingInt(GenericDecorOrder::bucketOf))'),
+    'GenericDecorOrder：稳定排序（同桶内保持原有顺序）');
+
 // ---------------------------------------------------------------- C. jar
 console.log('\nC. 产物 jar: ' + path.relative(ROOT, JAR));
 function jarEntry(entry) {
@@ -269,7 +305,9 @@ const jarTabKeys = Object.keys(jarLangZh).filter((k) => k.startsWith('itemGroup.
 check(jarTabKeys.join(',') === [
     'itemGroup.mtrlte.core', 'itemGroup.mtrlte.fuzhou', 'itemGroup.mtrlte.generic_decor',
     'itemGroup.mtrlte.mtr_hk', 'itemGroup.mtrlte.rcc_platform', 'itemGroup.mtrlte.shenzhen',
-    'itemGroup.mtrlte.tools'].join(','), 'jar 里页签标题键 = core/generic_decor/fuzhou/mtr_hk/rcc/shenzhen/tools');
+].join(','), 'jar 里页签标题键 = core/generic_decor/fuzhou/mtr_hk/rcc/shenzhen（没有 tools）');
+check(!('itemGroup.mtrlte.tools' in jarLangZh), 'jar 里没有 itemGroup.mtrlte.tools');
+check(!('item.mtrlte.tab_tools' in jarLangZh), 'jar 里没有 item.mtrlte.tab_tools');
 
 // 每个页签的 ItemGroup 注册点（标题键 ldc）恰好一处，且在预期的类里
 const tabOwners = {
@@ -279,7 +317,6 @@ const tabOwners = {
     'itemGroup.mtrlte.fuzhou': 'dev.js.mtrheadlight.region.RegionalTabs',
     'itemGroup.mtrlte.mtr_hk': 'dev.js.mtrheadlight.region.RegionalTabs',
     'itemGroup.mtrlte.rcc_platform': 'dev.js.mtrheadlight.decor.RccPlatforms',
-    'itemGroup.mtrlte.tools': 'dev.js.mtrheadlight.decor.LtedCoreItems',
 };
 for (const [key, owner] of Object.entries(tabOwners)) {
     const code = javap(owner);
@@ -336,12 +373,25 @@ for (const cls of classNames) {
         stray++;
         console.log(`  FAIL ${cls} 仍引用 nanputuo_decor`);
     }
+    if (/itemGroup\.mtrlte\.tools/.test(code)) {
+        stray++;
+        console.log(`  FAIL ${cls} 仍引用 itemGroup.mtrlte.tools`);
+    }
 }
-check(stray === 0, `jar 里 ${classNames.length} 个 .class 都不再引用 nanputuo_decor`);
+check(stray === 0, `jar 里 ${classNames.length} 个 .class 都不再引用 nanputuo_decor / itemGroup.mtrlte.tools`);
+
+// 「LTED 工具」页签相关资源彻底消失；仪表板改为纯物品 + 进通用装饰页
+check(!allNames.some((n) => /tab_tools/.test(n)), 'jar 里没有 tab_tools 资源（模型 / 贴图）');
+const ltedCode = javap('dev.js.mtrheadlight.decor.LtedCoreItems');
+check(!/Registries\.ITEM_GROUP/.test(ltedCode), 'jar 字节码 LtedCoreItems 不再注册任何页签');
+check(/GENERIC_DECOR_TAB_ID/.test(ltedCode), 'jar 字节码 LtedCoreItems 把仪表板加进 generic_decor');
+const orderCode = javap('dev.js.mtrheadlight.decor.GenericDecorOrder');
+check(/lted_dashboard/.test(orderCode) && /eyecandy_msd_corner_/.test(orderCode),
+    'jar 字节码 GenericDecorOrder 分桶：仪表板 / MSD 转角栏杆');
 
 console.log('');
 if (failures === 0) {
-    console.log('核对通过：104 / 62 / 11 / 3 / 10 / 3 / 1，共 194 件，无重复无遗漏。');
+    console.log('核对通过：104 / 63 / 11 / 3 / 10 / 3，共 194 件，无重复无遗漏。');
     process.exit(0);
 }
 console.log(`核对失败：${failures} 项。`);

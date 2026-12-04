@@ -12,12 +12,14 @@ import dev.js.mtrheadlight.rawmodel.RawMesh;
 import dev.js.mtrheadlight.rawmodel.RawObjParser;
 import dev.js.mtrheadlight.server.RegistrySelfCheck;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroupEntries;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.block.Block;
 import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
@@ -268,27 +270,57 @@ public final class FangsuPsdBlocks {
         return def.kind() == FangsuPsdDef.Kind.END_DOOR && !def.id().contains("brtduanmen");
     }
 
-    /** 往页签里加门（{@code generic=true} 只加通用端门；{@code false} 加厦门那一组 + 高玻璃板）。 */
-    private static void addDoorItems(final net.minecraft.item.ItemGroup.Entries entries,
+    /**
+     * 往页签里加门（{@code generic=true} 只加通用端门；{@code false} 加厦门那一组 + 高玻璃板）。
+     *
+     * <p>厦门那一组（方速 BRT 端门 2 + 厦门滑动门 4 + 高玻璃板 1，共 7 件）要压在
+     * 「南普陀」34 件<b>之前</b>：eyecandy 的回调在本模块之前执行，南普陀那批已经在列表里了，
+     * 所以把这一组插到第一件 {@code mtrlte:eyecandy_nanputuo_*} 的下标上
+     * （列表里没有南普陀时就是追加到末尾，行为与以前一致）。
+     */
+    private static void addDoorItems(final FabricItemGroupEntries entries,
                                      final boolean generic) {
+        final List<Item> mine = new ArrayList<>(9);
         for (final FangsuPsdDef def : DEFS) {
             if (isGenericDoor(def) != generic) {
                 continue;
             }
             final Item item = item(def);
             if (item != null) {
-                entries.add(item);
+                mine.add(item);
             }
         }
         if (generic) {
+            for (final Item item : mine) {
+                entries.add(item);
+            }
             return;
         }
         for (final FangsuPsdGlassDef def : GLASS_DEFS) {
             final Item item = glassItem(def);
             if (item != null) {
-                entries.add(item);
+                mine.add(item);
             }
         }
+
+        final List<ItemStack> stacks = entries.getDisplayStacks();
+        int insertAt = stacks.size();
+        for (int i = 0; i < stacks.size(); i++) {
+            if (isNanputuo(stacks.get(i))) {
+                insertAt = i;
+                break;
+            }
+        }
+        for (final Item item : mine) {
+            stacks.add(insertAt++, new ItemStack(item));
+        }
+    }
+
+    /** 这一件是不是南普陀装饰（{@code mtrlte:eyecandy_nanputuo_*}）。 */
+    private static boolean isNanputuo(final ItemStack stack) {
+        final Identifier id = Registries.ITEM.getId(stack.getItem());
+        return XiamenObjects.NAMESPACE.equals(id.getNamespace())
+                && id.getPath().startsWith("eyecandy_nanputuo_");
     }
 
     /**

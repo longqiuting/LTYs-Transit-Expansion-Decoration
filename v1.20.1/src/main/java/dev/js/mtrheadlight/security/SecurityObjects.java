@@ -22,9 +22,8 @@ import net.minecraft.util.Identifier;
  *
  * <h2>进哪个创造页签</h2>
  * 进 {@code mtrlte:generic_decor}（「通用装饰物件 / Generic Decorations」）——
- * 本模组只有两个页签，{@code mtrlte:tools} 是连接器 / 配置界面这类<b>物品</b>，
- * 而 {@code mtrlte:generic_decor} 是通用设备 / 公共装饰这一页。页签 id 从 {@link XiamenObjects#GENERIC_DECOR_TAB_ID} 取，
- * 不另写一份 {@code new Identifier("mtrlte", "generic_decor")}，免得两边写岔。
+ * 这一页是通用设备 / 公共装饰（页签 id 从 {@link XiamenObjects#GENERIC_DECOR_TAB_ID} 取，
+ * 不另写一份 {@code new Identifier("mtrlte", "generic_decor")}，免得两边写岔）。
  *
  * <p>顺序上排在所有屏蔽门之后（页签里最右）：屏蔽门五条线路是一整组，安检机不该插在中间。
  * 注册顺序不敏感 —— {@code modifyEntriesEvent} 是以页签 key 挂监听，页签本身由
