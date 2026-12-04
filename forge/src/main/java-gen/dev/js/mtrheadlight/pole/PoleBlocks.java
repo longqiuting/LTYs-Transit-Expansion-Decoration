@@ -61,7 +61,7 @@ public final class PoleBlocks {
          PoleNet.register();
 
          try {
-            Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> {
+            Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> {
                entries.method_45421(bottomItem);
                entries.method_45421(middleItem);
             });
