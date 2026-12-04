@@ -19,8 +19,6 @@
     "client": [
       "dev.js.mtrheadlight.xiamen.XiamenClient",
       "dev.js.mtrheadlight.security.SecurityClient",
-      "dev.js.mtrheadlight.xiamen.eyecandy.EyecandyClient",
-      "dev.js.mtrheadlight.xiamen.ticket.XiamenTicketGateClient",
       "dev.js.mtrheadlight.railing.RailingGlassClient",
       "dev.js.mtrheadlight.decor.DecorClient",
       "dev.js.mtrheadlight.pole.PoleClient",

@@ -145,6 +145,11 @@ public final class XiamenClient implements ClientModInitializer {
                 new dev.js.mtrheadlight.xiamen.drinks.DrinksMachineClient().onInitializeClient());
         client("clock", dev.js.mtrheadlight.clock.ClockClient::register);
 
+        // 闸机 / eyecandy（几何由 BER 运行时画）—— 从 fabric.mod.json 的 entrypoint 挪到这里，
+        // 那些类不是 ClientModInitializer，直接在 entrypoint 里会 ClassCastException。
+        client("xiamen ticket gates", dev.js.mtrheadlight.xiamen.ticket.XiamenTicketGateClient::register);
+        client("xiamen eyecandy", dev.js.mtrheadlight.xiamen.eyecandy.EyecandyClient::register);
+
         // 10) 动态贴图的生存期：断线整表释放，每 tick 回收过期的那几张
         //     （不挂的话静态 map 会一直钉住 NativeImage + GL 贴图）。
         //     断线当下不能立刻 destroyTexture —— 本帧可能还有排队未执行的贴图上传
