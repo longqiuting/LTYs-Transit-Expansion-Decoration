@@ -231,6 +231,12 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
                 Double.valueOf(perfPaint / ms), Double.valueOf(PsdLcdTextures.Entry.uploadNs / ms), Integer.valueOf(perfPaints),
                 Double.valueOf(perfDraw / ms),
                 Double.valueOf(perfCalls == 0 ? 0.0D : perfDraw / ms / perfCalls));
+        LteLog.LOGGER.info("[lte] psd lcd phase: ad={} card={} logo={} texts={} arrival={} right={} ticker={} (ms, 5s)",
+                Double.valueOf(PsdLcdPainter.PHASE[6] / ms), Double.valueOf(PsdLcdPainter.PHASE[0] / ms),
+                Double.valueOf(PsdLcdPainter.PHASE[1] / ms), Double.valueOf(PsdLcdPainter.PHASE[2] / ms),
+                Double.valueOf(PsdLcdPainter.PHASE[3] / ms), Double.valueOf(PsdLcdPainter.PHASE[4] / ms),
+                Double.valueOf(PsdLcdPainter.PHASE[5] / ms));
+        java.util.Arrays.fill(PsdLcdPainter.PHASE, 0L);
         perfChain = 0L;
         perfContent = 0L;
         perfPaint = 0L;

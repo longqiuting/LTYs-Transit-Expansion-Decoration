@@ -453,37 +453,57 @@ public final class PsdLcdPainter {
         g.fill(new Rectangle2D.Float(0.0F, 0.0F, width, height));
 
         // ---- 广告区：**整屏高**独立一块（不受上下留边影响，量的是位图高度）
+        final long __ta = System.nanoTime();
         adBlock(g, c, assets, ad, width, height, h, offY);
+        PHASE[6] += System.nanoTime() - __ta;
 
         final java.awt.geom.AffineTransform savedTransform = g.getTransform();
         if (offY > 0.01F) {
             g.translate(0.0D, offY);
         }
         try {
-            // ---- 左卡片
+            long __t = System.nanoTime();
             card(g, width, h);
+            PHASE[0] += System.nanoTime() - __t;
+            __t = System.nanoTime();
             logo(g, assets, width, h);
+            PHASE[1] += System.nanoTime() - __t;
+            __t = System.nanoTime();
             cardTexts(g, c, assets, width, h);
+            PHASE[2] += System.nanoTime() - __t;
 
             // ---- 两行到站（列几何一次解出：标签列宽 = 四条标签实测最宽值，两行共用）
+            __t = System.nanoTime();
             final ArrivalColumns arrivalCols = arrivalColumns(c.boundLabel(), c.boundSub(),
                     c.nextLabel(), c.nextSub(), assets, width, h);
             row(g, c, assets, width, h, ROW1_CY, arrivalCols, c.boundLabel(), c.boundSub(),
                     c.dest1(), c.dest1En(), c.count1(), c.unitZh(), c.unitEn());
             row(g, c, assets, width, h, ROW1_CY + ROW_DY, arrivalCols, c.nextLabel(), c.nextSub(),
                     c.dest2(), c.dest2En(), c.count2(), c.unitZh2(), c.unitEn2());
+            PHASE[3] += System.nanoTime() - __t;
 
             // ---- 右侧一组
+            __t = System.nanoTime();
             badge(g, c, assets, width, h);
             station(g, c, assets, width, h);
             cars(g, c, assets, width, h);
+            PHASE[4] += System.nanoTime() - __t;
 
             // ---- 标语条：框只要有字就画；字一律由渲染器滚动（预览时按 tickerPhase 烘进来）
+            __t = System.nanoTime();
             paintTicker(g, c, assets, width, height, tickerPhase);
+            PHASE[5] += System.nanoTime() - __t;
         } finally {
             g.setTransform(savedTransform);
         }
     }
+
+    /**
+     * 分段耗时探针（纳秒）：0=card 1=logo 2=cardTexts 3=arrival 4=badge/station/cars 5=ticker。
+     *
+     * <p>只用于定位「整屏重绘 39ms 花在哪一段」，定位完连调用点一起删。
+     */
+    public static final long[] PHASE = new long[7];
 
     /**
      * 内容盒高（px）：{@code min(屏高, 屏宽 / }
@@ -1379,6 +1399,16 @@ public final class PsdLcdPainter {
         if (src == null || w < 1.0F || h < 1.0F) {
             return;
         }
+        // 缩过的版本按「素材 + 目标尺寸」缓存：编组卡片有 12 节就要缩 12 次，每次还要逐级减半
+        // （2144×1024 → 100px 是 5 道重采样），一帧里光这一项就二十毫秒。
+        final int tw = Math.max(1, Math.round(w));
+        final int th = Math.max(1, Math.round(h));
+        final String key = System.identityHashCode(src) + "|" + tw + "x" + th;
+        final BufferedImage hit = SCALED.get(key);
+        if (hit != null) {
+            g.drawImage(hit, Math.round(x), Math.round(y), null);
+            return;
+        }
         BufferedImage current = src;
         int cw = src.getWidth();
         int chh = src.getHeight();
@@ -1396,8 +1426,29 @@ public final class PsdLcdPainter {
             cw /= 2;
             chh /= 2;
         }
-        g.drawImage(current, Math.round(x), Math.round(y), Math.round(w), Math.round(h), null);
+        // 逐级减半只到「还差一点」的程度，最后一步补成**目标尺寸**再存缓存 —— 存半成品的话
+        // 每次还得再缩一遍，等于没缓存（之前就是这里判了 <=1 像素，导致永远不命中）。
+        BufferedImage sized = current;
+        if (cw != tw || chh != th) {
+            sized = new BufferedImage(tw, th, BufferedImage.TYPE_INT_ARGB);
+            final Graphics2D sg = sized.createGraphics();
+            try {
+                sg.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                        RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                sg.drawImage(current, 0, 0, tw, th, null);
+            } finally {
+                sg.dispose();
+            }
+        }
+        if (SCALED.size() > 96) {
+            SCALED.clear();
+        }
+        SCALED.put(key, sized);
+        g.drawImage(sized, Math.round(x), Math.round(y), null);
     }
+
+    /** {@link #drawScaled} 的成品缓存：同一素材同一目标尺寸只缩一次（表满整表清空）。 */
+    private static final java.util.Map<String, BufferedImage> SCALED = new java.util.HashMap<>();
 
     /**
      * 同上面那个，但只取源图的 {@code uv} 那块（{@code {u0, v0, u1, v1}}，先夹到 0…1）并
