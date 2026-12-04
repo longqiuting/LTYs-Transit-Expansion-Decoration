@@ -68,6 +68,7 @@ final class ClientBootstrap {
             // 染色 provider 可能是在 RegisterColorHandlersEvent.Block 之后才排进 Colors 的，
             // 这里补挂一次（否则柱子底部 / 马赛克瓷砖不染色）。
             dev.js.mtrheadlight.forge.platform.Colors.flush();
+            dev.js.mtrheadlight.pole.PoleClient.ensureRenderer();
         });
     }
 }

@@ -62,6 +62,7 @@ final class ClientBootstrap {
         event.enqueueWork(() -> {
             Renderers.ensureClientInit();
             dev.js.mtrheadlight.forge.platform.Colors.flush();
+            dev.js.mtrheadlight.pole.PoleClient.ensureRenderer();
         });
     }
 }

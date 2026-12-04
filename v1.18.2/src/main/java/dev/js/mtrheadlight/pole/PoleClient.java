@@ -63,7 +63,16 @@ public final class PoleClient implements net.fabricmc.api.ClientModInitializer {
     // ------------------------------------------------------------------ 渲染
 
     /** 柱底几何由 BER 画（见 {@link PoleRawRenderer}），不走方块模型烘焙。 */
-    private static void registerRenderer() {
+    private static boolean rendererDone;
+
+   /** 客户端初始化时 BER 类型可能还没就绪，客户端 setup 后再补一次。 */
+   public static void ensureRenderer() {
+      if (!rendererDone) {
+         registerRenderer();
+      }
+   }
+
+   private static void registerRenderer() {
         // BER 只画凹槽色带四片平面（和 MTR 吊板同一个手法），方块模型照常渲染
         try {
             final BlockEntityType<AmtrPoleBottomBlockEntity> type = PoleBlocks.bottomEntityType();
