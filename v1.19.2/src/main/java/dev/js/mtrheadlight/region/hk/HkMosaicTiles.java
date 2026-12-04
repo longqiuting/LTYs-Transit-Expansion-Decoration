@@ -61,8 +61,7 @@ public final class HkMosaicTiles {
     }
 
     private static AbstractBlock.Settings settings() {
-        return AbstractBlock.Settings.of(Material.STONE)
-                .mapColor(MapColor.LIGHT_GRAY)
+        return AbstractBlock.Settings.of(Material.STONE, MapColor.LIGHT_GRAY)
                 .strength(1.5F, 6.0F)
                 .sounds(BlockSoundGroup.STONE);
     }

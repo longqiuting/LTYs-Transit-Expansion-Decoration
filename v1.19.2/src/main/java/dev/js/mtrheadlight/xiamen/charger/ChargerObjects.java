@@ -158,8 +158,7 @@ public final class ChargerObjects {
      *                （{@link ChargerBlock#TOP_LUMINANCE}，下半部分保持 0）
      */
     private static AbstractBlock.Settings settings(final boolean glowing) {
-        final AbstractBlock.Settings settings = AbstractBlock.Settings.of(Material.METAL)
-                .mapColor(MapColor.YELLOW)
+        final AbstractBlock.Settings settings = AbstractBlock.Settings.of(Material.METAL, MapColor.YELLOW)
                 .requiresTool()
                 .strength(2.0F)
                 .sounds(BlockSoundGroup.METAL)

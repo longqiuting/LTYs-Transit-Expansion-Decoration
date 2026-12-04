@@ -2,7 +2,6 @@
 package dev.js.mtrheadlight.xiamen.pids;
 
 import java.util.Arrays;
-
 import mtr.data.IPIDS;
 import net.minecraft.block.BlockState;
 import net.minecraft.nbt.NbtCompound;

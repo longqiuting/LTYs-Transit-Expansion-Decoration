@@ -4,7 +4,6 @@ package dev.js.mtrheadlight.pole;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-
 import mtr.client.ClientCache;
 import mtr.client.ClientData;
 import mtr.data.Station;

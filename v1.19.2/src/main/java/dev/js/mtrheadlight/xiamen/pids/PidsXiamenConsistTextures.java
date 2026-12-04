@@ -13,9 +13,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Optional;
-
 import javax.imageio.ImageIO;
-
 import dev.js.mtrheadlight.LteLog;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.texture.NativeImage;

@@ -3,7 +3,6 @@ package dev.js.mtrheadlight.xiamen;
 
 import java.awt.Color;
 import java.util.Locale;
-
 import dev.js.mtrheadlight.decor.DecorConfig;
 import mtr.client.ClientData;
 import mtr.data.Route;

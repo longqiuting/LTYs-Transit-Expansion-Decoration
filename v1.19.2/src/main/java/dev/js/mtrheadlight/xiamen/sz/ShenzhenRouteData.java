@@ -15,7 +15,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
 import dev.js.mtrheadlight.xiamen.XiamenRouteStyle;
 import dev.js.mtrheadlight.xiamen.XiamenStripPainter;
 import mtr.client.ClientCache;

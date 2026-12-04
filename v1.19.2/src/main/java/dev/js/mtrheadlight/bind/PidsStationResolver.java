@@ -7,7 +7,6 @@ import mtr.data.Station;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.BlockPos;
-
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;

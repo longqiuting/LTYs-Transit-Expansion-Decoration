@@ -1,6 +1,7 @@
 // 厦门地铁紧急停车按钮：贴墙一格薄片，右键播 ANTE 的发车铃（下一步接 YMTR 的扣车接口）。
 package dev.js.mtrheadlight.xiamen.esb;
 
+import net.minecraft.util.registry.Registry;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -15,7 +16,6 @@ import net.minecraft.state.property.DirectionProperty;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.registry.Registry;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;

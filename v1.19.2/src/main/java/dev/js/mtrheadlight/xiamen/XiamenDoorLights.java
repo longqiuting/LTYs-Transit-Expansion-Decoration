@@ -2,7 +2,6 @@
 package dev.js.mtrheadlight.xiamen;
 
 import java.util.Map;
-
 import dev.js.mtrheadlight.decor.DecorConfig;
 import net.minecraft.block.Block;
 

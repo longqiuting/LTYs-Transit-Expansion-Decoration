@@ -3,7 +3,6 @@ package dev.js.mtrheadlight.rawmodel;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;

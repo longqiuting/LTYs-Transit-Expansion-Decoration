@@ -1,10 +1,10 @@
 // PSL 控制面板：选择站台 + 隔离/复位 + 开/关整个站台的门；复位时开关门锁定。
 package dev.js.mtrheadlight.xiamen.psl;
 
+import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.gui.screen.Screen;
-import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.network.PacketByteBuf;

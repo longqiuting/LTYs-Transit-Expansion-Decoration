@@ -3,7 +3,6 @@ package dev.js.mtrheadlight.xiamen.fangsu;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import dev.js.mtrheadlight.LteLog;
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.block.BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase;
@@ -49,7 +48,7 @@ import net.minecraft.world.WorldAccess;
  *  65: getstatic BlockPSDAPGDoorBase.UNLOCKED                  // 且未锁定
  *  88..95: doorValue * 64 clamp 0..32 → istore 10              // 开合目标值 0..32
  * 105: TileEntityPSDAPGDoorBase.setOpen(int)                   // 直接写进方块实体
- * 129: Utilities.createAndScheduleBlockTick(world, pos, block, dwell)   // 到点自动关门
+ * 129: Utilities.scheduleBlockTick(world, pos, block, dwell)   // 到点自动关门
  * </pre>
  * 也就是说「开门信号」是 MTR 拿<b>它自己的类</b>做 {@code instanceof} 找出来的 ——
  * 抄一份自己的类永远不会被认出来，只有继承才会。继承顺带拿到：

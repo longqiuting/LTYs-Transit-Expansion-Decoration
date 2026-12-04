@@ -3,7 +3,6 @@
 package dev.js.mtrheadlight.xiamen.pids;
 
 import java.util.List;
-
 import mtr.block.IBlock;
 import mtr.mappings.BlockEntityMapper;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;

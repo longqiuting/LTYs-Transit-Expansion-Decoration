@@ -4,7 +4,6 @@ package dev.js.mtrheadlight.xiamen.sign;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import dev.js.mtrheadlight.compat.ItemGroupEvents;

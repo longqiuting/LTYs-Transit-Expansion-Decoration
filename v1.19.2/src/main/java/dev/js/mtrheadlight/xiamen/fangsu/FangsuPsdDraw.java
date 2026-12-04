@@ -3,7 +3,6 @@ package dev.js.mtrheadlight.xiamen.fangsu;
 
 import java.util.List;
 import java.util.Map;
-
 import dev.js.mtrheadlight.rawmodel.RawMesh;
 import dev.js.mtrheadlight.rawmodel.RawModelRenderer;
 import net.minecraft.block.BlockState;

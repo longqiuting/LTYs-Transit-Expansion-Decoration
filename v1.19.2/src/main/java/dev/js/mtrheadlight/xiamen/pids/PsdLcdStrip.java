@@ -17,7 +17,6 @@ package dev.js.mtrheadlight.xiamen.pids;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.xiamen.XiamenRouteStyle;
 import mtr.client.ClientData;

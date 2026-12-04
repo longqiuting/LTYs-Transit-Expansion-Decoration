@@ -1,9 +1,9 @@
 // 三个地区创造页签：福州地铁 / 深圳地铁 / 香港地铁风格物件。
 package dev.js.mtrheadlight.region;
 
+import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.TabIcons;
-import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import dev.js.mtrheadlight.compat.FabricItemGroup;
 import net.minecraft.item.ItemStack;
@@ -69,13 +69,13 @@ public final class RegionalTabs {
         register(MTR_HK_TAB_ID, "itemGroup.mtrlte.mtr_hk", TabIcons.mtrHk());
 
         LteLog.LOGGER.info("[lte] regional tabs: {} / {} / {}",
-                SHENZHEN_TAB_ID, FUZHOU_TAB_ID, MTR_HK_TAB_ID);
+                FUZHOU_TAB_ID, SHENZHEN_TAB_ID, MTR_HK_TAB_ID);
     }
 
     private static void register(final Identifier id, final String titleKey,
                                  final net.minecraft.item.Item icon) {
         // 1.19.2 的创造页签落到 fabric-item-groups-v0（见 compat/FabricItemGroup）：
-        // 页签顺序 = 注册顺序（深圳 → 福州 → 香港），条目由各模块用 compat/ItemGroupEvents 先登记。
+        // 页签顺序 = 注册顺序，条目由各模块用 compat/ItemGroupEvents 先登记。
         FabricItemGroup.builder(id)
                 .displayName(Text.translatable(titleKey))
                 .icon(() -> new ItemStack(icon))

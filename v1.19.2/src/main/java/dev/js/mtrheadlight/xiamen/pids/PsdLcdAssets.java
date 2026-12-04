@@ -6,9 +6,7 @@ package dev.js.mtrheadlight.xiamen.pids;
 
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
-
 import javax.imageio.ImageIO;
-
 import dev.js.mtrheadlight.LteLog;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.Identifier;

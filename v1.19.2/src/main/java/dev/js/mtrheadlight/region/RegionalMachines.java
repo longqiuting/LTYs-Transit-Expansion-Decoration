@@ -73,8 +73,7 @@ public final class RegionalMachines {
      * 战利品表 id 之类的字段写进这个对象），所以这里与 {@code XiamenMachines#settings()} 各写一份。
      */
     private static AbstractBlock.Settings settings() {
-        return AbstractBlock.Settings.of(Material.METAL)
-                .mapColor(MapColor.IRON_GRAY)
+        return AbstractBlock.Settings.of(Material.METAL, MapColor.IRON_GRAY)
                 .requiresTool()
                 .strength(2.0F)
                 .sounds(BlockSoundGroup.METAL)

@@ -2,7 +2,6 @@
 package dev.js.mtrheadlight.xiamen.machine;
 
 import java.util.List;
-
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;

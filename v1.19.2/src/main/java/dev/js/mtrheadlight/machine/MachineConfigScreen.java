@@ -1,19 +1,18 @@
 // 售票机通用配置面板：模式 / 颜色数据源 / 线路选择 / LED 文字。
 package dev.js.mtrheadlight.machine;
 
+import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
+import dev.js.mtrheadlight.compat.GuiText;
 import dev.js.mtrheadlight.ColorPickerScreen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.gui.screen.Screen;
-import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
-import dev.js.mtrheadlight.compat.GuiText;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
-
 import java.util.ArrayList;
 import java.util.List;
 

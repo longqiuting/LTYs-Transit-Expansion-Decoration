@@ -1,19 +1,18 @@
 // 时钟配置界面：开关在上、滑块在下；颜色走 ColorPickerScreen；音效 id 可搜索；每行一个 ↺。
 package dev.js.mtrheadlight.clock;
 
+import net.minecraft.util.registry.Registry;
+import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
+import dev.js.mtrheadlight.compat.GuiText;
 import dev.js.mtrheadlight.ColorPickerScreen;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.gui.screen.Screen;
-import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
-import dev.js.mtrheadlight.compat.GuiText;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.registry.Registry;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -382,7 +381,6 @@ public final class ClockConfigScreen extends Screen {
                     row(11), clockW, wh, Text.translatable("screen.mtrlte.clock.clockField"));
             this.clockField.setMaxLength(5);
             this.clockField.setTextPredicate(t -> t.matches("[0-9]{0,2}:?[0-9]{0,2}"));
-            // 1.19.2 没有 placeholder：用「建议文本」（未输入时显示在光标后）给出同样的提示。
             this.clockField.setSuggestion(Text.translatable("screen.mtrlte.clock.clockHint").getString());
             this.addDrawableChild(this.clockField);
         } else {

@@ -77,8 +77,7 @@ public final class ClockBlock extends Block implements BlockEntityProvider {
     private static final VoxelShape SHAPE_UP = Block.createCuboidShape(3.0D, 0.0D, 3.0D, 13.0D, 1.0D, 13.0D);
 
     public ClockBlock() {
-        super(AbstractBlock.Settings.of(Material.WOOD)
-                .mapColor(MapColor.OFF_WHITE)
+        super(AbstractBlock.Settings.of(Material.WOOD, MapColor.OFF_WHITE)
                 .strength(0.6F)
                 .sounds(BlockSoundGroup.WOOD)
                 .nonOpaque()

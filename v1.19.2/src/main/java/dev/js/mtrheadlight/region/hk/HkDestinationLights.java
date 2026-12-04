@@ -72,8 +72,7 @@ public final class HkDestinationLights {
     }
 
     private static AbstractBlock.Settings settings() {
-        return AbstractBlock.Settings.of(Material.METAL)
-                .mapColor(MapColor.BLACK)
+        return AbstractBlock.Settings.of(Material.METAL, MapColor.BLACK)
                 .strength(1.0F, 3.0F)
                 .nonOpaque()
                 // 微光：方块光由服务端烘焙，而「有没有车」只有客户端知道，所以这里给一个恒定的

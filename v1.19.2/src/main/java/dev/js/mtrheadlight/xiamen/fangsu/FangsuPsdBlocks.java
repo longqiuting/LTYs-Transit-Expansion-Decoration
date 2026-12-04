@@ -6,7 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.rawmodel.RawMesh;
 import dev.js.mtrheadlight.rawmodel.RawObjParser;
@@ -266,7 +265,7 @@ public final class FangsuPsdBlocks {
      * <p>厦门那一组（方速 BRT 端门 2 + 厦门滑动门 4 + 高玻璃板 1，共 7 件）按描述文件顺序追加，
      * 跟以前一样排在厦门页其它装饰件之后。
      */
-    private static void addDoorItems(final dev.js.mtrheadlight.compat.ItemGroupEvents.Entries entries,
+    private static void addDoorItems(final ItemGroupEvents.Entries entries,
                                      final boolean generic) {
         for (final FangsuPsdDef def : DEFS) {
             if (isGenericDoor(def) != generic) {

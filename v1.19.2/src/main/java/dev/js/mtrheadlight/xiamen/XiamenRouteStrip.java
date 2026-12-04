@@ -4,7 +4,6 @@ package dev.js.mtrheadlight.xiamen;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Set;
-
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.decor.DecorConfig;
 import mtr.client.ClientCache;

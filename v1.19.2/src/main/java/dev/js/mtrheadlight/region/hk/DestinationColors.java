@@ -11,7 +11,6 @@ import mtr.data.TrainClient;
 import mtr.path.PathData;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
 import java.util.HashMap;
 import java.util.Map;
 

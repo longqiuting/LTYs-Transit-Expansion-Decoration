@@ -2,10 +2,13 @@
 // 1.19.4 首批：只包含厦门线路的屏蔽门（门 / 玻璃 / 端头 / 吊板 + 半高 APG 三件）。
 package dev.js.mtrheadlight.xiamen;
 
+import net.minecraft.text.TranslatableText;
+
 import java.util.EnumMap;
 import java.util.Map;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.TabIcons;
 import dev.js.mtrheadlight.compat.FabricItemGroup;
 import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
@@ -14,6 +17,7 @@ import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.registry.Registry;
 import net.minecraft.util.registry.Registry;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
@@ -285,21 +289,23 @@ public final class XiamenObjects {
                 FabricBlockEntityTypeBuilder.create(XiamenPsdBlocks.TileEntityXiamenAPGGlass::new,
                         apgGlassBlocks()).build());
 
-        // 页签图标直接用 1 号线的门扇物品（本批没有单独的图标物品）。
+        // 页签图标是一个只画图标的物品（见 TabIcons 的类注释），不是这一页里的门扇 / 玻璃。
+        TabIcons.register();
         // 1.19.4 的 ItemGroup 不在注册表里：FabricItemGroup.builder(Identifier).build() 会自行登记。
         coreTab = FabricItemGroup.builder(CORE_TAB_ID)
-                .displayName(new net.minecraft.text.TranslatableText("itemGroup.mtrlte.core"))
-                .icon(() -> new ItemStack(set(XiamenLine.L1).doorItem))
+                .displayName(new TranslatableText("itemGroup.mtrlte.core"))
+                .icon(() -> new ItemStack(TabIcons.core()))
                 .build();
 
         // 「通用装饰物件」：紧排在「厦门风格物件」后面，两个页签在创造菜单里是相邻的一段。
-        // 图标 = 这一页的第一件（LTED 仪表板），不新建贴图；supplier 延迟求值，
-        // 画页签时 LtedCoreItems 早已注册完（null 时退化成空图标，不会崩）。
+        // 图标直接用共享单车里那辆蓝车（洛天依蓝，id = mtrlte:eyecandy_shared_bike_luotianyi）的方块物品，
+        // 不新建贴图；条目由各模块加（eyecandy / 栏杆 / 设备 / 时钟 / 方速端门）。
         genericTab = FabricItemGroup.builder(GENERIC_DECOR_TAB_ID)
-                .displayName(new net.minecraft.text.TranslatableText("itemGroup.mtrlte.generic_decor"))
+                .displayName(new TranslatableText("itemGroup.mtrlte.generic_decor"))
                 .icon(() -> {
-                    final Item dashboard = dev.js.mtrheadlight.decor.LtedCoreItems.dashboard();
-                    return dashboard == null ? ItemStack.EMPTY : new ItemStack(dashboard);
+                    final Item bike = Registry.ITEM.get(
+                            new Identifier(NAMESPACE, "eyecandy_shared_bike_luotianyi"));
+                    return bike == null ? ItemStack.EMPTY : new ItemStack(bike);
                 })
                 .build();
 
@@ -432,5 +438,10 @@ public final class XiamenObjects {
     /** 页签在 registry 里的那一份（调试用）。 */
     public static ItemGroup tab() {
         return coreTab;
+    }
+
+    /** 「通用装饰物件」页签（1.19.4 的 ItemGroup 不在注册表里，只能从这里拿实例）。 */
+    public static ItemGroup genericTab() {
+        return genericTab;
     }
 }

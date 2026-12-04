@@ -5,7 +5,6 @@ import dev.js.mtrheadlight.LteLog;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.minecraft.client.MinecraftClient;
-
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;

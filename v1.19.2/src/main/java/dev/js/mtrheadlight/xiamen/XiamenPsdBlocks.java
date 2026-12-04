@@ -2,7 +2,6 @@
 package dev.js.mtrheadlight.xiamen;
 
 import java.util.function.Consumer;
-
 import mtr.block.BlockAPGDoor;
 import mtr.block.BlockAPGGlass;
 import mtr.block.BlockAPGGlassEnd;

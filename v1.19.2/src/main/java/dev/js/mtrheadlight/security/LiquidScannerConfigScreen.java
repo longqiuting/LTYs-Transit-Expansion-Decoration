@@ -1,5 +1,6 @@
 package dev.js.mtrheadlight.security;
 
+import net.minecraft.util.registry.Registry;
 import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
 import dev.js.mtrheadlight.compat.GuiText;
 import net.minecraft.client.util.math.MatrixStack;
@@ -11,11 +12,9 @@ import net.minecraft.entity.effect.StatusEffectCategory;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionUtil;
-import net.minecraft.util.registry.Registry;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;

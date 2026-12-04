@@ -8,7 +8,7 @@ import dev.js.mtrheadlight.xiamen.psl.PslObjects;
 import net.fabricmc.api.ModInitializer;
 
 /**
- * 1.19.2 模块的入口（内容与 1.19.4 同步：四批全在）。厦门地铁 1/2/3/4/6 号线 + 深圳地铁的屏蔽门
+ * 1.19.4 模块的入口。内容：厦门地铁 1/2/3/4/6 号线的屏蔽门一套 + 深圳地铁屏蔽门一套
  * （全高 PSD 门 / 玻璃 / 端头 / 吊板 + 半高 APG 门 / 玻璃 / 端头，含深圳「无线路图」玻璃）。
  *
  * <p>纯 Java 的绘制类（{@code xiamen/ChevronArrow}、{@code ShenzhenRouteMap}、
@@ -24,6 +24,11 @@ import net.fabricmc.api.ModInitializer;
  * 贴墙标 / 站外标志。这一批<b>带配置界面</b>（{@code DecorConfig} + 仪表板 / 时钟 / 售票机 /
  * 马赛克 / PIDS 的各 {@code ConfigScreen} 均已移植，刷子右键打开），<b>复制属性（ctrl+中键）</b>
  * 与它的服务端 NBT 写入也在。
+ *
+ * <h2>安检机（{@code security} 包）</h2>
+ * 液体安检机 {@code mtrlte:liquid_scanner} 与屏蔽门 / 装饰物都无关，单开一个包：
+ * 拿药水右键检测（有害就没收、无害原样返还），拿刷子右键开
+ * {@code LiquidScannerConfigScreen} 选「哪些液体直接没收」（名单存在方块实体里，每台机器一份）。
  */
 public final class Lted1192 implements ModInitializer {
     public static final String MOD_ID = "mtrlte";
@@ -55,6 +60,25 @@ public final class Lted1192 implements ModInitializer {
         module("hk mosaic tile", dev.js.mtrheadlight.region.hk.HkMosaicTiles::register);
         // 贴墙标识（厦门 / 角美 / LTE）：继承 MTR 的 station_name_entrance。
         module("wall sign blocks", dev.js.mtrheadlight.xiamen.sign.WallSignObjects::register);
+
+        // 三个标志块（xiamen_logo / jiaomei_logo / lte_logo）：厦门 / 角美进 core，LTE 进通用装饰。
+        // 必须排在上面两个页签之后 —— 往还没建的页签里加条目会抛异常。
+        module("logo blocks", dev.js.mtrheadlight.logo.LogoObjects::register);
+
+        // 墙上扶手 11 件（进「厦门风格物件」页签，所以排在其后）。
+        module("railing wall", dev.js.mtrheadlight.railing.RailingWallBlocks::register);
+
+        // 玻璃栏杆 11 件（同一套模型空间约定，同样进「厦门风格物件」页签）。
+        module("railing glass", dev.js.mtrheadlight.railing.RailingGlassBlocks::register);
+
+        // 装饰方块（大理石地板 / 大理石站台）：站台继承 MTR 的 BlockPlatform。
+        module("decor blocks", dev.js.mtrheadlight.decor.DecorBlocks::register);
+
+        // 厦门地铁柱子（柱底可染色 / 柱中）：进「厦门风格物件」页签。
+        module("amtr pole blocks", dev.js.mtrheadlight.pole.PoleBlocks::register);
+
+        // RCC 三种站台（平齐 / 内凹 / 石英）：独立页签 mtrlte:rcc_platform。
+        module("rcc platforms", dev.js.mtrheadlight.decor.RccPlatforms::register);
         // 厦门 PIDS（地铁 / BRT）+ 挂杆；广告表走资源包。
         module("xiamen pids blocks", dev.js.mtrheadlight.xiamen.pids.PidsXiamenObjects::register);
         // 屏蔽门顶板 LCD 挂板（排版 / 文字 / 广告复用厦门 PIDS 那一套）。
@@ -76,8 +100,27 @@ public final class Lted1192 implements ModInitializer {
         module("drinks machine", dev.js.mtrheadlight.xiamen.drinks.DrinksMachineObjects::register);
         // 时钟（代码画钟面 + 整点报时 + 红石控制）。
         module("clock blocks", dev.js.mtrheadlight.clock.ClockObjects::register);
-        // 安检机（药水检测 + 结果灯 + 刷子配置界面，界面在客户端 SecurityClient）。
+
+        // 安检类方块（液体安检机）：方块 + 物品 + 创造页签条目，排在厦门那一组之后注册。
         module("security blocks", dev.js.mtrheadlight.security.SecurityObjects::register);
+
+        // ---------------- 第五批：发车倒数器 / 闸机 / eyecandy ----------------
+        // 挂墙发车倒数器：贴墙一块，显示下一班车倒计时（纯客户端读数据）。
+        module("dep on wall block", dev.js.mtrheadlight.xiamen.dep.DepOnWallObjects::register);
+        // 挂顶发车倒数器：吊在站台上方，读数和挂墙版同一套（排在它后面）。
+        module("dep on roof block", dev.js.mtrheadlight.xiamen.dep.DepOnRoofObjects::register);
+        // 挂顶 DEP 挂杆：任意位置可放的细杆（几何走运行时 rawmodel）。
+        module("dep pole block", dev.js.mtrheadlight.xiamen.dep.DepPoleObjects::register);
+
+        // 闸机（厦门地铁 / BRT × 进站 / 出站 + 两款侧壳，共 6 个方块）：继承 MTR 的 BlockTicketBarrier，
+        // 音效换成南滨的 crt_ticket / crt_ticket_error（注册时一并加进 registry）。
+        module("xiamen ticket gates", dev.js.mtrheadlight.xiamen.ticket.XiamenTicketGates::register);
+
+        // eyecandy（.obj 几何，运行时由 BER 画）：厦门包 26 件按城市分流 —— 本地 11 件进
+        // 「厦门风格物件」，公共装饰 15 件进「通用装饰物件」；南普陀 34 件并进「厦门风格物件」，
+        // 排在厦门本体之后。碰撞箱在注册期从 obj 顶点重推（两端都要，所以在服务端这一段里）。
+        module("xiamen eyecandy decorations",
+                dev.js.mtrheadlight.xiamen.eyecandy.EyecandyBlocks::register);
 
         // 「通用装饰物件」页重排：必须在所有往这一页加条目的模块之后
         //（仪表板第一件、其余按注册顺序稳定排序）。

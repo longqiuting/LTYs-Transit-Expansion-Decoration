@@ -16,7 +16,6 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Direction;
 import dev.js.mtrheadlight.compat.RotationAxis;
-
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 

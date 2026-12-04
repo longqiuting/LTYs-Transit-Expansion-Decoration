@@ -1,10 +1,10 @@
 // LTE 仪表板 →「厦门 PIDS」：四个全局开关（本地时间 / 即将进站 / 广告 / 全局广告覆盖）。
 package dev.js.mtrheadlight.xiamen.pids;
 
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.gui.screen.Screen;
 import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
 import dev.js.mtrheadlight.compat.GuiText;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;

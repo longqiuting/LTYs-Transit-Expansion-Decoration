@@ -1,7 +1,7 @@
 package dev.js.mtrheadlight.security;
 
+import net.minecraft.util.registry.Registry;
 import java.util.List;
-
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
@@ -29,7 +29,6 @@ import net.minecraft.state.property.EnumProperty;
 import net.minecraft.util.StringIdentifiable;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
-import net.minecraft.util.registry.Registry;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
@@ -201,7 +200,6 @@ public final class LiquidScannerBlock extends HorizontalFacingBlock implements B
     public LiquidScannerBlock() {
         // 素材的设置是 copy(IRON_BLOCK) + 3.5 硬度 + 金属音 + 需要工具。
         // 额外加 nonOpaque()：模型不是满方块，不这样相邻面的剔除会按满方块算。
-        // 1.19.2 没有 Settings#mapColor 之前的 (Material) 重载链：直接 of(Material, MapColor)。
         super(AbstractBlock.Settings.of(Material.STONE, MapColor.IRON_GRAY)
                 .strength(3.5F)
                 .sounds(BlockSoundGroup.METAL)
@@ -452,7 +450,6 @@ public final class LiquidScannerBlock extends HorizontalFacingBlock implements B
         }
 
         // 放行：还你一瓶（净变化 0），背包满了就丢在脚下。
-        // 1.19.2 没有 ItemStack#copyWithCount：copy + setCount 等价。
         final ItemStack scanned = held.copy();
         scanned.setCount(1);
         held.decrement(1);

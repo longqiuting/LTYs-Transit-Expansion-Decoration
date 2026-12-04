@@ -2,7 +2,6 @@
 package dev.js.mtrheadlight.xiamen.pids;
 
 import java.util.List;
-
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 /**

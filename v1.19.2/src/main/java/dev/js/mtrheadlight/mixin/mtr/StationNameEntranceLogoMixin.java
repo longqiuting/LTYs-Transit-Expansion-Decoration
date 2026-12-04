@@ -1,5 +1,6 @@
 package dev.js.mtrheadlight.mixin.mtr;
 
+import net.minecraft.util.Identifier;
 import dev.js.mtrheadlight.xiamen.sign.WallSignLogos;
 import mtr.client.RouteMapGenerator;
 import org.spongepowered.asm.mixin.Mixin;

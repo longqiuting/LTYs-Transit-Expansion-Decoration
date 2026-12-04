@@ -1,7 +1,7 @@
 // 1.19.2 兼容层：1.19.4 的 fabric itemgroup-v1 API 在这里有个最小实现。
 //
 // 1.19.2 只有 fabric-item-groups-v0：
-//   · 没有 ItemGroupEvents / ItemGroup.Entries（条目要自己塞进页签）；
+//   · 没有 ItemGroupEvents / ItemGroupEvents.Entries（条目要自己塞进页签）；
 //   · 页签用 FabricItemGroupBuilder.create(id).icon(...).appendItems(List<ItemStack>) 建。
 //
 // 本类保持与 1.19.4 同名同形状的入口，让各功能模块的「往页签里加条目」代码一行都不用改：
@@ -56,7 +56,7 @@ public final class ItemGroupEvents {
         }
     }
 
-    /** {@code ItemGroup.Entries} 的替身：{@code add(Item)} / {@code add(Block)} / {@code add(ItemStack)}。 */
+    /** {@code ItemGroupEvents.Entries} 的替身：{@code add(Item)} / {@code add(Block)} / {@code add(ItemStack)}。 */
     public static final class Entries {
 
         private final List<ItemStack> stacks;

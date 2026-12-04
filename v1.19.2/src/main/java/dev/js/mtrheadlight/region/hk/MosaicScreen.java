@@ -1,18 +1,17 @@
 // 马赛克瓷砖染色面板：8×8 网格预览、笔刷/选区/油漆桶，确认才提交。
 package dev.js.mtrheadlight.region.hk;
 
+import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
+import dev.js.mtrheadlight.compat.GuiText;
 import dev.js.mtrheadlight.ColorPickerScreen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.gui.screen.Screen;
-import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
-import dev.js.mtrheadlight.compat.GuiText;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

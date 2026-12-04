@@ -6,7 +6,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
 import java.lang.reflect.Method;
 
 /** 方速（fangsu）屏蔽门的桥。 */

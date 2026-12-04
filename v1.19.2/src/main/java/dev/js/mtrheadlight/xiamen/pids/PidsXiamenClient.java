@@ -3,7 +3,6 @@ package dev.js.mtrheadlight.xiamen.pids;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
-
 import dev.js.mtrheadlight.LteLog;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;

@@ -2,7 +2,6 @@
 package dev.js.mtrheadlight.xiamen.drinks;
 
 import java.util.List;
-
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.Potions;
 import net.minecraft.text.Text;

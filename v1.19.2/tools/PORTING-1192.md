@@ -78,3 +78,42 @@ node v1.19.2/tools/check-ported-machines.js  # 第四批：class / 方块 / 模�
 
 两个脚本与 1.19.4 的同一份脚本等价，唯一差别是把 `Lted1194.class` 换成 `Lted1192.class`。
 jar 体积应与 1.19.4 的相差不到 1%（多出来的只有 4 个 compat 类）。
+
+## 6. 第五批同步（1.19.4 `79291a6`：eyecandy / 扶手 / 栏杆 / 柱子 / 大理石 / DEP / RCC / 闸机 / 标志块）
+
+这一轮整批新模块（页签 194 件：core 106 / generic 61 / 深圳 11 / 福州 3 / 香港 10 / RCC 3）
+全部由脚本搬运，不再手改：
+
+```bash
+node v1.19.2/tools/sync-src-1192.js          # v1.19.4/src → v1.19.2/src（保留 compat/，入口改名，fabric.mod.json 换 1.19.2 版）
+node v1.19.2/tools/port-src-192.js v1.19.2/src   # 第 2 节那张表的机械替换（幂等）
+```
+
+`port-src-192.js` 把第 2 节的对照表实现成了规则，另外补了这几条（这轮才出现的写法）：
+
+| 1.19.4 写法 | 1.19.2 写法 |
+| --- | --- |
+| `new Matrix4f(16 个 float)` | `new Matrix4f(); readColumnMajor(FloatBuffer.wrap(new float[]{...}))` |
+| `Matrix4f.translation(...)` / `.mul(x)` / `.scale(s)` | `Matrix4f.translate(...)` / `.multiply(x)` / `.multiply(Matrix4f.scale(s,s,s))` |
+| `Matrix3f#mul(Matrix3f)` | `Matrix3f#multiply(Matrix3f)` |
+| `cell.getX()` / `cell.getY()`（控件 getter） | `cell.x` / `cell.y`（1.19.2 是 public 字段） |
+| `Settings.of(Material.X).mapColor(MapColor.Y)` | `Settings.of(Material.X, MapColor.Y)` |
+| `ItemStack#copyWithCount(n)` | `copy()` + `setCount(n)`（两行） |
+| `TextFieldWidget#setPlaceholder(t)` | `setSuggestion(t.getString())` |
+| `BlockState#isReplaceable()` | `BlockState#getMaterial().isReplaceable()` |
+| `world.getDamageSources().thrown(a,b)` | `DamageSource.thrownProjectile(a,b)` |
+| `world.scheduleBlockTick(...)` | `world.createAndScheduleBlockTick(...)`（**只**改 `world.`，MTR 的 `Utilities.scheduleBlockTick` 不动） |
+| `drawCenteredTextWithShadow(...)` / `drawBorder(...)` | `GuiText.drawCenteredWithShadow(...)` / `GuiText.drawBorder(...)` |
+| `PackScreen(manager, applier, dir, title)` | `PackScreen(parent, manager, applier, dir, title)` + `client.reloadResources()`（没有 `options.refreshResourcePacks`） |
+| `WidgetBetterCheckbox#setTooltip(...)` | 删掉（1.19.2 没有控件级悬浮提示） |
+
+`build.gradle` 与 1.19.4 对齐了一处：`resources { exclude 'hd/**' }`（hd 是原图备份源，游戏用不到；
+不排除的话 jar 会多出 15 MB，1.19.2 的 jar 就会从 22.6 MB 涨到 37 MB）。
+
+验收：
+
+```bash
+node v1.19.2/tools/check-tab-split.js          # 页签 106/61/11/3/10/3 = 194 件 + jar 内资产/字节码
+node v1.19.2/tools/check-new-decor-assets.js   # 新模块资源闭包（blockstate → 模型 → parent → 贴图 / obj）
+```
+

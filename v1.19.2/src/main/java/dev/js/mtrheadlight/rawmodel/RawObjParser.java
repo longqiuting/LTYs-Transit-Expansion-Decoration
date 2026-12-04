@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
-
 import dev.js.mtrheadlight.LteLog;
 import net.minecraft.util.Identifier;
 

@@ -5,7 +5,6 @@ import mtr.data.DataCache;
 import mtr.data.Platform;
 import mtr.data.Station;
 import net.minecraft.util.math.BlockPos;
-
 import java.util.HashMap;
 import java.util.Map;
 

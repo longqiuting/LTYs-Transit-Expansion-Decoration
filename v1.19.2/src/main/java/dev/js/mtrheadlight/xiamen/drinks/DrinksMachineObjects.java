@@ -189,8 +189,7 @@ public final class DrinksMachineObjects {
      *                  {@link DrinksMachineBlock#BOTTOM_LUMINANCE}）
      */
     private static AbstractBlock.Settings settings(final int luminance) {
-        return AbstractBlock.Settings.of(Material.METAL)
-                .mapColor(MapColor.RED)
+        return AbstractBlock.Settings.of(Material.METAL, MapColor.RED)
                 .requiresTool()
                 .strength(2.0F)
                 .sounds(BlockSoundGroup.METAL)

@@ -2,7 +2,6 @@
 package dev.js.mtrheadlight.xiamen.charger;
 
 import java.util.List;
-
 import dev.js.mtrheadlight.bind.MtrBalance;
 import dev.js.mtrheadlight.rawmodel.RawModelJson;
 import net.minecraft.block.AbstractBlock;

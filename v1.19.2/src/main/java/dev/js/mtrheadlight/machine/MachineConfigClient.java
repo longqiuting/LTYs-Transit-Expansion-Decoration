@@ -4,7 +4,6 @@ package dev.js.mtrheadlight.machine;
 import dev.js.mtrheadlight.LteLog;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.util.math.BlockPos;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.logo.LogoBlock;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
@@ -216,8 +215,7 @@ public final class RegionalLogos {
 
     /** MTR {@code Blocks.LOGO} 的设置，只有贴图不同（见 {@code LogoObjects#registerBlock}）。 */
     private static LogoBlock registerBlock(final Identifier id) {
-        final LogoBlock block = new LogoBlock(AbstractBlock.Settings.of(Material.METAL)
-                .mapColor(MapColor.IRON_GRAY)
+        final LogoBlock block = new LogoBlock(AbstractBlock.Settings.of(Material.METAL, MapColor.IRON_GRAY)
                 .requiresTool()
                 .hardness(2.0F)
                 .luminance(state -> 10));

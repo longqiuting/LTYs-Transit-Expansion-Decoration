@@ -3,7 +3,6 @@ package dev.js.mtrheadlight.xiamen.fangsu;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import mtr.mappings.BlockEntityMapper;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Material;

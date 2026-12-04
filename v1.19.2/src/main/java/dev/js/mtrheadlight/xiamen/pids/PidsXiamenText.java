@@ -3,7 +3,6 @@ package dev.js.mtrheadlight.xiamen.pids;
 
 import net.minecraft.util.math.Matrix4f;
 import net.minecraft.util.math.Vector4f;
-
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
@@ -277,7 +276,6 @@ final class PidsXiamenText {
         /** {@code TextRenderer} 走的就是这个重载（默认实现先乘矩阵再调 {@code vertex(double…)}）。 */
         @Override
         public VertexConsumer vertex(final Matrix4f matrix, final float x, final float y, final float z) {
-            // 1.19.2 的 Vector4f 是「自己 transform(Matrix4f)」，不是 matrix.transform(vec)。
             this.vector.set(x, y, z, 1.0F);
             this.vector.transform(matrix);
             this.raw(this.vector.getX(), this.vector.getY(), this.vector.getZ());

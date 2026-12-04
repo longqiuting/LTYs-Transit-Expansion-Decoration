@@ -2,7 +2,6 @@ package dev.js.mtrheadlight.mixin.mtr;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
-
 import dev.js.mtrheadlight.xiamen.XiamenRouteScope;
 import mtr.client.ClientCache;
 import org.spongepowered.asm.mixin.Mixin;

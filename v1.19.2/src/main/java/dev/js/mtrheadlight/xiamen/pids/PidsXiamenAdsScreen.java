@@ -1,11 +1,12 @@
 // 广告选择界面：版式与行为照天津地铁的 CategorySelectorScreen（勾分类 → 完成），外加「导入资源包」入口。
 package dev.js.mtrheadlight.xiamen.pids;
 
+import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
+import dev.js.mtrheadlight.compat.GuiText;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-
 import dev.js.mtrheadlight.LteLog;
 import mtr.client.IDrawing;
 import mtr.mappings.ScreenMapper;
@@ -14,8 +15,6 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.gui.screen.pack.PackScreen;
-import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
-import dev.js.mtrheadlight.compat.GuiText;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;

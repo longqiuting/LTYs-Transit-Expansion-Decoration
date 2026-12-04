@@ -2,7 +2,6 @@
 package dev.js.mtrheadlight.clock;
 
 import net.minecraft.world.World;
-
 import java.time.ZonedDateTime;
 
 /**

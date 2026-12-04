@@ -10,10 +10,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
 import net.minecraft.util.math.Matrix3f;
 import net.minecraft.util.math.Matrix4f;
-
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.bind.PidsStationResolver;
 import mtr.MTRClient;

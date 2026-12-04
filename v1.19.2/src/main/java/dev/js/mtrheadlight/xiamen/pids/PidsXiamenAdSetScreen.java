@@ -1,13 +1,12 @@
 // LTE 仪表板 → 全局配置 → 其他 →「全局广告集」：一套有序图片，开启后覆盖所有厦门屏。
 package dev.js.mtrheadlight.xiamen.pids;
 
+import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
+import dev.js.mtrheadlight.compat.GuiText;
 import java.util.List;
-
 import dev.js.mtrheadlight.LteLog;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.gui.screen.Screen;
-import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
-import dev.js.mtrheadlight.compat.GuiText;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;

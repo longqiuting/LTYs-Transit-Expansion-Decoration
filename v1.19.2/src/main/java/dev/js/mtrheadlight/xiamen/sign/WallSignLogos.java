@@ -1,6 +1,8 @@
 // 「这一帧画的是哪一张品牌牌子」——MTR 把 logo 烤进站名贴图里，这是唯一的换图开关。
 package dev.js.mtrheadlight.xiamen.sign;
 
+import net.minecraft.util.Identifier;
+
 /**
  * 贴墙标识的<b>品牌作用域</b>：告诉 MTR 的贴图生成器「这次要画的是 {@code mtrlte:wall_sign_*} 的牌子，
  * 品牌 logo 用 {@code mtrlte:block/<brand>_logo.png}」。

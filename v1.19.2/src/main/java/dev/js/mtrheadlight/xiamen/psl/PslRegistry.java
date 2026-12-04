@@ -4,7 +4,6 @@ package dev.js.mtrheadlight.xiamen.psl;
 import net.minecraft.util.registry.RegistryKey;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;

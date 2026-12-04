@@ -4,7 +4,6 @@ package dev.js.mtrheadlight.xiamen.fangsu;
 import dev.js.mtrheadlight.client.RenderDistance;
 import java.util.List;
 import java.util.Map;
-
 import dev.js.mtrheadlight.rawmodel.RawMesh;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.render.VertexConsumerProvider;

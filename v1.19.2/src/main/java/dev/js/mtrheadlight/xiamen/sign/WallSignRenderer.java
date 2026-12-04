@@ -2,7 +2,6 @@
 package dev.js.mtrheadlight.xiamen.sign;
 
 import dev.js.mtrheadlight.LteLog;
-
 import mtr.render.RenderStationNameTiled;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.render.VertexConsumerProvider;

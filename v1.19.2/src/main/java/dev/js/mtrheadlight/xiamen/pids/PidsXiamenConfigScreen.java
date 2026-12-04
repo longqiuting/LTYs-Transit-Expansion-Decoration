@@ -1,9 +1,10 @@
 // 刷子打开的「厦门 PIDS」界面：站台筛选 + 显示页码 + 广告序号。
 package dev.js.mtrheadlight.xiamen.pids;
 
+import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
+import dev.js.mtrheadlight.compat.GuiText;
 import java.util.HashSet;
 import java.util.Set;
-
 import dev.js.mtrheadlight.LteLog;
 import mtr.client.IDrawing;
 import mtr.mappings.ScreenMapper;
@@ -12,8 +13,6 @@ import mtr.screen.PIDSConfigScreen;
 import mtr.screen.WidgetBetterCheckbox;
 import mtr.screen.WidgetBetterTextField;
 import net.minecraft.client.util.math.MatrixStack;
-import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
-import dev.js.mtrheadlight.compat.GuiText;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;

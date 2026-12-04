@@ -1,11 +1,11 @@
 package dev.js.mtrheadlight.decor;
 
 import dev.js.mtrheadlight.LteLog;
-import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
+import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import net.minecraft.item.Item;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.registry.Registry;
+import net.minecraft.util.Identifier;
 
 /**
  * LTED 自己的物品（{@code main} 入口，两端都注册）。

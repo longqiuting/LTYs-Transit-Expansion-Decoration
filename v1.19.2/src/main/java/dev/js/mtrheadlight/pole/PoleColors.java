@@ -6,7 +6,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
 import dev.js.mtrheadlight.LteLog;
 import mtr.data.DataCache;
 import mtr.data.RailwayData;

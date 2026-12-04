@@ -1,14 +1,13 @@
 // 全局广告集的「添加 / 移除」页：列出广告表里的每一张，点一下加入、再点一下移除。
 package dev.js.mtrheadlight.xiamen.pids;
 
+import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
+import dev.js.mtrheadlight.compat.GuiText;
 import java.util.ArrayList;
 import java.util.List;
-
 import dev.js.mtrheadlight.LteLog;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.gui.screen.Screen;
-import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
-import dev.js.mtrheadlight.compat.GuiText;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;

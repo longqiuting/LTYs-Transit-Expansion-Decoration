@@ -1,6 +1,7 @@
 // 时钟方块实体：只存配置 + 跑指针时间状态机 + 整点报时。几何一概不参与。
 package dev.js.mtrheadlight.clock;
 
+import net.minecraft.util.registry.Registry;
 import dev.js.mtrheadlight.LteLog;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -10,7 +11,6 @@ import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.util.registry.Registry;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;

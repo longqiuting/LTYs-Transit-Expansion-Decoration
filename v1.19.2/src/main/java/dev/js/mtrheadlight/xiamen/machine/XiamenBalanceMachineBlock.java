@@ -1,6 +1,7 @@
 // 厦门地铁余额查询机：右键 → 服务端读记分板 mtr_balance → 一句文字报余额。
 package dev.js.mtrheadlight.xiamen.machine;
 
+import net.minecraft.util.Identifier;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockState;

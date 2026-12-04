@@ -1,6 +1,7 @@
 // 被扔出去的充电宝：落地小范围「爆」一下（只伤生物、不炸方块），并在落点点燃一格火焰。
 package dev.js.mtrheadlight.xiamen.charger;
 
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.block.AbstractFireBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -21,11 +22,9 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
-
 import dev.js.mtrheadlight.bind.MtrBalance;
 
 /**

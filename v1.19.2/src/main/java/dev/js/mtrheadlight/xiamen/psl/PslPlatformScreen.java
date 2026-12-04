@@ -1,12 +1,11 @@
 // 选站台的小列表（面板里「选择站台」点开）。
 package dev.js.mtrheadlight.xiamen.psl;
 
-import net.minecraft.client.gui.screen.Screen;
 import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
+import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Text;
-
 import java.util.function.LongConsumer;
 
 /** 站台列表：一行一个，点了就绑定。 */

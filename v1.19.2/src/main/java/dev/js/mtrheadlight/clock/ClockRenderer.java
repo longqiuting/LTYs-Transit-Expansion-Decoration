@@ -2,7 +2,6 @@
 package dev.js.mtrheadlight.clock;
 
 import java.nio.FloatBuffer;
-
 import net.minecraft.block.BlockState;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.render.LightmapTextureManager;

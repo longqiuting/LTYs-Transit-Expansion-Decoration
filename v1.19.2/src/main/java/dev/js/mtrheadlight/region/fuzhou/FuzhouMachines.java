@@ -74,8 +74,7 @@ public final class FuzhouMachines {
     }
 
     private static AbstractBlock.Settings machineSettings() {
-        return AbstractBlock.Settings.of(Material.METAL)
-                .mapColor(MapColor.IRON_GRAY)
+        return AbstractBlock.Settings.of(Material.METAL, MapColor.IRON_GRAY)
                 .requiresTool()
                 .strength(2.0F, 6.0F)
                 .nonOpaque()

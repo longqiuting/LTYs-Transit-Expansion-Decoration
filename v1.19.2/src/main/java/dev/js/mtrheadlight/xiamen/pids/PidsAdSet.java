@@ -8,10 +8,10 @@
 // 图不在了就跳过（见 resolve()），不会让整块屏变黑。
 package dev.js.mtrheadlight.xiamen.pids;
 
+import net.minecraft.util.Identifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;

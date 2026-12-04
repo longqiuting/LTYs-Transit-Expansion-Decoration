@@ -3,7 +3,6 @@ package dev.js.mtrheadlight.xiamen.sign;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import dev.js.mtrheadlight.compat.ItemGroupEvents;
@@ -104,8 +103,7 @@ public final class StationSignObjects {
 
     private static Entry add(final String id, final boolean wallMounted, final String texture) {
         final Identifier identifier = new Identifier(NAMESPACE, id);
-        final StationSignBlock block = new StationSignBlock(AbstractBlock.Settings.of(Material.METAL)
-                .mapColor(MapColor.IRON_GRAY)
+        final StationSignBlock block = new StationSignBlock(AbstractBlock.Settings.of(Material.METAL, MapColor.IRON_GRAY)
                 .requiresTool()
                 .strength(2.0F)
                 .sounds(BlockSoundGroup.METAL)

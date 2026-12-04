@@ -7,7 +7,6 @@
 package dev.js.mtrheadlight.xiamen.pids;
 
 import java.awt.Font;
-
 import dev.js.mtrheadlight.xiamen.XiamenStripPainter;
 
 /**

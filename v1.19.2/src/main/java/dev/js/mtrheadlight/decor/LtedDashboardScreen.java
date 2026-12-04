@@ -1,12 +1,13 @@
 package dev.js.mtrheadlight.decor;
 
+import dev.js.mtrheadlight.compat.Tooltip;
+import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
+import dev.js.mtrheadlight.compat.GuiText;
 import dev.js.mtrheadlight.LteLog;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.gui.screen.Screen;
-import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
-import dev.js.mtrheadlight.compat.GuiText;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
@@ -282,7 +283,7 @@ public final class LtedDashboardScreen extends Screen {
             saveDecor();
             holder[0].setMessage(toggleLabel(labelKey, d));
         }).dimensions(this.colX + w + GAP, yGuess, RESET_W, ROW_H).tooltip(
-                dev.js.mtrheadlight.compat.Tooltip.of(tr("screen.mtrlte.lted.reset"))).build());
+                Tooltip.of(tr("screen.mtrlte.lted.reset"))).build());
         return yGuess + PITCH;
     }
 
@@ -309,7 +310,7 @@ public final class LtedDashboardScreen extends Screen {
             saveDecor();
             holder[0].setMessage(doorLightLabel());
         }).dimensions(this.colX + w + GAP, yGuess, RESET_W, ROW_H).tooltip(
-                dev.js.mtrheadlight.compat.Tooltip.of(tr("screen.mtrlte.lted.reset"))).build());
+                Tooltip.of(tr("screen.mtrlte.lted.reset"))).build());
         return yGuess + PITCH;
     }
 

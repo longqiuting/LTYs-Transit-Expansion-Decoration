@@ -1,13 +1,12 @@
 // 选择线路（配色）的界面：列出这个车站经过的线路，点一条就选它。
 package dev.js.mtrheadlight.machine;
 
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.gui.screen.Screen;
 import dev.js.mtrheadlight.compat.ButtonWidgetBuilder;
 import dev.js.mtrheadlight.compat.GuiText;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
-
 import java.util.List;
 import java.util.function.IntConsumer;
 

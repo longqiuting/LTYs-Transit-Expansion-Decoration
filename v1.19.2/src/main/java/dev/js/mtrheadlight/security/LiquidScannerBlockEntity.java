@@ -11,7 +11,6 @@ import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionUtil;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
-
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -102,7 +101,7 @@ public class LiquidScannerBlockEntity extends BlockEntity {
     // ------------------------------------------------------------------ NBT
 
     @Override
-    protected void writeNbt(final NbtCompound nbt) {
+    public void writeNbt(final NbtCompound nbt) {
         super.writeNbt(nbt);
         nbt.putBoolean(TAG_CONFIGURED, this.configured);
         nbt.putInt(TAG_LIST_VERSION, LIST_VERSION);

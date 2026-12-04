@@ -3,7 +3,6 @@ package dev.js.mtrheadlight.xiamen.machine;
 
 import java.lang.reflect.Method;
 import java.util.function.BiConsumer;
-
 import dev.js.mtrheadlight.LteLog;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.text.Text;
