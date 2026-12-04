@@ -116,7 +116,15 @@ public final class Reg {
      * （1.19.4 的页签不在注册表里，构造期拿不到）。
      */
     public static CreativeModeTab tab(ResourceLocation id, Component title, Supplier<ItemStack> icon) {
-        TAB_SPECS.put(id, new TabSpec(title, icon));
+        // 页签可能已被 tabEntries 提前占位（XiamenObjects 在 RegionalTabs 之前注册，
+        // 它的深圳屏蔽门那一套就是先排进 mtrlte:shenzhen 的）。这里必须把已排队的消费者
+        // 接过来，不能整条替换 —— 否则先登记的条目会被静默丢掉，页签只剩后来加的 logo/贴墙标。
+        TabSpec spec = new TabSpec(title, icon);
+        TabSpec prior = TAB_SPECS.get(id);
+        if (prior != null) {
+            spec.consumers.addAll(prior.consumers);
+        }
+        TAB_SPECS.put(id, spec);
         // displayItems 必须非空：Forge 只负责「往里加」，不会补默认生成器。
         // 1.19.4 的 builder 要显式给 (Row, column)，与 CreativeModeTabRegistry 内部一致。
         return CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)

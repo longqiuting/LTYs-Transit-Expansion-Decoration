@@ -115,7 +115,7 @@ public final class PoleBlocks {
 
         try {
             ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP,
-                            XiamenObjects.GENERIC_DECOR_TAB_ID))
+                            XiamenObjects.CORE_TAB_ID))
                     .register(entries -> {
                         entries.add(bottomItem);
                         entries.add(middleItem);

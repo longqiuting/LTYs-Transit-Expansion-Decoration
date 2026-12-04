@@ -13,15 +13,15 @@ import net.minecraft.util.Identifier;
 /**
  * 「通用装饰物件」（{@code mtrlte:generic_decor}）页签的最终顺序。
  *
- * <p>顺序（与 1.20.1 同一套口径，旧版没有 eyecandy / 栏杆，桶位保留）：
+ * <p>顺序（与 1.20.1 同一套口径）：
  * <ol>
  *   <li><b>LTED 仪表板</b>（{@code lted_dashboard}，第一位）；</li>
- *   <li>通用 eyecandy（旧版没有这一批，空桶）；</li>
- *   <li>挂墙扶手（空桶）；</li>
- *   <li>MSD 转角栏杆（空桶）；</li>
- *   <li>玻璃栏杆（空桶）；</li>
- *   <li><b>其余</b>（饮料机 / 充电宝 / 安检 / 出口标 / LTE 贴墙标 / 时钟 / 非厦门 BRT 端门），
- *       保持原有相对顺序。</li>
+ *   <li>通用 eyecandy 15 件（含 MSD 转角栏杆以外的单车 / 桥墩 / 石墩 / 消防柜）；</li>
+ *   <li>挂墙扶手 11 件；</li>
+ *   <li>MSD 转角栏杆 4 件；</li>
+ *   <li>玻璃栏杆 11 件；</li>
+ *   <li><b>其余</b>（饮料机 / 充电宝 / 安检 / 出口标 / LTE 贴墙标与标志块 / 时钟 / 大理石 /
+ *       DEP / 非厦门 BRT 端门），保持原有相对顺序。</li>
  * </ol>
  *
  * <p>为什么要这一步：仪表板由 {@code LtedCoreItems} 在入口最前面注册，其余模块各自追加；
