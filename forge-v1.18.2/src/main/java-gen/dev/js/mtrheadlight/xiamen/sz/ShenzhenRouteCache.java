@@ -6,6 +6,7 @@ import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.xiamen.ShenzhenDirectionArrow;
 import dev.js.mtrheadlight.xiamen.ShenzhenDirectionPanel;
 import dev.js.mtrheadlight.xiamen.ShenzhenRouteMap;
+import dev.js.mtrheadlight.xiamen.XiamenDirectionArrow;
 import java.awt.image.BufferedImage;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -22,6 +23,8 @@ import dev.js.mtrheadlight.forge.platform.Net;
 
 public final class ShenzhenRouteCache {
    private static final String NAMESPACE = "mtrlte";
+   private static final String BRAND_SHENZHEN = "sz";
+   private static final String BRAND_XIAMEN = "xm";
    private static final char KIND_TOP = 't';
    private static final char KIND_GLASS = 'g';
    private static final char KIND_DIRECTION = 'd';
@@ -33,24 +36,29 @@ public final class ShenzhenRouteCache {
    }
 
    public static ResourceLocation stationPanel(long platformId, int direction, float aspectRatio, boolean transparent) {
-      return get('t', platformId, direction, aspectRatio, transparent, (data, dir, aspect, clear) -> ShenzhenDirectionPanel.paint(data.currentCjk, data.currentEn, data.prevCjk, data.prevEn, data.nextCjk, data.nextEn, data.lineRgb, dir, aspect, clear));
+      return get(BRAND_SHENZHEN, 't', platformId, direction, aspectRatio, transparent, (data, dir, aspect, clear) -> ShenzhenDirectionPanel.paint(data.currentCjk, data.currentEn, data.prevCjk, data.prevEn, data.nextCjk, data.nextEn, data.lineRgb, dir, aspect, clear));
    }
 
    public static ResourceLocation routeMap(long platformId, int direction, float aspectRatio, boolean transparent) {
-      return get('g', platformId, direction, aspectRatio, transparent, (data, dir, aspect, clear) -> ShenzhenRouteMap.paint(data.names, data.namesEn, data.currentIndex, data.lineRgb, data.interchanges, dir, aspect, clear));
+      return get(BRAND_SHENZHEN, 'g', platformId, direction, aspectRatio, transparent, (data, dir, aspect, clear) -> ShenzhenRouteMap.paint(data.names, data.namesEn, data.currentIndex, data.lineRgb, data.interchanges, dir, aspect, clear));
    }
 
    public static ResourceLocation directionArrow(long platformId, int direction, float aspectRatio, boolean transparent) {
-      return get('d', platformId, direction, aspectRatio, transparent, (data, dir, aspect, clear) -> ShenzhenDirectionArrow.paint(data.terminalCjk, data.terminalEn, data.lineRgb, data.lineNumber, dir, aspect, clear));
+      return get(BRAND_SHENZHEN, 'd', platformId, direction, aspectRatio, transparent, (data, dir, aspect, clear) -> ShenzhenDirectionArrow.paint(data.terminalCjk, data.terminalEn, data.lineRgb, data.lineNumber, dir, aspect, clear));
    }
 
-   private static ResourceLocation get(char kind, long platformId, int direction, float aspectRatio, boolean transparent, ShenzhenRouteCache.Painter painter) {
+   /** 厦门款「往 XX 方向」段：缓存键带品牌 xm，和深圳那张分开存（同站台同方向也不会互相顶）。 */
+   public static ResourceLocation xiamenDirectionArrow(long platformId, int direction, float aspectRatio, boolean transparent) {
+      return get(BRAND_XIAMEN, 'd', platformId, direction, aspectRatio, transparent, (data, dir, aspect, clear) -> XiamenDirectionArrow.paint(data.terminalCjk, data.terminalEn, data.nextCjk, data.nextEn, data.lineRgb, dir, aspect, clear));
+   }
+
+   private static ResourceLocation get(String brand, char kind, long platformId, int direction, float aspectRatio, boolean transparent, ShenzhenRouteCache.Painter painter) {
       if (platformId != 0L && aspectRatio > 0.05F) {
          Minecraft client = Minecraft.getInstance();
          if (client != null && client.isSameThread()) {
             int dir = direction & 3;
             int aspectBits = Float.floatToIntBits(aspectRatio);
-            String key = kind + "|" + (transparent ? "tr" : "op") + "|" + platformId + "|" + dir + "|" + Integer.toHexString(aspectBits);
+            String key = brand + "|" + kind + "|" + (transparent ? "tr" : "op") + "|" + platformId + "|" + dir + "|" + Integer.toHexString(aspectBits);
             ShenzhenRouteCache.Entry existing = (ShenzhenRouteCache.Entry)ENTRIES.get(key);
             if (existing != null) {
                if (stillRegistered(client, existing)) {
@@ -72,7 +80,7 @@ public final class ShenzhenRouteCache {
                   if (image == null) {
                      return null;
                   } else {
-                     ResourceLocation id = idOf(kind, platformId, dir, aspectBits, transparent);
+                     ResourceLocation id = idOf(brand, kind, platformId, dir, aspectBits, transparent);
                      DynamicTexture texture = new DynamicTexture(toNativeImage(image));
                      client.getTextureManager().register(id, texture);
                      ENTRIES.put(key, new ShenzhenRouteCache.Entry(id, texture));
@@ -95,8 +103,8 @@ public final class ShenzhenRouteCache {
       }
    }
 
-   private static ResourceLocation idOf(char kind, long platformId, int direction, int aspectBits, boolean transparent) {
-      String path = "dynamic/sz_" + kind + (transparent ? "t" : "w") + direction + "_" + Long.toString(platformId, 36) + "_" + Integer.toHexString(aspectBits);
+   private static ResourceLocation idOf(String brand, char kind, long platformId, int direction, int aspectBits, boolean transparent) {
+      String path = "dynamic/" + brand + "_" + kind + (transparent ? "t" : "w") + direction + "_" + Long.toString(platformId, 36) + "_" + Integer.toHexString(aspectBits);
       return new ResourceLocation("mtrlte", path);
    }
 

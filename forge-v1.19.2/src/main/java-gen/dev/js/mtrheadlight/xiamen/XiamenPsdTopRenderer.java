@@ -92,7 +92,7 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
          try {
             SegmentPlanner.Segment segment = (SegmentPlanner.Segment)SEGMENT.get();
             if (segment != null) {
-               this.drawPanel(storedMatrixTransformations, platformId, state, leftBlocks, rightBlocks, facing, color, light);
+               this.drawPanel(storedMatrixTransformations, platformId, state, segment, leftBlocks, rightBlocks, facing, color, light);
             }
 
             super.renderAdditional(storedMatrixTransformations, platformId, state, leftBlocks, rightBlocks, facing, color, light);
@@ -139,16 +139,27 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
       }
    }
 
-   private void drawPanel(StoredMatrixTransformations stored, long platformId, BlockState state, int leftBlocks, int rightBlocks, Direction facing, int color, int light) {
+   private void drawPanel(StoredMatrixTransformations stored, long platformId, BlockState state, SegmentPlanner.Segment segment, int leftBlocks, int rightBlocks, Direction facing, int color, int light) {
       if (IBlock.getStatePropertySafe(state, SIDE_EXTENDED) != EnumSide.SINGLE) {
          float width = (float)(leftBlocks + rightBlocks + 1) - this.sidePadding * 2.0F;
          float height = 1.0F - this.topPadding - this.bottomPadding;
          if (width > 0.0F && height > 0.0F) {
             float aspect = width / height;
             int arrowDirection = XiamenRouteScope.arrowOf(state);
-            ResourceLocation texture = XiamenPanelCache.topPanel(platformId, arrowDirection, aspect);
-            if (texture == null) {
-               texture = XiamenPanelCache.mtrRouteMap(platformId, arrowDirection == 2, aspect, true);
+            ResourceLocation texture;
+            switch(segment) {
+            case STATION:
+               texture = XiamenPanelCache.stationName(platformId, aspect);
+               break;
+            case DIRECTION:
+               texture = ShenzhenRouteCache.xiamenDirectionArrow(platformId, arrowDirection, aspect, true);
+               break;
+            case ROUTE:
+            default:
+               texture = XiamenPanelCache.topPanel(platformId, arrowDirection, aspect);
+               if (texture == null) {
+                  texture = XiamenPanelCache.mtrRouteMap(platformId, (arrowDirection & 3) == 2, aspect, true);
+               }
             }
 
             if (texture != null) {

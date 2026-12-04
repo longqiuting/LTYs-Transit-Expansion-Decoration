@@ -1,10 +1,21 @@
 // 吊板渲染器：MTR 的 RenderPSDTop 子类；“哪一段画什么”由 SegmentPlanner 按方块位置决定。
 //
-// 1.19.4 首批：只保留厦门线路。三档内容（线路图 / 站名 / 往 XX 方向）全部由本模组自绘，
-// 贴图来自 XiamenPanelCache（其内容是 XiamenRouteStrip / XiamenStripPainter 画的）。
-// 这样不需要 mixin 拦 MTR 的 RouteMapGenerator，也不会和 MTR 原版吊板互相覆盖缓存。
+// 分段规则与 1.20.1 基线完全一致（SegmentPlanner.forTop）：
+//   门洞正上方 → 站名（固定，不参与循环）；
+//   其余位置   → floorMod(沿站台的那条坐标, 8)：0..3 线路图 / 4..7 往 XX 方向。
+//
+// 与 1.20.1 的差别只有“谁来画”：
+//   · 1.20.1 的 MTR 3.6.4.2 有 RenderType.STATION_NAME，站名段直接交回 MTR；
+//   · 旧版 MTR 3.2.2 的 RenderRouteBase.RenderType 只有 ARROW / ROUTE / NONE（javap 核对过），
+//     没有 STATION_NAME，所以三档内容仍由本模组自绘：
+//       站名段 → MTR 自己的单行站名贴图（ClientCache#getSingleRowStationName，与半高玻璃同一张）；
+//       线路图 → XiamenPanelCache.topPanel（XiamenRouteStrip，和 1.20.1 的 ROUTE 位图同源）；
+//       方向段 → XiamenDirectionArrow（缓存键带 xm，和深圳那张分开，不与 1.20.1 基线打架）。
+//
+// 深圳（方块品牌 shenzhen）走 ShenzhenRouteCache 的独立贴图，getRenderType 返回 NONE。
 package dev.js.mtrheadlight.xiamen;
 
+import dev.js.mtrheadlight.xiamen.sz.ShenzhenRouteCache;
 import mtr.block.BlockPSDAPGGlassEndBase;
 import mtr.block.BlockPSDTop;
 import mtr.block.IBlock;
@@ -13,7 +24,6 @@ import mtr.render.RenderPSDTop;
 import mtr.render.RenderRouteBase;
 import mtr.render.RenderTrains;
 import mtr.render.StoredMatrixTransformations;
-import dev.js.mtrheadlight.xiamen.sz.ShenzhenRouteCache;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
 import net.minecraft.state.property.Properties;
@@ -27,12 +37,12 @@ import net.minecraft.world.BlockView;
  *
  * <p>分段（两个品牌共用 {@link SegmentPlanner}，按方块位置算、不加任何新属性）：
  * 门洞正上方 → 站名（固定，不参与循环）；其余位置 → {@code floorMod(沿站台的那条坐标, 8)}
- * 二选一：0..3 线路图 / 4..7 往 XX 方向。
+ * 二选一：0..3 线路图 / 4..7 往 XX 方向。</p>
  *
  * <p><b>深圳</b>（方块品牌 {@code shenzhen}）走 {@code ShenzhenRouteCache} 的独立贴图：
  * {@code getRenderType} 返回 {@link mtr.render.RenderRouteBase.RenderType#NONE}，
  * 三种段各取一张自己生成的图 scheduleRender —— 一次都不请求 MTR 的 route map，
- * 所以同一站台上厦门门和深圳门不会互相顶掉缓存。厦门沿用原来的 {@code XiamenPanelCache}。
+ * 所以同一站台上厦门门和深圳门不会互相顶掉缓存。</p>
  */
 public class XiamenPsdTopRenderer extends RenderPSDTop {
 
@@ -96,13 +106,13 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
     @Override
     protected RenderRouteBase.RenderType getRenderType(final BlockView world, final BlockPos pos,
                                                        final BlockState state) {
-        // ★ 深圳：直接 NONE —— MTR 的 getRouteMap / getDirectionArrow / getStationName 一次都不会被调用。
+        // ★ 深圳：直接 NONE —— MTR 的 getRouteMap / getDirectionArrow 一次都不会被调用。
         if (isShenzhen(state)) {
             SEGMENT.remove();
             SZ_SEGMENT.set(segmentOf(world, pos, state));
             return RenderRouteBase.RenderType.NONE;
         }
-        // 三档内容都由本模组自绘（renderAdditional），MTR 不再画线路图 / 站名 / 方向箭头。
+        // 厦门：三档内容都由本模组自绘（旧版 MTR 3.2.2 没有 STATION_NAME），MTR 只负责下沿色带。
         SZ_SEGMENT.remove();
         SEGMENT.set(segmentOf(world, pos, state));
         XiamenRouteScope.push(true);
@@ -128,7 +138,7 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
         try {
             final SegmentPlanner.Segment segment = SEGMENT.get();
             if (segment != null) {
-                drawPanel(storedMatrixTransformations, platformId, state,
+                drawPanel(storedMatrixTransformations, platformId, state, segment,
                         leftBlocks, rightBlocks, facing, color, light);
             }
             // 面板下沿那条 1px 色带仍旧交给 MTR（RenderPSDTop#renderAdditional 只画色带）。
@@ -198,9 +208,17 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
         super.renderAdditional(stored, platformId, state, leftBlocks, rightBlocks, facing, color, light);
     }
 
-    /** 按 MTR 的 route map 同一套几何（leftBlocks / rightBlocks / sidePadding / padding）铺一张面板。 */
+    /**
+     * 厦门吊板：按 {@link SegmentPlanner} 选的段取一张贴图，按 MTR 的 route map 同一套几何铺满面板。
+     * <ul>
+     *   <li><b>STATION</b>：MTR 自己的单行站名贴图（3.2.2 没有 STATION_NAME，用同一个生成器）；</li>
+     *   <li><b>DIRECTION</b>：{@link dev.js.mtrheadlight.xiamen.XiamenDirectionArrow}（xm 缓存键）；</li>
+     *   <li><b>ROUTE</b>：{@link XiamenPanelCache#topPanel}（与 1.20.1 的 ROUTE 位图同源）。</li>
+     * </ul>
+     */
     private void drawPanel(final StoredMatrixTransformations stored, final long platformId,
-                           final BlockState state, final int leftBlocks, final int rightBlocks,
+                           final BlockState state, final SegmentPlanner.Segment segment,
+                           final int leftBlocks, final int rightBlocks,
                            final Direction facing, final int color, final int light) {
         // MTR 对 SIDE_EXTENDED == SINGLE 的方块不画任何贴图面板 —— 保持一致。
         if (IBlock.getStatePropertySafe(state, SIDE_EXTENDED) == IBlock.EnumSide.SINGLE) {
@@ -214,10 +232,22 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
         final float aspect = width / height;
         final int arrowDirection = XiamenRouteScope.arrowOf(state);
 
-        Identifier texture = XiamenPanelCache.topPanel(platformId, arrowDirection, aspect);
-        if (texture == null) {
-            // 数据没到 / 画不出来：退回 MTR 自己的线路图（与改造前的画面一致）。
-            texture = XiamenPanelCache.mtrRouteMap(platformId, arrowDirection == 2, aspect, true);
+        Identifier texture;
+        switch (segment) {
+            case STATION:
+                texture = XiamenPanelCache.stationName(platformId, aspect);
+                break;
+            case DIRECTION:
+                texture = ShenzhenRouteCache.xiamenDirectionArrow(platformId, arrowDirection, aspect, true);
+                break;
+            case ROUTE:
+            default:
+                texture = XiamenPanelCache.topPanel(platformId, arrowDirection, aspect);
+                if (texture == null) {
+                    // 数据没到 / 画不出来：退回 MTR 自己的线路图。
+                    texture = XiamenPanelCache.mtrRouteMap(platformId, (arrowDirection & 0x3) == 2, aspect, true);
+                }
+                break;
         }
         if (texture == null) {
             return;
