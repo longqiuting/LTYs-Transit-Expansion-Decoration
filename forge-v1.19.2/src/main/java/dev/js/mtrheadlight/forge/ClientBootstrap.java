@@ -59,6 +59,8 @@ final class ClientBootstrap {
     }
 
     private static void onClientSetup(FMLClientSetupEvent event) {
+        // 创造页签必须在第一次打开创造背包之前装好（Forge 的 TABS 是静态数组，客户端初始化阶段最稳）。
+        dev.js.mtrheadlight.forge.platform.Reg.installTabs();
         Renderers.ensureClientInit();
     }
 }

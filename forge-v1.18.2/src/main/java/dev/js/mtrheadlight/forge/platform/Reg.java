@@ -194,9 +194,41 @@ public final class Reg {
             }
             LteLog.LOGGER.info("[lte] tab {} -> {} item(s) (page {})", entry.getKey(), items, tabPage(tab));
             tabs++;
+            // 自检：跑一遍创造界面真正会走的填充路径（含图标 supplier），出错在这里就报出来。
+            try {
+                NonNullList<ItemStack> probe = NonNullList.create();
+                tab.fillItemList(probe);
+                LteLog.LOGGER.info("[lte] tab {} self-test: {} stack(s) would render, icon = {}",
+                        entry.getKey(), probe.size(), tab.getIconItem());
+            } catch (Throwable t) {
+                LteLog.LOGGER.error("[lte] tab {} self-test failed", entry.getKey(), t);
+            }
         }
         LteLog.LOGGER.info("[lte] creative tabs installed: {} (CreativeModeTab.TABS.length = {})",
                 tabs, CreativeModeTab.TABS.length);
+        logTabOrder();
+    }
+
+    /**
+     * 页签在 {@code TABS} 里的真实顺序（id 由构造顺序决定，即 {@code getTabPage/getColumn} 用的那个 id）。
+     */
+    private static void logTabOrder() {
+        List<Map.Entry<Integer, String>> order = new ArrayList<>();
+        for (Map.Entry<ResourceLocation, TabSpec> entry : TAB_SPECS.entrySet()) {
+            CreativeModeTab tab = entry.getValue().instance;
+            if (tab != null) {
+                order.add(new java.util.AbstractMap.SimpleEntry<>(tab.getId(), entry.getKey().toString()));
+            }
+        }
+        order.sort(java.util.Comparator.comparingInt(Map.Entry::getKey));
+        StringBuilder text = new StringBuilder();
+        for (Map.Entry<Integer, String> tab : order) {
+            if (text.length() > 0) {
+                text.append(", ");
+            }
+            text.append(tab.getKey()).append('=').append(tab.getValue());
+        }
+        LteLog.LOGGER.info("[lte] creative tab order (id=tab): {}", text);
     }
 
     /** FMLCommonSetupEvent：只剩日志（真页签在客户端初始化时装）。 */

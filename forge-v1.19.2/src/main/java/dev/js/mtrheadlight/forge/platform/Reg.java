@@ -1,10 +1,14 @@
 package dev.js.mtrheadlight.forge.platform;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
+import dev.js.mtrheadlight.LteLog;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -28,20 +32,27 @@ import net.minecraftforge.registries.ForgeRegistries;
  * {@code Registry.register(BuiltInRegistries.X, id, value)} / {@code FabricBlockEntityTypeBuilder} /
  * {@code FabricItemGroup} / {@code ItemGroupEvents} 统一换成 Forge 的 {@link DeferredRegister}。
  *
- * <p><b>与 1.19.4 的差别只在创造页签。</b>1.19.4 有 {@code CreativeModeTabEvent.Register /
- * BuildContents}；1.19.2 没有这套事件，页签仍是「构造 {@link CreativeModeTab} 子类」的老写法：
+ * <p><b>创造页签</b>：1.19.2 没有 {@code CreativeModeTabEvent}（1.19.3 才有），页签仍是
+ * 「构造 {@link CreativeModeTab} 子类」的老写法。Forge 1.19.2 给这个类打了两个补丁：
  * <ul>
- *   <li>Forge 给 {@code CreativeModeTab} 补了 {@code public CreativeModeTab(String label)}
- *       构造器（内部 {@code addGroupSafe(-1)}，自动追加到 {@code TABS} 数组），
- *       {@code makeIcon()} 仍是抽象方法；</li>
- *   <li>{@code fillItemList(NonNullList)} 在创造菜单每次重建时调用 —— 在这里跑攒下的
- *       {@link TabEntriesConsumer}，语义等同 Fabric 的 {@code ItemGroupEvents.modifyEntriesEvent}
- *       （回调延迟到菜单构建、注册早已完成）。</li>
+ *   <li>{@code TABS}（运行期 {@code f_40748_}）是 <b>public 非 final</b> 的引用型静态字段；</li>
+ *   <li>多了一个 {@code public CreativeModeTab(String label)} 构造器，内部走
+ *       {@code addGroupSafe(-1, this)}：以当前 {@code TABS.length} 为 id，扩容数组并把自己追加进去。</li>
  * </ul>
+ * 所以建实例即入表，构造顺序就是创造菜单里的顺序。{@link #tabEntries} 的回调延迟到
+ * {@code fillItemList}（创造菜单每次重建都会调）再跑，语义等同 Fabric 的
+ * {@code ItemGroupEvents.modifyEntriesEvent}。
  *
- * <p>因为页签实例在第一次 {@link #tab} 时构造、可能早于/晚于 {@link #tabEntries}，
- * 两者都按 id 复用同一个 {@link TabSpec}；{@code tabEntries} 先到就先建 spec，
- * {@code tab} 后到再补齐标题/图标并构造实例。
+ * <p>{@link #installTabs()}（FMLClientSetupEvent）兜底校验 {@code TABS} 里确实有我们的实例
+ * （没有就用反射 / {@code sun.misc.Unsafe} 写字段追加），把每件物品的 {@code Item#category}
+ * 指到页签，并各跑一次 {@code fillItemList} 自检 + 打条目数。
+ *
+ * <p>页签落在第 2 页：{@code getTabPage() = id < 12 ? 0 : (id - 12) / 10 + 1}，原版 12 个页签占满第 1 页，
+ * 创造界面因此自动出现 {@code < >} 翻页按钮（Forge 的这条补丁 1.18.2/1.19.2 都有）。
+ *
+ * <p>坑：运行期字段是 SRG 名（{@code f_41377_} / {@code f_40748_}），字符串反射在正式包里必然失败，
+ * 所以这里所有反射都按<b>字段类型</b>查（{@code Item} 里唯一的 {@code CreativeModeTab} 字段、
+ * {@code CreativeModeTab} 里唯一的 {@code CreativeModeTab[]} 字段），dev 与生产包通吃。
  */
 public final class Reg {
 
@@ -60,6 +71,8 @@ public final class Reg {
 
     /** 页签（注册顺序 = 创造菜单里的顺序）。 */
     private static final Map<ResourceLocation, TabSpec> TAB_SPECS = new LinkedHashMap<>();
+
+    private static volatile boolean installed;
 
     private Reg() {
     }
@@ -116,36 +129,85 @@ public final class Reg {
      *
      * <p>构造一个匿名 {@link CreativeModeTab} 子类；标题走 {@code getDisplayName()} 覆写
      * （原版构造器会把 displayName 固定成 {@code itemGroup.<label>}）。
+     * Forge 的 {@code CreativeModeTab(String)} 构造器会把实例自己追加进 {@code TABS}。
      */
     public static CreativeModeTab tab(ResourceLocation id, Component title, Supplier<ItemStack> icon) {
         TabSpec spec = TAB_SPECS.computeIfAbsent(id, key -> new TabSpec());
         spec.title = title;
         spec.icon = icon;
-        if (spec.instance == null) {
-            spec.instance = new CreativeModeTab(id.getPath()) {
-                @Override
-                public ItemStack makeIcon() {
-                    return spec.icon == null ? ItemStack.EMPTY : spec.icon.get();
-                }
-
-                @Override
-                public Component getDisplayName() {
-                    return spec.title == null ? super.getDisplayName() : spec.title;
-                }
-
-                @Override
-                public void fillItemList(NonNullList<ItemStack> items) {
-                    super.fillItemList(items);
-                    spec.fill(items);
-                }
-            };
-        }
-        return spec.instance;
+        return instanceFor(id, spec);
     }
 
     /** {@code ItemGroupEvents.modifyEntriesEvent(key).register(...)} 的 Forge 侧入口。 */
     public static void tabEntries(ResourceLocation tabId, TabEntriesConsumer consumer) {
         TAB_SPECS.computeIfAbsent(tabId, key -> new TabSpec()).consumers.add(consumer);
+    }
+
+    /**
+     * 兜底安装（FMLClientSetupEvent，早于创造菜单构建）：确保每个 spec 都有页签实例、实例都在
+     * {@code CreativeModeTab.TABS} 里，跑一次填充拿条目并把每件物品的 {@code category} 指向页签，
+     * 最后打印核对日志。
+     */
+    public static void installTabs() {
+        if (installed) {
+            return;
+        }
+        installed = true;
+        if (TAB_SPECS.isEmpty()) {
+            LteLog.LOGGER.info("[lte] creative tabs installed: 0 (no tabs registered)");
+            return;
+        }
+        int tabs = 0;
+        for (Map.Entry<ResourceLocation, TabSpec> entry : TAB_SPECS.entrySet()) {
+            TabSpec spec = entry.getValue();
+            CreativeModeTab tab = instanceFor(entry.getKey(), spec);
+            if (tab == null) {
+                continue;
+            }
+            if (!containsTab(tab)) {
+                appendTab(tab);
+            }
+            // 自检：跑一遍创造界面真正会走的填充路径（含图标 supplier），出错在这里就报出来。
+            NonNullList<ItemStack> probe = NonNullList.create();
+            try {
+                tab.fillItemList(probe);
+            } catch (Throwable t) {
+                LteLog.LOGGER.error("[lte] tab {} self-test failed", entry.getKey(), t);
+                continue;
+            }
+            for (ItemStack stack : probe) {
+                setItemCategory(stack.getItem(), tab);
+            }
+            LteLog.LOGGER.info("[lte] tab {} -> {} item(s) (page {})", entry.getKey(), probe.size(), tabPage(tab));
+            LteLog.LOGGER.info("[lte] tab {} self-test: {} stack(s) would render, icon = {}",
+                    entry.getKey(), probe.size(), tab.getIconItem());
+            tabs++;
+        }
+        LteLog.LOGGER.info("[lte] creative tabs installed: {} (CreativeModeTab.TABS.length = {})",
+                tabs, CreativeModeTab.TABS.length);
+        logTabOrder();
+    }
+
+    /**
+     * 页签在 {@code TABS} 里的真实顺序（id 由构造顺序决定，即 {@code getTabPage/getColumn} 用的那个 id）。
+     */
+    private static void logTabOrder() {
+        List<Map.Entry<Integer, String>> order = new ArrayList<>();
+        for (Map.Entry<ResourceLocation, TabSpec> entry : TAB_SPECS.entrySet()) {
+            CreativeModeTab tab = entry.getValue().instance;
+            if (tab != null) {
+                order.add(new java.util.AbstractMap.SimpleEntry<>(tab.getId(), entry.getKey().toString()));
+            }
+        }
+        order.sort(java.util.Comparator.comparingInt(Map.Entry::getKey));
+        StringBuilder text = new StringBuilder();
+        for (Map.Entry<Integer, String> tab : order) {
+            if (text.length() > 0) {
+                text.append(", ");
+            }
+            text.append(tab.getKey()).append('=').append(tab.getValue());
+        }
+        LteLog.LOGGER.info("[lte] creative tab order (id=tab): {}", text);
     }
 
     /** Fabric {@code ItemGroupEvents.ModifyEntries} 的替身：保留 {@code method_45421}（intermediary 名）。 */
@@ -195,6 +257,137 @@ public final class Reg {
     @FunctionalInterface
     public interface TabEntriesConsumer {
         void accept(TabEntries entries);
+    }
+
+    // ------------------------------------------------------------------ 页签实例
+
+    private static CreativeModeTab instanceFor(ResourceLocation id, final TabSpec spec) {
+        if (spec.instance != null) {
+            return spec.instance;
+        }
+        // Forge 的 public CreativeModeTab(String) → addGroupSafe(-1, this)：以 TABS.length 为 id 自追加。
+        spec.instance = new CreativeModeTab(id.getPath()) {
+            @Override
+            public ItemStack makeIcon() {
+                ItemStack stack = spec.icon == null ? null : spec.icon.get();
+                return stack == null ? ItemStack.EMPTY : stack;
+            }
+
+            @Override
+            public Component getDisplayName() {
+                return spec.title == null ? super.getDisplayName() : spec.title;
+            }
+
+            @Override
+            public void fillItemList(NonNullList<ItemStack> items) {
+                super.fillItemList(items);
+                spec.fill(items);
+            }
+        };
+        return spec.instance;
+    }
+
+    private static boolean containsTab(CreativeModeTab tab) {
+        for (CreativeModeTab existing : CreativeModeTab.TABS) {
+            if (existing == tab) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 兜底：把页签追加进 {@code CreativeModeTab.TABS}（正常走不到）。 */
+    private static void appendTab(CreativeModeTab tab) {
+        CreativeModeTab[] old = CreativeModeTab.TABS;
+        CreativeModeTab[] neo = Arrays.copyOf(old, old.length + 1);
+        neo[old.length] = tab;
+        try {
+            // Forge 把 TABS 改成了 public 非 final；reobf 后是 f_40748_，字节码写字段没问题。
+            CreativeModeTab.TABS = neo;
+            LteLog.LOGGER.info("[lte] appended tab {} to TABS by field write", tab.getRecipeFolderName());
+            return;
+        } catch (Throwable t) {
+            LteLog.LOGGER.warn("[lte] TABS field write failed, falling back to Unsafe", t);
+        }
+        try {
+            Field tabsField = findField(CreativeModeTab.class, CreativeModeTab[].class, true);
+            if (tabsField == null) {
+                throw new NoSuchFieldException("CreativeModeTab[] static field");
+            }
+            unsafePut(tabsField, null, neo);
+            LteLog.LOGGER.info("[lte] appended tab {} to TABS by Unsafe putReference",
+                    tab.getRecipeFolderName());
+        } catch (Throwable t) {
+            LteLog.LOGGER.error("[lte] could not extend CreativeModeTab.TABS", t);
+        }
+    }
+
+    /** {@code Item#category} 是 protected final：只能靠 Unsafe 写（普通反射在 JDK17 会抛 IllegalAccessException）。 */
+    private static void setItemCategory(Item item, CreativeModeTab tab) {
+        if (item == null) {
+            return;
+        }
+        try {
+            Field category = findField(Item.class, CreativeModeTab.class, false);
+            if (category == null) {
+                return;
+            }
+            if (category.get(item) == tab) {
+                return;
+            }
+            unsafePut(category, item, tab);
+        } catch (Throwable t) {
+            LteLog.LOGGER.debug("[lte] could not re-categorise item {}: {}", item, t.toString());
+        }
+    }
+
+    private static int tabPage(CreativeModeTab tab) {
+        int id = tab.getId();
+        return id < 12 ? 0 : (id - 12) / 10 + 1;
+    }
+
+    // ------------------------------------------------------------------ 反射 / Unsafe
+
+    /** 按字段名（official 与 SRG 差异）不可靠，按类型找；同类型的候选只应有一个。 */
+    private static Field findField(Class<?> owner, Class<?> type, boolean staticOnly) {
+        Field found = null;
+        for (Field field : owner.getDeclaredFields()) {
+            if (field.getType() != type) {
+                continue;
+            }
+            if (staticOnly && !Modifier.isStatic(field.getModifiers())) {
+                continue;
+            }
+            if (found != null) {
+                return null; // 有歧义就放弃，别写错字段
+            }
+            found = field;
+        }
+        return found;
+    }
+
+    private static Object unsafe() throws Exception {
+        Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
+        Field theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
+        theUnsafe.setAccessible(true);
+        return theUnsafe.get(null);
+    }
+
+    /** {@code Unsafe.putReference}：static 字段目标传 null。 */
+    private static void unsafePut(Field field, Object target, Object value) throws Exception {
+        Object unsafe = unsafe();
+        Class<?> unsafeClass = unsafe.getClass();
+        boolean isStatic = Modifier.isStatic(field.getModifiers());
+        if (isStatic) {
+            java.lang.reflect.Method base = unsafeClass.getMethod("staticFieldBase", Field.class);
+            java.lang.reflect.Method offset = unsafeClass.getMethod("staticFieldOffset", Field.class);
+            java.lang.reflect.Method put = unsafeClass.getMethod("putObject", Object.class, long.class, Object.class);
+            put.invoke(unsafe, base.invoke(unsafe, field), offset.invoke(unsafe, field), value);
+            return;
+        }
+        java.lang.reflect.Method offset = unsafeClass.getMethod("objectFieldOffset", Field.class);
+        java.lang.reflect.Method put = unsafeClass.getMethod("putObject", Object.class, long.class, Object.class);
+        put.invoke(unsafe, target, offset.invoke(unsafe, field), value);
     }
 
     private static final class TabSpec implements TabEntries {
