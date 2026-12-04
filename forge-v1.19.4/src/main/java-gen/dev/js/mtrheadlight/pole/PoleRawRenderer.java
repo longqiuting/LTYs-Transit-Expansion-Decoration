@@ -16,8 +16,8 @@ import net.minecraft.core.Direction;
 public final class PoleRawRenderer implements BlockEntityRenderer<AmtrPoleBottomBlockEntity> {
    private static final float Y_BOTTOM = 0.17F;
    private static final float Y_TOP = 0.23F;
-   private static final float OUT = 1.056875F;
-   private static final float OUT_NEG = -0.056875F;
+   private static final float OUT = 1.07F;
+   private static final float OUT_NEG = -0.07F;
 
    public PoleRawRenderer(Context context) {
    }
@@ -40,17 +40,17 @@ public final class PoleRawRenderer implements BlockEntityRenderer<AmtrPoleBottom
             Pose entry = matrices.last();
             float y0 = 0.17F;
             float y1 = 0.23F;
-            float p = 1.056875F;
-            float n = -0.056875F;
-            quad(entry, buffer, entity, r, g, b, 0.0F, 0.0F, -1.0F, new float[]{0.0F, 0.17F, -0.056875F}, new float[]{1.0F, 0.17F, -0.056875F}, new float[]{1.0F, 0.23F, -0.056875F}, new float[]{0.0F, 0.23F, -0.056875F});
-            quad(entry, buffer, entity, r, g, b, 0.0F, 0.0F, 1.0F, new float[]{1.0F, 0.17F, 1.056875F}, new float[]{0.0F, 0.17F, 1.056875F}, new float[]{0.0F, 0.23F, 1.056875F}, new float[]{1.0F, 0.23F, 1.056875F});
-            quad(entry, buffer, entity, r, g, b, -1.0F, 0.0F, 0.0F, new float[]{-0.056875F, 0.17F, 0.0F}, new float[]{-0.056875F, 0.17F, 1.0F}, new float[]{-0.056875F, 0.23F, 1.0F}, new float[]{-0.056875F, 0.23F, 0.0F});
-            quad(entry, buffer, entity, r, g, b, 1.0F, 0.0F, 0.0F, new float[]{1.056875F, 0.17F, 1.0F}, new float[]{1.056875F, 0.17F, 0.0F}, new float[]{1.056875F, 0.23F, 0.0F}, new float[]{1.056875F, 0.23F, 1.0F});
+            float p = 1.07F;
+            float n = -0.07F;
+            quad(entry, buffer, entity, r, g, b, 0.0F, 0.0F, -1.0F, new float[]{0.0F, 0.17F, -0.07F}, new float[]{1.0F, 0.17F, -0.07F}, new float[]{1.0F, 0.23F, -0.07F}, new float[]{0.0F, 0.23F, -0.07F});
+            quad(entry, buffer, entity, r, g, b, 0.0F, 0.0F, 1.0F, new float[]{1.0F, 0.17F, 1.07F}, new float[]{0.0F, 0.17F, 1.07F}, new float[]{0.0F, 0.23F, 1.07F}, new float[]{1.0F, 0.23F, 1.07F});
+            quad(entry, buffer, entity, r, g, b, -1.0F, 0.0F, 0.0F, new float[]{-0.07F, 0.17F, 0.0F}, new float[]{-0.07F, 0.17F, 1.0F}, new float[]{-0.07F, 0.23F, 1.0F}, new float[]{-0.07F, 0.23F, 0.0F});
+            quad(entry, buffer, entity, r, g, b, 1.0F, 0.0F, 0.0F, new float[]{1.07F, 0.17F, 1.0F}, new float[]{1.07F, 0.17F, 0.0F}, new float[]{1.07F, 0.23F, 0.0F}, new float[]{1.07F, 0.23F, 1.0F});
             float dg = (float)(1.0D / Math.sqrt(2.0D));
-            quad(entry, buffer, entity, r, g, b, dg, 0.0F, dg, new float[]{1.0F, 0.17F, 1.056875F}, new float[]{1.056875F, 0.17F, 1.0F}, new float[]{1.056875F, 0.23F, 1.0F}, new float[]{1.0F, 0.23F, 1.056875F});
-            quad(entry, buffer, entity, r, g, b, dg, 0.0F, -dg, new float[]{1.056875F, 0.17F, 0.0F}, new float[]{1.0F, 0.17F, -0.056875F}, new float[]{1.0F, 0.23F, -0.056875F}, new float[]{1.056875F, 0.23F, 0.0F});
-            quad(entry, buffer, entity, r, g, b, -dg, 0.0F, -dg, new float[]{-0.056875F, 0.17F, 0.0F}, new float[]{0.0F, 0.17F, -0.056875F}, new float[]{0.0F, 0.23F, -0.056875F}, new float[]{-0.056875F, 0.23F, 0.0F});
-            quad(entry, buffer, entity, r, g, b, -dg, 0.0F, dg, new float[]{0.0F, 0.17F, 1.056875F}, new float[]{-0.056875F, 0.17F, 1.0F}, new float[]{-0.056875F, 0.23F, 1.0F}, new float[]{0.0F, 0.23F, 1.056875F});
+            quad(entry, buffer, entity, r, g, b, dg, 0.0F, dg, new float[]{1.0F, 0.17F, 1.07F}, new float[]{1.07F, 0.17F, 1.0F}, new float[]{1.07F, 0.23F, 1.0F}, new float[]{1.0F, 0.23F, 1.07F});
+            quad(entry, buffer, entity, r, g, b, dg, 0.0F, -dg, new float[]{1.07F, 0.17F, 0.0F}, new float[]{1.0F, 0.17F, -0.07F}, new float[]{1.0F, 0.23F, -0.07F}, new float[]{1.07F, 0.23F, 0.0F});
+            quad(entry, buffer, entity, r, g, b, -dg, 0.0F, -dg, new float[]{-0.07F, 0.17F, 0.0F}, new float[]{0.0F, 0.17F, -0.07F}, new float[]{0.0F, 0.23F, -0.07F}, new float[]{-0.07F, 0.23F, 0.0F});
+            quad(entry, buffer, entity, r, g, b, -dg, 0.0F, dg, new float[]{0.0F, 0.17F, 1.07F}, new float[]{-0.07F, 0.17F, 1.0F}, new float[]{-0.07F, 0.23F, 1.0F}, new float[]{0.0F, 0.23F, 1.07F});
          } catch (Throwable var18) {
             LteLog.LOGGER.warn("[lte] pole band render skipped", var18);
          }
