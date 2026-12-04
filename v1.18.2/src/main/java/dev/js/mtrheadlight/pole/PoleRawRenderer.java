@@ -34,8 +34,8 @@ public final class PoleRawRenderer implements BlockEntityRenderer<AmtrPoleBottom
     private static final float Y_BOTTOM = 2.72F / 16.0F;
     private static final float Y_TOP = 3.68F / 16.0F;
     /** 外表面（模型坐标 16.91 / -0.91 → 格坐标）。 */
-    private static final float OUT = 17.04F / 16.0F;
-    private static final float OUT_NEG = -1.04F / 16.0F;
+    private static final float OUT = 17.005F / 16.0F;
+    private static final float OUT_NEG = -1.005F / 16.0F;
 
     public PoleRawRenderer(final BlockEntityRendererFactory.Context context) {
     }

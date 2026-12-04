@@ -55,7 +55,6 @@ public final class LtedClient implements ClientInit {
       (new PidsXiamenClient()).onInitializeClient();
       (new PsdLcdClient()).onInitializeClient();
       (new DepOnWallClient()).onInitializeClient();
-      LteLog.LOGGER.info("[lte] host probe: routeMap={} pids={} psd={} platform={}", new Object[]{HostProbe.mtrRouteMap(), HostProbe.mtrPidsRenderer(), HostProbe.mtrPsdDoorRenderer(), HostProbe.mtrBlockPlatform()});
       (new LogoClient()).onInitializeClient();
       (new XiamenMachinesClient()).onInitializeClient();
       (new ChargerClient()).onInitializeClient();
