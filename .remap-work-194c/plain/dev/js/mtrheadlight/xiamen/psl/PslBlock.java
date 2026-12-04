@@ -22,9 +22,9 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
@@ -44,25 +44,27 @@ public class PslBlock extends HorizontalDirectionalBlock implements EntityBlock 
    public static final IntegerProperty ARROW = IntegerProperty.create("arrow", 0, 3);
    private static final float[] SHAPE = new float[]{2.0F, 0.0F, 0.0F, 14.0F, 16.0F, 8.0F};
 
-   public PslBlock(BlockBehaviour.Properties settings) {
+   public PslBlock(Properties settings) {
       super(settings);
       this.registerDefaultState((BlockState)((BlockState)((BlockState)((BlockState)((BlockState)this.stateDefinition.any()).setValue(FACING, Direction.NORTH)).setValue(HALF, DoubleBlockHalf.LOWER)).setValue(POWER, true)).setValue(ARROW, 0));
    }
 
    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level world, BlockState state, BlockEntityType<T> type) {
       return world.isClientSide ? null : (w, p0, st, be) -> {
-         if (be instanceof PslBlockEntity psl) {
+         if (be instanceof PslBlockEntity) {
+            PslBlockEntity psl = (PslBlockEntity)be;
             PslBlockEntity.tick(w, p0, st, psl);
          }
 
       };
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{FACING, HALF, POWER, ARROW});
    }
 
-   public @Nullable BlockState getStateForPlacement(BlockPlaceContext ctx) {
+   @Nullable
+   public BlockState getStateForPlacement(BlockPlaceContext ctx) {
       return (BlockState)((BlockState)this.defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite())).setValue(HALF, DoubleBlockHalf.LOWER);
    }
 
@@ -97,7 +99,8 @@ public class PslBlock extends HorizontalDirectionalBlock implements EntityBlock 
       return RenderShape.MODEL;
    }
 
-   public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+   @Nullable
+   public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
       return new PslBlockEntity(pos, state);
    }
 
@@ -150,18 +153,18 @@ public class PslBlock extends HorizontalDirectionalBlock implements EntityBlock 
 
    private static VoxelShape shapeFor(Direction facing) {
       VoxelShape var10000;
-      switch (facing) {
-         case SOUTH:
-            var10000 = Block.box(2.0D, 0.0D, 0.0D, 14.0D, 16.0D, 8.5D);
-            break;
-         case NORTH:
-            var10000 = Block.box(2.0D, 0.0D, 7.5D, 14.0D, 16.0D, 16.0D);
-            break;
-         case EAST:
-            var10000 = Block.box(0.0D, 0.0D, 2.0D, 8.5D, 16.0D, 14.0D);
-            break;
-         default:
-            var10000 = Block.box(7.5D, 0.0D, 2.0D, 16.0D, 16.0D, 14.0D);
+      switch(facing) {
+      case SOUTH:
+         var10000 = Block.box(2.0D, 0.0D, 0.0D, 14.0D, 16.0D, 8.5D);
+         break;
+      case NORTH:
+         var10000 = Block.box(2.0D, 0.0D, 7.5D, 14.0D, 16.0D, 16.0D);
+         break;
+      case EAST:
+         var10000 = Block.box(0.0D, 0.0D, 2.0D, 8.5D, 16.0D, 14.0D);
+         break;
+      default:
+         var10000 = Block.box(7.5D, 0.0D, 2.0D, 16.0D, 16.0D, 14.0D);
       }
 
       return var10000;

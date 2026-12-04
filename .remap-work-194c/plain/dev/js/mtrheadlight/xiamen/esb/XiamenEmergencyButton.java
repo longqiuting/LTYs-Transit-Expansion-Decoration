@@ -16,9 +16,9 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
@@ -39,16 +39,17 @@ public class XiamenEmergencyButton extends HorizontalDirectionalBlock {
       }
    }
 
-   public XiamenEmergencyButton(BlockBehaviour.Properties settings) {
+   public XiamenEmergencyButton(Properties settings) {
       super(settings);
       this.registerDefaultState((BlockState)((BlockState)this.stateDefinition.any()).setValue(FACING, Direction.NORTH));
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{FACING});
    }
 
-   public @Nullable BlockState getStateForPlacement(BlockPlaceContext ctx) {
+   @Nullable
+   public BlockState getStateForPlacement(BlockPlaceContext ctx) {
       Direction side = ctx.getClickedFace();
       Direction facing = side.getAxis().isHorizontal() ? side : ctx.getHorizontalDirection().getOpposite();
       return (BlockState)this.defaultBlockState().setValue(FACING, facing);
@@ -76,18 +77,18 @@ public class XiamenEmergencyButton extends HorizontalDirectionalBlock {
 
    private static VoxelShape shapeFor(Direction facing) {
       VoxelShape var10000;
-      switch (facing) {
-         case NORTH:
-            var10000 = Block.box(5.5D, 0.0D, 15.8D, 10.5D, 16.0D, 16.0D);
-            break;
-         case EAST:
-            var10000 = Block.box(0.0D, 0.0D, 5.5D, 0.2D, 16.0D, 10.5D);
-            break;
-         case WEST:
-            var10000 = Block.box(15.8D, 0.0D, 5.5D, 16.0D, 16.0D, 10.5D);
-            break;
-         default:
-            var10000 = Block.box(5.5D, 0.0D, 0.0D, 10.5D, 16.0D, 0.2D);
+      switch(facing) {
+      case NORTH:
+         var10000 = Block.box(5.5D, 0.0D, 15.8D, 10.5D, 16.0D, 16.0D);
+         break;
+      case EAST:
+         var10000 = Block.box(0.0D, 0.0D, 5.5D, 0.2D, 16.0D, 10.5D);
+         break;
+      case WEST:
+         var10000 = Block.box(15.8D, 0.0D, 5.5D, 16.0D, 16.0D, 10.5D);
+         break;
+      default:
+         var10000 = Block.box(5.5D, 0.0D, 0.0D, 10.5D, 16.0D, 0.2D);
       }
 
       return var10000;

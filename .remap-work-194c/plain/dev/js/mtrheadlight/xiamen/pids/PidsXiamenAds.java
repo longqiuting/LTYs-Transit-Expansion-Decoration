@@ -15,6 +15,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Map.Entry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -236,7 +237,7 @@ public final class PidsXiamenAds {
          JsonObject top = root.getAsJsonObject();
          readAspectRatio(top);
 
-         for(Map.Entry<String, JsonElement> entry : top.entrySet()) {
+         for(Entry<String, JsonElement> entry : top.entrySet()) {
             String key = (String)entry.getKey();
             if (key != null && !key.isBlank() && !key.startsWith("_")) {
                JsonElement sectionElement = (JsonElement)entry.getValue();

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.block.IBlock;
+import mtr.block.BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase;
 import mtr.mappings.BlockEntityMapper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -100,7 +101,8 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase {
 
    private static boolean isOpen(BlockGetter world, BlockPos pos) {
       BlockEntity entity = world.getBlockEntity(pos);
-      if (entity instanceof BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase door) {
+      if (entity instanceof TileEntityPSDAPGDoorBase) {
+         TileEntityPSDAPGDoorBase door = (TileEntityPSDAPGDoorBase)entity;
          if (door.isOpen()) {
             return true;
          }
@@ -116,18 +118,18 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase {
    static int shapeQuarterTurns(BlockState state) {
       Direction facing = (Direction)IBlock.getStatePropertySafe(state, FACING);
       byte var10000;
-      switch (facing) {
-         case EAST:
-            var10000 = 3;
-            break;
-         case SOUTH:
-            var10000 = 0;
-            break;
-         case WEST:
-            var10000 = 1;
-            break;
-         default:
-            var10000 = 2;
+      switch(facing) {
+      case EAST:
+         var10000 = 3;
+         break;
+      case SOUTH:
+         var10000 = 0;
+         break;
+      case WEST:
+         var10000 = 1;
+         break;
+      default:
+         var10000 = 2;
       }
 
       return var10000;
@@ -193,7 +195,8 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase {
       for(int i = 0; i < 2; ++i) {
          BlockPos at = i == 0 ? lower : lower.above();
          BlockEntity var8 = world.getBlockEntity(at);
-         if (var8 instanceof FangsuPsdDoorBlock.FangsuPsdDoorEntity door) {
+         if (var8 instanceof FangsuPsdDoorBlock.FangsuPsdDoorEntity) {
+            FangsuPsdDoorBlock.FangsuPsdDoorEntity door = (FangsuPsdDoorBlock.FangsuPsdDoorEntity)var8;
             if (now == null) {
                now = !door.doorSoundEnabled();
             }
@@ -205,7 +208,7 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase {
       return now;
    }
 
-   public static class FangsuPsdDoorEntity extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase {
+   public static class FangsuPsdDoorEntity extends TileEntityPSDAPGDoorBase {
       public static final float MOVE_TICKS = 7.0F;
       private final FangsuPsdProgress animation = new FangsuPsdProgress();
       private static final String DOOR_SOUND_TAG = "lte_door_sound";

@@ -35,6 +35,8 @@ import dev.js.mtrheadlight.forge.platform.Net;
 import dev.js.mtrheadlight.forge.platform.Ticks;
 
 public final class XiamenClient implements ClientInit {
+   private static boolean PENDING_TEXTURE_CLEAR;
+
    public void onInitializeClient() {
       try {
          DecorConfig.load();
@@ -170,7 +172,4 @@ public final class XiamenClient implements ClientInit {
 
       }
    }
-
-   /** 断线后延迟到下一个 tick 末尾再释放动态贴图（避开本帧排队的贴图上传）。 */
-   private static boolean PENDING_TEXTURE_CLEAR;
 }

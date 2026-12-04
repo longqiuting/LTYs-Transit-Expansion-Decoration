@@ -12,7 +12,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.ClientStopping;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.Disconnect;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleResourceReloadListener;
 import net.minecraft.client.Minecraft;
@@ -135,13 +137,13 @@ public final class ShenzhenRouteCache {
          eventsRegistered = true;
 
          try {
-            ClientLifecycleEvents.CLIENT_STOPPING.register((ClientLifecycleEvents.ClientStopping)(client) -> clear());
+            ClientLifecycleEvents.CLIENT_STOPPING.register((ClientStopping)(client) -> clear());
          } catch (Throwable var3) {
             LteLog.LOGGER.warn("[lte] sz route cache: could not hook client stopping", var3);
          }
 
          try {
-            ClientPlayConnectionEvents.DISCONNECT.register((ClientPlayConnectionEvents.Disconnect)(handler, client) -> clear());
+            ClientPlayConnectionEvents.DISCONNECT.register((Disconnect)(handler, client) -> clear());
          } catch (Throwable var2) {
             LteLog.LOGGER.warn("[lte] sz route cache: could not hook disconnect", var2);
          }

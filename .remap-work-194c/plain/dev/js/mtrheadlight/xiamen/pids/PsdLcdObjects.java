@@ -3,6 +3,7 @@ package dev.js.mtrheadlight.xiamen.pids;
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.ModifyEntries;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -41,11 +42,11 @@ public final class PsdLcdObjects {
       if (!registered) {
          registered = true;
          block = (PsdLcdBlock)Registry.register(BuiltInRegistries.BLOCK, ID, new PsdLcdBlock(Properties.of(Material.METAL).requiresCorrectToolForDrops().strength(1.5F).noOcclusion()));
-         item = (Item)Registry.register(BuiltInRegistries.ITEM, ID, new BlockItem(block, new Item.Properties()));
+         item = (Item)Registry.register(BuiltInRegistries.ITEM, ID, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
          entityType = (BlockEntityType)Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ID, FabricBlockEntityTypeBuilder.create(PsdLcdBlockEntity::new, new Block[]{block}).build());
 
          try {
-            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((ItemGroupEvents.ModifyEntries)(entries) -> entries.method_45421(item));
+            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((ModifyEntries)(entries) -> entries.method_45421(item));
          } catch (Throwable var1) {
             LteLog.LOGGER.warn("[lte] psd lcd: could not add the creative tab entry", var1);
          }

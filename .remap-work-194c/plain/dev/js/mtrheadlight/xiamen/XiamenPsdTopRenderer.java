@@ -10,7 +10,6 @@ import mtr.block.BlockPSDTop.EnumPersistent;
 import mtr.block.IBlock.EnumSide;
 import mtr.client.IDrawing;
 import mtr.render.RenderPSDTop;
-import mtr.render.RenderRouteBase;
 import mtr.render.RenderTrains;
 import mtr.render.StoredMatrixTransformations;
 import mtr.render.RenderRouteBase.RenderType;
@@ -38,7 +37,7 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
    }
 
    private static SegmentPlanner.Segment segmentOf(BlockGetter world, BlockPos pos, BlockState state) {
-      BlockPSDTop.EnumPersistent persistent = (BlockPSDTop.EnumPersistent)IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT);
+      EnumPersistent persistent = (EnumPersistent)IBlock.getStatePropertySafe(state, BlockPSDTop.PERSISTENT);
       if (persistent == EnumPersistent.NONE && world.getBlockState(pos.below()).getBlock() instanceof BlockPSDAPGGlassEndBase) {
          return null;
       } else {
@@ -67,7 +66,7 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
       return false;
    }
 
-   protected RenderRouteBase.RenderType getRenderType(BlockGetter world, BlockPos pos, BlockState state) {
+   protected RenderType getRenderType(BlockGetter world, BlockPos pos, BlockState state) {
       if (isShenzhen(state)) {
          SEGMENT.remove();
          SZ_SEGMENT.set(segmentOf(world, pos, state));
@@ -112,16 +111,16 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
             float aspect = width / height;
             int arrowDirection = XiamenRouteScope.arrowOf(state);
             ResourceLocation texture;
-            switch (segment) {
-               case ROUTE:
-                  texture = ShenzhenRouteCache.routeMap(platformId, arrowDirection, aspect, true);
-                  break;
-               case DIRECTION:
-                  texture = ShenzhenRouteCache.directionArrow(platformId, arrowDirection, aspect, true);
-                  break;
-               case STATION:
-               default:
-                  texture = ShenzhenRouteCache.stationPanel(platformId, arrowDirection, aspect, true);
+            switch(segment) {
+            case ROUTE:
+               texture = ShenzhenRouteCache.routeMap(platformId, arrowDirection, aspect, true);
+               break;
+            case DIRECTION:
+               texture = ShenzhenRouteCache.directionArrow(platformId, arrowDirection, aspect, true);
+               break;
+            case STATION:
+            default:
+               texture = ShenzhenRouteCache.stationPanel(platformId, arrowDirection, aspect, true);
             }
 
             if (texture != null) {

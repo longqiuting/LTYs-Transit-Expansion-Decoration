@@ -55,14 +55,16 @@ public final class PidsCopy {
    private static void copyToHeldItem(ServerPlayer player, BlockPos pos) {
       for(BlockPos candidate : candidates(player.getLevel(), pos)) {
          BlockEntity entity = player.getLevel().getBlockEntity(candidate);
-         if (entity instanceof PidsXiamenBlockEntity pids) {
+         if (entity instanceof PidsXiamenBlockEntity) {
             PidsXiamenBlockEntity pids;
             ItemStack stack;
             label16: {
+               pids = (PidsXiamenBlockEntity)entity;
                BlockState state = player.getLevel().getBlockState(candidate);
                stack = player.getMainHandItem();
                Item var9 = stack.getItem();
-               if (var9 instanceof BlockItem item) {
+               if (var9 instanceof BlockItem) {
+                  BlockItem item = (BlockItem)var9;
                   if (item.getBlock() == state.getBlock()) {
                      break label16;
                   }

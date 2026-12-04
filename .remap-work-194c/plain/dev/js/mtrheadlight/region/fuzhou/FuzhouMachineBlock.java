@@ -28,9 +28,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -48,7 +48,7 @@ public final class FuzhouMachineBlock extends BaseEntityBlock {
    private final VoxelShape[] lowerShapes = new VoxelShape[4];
    private final VoxelShape[] upperShapes = new VoxelShape[4];
 
-   public FuzhouMachineBlock(BlockBehaviour.Properties settings) {
+   public FuzhouMachineBlock(Properties settings) {
       super(settings);
       this.registerDefaultState((BlockState)((BlockState)((BlockState)this.stateDefinition.any()).setValue(FACING, Direction.NORTH)).setValue(HALF, DoubleBlockHalf.LOWER));
       float[] lower = boxOf("fuzhou_machine_bottom", 0.0F);
@@ -82,18 +82,20 @@ public final class FuzhouMachineBlock extends BaseEntityBlock {
       return RenderShape.INVISIBLE;
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{FACING, HALF});
    }
 
-   public @Nullable BlockState getStateForPlacement(BlockPlaceContext ctx) {
+   @Nullable
+   public BlockState getStateForPlacement(BlockPlaceContext ctx) {
       return (BlockState)((BlockState)this.defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite())).setValue(HALF, DoubleBlockHalf.LOWER);
    }
 
    public void setPlacedBy(Level world, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack itemStack) {
       world.setBlock(pos.above(), (BlockState)state.setValue(HALF, DoubleBlockHalf.UPPER), 3);
       BlockEntity nbt = world.getBlockEntity(pos.above());
-      if (nbt instanceof FuzhouMachineBlockEntity machine) {
+      if (nbt instanceof FuzhouMachineBlockEntity) {
+         FuzhouMachineBlockEntity machine = (FuzhouMachineBlockEntity)nbt;
          CompoundTag nbt = itemStack.getTag();
          if (nbt != null && nbt.contains("MachineConfig")) {
             CompoundTag config = nbt.getCompound("MachineConfig");
@@ -184,7 +186,8 @@ public final class FuzhouMachineBlock extends BaseEntityBlock {
    }
 
    private static void openVanilla(Level world, Player player) {
-      if (player instanceof ServerPlayer serverPlayer) {
+      if (player instanceof ServerPlayer) {
+         ServerPlayer serverPlayer = (ServerPlayer)player;
          PacketTrainDataGuiServer.openTicketMachineScreenS2C(world, serverPlayer);
       }
 

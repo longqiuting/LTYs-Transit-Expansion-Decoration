@@ -95,6 +95,6 @@ public final class DrinksMachineObjects {
    }
 
    private static net.minecraft.world.level.block.state.BlockBehaviour.Properties settings(int luminance) {
-      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL).color(MaterialColor.COLOR_RED).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion().lightLevel((state) -> luminance);
+      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL, MaterialColor.COLOR_RED).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion().lightLevel((state) -> luminance);
    }
 }

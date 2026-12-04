@@ -4,6 +4,7 @@ import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.ModifyEntries;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -42,10 +43,10 @@ public final class XiamenEsbObjects {
          registered = true;
          XiamenEmergencyButton.registerSound();
          block = (XiamenEmergencyButton)Registry.register(BuiltInRegistries.BLOCK, ID, new XiamenEmergencyButton(Properties.of(Material.METAL, MaterialColor.METAL).strength(1.0F, 3.0F).noOcclusion().sound(SoundType.METAL)));
-         Item item = (Item)Registry.register(BuiltInRegistries.ITEM, ID, new BlockItem(block, new Item.Properties()));
+         Item item = (Item)Registry.register(BuiltInRegistries.ITEM, ID, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
 
          try {
-            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((ItemGroupEvents.ModifyEntries)(entries) -> entries.method_45421(item));
+            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((ModifyEntries)(entries) -> entries.method_45421(item));
          } catch (Throwable var2) {
             LteLog.LOGGER.warn("[lte] emergency button could not be added to the Xiamen tab", var2);
          }

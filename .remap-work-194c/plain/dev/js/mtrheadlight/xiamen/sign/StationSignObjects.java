@@ -5,6 +5,7 @@ import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.ModifyEntries;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -46,7 +47,7 @@ public final class StationSignObjects {
          StationSignObjects.Entry poleJiaomei = add("station_sign_pole_jiaomei", false, "jiaomei");
 
          try {
-            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((ItemGroupEvents.ModifyEntries)(entries) -> {
+            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((ModifyEntries)(entries) -> {
                entries.method_45421(wallXiamen.item());
                entries.method_45421(poleXiamen.item());
                entries.method_45421(wallJiaomei.item());
@@ -67,7 +68,7 @@ public final class StationSignObjects {
       ResourceLocation identifier = new ResourceLocation("mtrlte", id);
       StationSignBlock block = new StationSignBlock(Properties.of(Material.METAL).color(MaterialColor.METAL).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).lightLevel((state) -> 15).noOcclusion(), wallMounted);
       Registry.register(BuiltInRegistries.BLOCK, identifier, block);
-      Item item = (Item)Registry.register(BuiltInRegistries.ITEM, identifier, new BlockItem(block, new Item.Properties()));
+      Item item = (Item)Registry.register(BuiltInRegistries.ITEM, identifier, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
       StationSignObjects.Entry entry = new StationSignObjects.Entry(id, wallMounted, texture, block, item);
       ENTRIES.add(entry);
       return entry;

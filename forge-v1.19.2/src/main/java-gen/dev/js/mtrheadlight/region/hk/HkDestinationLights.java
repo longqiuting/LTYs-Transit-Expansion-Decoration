@@ -57,6 +57,6 @@ public final class HkDestinationLights {
    }
 
    private static net.minecraft.world.level.block.state.BlockBehaviour.Properties settings() {
-      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL).color(MaterialColor.COLOR_BLACK).strength(1.0F, 3.0F).noOcclusion().lightLevel((state) -> 9).sound(SoundType.METAL);
+      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL, MaterialColor.COLOR_BLACK).strength(1.0F, 3.0F).noOcclusion().lightLevel((state) -> 9).sound(SoundType.METAL);
    }
 }

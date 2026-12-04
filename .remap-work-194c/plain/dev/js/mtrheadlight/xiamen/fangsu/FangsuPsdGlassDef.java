@@ -6,7 +6,7 @@ import dev.js.mtrheadlight.LteLog;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
+import java.util.Map.Entry;
 import net.minecraft.resources.ResourceLocation;
 
 public record FangsuPsdGlassDef(String id, String nameZh, String nameEn, ResourceLocation model, boolean flipV, List<FangsuPsdGlassDef.Form> left, List<FangsuPsdGlassDef.Form> right, int defaultLeft, int defaultRight, List<FangsuPsdGlassDef.AutoRule> auto) {
@@ -19,15 +19,15 @@ public record FangsuPsdGlassDef(String id, String nameZh, String nameEn, Resourc
 
    public static String value(String key, String leftBlock, String rightBlock) {
       String var10000;
-      switch (key) {
-         case "LEFT_BLOCK":
-            var10000 = leftBlock;
-            break;
-         case "RIGHT_BLOCK":
-            var10000 = rightBlock;
-            break;
-         default:
-            var10000 = "NULL";
+      switch(key) {
+      case "LEFT_BLOCK":
+         var10000 = leftBlock;
+         break;
+      case "RIGHT_BLOCK":
+         var10000 = rightBlock;
+         break;
+      default:
+         var10000 = "NULL";
       }
 
       return var10000;
@@ -152,7 +152,7 @@ public record FangsuPsdGlassDef(String id, String nameZh, String nameEn, Resourc
                               break label69;
                            }
 
-                           Map.Entry<String, JsonElement> test = (Map.Entry)key.next();
+                           Entry<String, JsonElement> test = (Entry)key.next();
                            if (((JsonElement)test.getValue()).isJsonObject()) {
                               JsonObject value = ((JsonElement)test.getValue()).getAsJsonObject();
                               if (value.has("is")) {

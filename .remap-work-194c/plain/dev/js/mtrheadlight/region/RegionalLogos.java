@@ -6,7 +6,9 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.ModifyEntries;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -98,9 +100,9 @@ public final class RegionalLogos {
    }
 
    public static void pinRegionalTabOrder() {
-      for(Map.Entry<ResourceLocation, List<ResourceLocation>> tab : TAB_FRONT.entrySet()) {
+      for(Entry<ResourceLocation, List<ResourceLocation>> tab : TAB_FRONT.entrySet()) {
          try {
-            ItemGroupEvents.modifyEntriesEvent((ResourceLocation)tab.getKey()).register((ItemGroupEvents.ModifyEntries)(entries) -> {
+            ItemGroupEvents.modifyEntriesEvent((ResourceLocation)tab.getKey()).register((ModifyEntries)(entries) -> {
                List<ItemStack> stacks = entries.getDisplayStacks();
                List<ItemStack> front = new ArrayList(((List)tab.getValue()).size());
 
@@ -138,7 +140,7 @@ public final class RegionalLogos {
 
    private static void addToTab(ResourceLocation tabId, Item item) {
       try {
-         ItemGroupEvents.modifyEntriesEvent(tabId).register((ItemGroupEvents.ModifyEntries)(entries) -> entries.method_45421(item));
+         ItemGroupEvents.modifyEntriesEvent(tabId).register((ModifyEntries)(entries) -> entries.method_45421(item));
       } catch (Throwable var3) {
          LteLog.LOGGER.warn("[lte] regional logos: could not add {} to {}", new Object[]{item, tabId, var3});
       }
@@ -151,6 +153,6 @@ public final class RegionalLogos {
    }
 
    private static Item registerItem(ResourceLocation id, LogoBlock block) {
-      return (Item)Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties()));
+      return (Item)Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
    }
 }

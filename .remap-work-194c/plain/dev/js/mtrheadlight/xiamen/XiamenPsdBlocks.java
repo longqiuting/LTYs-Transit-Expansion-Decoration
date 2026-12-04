@@ -9,8 +9,11 @@ import mtr.block.BlockPSDAPGGlassBase;
 import mtr.block.BlockPSDAPGGlassEndBase;
 import mtr.block.BlockPSDTop;
 import mtr.block.IBlock;
+import mtr.block.BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase;
 import mtr.block.BlockPSDAPGGlassEndBase.EnumPSDAPGGlassEndSide;
 import mtr.block.BlockPSDTop.EnumPersistent;
+import mtr.block.BlockPSDTop.TileEntityRouteBase;
+import mtr.block.IBlock.EnumSide;
 import mtr.mappings.BlockEntityMapper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -204,25 +207,25 @@ public final class XiamenPsdBlocks {
       XiamenLine line();
    }
 
-   public static final class TileEntityXiamenAPGDoor extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase {
+   public static final class TileEntityXiamenAPGDoor extends TileEntityPSDAPGDoorBase {
       public TileEntityXiamenAPGDoor(BlockPos pos, BlockState state) {
          super(XiamenObjects.apgDoorEntityType(), pos, state);
       }
    }
 
-   public static final class TileEntityXiamenAPGGlass extends BlockPSDTop.TileEntityRouteBase {
+   public static final class TileEntityXiamenAPGGlass extends TileEntityRouteBase {
       public TileEntityXiamenAPGGlass(BlockPos pos, BlockState state) {
          super(XiamenObjects.apgGlassEntityType(), pos, state);
       }
    }
 
-   public static final class TileEntityXiamenPSDDoor extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase {
+   public static final class TileEntityXiamenPSDDoor extends TileEntityPSDAPGDoorBase {
       public TileEntityXiamenPSDDoor(BlockPos pos, BlockState state) {
          super(XiamenObjects.psdDoorEntityType(), pos, state);
       }
    }
 
-   public static final class TileEntityXiamenPSDTop extends BlockPSDTop.TileEntityRouteBase {
+   public static final class TileEntityXiamenPSDTop extends TileEntityRouteBase {
       public TileEntityXiamenPSDTop(BlockPos pos, BlockState state) {
          super(XiamenObjects.psdTopEntityType(), pos, state);
       }
@@ -272,7 +275,7 @@ public final class XiamenPsdBlocks {
       private void setState(Level world, BlockPos pos, boolean persistent) {
          Block blockBelow = world.getBlockState(pos.below()).getBlock();
          if (blockBelow instanceof BlockPSDAPGBase) {
-            BlockPSDTop.EnumPersistent value;
+            EnumPersistent value;
             if (!persistent) {
                value = EnumPersistent.NONE;
             } else if (blockBelow instanceof BlockPSDAPGDoorBase) {
@@ -289,13 +292,13 @@ public final class XiamenPsdBlocks {
 
       public static BlockState actualState(BlockGetter world, BlockPos pos) {
          Direction facing = null;
-         IBlock.EnumSide side = null;
+         EnumSide side = null;
          boolean airLeft = false;
          boolean airRight = false;
          BlockState stateBelow = world.getBlockState(pos.below());
          Block blockBelow = stateBelow.getBlock();
          if (blockBelow instanceof BlockPSDAPGBase) {
-            side = blockBelow instanceof BlockPSDAPGDoorBase ? (IBlock.EnumSide)IBlock.getStatePropertySafe(stateBelow, IBlock.SIDE) : (IBlock.EnumSide)IBlock.getStatePropertySafe(stateBelow, IBlock.SIDE_EXTENDED);
+            side = blockBelow instanceof BlockPSDAPGDoorBase ? (EnumSide)IBlock.getStatePropertySafe(stateBelow, IBlock.SIDE) : (EnumSide)IBlock.getStatePropertySafe(stateBelow, IBlock.SIDE_EXTENDED);
             if (blockBelow instanceof BlockPSDAPGGlassEndBase) {
                if (IBlock.getStatePropertySafe(stateBelow, BlockPSDAPGGlassEndBase.TOUCHING_LEFT) == EnumPSDAPGGlassEndSide.AIR) {
                   airLeft = true;

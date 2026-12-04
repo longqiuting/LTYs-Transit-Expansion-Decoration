@@ -3,6 +3,7 @@ package dev.js.mtrheadlight.clock;
 import dev.js.mtrheadlight.LteLog;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.Disconnect;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -74,7 +75,7 @@ public final class ClockClient {
          }
 
          try {
-            ClientPlayConnectionEvents.DISCONNECT.register((ClientPlayConnectionEvents.Disconnect)(handler, client) -> ClockGlobalCache.clear());
+            ClientPlayConnectionEvents.DISCONNECT.register((Disconnect)(handler, client) -> ClockGlobalCache.clear());
          } catch (Throwable var1) {
          }
 

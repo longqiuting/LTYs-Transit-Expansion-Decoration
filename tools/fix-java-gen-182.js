@@ -315,6 +315,7 @@ const NET_RULES = [
 
 const CALL_RULES = [
   [/ClientTickEvents\.END_CLIENT_TICK\.register\(\(ClientTickEvents\.EndTick\)\((\w+)\) ->/g, 'Ticks.client(($1) ->'],
+  [/ClientTickEvents\.END_CLIENT_TICK\.register\((\w+)::(\w+)\);/g, 'Ticks.client($1::$2);'],
   [/ClientLifecycleEvents\.CLIENT_STOPPING\.register\([^;]*\);/g,
     '/* CLIENT_STOPPING：Forge 无等价事件（进程退出时回收） */'],
   [/ClientPlayConnectionEvents\.DISCONNECT\.register\(\(ClientPlayConnectionEvents\.Disconnect\)\(handler, (\w+)\) ->/g,

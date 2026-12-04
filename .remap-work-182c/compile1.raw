@@ -1,0 +1,104 @@
+Starting a Gradle Daemon, 3 stopped Daemons could not be reused, use --status for details
+
+> Task :compileJava
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\clock\ClockRenderer.java:175: 错误: 已在方法 ticks(VertexConsumer,Matrix4f,Frame,ClockConfig,int,double,double,PoseStack,MultiBufferSource)中定义了变量 cx
+               double cx = dx * ring;
+                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\clock\ClockRenderer.java:176: 错误: 已在方法 ticks(VertexConsumer,Matrix4f,Frame,ClockConfig,int,double,double,PoseStack,MultiBufferSource)中定义了变量 cy
+               double cy = dy * ring;
+                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\clock\ClockRenderer.java:185: 错误: 已在方法 ticks(VertexConsumer,Matrix4f,Frame,ClockConfig,int,double,double,PoseStack,MultiBufferSource)中定义了变量 half
+               double half = Math.max(0.006D, radius * 0.026D * weight);
+                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\machine\MachineConfigNet.java:94: 错误: 已在方法 apply(ServerPlayer,BlockPos,MachineConfig)中定义了变量 mode
+            int mode = config.normalized().mode();
+                ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\pole\AmtrPoleBottomBlock.java:53: 错误: 已在方法 use(BlockState,Level,BlockPos,Player,InteractionHand,BlockHitResult)中定义了变量 serverPlayer
+               ServerPlayer serverPlayer = (ServerPlayer)player;
+                            ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\pole\PoleProbe.java:40: 错误: 已在方法 onTick(Minecraft)中定义了变量 pos
+                  BlockPos pos = hit.getBlockPos();
+                           ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\region\fuzhou\FuzhouMachineBlock.java:100: 错误: 已在方法 setPlacedBy(Level,BlockPos,BlockState,@org.jetbrains.annotations.Nullable LivingEntity,ItemStack)中定义了变量 nbt
+         CompoundTag nbt = itemStack.getTag();
+                     ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\region\hk\MosaicTileBlock.java:68: 错误: 已在方法 setPlacedBy(Level,BlockPos,BlockState,LivingEntity,ItemStack)中定义了变量 indices
+                  int[] indices = new int[data.length];
+                        ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\machine\XiamenMachineBlock.java:148: 错误: 已在方法 setPlacedBy(Level,BlockPos,BlockState,LivingEntity,ItemStack)中定义了变量 values
+            XiamenTicketMachineBlock.TicketUi[] values = XiamenTicketMachineBlock.TicketUi.values();
+                                                ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\security\LiquidScannerBlock.java:227: 错误: 已在方法 use(BlockState,Level,BlockPos,Player,InteractionHand,BlockHitResult)中定义了变量 scanned
+            ItemStack scanned = Stacks.copyWithCount(held, 1);
+                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\security\LiquidScannerNet.java:114: 错误: 已在方法 applySave(ServerPlayer,BlockPos,List<ResourceLocation>)中定义了变量 dropped
+                  int dropped = ids.size() - valid.size();
+                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\charger\ChargerRenderer.java:42: 错误: 已在方法 render(ChargerBlockEntity,float,PoseStack,MultiBufferSource,int,int)中定义了变量 mesh
+         RawMesh mesh = RawModelJson.get(RawModelJson.id(block.rawModel()));
+                 ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\dep\DepOnRoofBlock.java:101: 错误: 已在方法 shapeOf(List<double[]>,int)中定义了变量 nx1
+            double nx1 = 16.0D - x2;
+                   ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\dep\DepOnRoofBlock.java:102: 错误: 已在方法 shapeOf(List<double[]>,int)中定义了变量 nx2
+            double nx2 = 16.0D - x1;
+                   ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\dep\DepOnRoofBlock.java:111: 错误: 已在方法 shapeOf(List<double[]>,int)中定义了变量 nx1
+            double nx1 = z1;
+                   ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\dep\DepOnRoofBlock.java:112: 错误: 已在方法 shapeOf(List<double[]>,int)中定义了变量 nx2
+            double nx2 = z2;
+                   ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\drinks\DrinksMachineRenderer.java:44: 错误: 已在方法 render(DrinksMachineBlockEntity,float,PoseStack,MultiBufferSource,int,int)中定义了变量 mesh
+         RawMesh mesh = RawModelJson.get(RawModelJson.id(DrinksMachineBlock.rawModel(state)));
+                 ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\eyecandy\EyecandyRenderer.java:41: 错误: 已在方法 render(EyecandyBlockEntity,float,PoseStack,MultiBufferSource,int,int)中定义了变量 entry
+         EyecandyEntry entry = block.entry();
+                       ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\fangsu\FangsuPsdGlassBlock.java:280: 错误: 已在方法 applyRelink(Level,BlockPos,boolean)中定义了变量 base
+         BlockState base = forceAuto ? (BlockState)((BlockState)state.setValue(AUTO_LEFT, true)).setValue(AUTO_RIGHT, true) : state;
+                    ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\fangsu\FangsuPsdEndDoorRenderer.java:36: 错误: 已在方法 render(FangsuPsdEndDoorEntity,float,PoseStack,MultiBufferSource,int,int)中定义了变量 progress
+            float progress = entity.progress(state, world == null ? 0L : world.getGameTime(), tickDelta);
+                  ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\fangsu\FangsuPsdGlassRenderer.java:40: 错误: 已在方法 render(FangsuPsdGlassEntity,float,PoseStack,MultiBufferSource,int,int)中定义了变量 def
+         FangsuPsdGlassDef def = block.def();
+                           ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\fangsu\FangsuPsdRenderer.java:37: 错误: 已在方法 render(FangsuPsdDoorEntity,float,PoseStack,MultiBufferSource,int,int)中定义了变量 progress
+            float progress = entity.progress(world == null ? 0L : world.getGameTime(), tickDelta);
+                  ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PidsXiamenConfigScreen.java:270: 错误: 已在方法 sendToServer()中定义了变量 maxArrivals
+                  int maxArrivals = Math.max(0, pids.getMaxArrivals());
+                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PidsXiamenRenderer.java:90: 错误: 已在方法 renderSafe(PidsXiamenBlockEntity,PoseStack,MultiBufferSource)中定义了变量 facing
+               Direction facing = PidsXiamenRenderer.IBlockFacing.of(world, pos);
+                         ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\sign\WallSignRenderer.java:41: 错误: 已在方法 brandOf(WallSignBlockEntity)中定义了变量 key
+                  String key = state.getBlock().toString();
+                         ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.18.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\ticket\XiamenTicketGateRenderer.java:63: 错误: 已在方法 render(XiamenTicketGateBlockEntity,float,PoseStack,MultiBufferSource,int,int)中定义了变量 consumer
+         VertexConsumer consumer = vertexConsumers.getBuffer(RawModelRenderer.cutoutLayer(mesh));
+                        ^
+注: 某些输入文件使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+注: 某些输入文件使用了未经检查或不安全的操作。
+注: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
+26 个错误
+
+> Task :compileJava FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava'.
+> Compilation failed; see the compiler error output for details.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+
+* Get more help at https://help.gradle.org
+
+BUILD FAILED in 9s
+1 actionable task: 1 executed

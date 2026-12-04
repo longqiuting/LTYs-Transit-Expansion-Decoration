@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 )
 public abstract class TrainDoorLockMixin {
    @Inject(
-      method = {"openDoors"},
+      method = {"openDoors(Lnet/minecraft/class_1937;Lnet/minecraft/class_2248;Lnet/minecraft/class_2338;I)Z"},
       at = {@At("HEAD")},
       cancellable = true,
       remap = false

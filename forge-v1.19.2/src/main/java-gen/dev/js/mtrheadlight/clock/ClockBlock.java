@@ -44,7 +44,7 @@ public final class ClockBlock extends Block implements EntityBlock {
    private static final VoxelShape SHAPE_UP = Block.box(3.0D, 0.0D, 3.0D, 13.0D, 1.0D, 13.0D);
 
    public ClockBlock() {
-      super(Properties.of(Material.WOOD).color(MaterialColor.QUARTZ).strength(0.6F).sound(SoundType.WOOD).noOcclusion().dynamicShape());
+      super(Properties.of(Material.WOOD, MaterialColor.QUARTZ).strength(0.6F).sound(SoundType.WOOD).noOcclusion().dynamicShape());
       this.registerDefaultState((BlockState)((BlockState)((BlockState)this.getStateDefinition().any()).setValue(FACING, Direction.NORTH)).setValue(POWERED, Boolean.FALSE));
    }
 

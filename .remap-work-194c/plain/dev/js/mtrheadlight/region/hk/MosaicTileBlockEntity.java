@@ -53,7 +53,8 @@ public class MosaicTileBlockEntity extends BlockEntity {
       nbt.putIntArray("Colors", (int[])this.colors.clone());
    }
 
-   public @Nullable ClientboundBlockEntityDataPacket toUpdatePacket() {
+   @Nullable
+   public ClientboundBlockEntityDataPacket toUpdatePacket() {
       return ClientboundBlockEntityDataPacket.create(this);
    }
 

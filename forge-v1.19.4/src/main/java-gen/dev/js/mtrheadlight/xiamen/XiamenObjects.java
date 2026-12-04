@@ -1,7 +1,7 @@
 package dev.js.mtrheadlight.xiamen;
 
 import dev.js.mtrheadlight.LteLog;
-import dev.js.mtrheadlight.decor.LtedCoreItems;
+import dev.js.mtrheadlight.TabIcons;
 import dev.js.mtrheadlight.region.RegionalTabs;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -163,10 +163,11 @@ public final class XiamenObjects {
          psdTopEntityType = (BlockEntityType)Reg.blockEntityType(PSD_TOP_BE_ID, XiamenPsdBlocks.TileEntityXiamenPSDTop::new, blocksOf((s) -> s.top));
          apgDoorEntityType = (BlockEntityType)Reg.blockEntityType(APG_DOOR_BE_ID, XiamenPsdBlocks.TileEntityXiamenAPGDoor::new, blocksOf((s) -> s.apgDoor));
          apgGlassEntityType = (BlockEntityType)Reg.blockEntityType(APG_GLASS_BE_ID, XiamenPsdBlocks.TileEntityXiamenAPGGlass::new, apgGlassBlocks());
-         coreTab = Reg.tab(CORE_TAB_ID, Component.translatable("itemGroup.mtrlte.core"), () -> new ItemStack(set(XiamenLine.L1).doorItem));
+         TabIcons.register();
+         coreTab = Reg.tab(CORE_TAB_ID, Component.translatable("itemGroup.mtrlte.core"), () -> new ItemStack(TabIcons.core()));
          genericTab = Reg.tab(GENERIC_DECOR_TAB_ID, Component.translatable("itemGroup.mtrlte.generic_decor"), () -> {
-            Item dashboard = LtedCoreItems.dashboard();
-            return dashboard == null ? ItemStack.EMPTY : new ItemStack(dashboard);
+            Item bike = (Item)BuiltInRegistries.ITEM.get(new ResourceLocation("mtrlte", "eyecandy_shared_bike_luotianyi"));
+            return bike == null ? ItemStack.EMPTY : new ItemStack(bike);
          });
          Reg.tabEntries(CORE_TAB_ID, entries -> {
             for(XiamenLine line : XiamenLine.values()) {
@@ -266,6 +267,10 @@ public final class XiamenObjects {
 
    public static CreativeModeTab tab() {
       return coreTab;
+   }
+
+   public static CreativeModeTab genericTab() {
+      return genericTab;
    }
 
    static {

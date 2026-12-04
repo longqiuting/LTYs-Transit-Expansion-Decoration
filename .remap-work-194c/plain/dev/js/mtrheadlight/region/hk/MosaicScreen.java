@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.gui.components.Button;
@@ -263,7 +264,7 @@ public final class MosaicScreen extends Screen {
          buf.writeBlockPos(this.pos);
          buf.writeVarInt(changed.size());
 
-         for(Map.Entry<Integer, Integer> entry : changed.entrySet()) {
+         for(Entry<Integer, Integer> entry : changed.entrySet()) {
             buf.writeVarInt(entry.getKey());
             buf.writeInt(entry.getValue());
          }

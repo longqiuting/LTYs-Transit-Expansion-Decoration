@@ -1,0 +1,26 @@
+
+> Task :compileJava FAILED
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.2\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PidsXiamenConfigScreen.java:73: 错误: 已在方法 readEntity()中定义了变量 live
+               Set<Long> live = pids.getPlatformIds();
+                         ^
+注: 某些输入文件使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+注: 某些输入文件使用了未经检查或不安全的操作。
+注: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
+1 个错误
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava'.
+> Compilation failed; see the compiler error output for details.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+
+* Get more help at https://help.gradle.org
+
+BUILD FAILED in 9s
+1 actionable task: 1 executed

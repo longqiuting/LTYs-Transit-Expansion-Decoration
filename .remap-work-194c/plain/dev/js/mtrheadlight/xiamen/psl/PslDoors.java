@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import mtr.block.BlockPSDAPGDoorBase;
+import mtr.block.BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase;
 import mtr.data.Platform;
 import mtr.data.RailwayData;
 import net.minecraft.core.BlockPos;
@@ -71,7 +71,7 @@ public final class PslDoors {
                         for(int y = minY; y <= maxY + 4; ++y) {
                            BlockPos pos = new BlockPos(x, y, z);
                            BlockEntity candidate = world.getBlockEntity(pos);
-                           if (candidate instanceof BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase) {
+                           if (candidate instanceof TileEntityPSDAPGDoorBase) {
                               doors.add(pos);
                            } else if (PslAdapters.isFangsuDoor(candidate) || PslAdapters.isMetropolisDoor(world, pos)) {
                               doors.add(pos);
@@ -94,7 +94,8 @@ public final class PslDoors {
    }
 
    public static int applyIsolation(Level world, long platformId, boolean open, boolean notify) {
-      if (world instanceof ServerLevel serverWorld) {
+      if (world instanceof ServerLevel) {
+         ServerLevel serverWorld = (ServerLevel)world;
          if (platformId != 0L) {
             PslDoors.Cache cache = cacheOf(serverWorld, platformId);
             List<BlockPos> doors = cache.doors();
@@ -120,7 +121,8 @@ public final class PslDoors {
    }
 
    public static void clearIsolation(Level world, long platformId) {
-      if (world instanceof ServerLevel serverWorld) {
+      if (world instanceof ServerLevel) {
+         ServerLevel serverWorld = (ServerLevel)world;
          if (platformId != 0L) {
             PslDoors.Cache cache = cacheOf(serverWorld, platformId);
             List<BlockPos> doors = cache.doors();
@@ -144,7 +146,7 @@ public final class PslDoors {
 
    public static boolean isDoor(Level world, BlockPos pos) {
       BlockEntity entity = world.getBlockEntity(pos);
-      return entity instanceof BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase;
+      return entity instanceof TileEntityPSDAPGDoorBase;
    }
 
    private static record Cache(List<BlockPos> doors, List<BlockPos> thirdParty, long tick) {

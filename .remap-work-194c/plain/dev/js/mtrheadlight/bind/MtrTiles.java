@@ -8,7 +8,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import mtr.data.IPIDS;
+import mtr.data.IPIDS.TileEntityPIDS;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -38,7 +38,7 @@ public final class MtrTiles {
          return false;
       } else {
          try {
-            if (tile instanceof IPIDS.TileEntityPIDS) {
+            if (tile instanceof TileEntityPIDS) {
                return true;
             }
          } catch (Throwable var2) {
@@ -164,7 +164,9 @@ public final class MtrTiles {
    }
 
    public static boolean pushToClients(ServerLevel world, Object tile, BlockPos pos) {
-      if (world != null && pos != null && tile instanceof BlockEntity entity) {
+      if (world != null && pos != null && tile instanceof BlockEntity) {
+         BlockEntity entity = (BlockEntity)tile;
+
          try {
             ClientboundBlockEntityDataPacket packet = ClientboundBlockEntityDataPacket.create(entity);
             double x = (double)pos.getX() + 0.5D;

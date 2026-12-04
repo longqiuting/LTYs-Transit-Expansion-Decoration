@@ -1,0 +1,419 @@
+Starting a Gradle Daemon, 1 stopped Daemon could not be reused, use --status for details
+
+> Task :compileJava
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java\dev\js\mtrheadlight\forge\LtedForge.java:32: 警告: [removal] FMLJavaModLoadingContext 中的 get() 已过时, 且标记为待删除
+        final IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+                                                         ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\clock\ClockObjects.java:16: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation CLOCK_ID = new ResourceLocation("mtrlte", "clock");
+                                                   ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\clock\ClockRenderer.java:26: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   private static final ResourceLocation SOLID_TEXTURE = new ResourceLocation("mtrlte", "textures/block/white.png");
+                                                         ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\clock\ClockRenderer.java:175: 错误: 已在方法 ticks(VertexConsumer,Matrix4f,Frame,ClockConfig,int,double,double,PoseStack,MultiBufferSource)中定义了变量 cx
+               double cx = dx * ring;
+                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\clock\ClockRenderer.java:176: 错误: 已在方法 ticks(VertexConsumer,Matrix4f,Frame,ClockConfig,int,double,double,PoseStack,MultiBufferSource)中定义了变量 cy
+               double cy = dy * ring;
+                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\clock\ClockRenderer.java:185: 错误: 已在方法 ticks(VertexConsumer,Matrix4f,Frame,ClockConfig,int,double,double,PoseStack,MultiBufferSource)中定义了变量 half
+               double half = Math.max(0.006D, radius * 0.026D * weight);
+                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\decor\DecorBlocks.java:19: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation MARBLE_FLOOR_ID = new ResourceLocation("mtrlte", "marble_floor");
+                                                          ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\decor\DecorBlocks.java:20: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation MARBLE_PLATFORM_ID = new ResourceLocation("mtrlte", "marble_platform");
+                                                             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\decor\LtedCoreItems.java:12: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation LTED_DASHBOARD_ID = new ResourceLocation("mtrlte", "lted_dashboard");
+                                                            ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\decor\RccPlatforms.java:21: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation TAB_ID = new ResourceLocation("mtrlte", "rcc_platform");
+                                                 ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\decor\RccPlatforms.java:22: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation PLATFORM_ID = new ResourceLocation("mtrlte", "platform");
+                                                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\decor\RccPlatforms.java:23: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation INDENTED_ID = new ResourceLocation("mtrlte", "platform_indented");
+                                                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\decor\RccPlatforms.java:24: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation QUARTZ_ID = new ResourceLocation("mtrlte", "platform_type_quartz");
+                                                    ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\logo\LogoObjects.java:17: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation XIAMEN_ID = new ResourceLocation("mtrlte", "xiamen_logo");
+                                                    ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\logo\LogoObjects.java:18: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation JIAOMEI_ID = new ResourceLocation("mtrlte", "jiaomei_logo");
+                                                     ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\logo\LogoObjects.java:19: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation LTE_ID = new ResourceLocation("mtrlte", "lte_logo");
+                                                 ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\machine\MachineConfigNet.java:16: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation CHANNEL_OPEN = new ResourceLocation("mtrlte", "machine_config_open");
+                                                       ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\machine\MachineConfigNet.java:17: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation CHANNEL_SAVE = new ResourceLocation("mtrlte", "machine_config_save");
+                                                       ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\machine\MachineConfigNet.java:94: 错误: 已在方法 apply(ServerPlayer,BlockPos,MachineConfig)中定义了变量 mode
+            int mode = config.normalized().mode();
+                ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\pole\AmtrPoleBottomBlock.java:38: 错误: 不兼容的类型: 条件表达式中的类型错误
+      return type != PoleBlocks.bottomEntityType() ? null : AmtrPoleBottomBlockEntity::tick;
+                                                            ^
+    方法引用无效
+      不兼容的类型: T无法转换为AmtrPoleBottomBlockEntity
+  其中, T是类型变量:
+    T扩展已在方法 <T>getTicker(Level,BlockState,BlockEntityType<T>)中声明的BlockEntity
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\pole\AmtrPoleBottomBlock.java:53: 错误: 已在方法 use(BlockState,Level,BlockPos,Player,InteractionHand,BlockHitResult)中定义了变量 serverPlayer
+               ServerPlayer serverPlayer = (ServerPlayer)player;
+                            ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\pole\PoleBlocks.java:20: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation BOTTOM_ID = new ResourceLocation("mtrlte", "amtr_pole_bottom");
+                                                    ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\pole\PoleBlocks.java:21: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation MIDDLE_ID = new ResourceLocation("mtrlte", "amtr_pole_middle");
+                                                    ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\pole\PoleNet.java:18: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation ID = new ResourceLocation("mtrlte", "pole_color");
+                                             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\pole\PoleProbe.java:23: 错误: 程序包ClientTickEvents不存在
+         ClientTickEvents.END_CLIENT_TICK.register(PoleProbe::onTick);
+                         ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\pole\PoleProbe.java:39: 错误: 已在方法 onTick(Minecraft)中定义了变量 pos
+                  BlockPos pos = hit.getBlockPos();
+                           ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\railing\RailingGlassBlocks.java:19: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   private static final ResourceLocation GENERIC_DECOR_TAB_ID = new ResourceLocation("mtrlte", "generic_decor");
+                                                                ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\railing\RailingGlassBlocks.java:34: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+               ResourceLocation id = new ResourceLocation("mtrlte", variant.id());
+                                     ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\railing\RailingWallBlocks.java:19: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   private static final ResourceLocation GENERIC_DECOR_TAB_ID = new ResourceLocation("mtrlte", "generic_decor");
+                                                                ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\railing\RailingWallBlocks.java:33: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+               ResourceLocation id = new ResourceLocation("mtrlte", variant.id());
+                                     ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\region\fuzhou\FuzhouMachineBlock.java:99: 错误: 已在方法 setPlacedBy(Level,BlockPos,BlockState,@org.jetbrains.annotations.Nullable LivingEntity,ItemStack)中定义了变量 nbt
+         CompoundTag nbt = itemStack.getTag();
+                     ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\region\fuzhou\FuzhouMachineCopy.java:32: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation CHANNEL_COPY = new ResourceLocation("mtrlte", "fuzhou_machine_copy");
+                                                       ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\region\fuzhou\FuzhouMachineRenderer.java:27: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   private static final ResourceLocation FLAT_WHITE = new ResourceLocation("mtrlte", "textures/block/flat_white.png");
+                                                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\region\fuzhou\FuzhouMachineRenderer.java:192: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+      return RenderType.entityCutoutNoCull(new ResourceLocation("mtrlte", texture + ".png"));
+                                           ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\region\fuzhou\FuzhouMachines.java:21: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation ID = new ResourceLocation("mtrlte", "fuzhou_ticket_machine");
+                                             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\region\hk\HkMosaicTiles.java:20: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation ID = new ResourceLocation("mtrlte", "hk_mosaic_tile");
+                                             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\region\hk\MosaicTileBlock.java:67: 错误: 已在方法 setPlacedBy(Level,BlockPos,BlockState,LivingEntity,ItemStack)中定义了变量 indices
+                  int[] indices = new int[data.length];
+                        ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\region\hk\MosaicNet.java:18: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation CHANNEL_OPEN = new ResourceLocation("mtrlte", "mosaic_open");
+                                                       ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\region\hk\MosaicNet.java:19: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation CHANNEL_SAVE = new ResourceLocation("mtrlte", "mosaic_save");
+                                                       ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\region\hk\MosaicNet.java:20: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation CHANNEL_COPY_ITEM = new ResourceLocation("mtrlte", "mosaic_copy_item");
+                                                            ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\machine\XiamenMachineBlock.java:147: 错误: 已在方法 setPlacedBy(Level,BlockPos,BlockState,LivingEntity,ItemStack)中定义了变量 values
+            XiamenTicketMachineBlock.TicketUi[] values = XiamenTicketMachineBlock.TicketUi.values();
+                                                ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\region\RegionalMachines.java:17: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation MTR_TICKET_ID = new ResourceLocation("mtrlte", "ticket_machine_mtr");
+                                                        ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\security\LiquidScannerBlock.java:58: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation LIQUID_LAVA = new ResourceLocation("mtrlte", "liquid/lava");
+                                                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\security\LiquidScannerBlock.java:59: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation LIQUID_WATER = new ResourceLocation("mtrlte", "liquid/water");
+                                                       ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\security\LiquidScannerBlock.java:60: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation LIQUID_MILK = new ResourceLocation("mtrlte", "liquid/milk");
+                                                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\security\LiquidScannerBlock.java:61: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation LIQUID_HONEY = new ResourceLocation("mtrlte", "liquid/honey");
+                                                       ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\security\LiquidScannerBlock.java:62: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation LIQUID_COD = new ResourceLocation("mtrlte", "liquid/cod");
+                                                     ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\security\LiquidScannerBlock.java:63: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation LIQUID_SALMON = new ResourceLocation("mtrlte", "liquid/salmon");
+                                                        ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\security\LiquidScannerBlock.java:64: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation LIQUID_PUFFERFISH = new ResourceLocation("mtrlte", "liquid/pufferfish");
+                                                            ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\security\LiquidScannerBlock.java:65: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation LIQUID_TROPICAL_FISH = new ResourceLocation("mtrlte", "liquid/tropical_fish");
+                                                               ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\security\LiquidScannerBlock.java:66: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation LIQUID_AXOLOTL = new ResourceLocation("mtrlte", "liquid/axolotl");
+                                                         ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\security\LiquidScannerBlock.java:67: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation LIQUID_TADPOLE = new ResourceLocation("mtrlte", "liquid/tadpole");
+                                                         ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\security\LiquidScannerBlock.java:230: 错误: 已在方法 use(BlockState,Level,BlockPos,Player,InteractionHand,BlockHitResult)中定义了变量 scanned
+            ItemStack scanned = held.copyWithCount(1);
+                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\security\LiquidScannerNet.java:21: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation ID = new ResourceLocation("mtrlte", "liquid_scanner_cfg");
+                                             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\security\LiquidScannerNet.java:114: 错误: 已在方法 applySave(ServerPlayer,BlockPos,List<ResourceLocation>)中定义了变量 dropped
+                  int dropped = ids.size() - valid.size();
+                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\security\SecurityObjects.java:16: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation LIQUID_SCANNER_ID = new ResourceLocation("mtrlte", "liquid_scanner");
+                                                            ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\charger\ChargerObjects.java:23: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation TOP_ID = new ResourceLocation("mtrlte", "charger_top");
+                                                 ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\charger\ChargerObjects.java:24: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation BOTTOM_ID = new ResourceLocation("mtrlte", "charger_bottom");
+                                                    ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\charger\ChargerObjects.java:25: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation BE_ID = new ResourceLocation("mtrlte", "charger");
+                                                ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\charger\ChargerObjects.java:26: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation POWER_BANK_ID = new ResourceLocation("mtrlte", "power_bank");
+                                                        ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\charger\ChargerObjects.java:27: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation PROJECTILE_ID = new ResourceLocation("mtrlte", "power_bank_projectile");
+                                                        ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\charger\ChargerRenderer.java:42: 错误: 已在方法 render(ChargerBlockEntity,float,PoseStack,MultiBufferSource,int,int)中定义了变量 mesh
+         RawMesh mesh = RawModelJson.get(RawModelJson.id(block.rawModel()));
+                 ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\dep\DepOnRoofBlock.java:101: 错误: 已在方法 shapeOf(List<double[]>,int)中定义了变量 nx1
+            double nx1 = 16.0D - x2;
+                   ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\dep\DepOnRoofBlock.java:102: 错误: 已在方法 shapeOf(List<double[]>,int)中定义了变量 nx2
+            double nx2 = 16.0D - x1;
+                   ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\dep\DepOnRoofBlock.java:111: 错误: 已在方法 shapeOf(List<double[]>,int)中定义了变量 nx1
+            double nx1 = z1;
+                   ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\dep\DepOnRoofBlock.java:112: 错误: 已在方法 shapeOf(List<double[]>,int)中定义了变量 nx2
+            double nx2 = z2;
+                   ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\dep\DepOnRoofObjects.java:18: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation IDENTIFIER = new ResourceLocation("mtrlte", "dep_on_roof");
+                                                     ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\dep\DepOnWallObjects.java:18: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation IDENTIFIER = new ResourceLocation("mtrlte", "dep_on_wall");
+                                                     ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\dep\DepOnWallRenderer.java:28: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation TEXTURE = new ResourceLocation("mtrlte", "textures/block/dep_on_wall.png");
+                                                  ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\dep\DepOnWallRenderer.java:29: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation LED_TEXTURE = new ResourceLocation("mtrlte", "textures/block/dep_on_wall_led.png");
+                                                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\dep\DepPoleObjects.java:19: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation IDENTIFIER = new ResourceLocation("mtrlte", "dep_pole");
+                                                     ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\drinks\DrinksMachineObjects.java:20: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation TOP_ID = new ResourceLocation("mtrlte", "drinks_machine_top");
+                                                 ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\drinks\DrinksMachineObjects.java:21: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation BOTTOM_ID = new ResourceLocation("mtrlte", "drinks_machine_bottom");
+                                                    ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\drinks\DrinksMachineObjects.java:22: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation DOUBLE_TOP_ID = new ResourceLocation("mtrlte", "drinks_machine_double_top");
+                                                        ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\drinks\DrinksMachineObjects.java:23: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation DOUBLE_BOTTOM_ID = new ResourceLocation("mtrlte", "drinks_machine_double_bottom");
+                                                           ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\drinks\DrinksMachineObjects.java:24: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation BE_ID = new ResourceLocation("mtrlte", "drinks_machine");
+                                                ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\drinks\DrinksMachineRenderer.java:44: 错误: 已在方法 render(DrinksMachineBlockEntity,float,PoseStack,MultiBufferSource,int,int)中定义了变量 mesh
+         RawMesh mesh = RawModelJson.get(RawModelJson.id(DrinksMachineBlock.rawModel(state)));
+                 ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\esb\XiamenEsbObjects.java:20: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation ID = new ResourceLocation("mtrlte", "xiamen_emergency_button");
+                                             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\exit\ExitSignObjects.java:32: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+      ResourceLocation id = new ResourceLocation("mtrlte", "xiamen_exit_sign");
+                            ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\eyecandy\EyecandyEntry.java:35: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+                  out.add(new EyecandyEntry(pack, (String)item.getKey(), string(json, "name", (String)item.getKey()), modelId(string(json, "model", "")), textureId(string(json, "textureId", "")), bool(json, "flipV", true), triple(json, "scale", 1.0F), triple(json, "rotation", 0.0F), triple(json, "translation", 0.0F), bools(json, "mirror"), glow(json), new ResourceLocation("mtrlte", "eyecandy_" + ((String)item.getKey()).toLowerCase(Locale.ROOT)), bakedModel(json), intValue(json, "yaw", 0)));
+                                                                                                                                                                                                                                                                                                                                                                  ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\eyecandy\EyecandyEntry.java:75: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+      return raw != null && !raw.isEmpty() ? new ResourceLocation("mtrlte", raw) : null;
+                                             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\eyecandy\EyecandyEntry.java:79: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+      return new ResourceLocation("mtrlte", pathOnly(raw));
+             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\eyecandy\EyecandyEntry.java:92: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+      return new ResourceLocation("mtrlte", path);
+             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\eyecandy\EyecandyBlocks.java:36: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation ENTITY_ID = new ResourceLocation("mtrlte", "eyecandy");
+                                                    ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\eyecandy\EyecandyRenderer.java:41: 错误: 已在方法 render(EyecandyBlockEntity,float,PoseStack,MultiBufferSource,int,int)中定义了变量 entry
+         EyecandyEntry entry = block.entry();
+                       ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\fangsu\FangsuPsdBlocks.java:25: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation ENTITY_ID = new ResourceLocation("mtrlte", "fangsu_psd_door");
+                                                    ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\fangsu\FangsuPsdBlocks.java:26: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation END_DOOR_ENTITY_ID = new ResourceLocation("mtrlte", "fangsu_psd_end_door");
+                                                             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\fangsu\FangsuPsdBlocks.java:27: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation GLASS_ENTITY_ID = new ResourceLocation("mtrlte", "fangsu_psd_glass");
+                                                          ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\fangsu\FangsuPsdBlocks.java:63: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+      return (Item)ITEMS.get(new ResourceLocation("mtrlte", def.id()));
+                             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\fangsu\FangsuPsdBlocks.java:67: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+      return (Item)ITEMS.get(new ResourceLocation("mtrlte", def.id()));
+                             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\fangsu\FangsuPsdBlocks.java:87: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+               ResourceLocation id = new ResourceLocation("mtrlte", def.id());
+                                     ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\fangsu\FangsuPsdBlocks.java:119: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+               ResourceLocation id = new ResourceLocation("mtrlte", def.id());
+                                     ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\fangsu\FangsuPsdGlassBlock.java:279: 错误: 已在方法 applyRelink(Level,BlockPos,boolean)中定义了变量 base
+         BlockState base = forceAuto ? (BlockState)((BlockState)state.setValue(AUTO_LEFT, true)).setValue(AUTO_RIGHT, true) : state;
+                    ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\fangsu\FangsuPsdEndDoorRenderer.java:36: 错误: 已在方法 render(FangsuPsdEndDoorEntity,float,PoseStack,MultiBufferSource,int,int)中定义了变量 progress
+            float progress = entity.progress(state, world == null ? 0L : world.getGameTime(), tickDelta);
+                  ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\fangsu\FangsuPsdGlassRenderer.java:40: 错误: 已在方法 render(FangsuPsdGlassEntity,float,PoseStack,MultiBufferSource,int,int)中定义了变量 def
+         FangsuPsdGlassDef def = block.def();
+                           ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\fangsu\FangsuPsdRenderer.java:37: 错误: 已在方法 render(FangsuPsdDoorEntity,float,PoseStack,MultiBufferSource,int,int)中定义了变量 progress
+            float progress = entity.progress(world == null ? 0L : world.getGameTime(), tickDelta);
+                  ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\machine\XiamenBalanceMachineBlock.java:39: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+         world.playSound((Player)null, pos, SoundEvent.createVariableRangeEvent(new ResourceLocation("mtrlte", "ticket_processor_entry")), SoundSource.BLOCKS, 0.7F, 1.0F);
+                                                                                ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\machine\XiamenMachines.java:21: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation TICKET_ID = new ResourceLocation("mtrlte", "ticket_machine_xiamen");
+                                                    ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\machine\XiamenMachines.java:22: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation BALANCE_ID = new ResourceLocation("mtrlte", "balance_machine_xiamen");
+                                                     ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\machine\XiamenMachines.java:23: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation BALANCE_ENTITY_ID = new ResourceLocation("mtrlte", "balance_machine");
+                                                            ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PidsXiamenClient.java:18: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   private static final ResourceLocation RELOAD_ID = new ResourceLocation("mtrlte", "pids_xiamen_ads");
+                                                     ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PidsXiamenConfigScreen.java:26: 警告: [removal] ResourceLocation 中的 ResourceLocation(String) 已过时, 且标记为待删除
+   private static final ResourceLocation OPTIONS_BACKGROUND = new ResourceLocation("textures/gui/options_background.png");
+                                                              ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PidsXiamenConfigScreen.java:71: 错误: 已在方法 readEntity()中定义了变量 live
+               Set<Long> live = pids.getPlatformIds();
+                         ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PidsXiamenConfigScreen.java:268: 错误: 已在方法 sendToServer()中定义了变量 maxArrivals
+                  int maxArrivals = Math.max(0, pids.getMaxArrivals());
+                      ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PidsXiamenObjects.java:18: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation ENTITY_ID = new ResourceLocation("mtrlte", "pids_xiamen");
+                                                    ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PidsXiamenObjects.java:80: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+         pole = (PidsXiamenPoleBlock)Reg.block(new ResourceLocation("mtrlte", "pids_xiamen_pole"), new PidsXiamenPoleBlock(Properties.of(Material.METAL).strength(1.0F)));
+                                               ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PidsXiamenObjects.java:81: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+         poleItem = (Item)Reg.item(new ResourceLocation("mtrlte", "pids_xiamen_pole"), new BlockItem(pole, new net.minecraft.world.item.Item.Properties()));
+                                   ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PidsXiamenObjects.java:94: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+         LteLog.LOGGER.info("[lte] xiamen pids: metro={} brt={} pole={} be={}", new Object[]{new ResourceLocation("mtrlte", PidsXiamenBlock.Kind.METRO.id()), new ResourceLocation("mtrlte", PidsXiamenBlock.Kind.BRT.id()), new ResourceLocation("mtrlte", "pids_xiamen_pole"), ENTITY_ID});
+                                                                                             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PidsXiamenObjects.java:94: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+         LteLog.LOGGER.info("[lte] xiamen pids: metro={} brt={} pole={} be={}", new Object[]{new ResourceLocation("mtrlte", PidsXiamenBlock.Kind.METRO.id()), new ResourceLocation("mtrlte", PidsXiamenBlock.Kind.BRT.id()), new ResourceLocation("mtrlte", "pids_xiamen_pole"), ENTITY_ID});
+                                                                                                                                                              ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PidsXiamenObjects.java:94: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+         LteLog.LOGGER.info("[lte] xiamen pids: metro={} brt={} pole={} be={}", new Object[]{new ResourceLocation("mtrlte", PidsXiamenBlock.Kind.METRO.id()), new ResourceLocation("mtrlte", PidsXiamenBlock.Kind.BRT.id()), new ResourceLocation("mtrlte", "pids_xiamen_pole"), ENTITY_ID});
+                                                                                                                                                                                                                             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PidsXiamenObjects.java:99: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+      ResourceLocation id = new ResourceLocation("mtrlte", kind.id());
+                            ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PidsXiamenObjects.java:104: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+      ResourceLocation id = new ResourceLocation("mtrlte", kind.id());
+                            ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PidsXiamenRenderer.java:90: 错误: 已在方法 renderSafe(PidsXiamenBlockEntity,PoseStack,MultiBufferSource)中定义了变量 facing
+               Direction facing = PidsXiamenRenderer.IBlockFacing.of(world, pos);
+                         ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PsdLcdObjects.java:18: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation ID = new ResourceLocation("mtrlte", "psd_lcd_xiamen");
+                                             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\pids\PsdLcdRenderer.java:45: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   private static final ResourceLocation SOLID_TEXTURE = new ResourceLocation("mtrlte", "textures/block/white.png");
+                                                         ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\psl\PslObjects.java:27: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation ID = new ResourceLocation("mtrlte", "xiamen_psl");
+                                             ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\sign\StationSignObjects.java:67: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+      ResourceLocation identifier = new ResourceLocation("mtrlte", id);
+                                    ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\sign\WallSignObjects.java:60: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+            entityType = (BlockEntityType)Reg.blockEntityType(new ResourceLocation("mtrlte", "wall_sign_xiamen"), WallSignBlockEntity::new, xiamen.block(), jiaomei.block(), lte.block(), fuzhou.block(), shenzhen.block(), mtrHk.block(), shenzhenNew.block(), mtrCorp.block(), kcr.block());
+                                                              ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\sign\WallSignObjects.java:82: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+      ResourceLocation identifier = new ResourceLocation("mtrlte", id);
+                                    ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\sign\WallSignRenderer.java:41: 错误: 已在方法 brandOf(WallSignBlockEntity)中定义了变量 key
+                  String key = state.getBlock().toString();
+                         ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\ticket\XiamenTicketGateRenderer.java:63: 错误: 已在方法 render(XiamenTicketGateBlockEntity,float,PoseStack,MultiBufferSource,int,int)中定义了变量 consumer
+         VertexConsumer consumer = vertexConsumers.getBuffer(RawModelRenderer.cutoutLayer(mesh));
+                        ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\ticket\XiamenTicketGates.java:22: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   private static final ResourceLocation ENTITY_ID = new ResourceLocation("mtrlte", "ticket_gate");
+                                                     ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\ticket\XiamenTicketGates.java:98: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+         this.id = new ResourceLocation("mtrlte", path);
+                   ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\ticket\XiamenTicketGates.java:121: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+         this.id = new ResourceLocation("mtrlte", path);
+                   ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\ticket\XiamenTicketGateSounds.java:11: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation CRT_TICKET_ID = new ResourceLocation("mtrlte", "crt_ticket");
+                                                        ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\ticket\XiamenTicketGateSounds.java:12: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation CRT_TICKET_ERROR_ID = new ResourceLocation("mtrlte", "crt_ticket_error");
+                                                              ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\XiamenObjects.java:32: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation PSD_DOOR_BE_ID = new ResourceLocation("mtrlte", "psd_door_");
+                                                         ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\XiamenObjects.java:33: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation PSD_TOP_BE_ID = new ResourceLocation("mtrlte", "psd_top_");
+                                                        ^
+D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\XiamenObjects.java:34: 警告: [removal] ResourceLocation 中的 ResourceLocation(String,String) 已过时, 且标记为待删除
+   public static final ResourceLocation APG_DOOR_BE_ID = new ResourceLocation("mtrlte", "apg_door_");
+                                                         ^
+注: 某些输入文件使用或覆盖了已过时的 API。
+注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
+注: D:\MC-MTR-JS\mtr-headlight\forge-v1.19.4\src\main\java-gen\dev\js\mtrheadlight\xiamen\XiamenObjects.java 额外使用或覆盖了标记为待删除的已过时 API。
+注: 某些输入文件使用了未经检查或不安全的操作。
+注: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
+29 个错误
+100 个警告
+
+> Task :compileJava FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava'.
+> Compilation failed; see the compiler error output for details.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+
+* Get more help at https://help.gradle.org
+
+BUILD FAILED in 17s
+1 actionable task: 1 executed

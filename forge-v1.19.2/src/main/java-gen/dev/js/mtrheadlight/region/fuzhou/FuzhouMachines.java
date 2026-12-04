@@ -59,6 +59,6 @@ public final class FuzhouMachines {
    }
 
    private static net.minecraft.world.level.block.state.BlockBehaviour.Properties machineSettings() {
-      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL).color(MaterialColor.METAL).requiresCorrectToolForDrops().strength(2.0F, 6.0F).noOcclusion().lightLevel((state) -> FuzhouMachineBlock.isUpper(state) ? 7 : 6).sound(SoundType.METAL);
+      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL, MaterialColor.METAL).requiresCorrectToolForDrops().strength(2.0F, 6.0F).noOcclusion().lightLevel((state) -> FuzhouMachineBlock.isUpper(state) ? 7 : 6).sound(SoundType.METAL);
    }
 }

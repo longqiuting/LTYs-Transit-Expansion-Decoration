@@ -4,17 +4,17 @@ import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.machine.MachineConfigNet;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.ModifyEntries;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.Material;
 import net.minecraft.world.level.material.MaterialColor;
 
@@ -50,13 +50,13 @@ public final class XiamenMachines {
          registered = true;
          MachineConfigNet.register();
          ticket = (XiamenTicketMachineBlock)Registry.register(BuiltInRegistries.BLOCK, TICKET_ID, new XiamenTicketMachineBlock(settings()));
-         ticketItem = (Item)Registry.register(BuiltInRegistries.ITEM, TICKET_ID, new BlockItem(ticket, new Item.Properties()));
+         ticketItem = (Item)Registry.register(BuiltInRegistries.ITEM, TICKET_ID, new BlockItem(ticket, new Properties()));
          balance = (XiamenBalanceMachineBlock)Registry.register(BuiltInRegistries.BLOCK, BALANCE_ID, new XiamenBalanceMachineBlock(settings()));
-         balanceItem = (Item)Registry.register(BuiltInRegistries.ITEM, BALANCE_ID, new BlockItem(balance, new Item.Properties()));
+         balanceItem = (Item)Registry.register(BuiltInRegistries.ITEM, BALANCE_ID, new BlockItem(balance, new Properties()));
          balanceEntityType = (BlockEntityType)Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, BALANCE_ENTITY_ID, FabricBlockEntityTypeBuilder.create(XiamenBalanceMachineBlockEntity::new, new Block[]{balance}).build());
 
          try {
-            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((ItemGroupEvents.ModifyEntries)(entries) -> {
+            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((ModifyEntries)(entries) -> {
                entries.method_45421(ticketItem);
                entries.method_45421(balanceItem);
             });
@@ -68,7 +68,7 @@ public final class XiamenMachines {
       }
    }
 
-   private static BlockBehaviour.Properties settings() {
-      return Properties.of(Material.METAL).color(MaterialColor.METAL).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
+   private static net.minecraft.world.level.block.state.BlockBehaviour.Properties settings() {
+      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL).color(MaterialColor.METAL).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
    }
 }

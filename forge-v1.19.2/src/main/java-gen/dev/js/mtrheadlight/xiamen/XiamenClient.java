@@ -1,6 +1,4 @@
 package dev.js.mtrheadlight.xiamen;
-import dev.js.mtrheadlight.forge.platform.Net;
-import dev.js.mtrheadlight.forge.platform.Ticks;
 
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.bind.PidsStationResolver;
@@ -33,8 +31,12 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.level.block.Block;
+import dev.js.mtrheadlight.forge.platform.Net;
+import dev.js.mtrheadlight.forge.platform.Ticks;
 
 public final class XiamenClient implements ClientInit {
+   private static boolean PENDING_TEXTURE_CLEAR;
+
    public void onInitializeClient() {
       try {
          DecorConfig.load();
@@ -170,7 +172,4 @@ public final class XiamenClient implements ClientInit {
 
       }
    }
-
-   /** 断线后延迟到下一个 tick 末尾再释放动态贴图（避开本帧排队的贴图上传）。 */
-   private static boolean PENDING_TEXTURE_CLEAR;
 }

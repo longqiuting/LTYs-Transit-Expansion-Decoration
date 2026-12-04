@@ -56,7 +56,7 @@ public class LiquidScannerBlockEntity extends BlockEntity {
       this.setChanged();
    }
 
-   protected void saveAdditional(CompoundTag nbt) {
+   public void saveAdditional(CompoundTag nbt) {
       super.saveAdditional(nbt);
       nbt.putBoolean("configured", this.configured);
       nbt.putInt("ListVersion", 1);

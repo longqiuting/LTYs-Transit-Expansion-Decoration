@@ -3,17 +3,17 @@ package dev.js.mtrheadlight.region.hk;
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.region.RegionalTabs;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.ModifyEntries;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.Material;
 import net.minecraft.world.level.material.MaterialColor;
 
@@ -42,14 +42,14 @@ public final class HkDestinationLights {
       if (!registered) {
          registered = true;
          block = (HkDestinationLightBlock)Registry.register(BuiltInRegistries.BLOCK, ID, new HkDestinationLightBlock(settings()));
-         item = (Item)Registry.register(BuiltInRegistries.ITEM, ID, new BlockItem(block, new Item.Properties()));
+         item = (Item)Registry.register(BuiltInRegistries.ITEM, ID, new BlockItem(block, new Properties()));
          fullBlock = (HkDestinationLightFullBlock)Registry.register(BuiltInRegistries.BLOCK, FULL_ID, new HkDestinationLightFullBlock(settings()));
-         Item fullItem = (Item)Registry.register(BuiltInRegistries.ITEM, FULL_ID, new BlockItem(fullBlock, new Item.Properties()));
+         Item fullItem = (Item)Registry.register(BuiltInRegistries.ITEM, FULL_ID, new BlockItem(fullBlock, new Properties()));
          entityType = (BlockEntityType)Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ID, FabricBlockEntityTypeBuilder.create(HkDestinationLightBlockEntity::new, new Block[]{block, fullBlock}).build());
 
          try {
-            ItemGroupEvents.modifyEntriesEvent(RegionalTabs.MTR_HK_TAB_ID).register((ItemGroupEvents.ModifyEntries)(entries) -> entries.method_45421(item));
-            ItemGroupEvents.modifyEntriesEvent(RegionalTabs.MTR_HK_TAB_ID).register((ItemGroupEvents.ModifyEntries)(entries) -> entries.method_45421(fullItem));
+            ItemGroupEvents.modifyEntriesEvent(RegionalTabs.MTR_HK_TAB_ID).register((ModifyEntries)(entries) -> entries.method_45421(item));
+            ItemGroupEvents.modifyEntriesEvent(RegionalTabs.MTR_HK_TAB_ID).register((ModifyEntries)(entries) -> entries.method_45421(fullItem));
          } catch (Throwable var2) {
             LteLog.LOGGER.warn("[lte] destination light could not be added to the MTR HK tab", var2);
          }
@@ -58,7 +58,7 @@ public final class HkDestinationLights {
       }
    }
 
-   private static BlockBehaviour.Properties settings() {
-      return Properties.of(Material.METAL).color(MaterialColor.COLOR_BLACK).strength(1.0F, 3.0F).noOcclusion().lightLevel((state) -> 9).sound(SoundType.METAL);
+   private static net.minecraft.world.level.block.state.BlockBehaviour.Properties settings() {
+      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL).color(MaterialColor.COLOR_BLACK).strength(1.0F, 3.0F).noOcclusion().lightLevel((state) -> 9).sound(SoundType.METAL);
    }
 }

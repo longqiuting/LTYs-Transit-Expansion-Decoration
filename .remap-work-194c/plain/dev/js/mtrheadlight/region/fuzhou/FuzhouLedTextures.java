@@ -52,10 +52,10 @@ public final class FuzhouLedTextures {
       long now = System.currentTimeMillis();
       if (now - lastSweep >= 5000L) {
          lastSweep = now;
-         Iterator<Map.Entry<String, FuzhouLedTextures.Entry>> it = ENTRIES.entrySet().iterator();
+         Iterator<java.util.Map.Entry<String, FuzhouLedTextures.Entry>> it = ENTRIES.entrySet().iterator();
 
          while(it.hasNext()) {
-            FuzhouLedTextures.Entry entry = (FuzhouLedTextures.Entry)((Map.Entry)it.next()).getValue();
+            FuzhouLedTextures.Entry entry = (FuzhouLedTextures.Entry)((java.util.Map.Entry)it.next()).getValue();
             if (now - entry.lastUse > 10000L) {
                it.remove();
                destroy(entry);

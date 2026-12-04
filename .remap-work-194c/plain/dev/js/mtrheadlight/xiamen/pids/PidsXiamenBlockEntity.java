@@ -2,14 +2,14 @@ package dev.js.mtrheadlight.xiamen.pids;
 
 import java.util.Arrays;
 import java.util.List;
-import mtr.data.IPIDS;
+import mtr.data.IPIDS.TileEntityPIDS;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class PidsXiamenBlockEntity extends IPIDS.TileEntityPIDS {
+public class PidsXiamenBlockEntity extends TileEntityPIDS {
    private static final String ADVERTISEMENT_INDEX_TAG = "xiamen_advertisement_index";
    private static final String AD_CATEGORIES_TAG = "xiamen_ad_categories";
    private int advertisementIndex;

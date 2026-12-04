@@ -52,6 +52,6 @@ public final class HkMosaicTiles {
    }
 
    private static net.minecraft.world.level.block.state.BlockBehaviour.Properties settings() {
-      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.STONE).color(MaterialColor.COLOR_LIGHT_GRAY).strength(1.5F, 6.0F).sound(SoundType.STONE);
+      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.STONE, MaterialColor.COLOR_LIGHT_GRAY).strength(1.5F, 6.0F).sound(SoundType.STONE);
    }
 }

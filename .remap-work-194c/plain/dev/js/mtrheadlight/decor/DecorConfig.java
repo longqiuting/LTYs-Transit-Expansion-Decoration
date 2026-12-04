@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Map.Entry;
 import net.fabricmc.loader.api.FabricLoader;
 
 public final class DecorConfig {
@@ -97,7 +98,7 @@ public final class DecorConfig {
 
          JsonElement colors = legacy.get("lineColors");
          if (colors != null && colors.isJsonObject()) {
-            for(Map.Entry<String, JsonElement> e : colors.getAsJsonObject().entrySet()) {
+            for(Entry<String, JsonElement> e : colors.getAsJsonObject().entrySet()) {
                JsonElement v = (JsonElement)e.getValue();
                if (v != null && v.isJsonPrimitive()) {
                   cfg.lineColors.put((String)e.getKey(), v.getAsString());
@@ -115,7 +116,7 @@ public final class DecorConfig {
 
          JsonElement doorByLine = legacy.get("doorLightByLine");
          if (doorByLine != null && doorByLine.isJsonObject()) {
-            for(Map.Entry<String, JsonElement> e : doorByLine.getAsJsonObject().entrySet()) {
+            for(Entry<String, JsonElement> e : doorByLine.getAsJsonObject().entrySet()) {
                JsonElement v = (JsonElement)e.getValue();
                if (v != null && v.isJsonPrimitive()) {
                   cfg.doorLightByLine.put((String)e.getKey(), v.getAsString());

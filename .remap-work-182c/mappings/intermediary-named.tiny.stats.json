@@ -1,0 +1,60 @@
+{
+  "proguard": {
+    "classes": 6399,
+    "members": 82708,
+    "duplicateMemberKeys": 0,
+    "unparsedMemberLines": 0
+  },
+  "intermediary": {
+    "classes": 6391,
+    "classesMatched": 6352,
+    "methods": 29686,
+    "methodsMatched": 29464,
+    "fields": 28654,
+    "fieldsMatched": 28475
+  },
+  "unmatchedClassSamples": [
+    "net/minecraft/util/profiling/jfr/event/ServerTickTimeEvent",
+    "net/minecraft/util/profiling/jfr/event/ServerTickTimeEvent$a",
+    "net/minecraft/server/Main",
+    "net/minecraft/server/Main$1",
+    "net/minecraft/util/profiling/jfr/event/NetworkSummaryEvent",
+    "net/minecraft/util/profiling/jfr/event/NetworkSummaryEvent$a",
+    "net/minecraft/util/profiling/jfr/event/NetworkSummaryEvent$b",
+    "net/minecraft/server/MinecraftServer",
+    "net/minecraft/server/MinecraftServer$a",
+    "net/minecraft/server/MinecraftServer$b",
+    "net/minecraft/server/MinecraftServer$b$1",
+    "net/minecraft/server/MinecraftServer$1",
+    "net/minecraft/data/Main",
+    "net/minecraft/util/profiling/jfr/event/ChunkGenerationEvent",
+    "net/minecraft/util/profiling/jfr/event/ChunkGenerationEvent$a",
+    "net/minecraft/client/ClientBrandRetriever",
+    "net/minecraft/client/main/Main",
+    "net/minecraft/client/main/Main$1",
+    "net/minecraft/client/main/Main$3",
+    "com/mojang/blaze3d/platform/GlStateManager"
+  ],
+  "unmatchedMemberSamples": [
+    "f net/minecraft/util/profiling/jfr/event/ServerTickTimeEvent$a.a Ljava/lang/String;",
+    "m net/minecraft/server/Main.a(Ldkp$a;)Lcaj;",
+    "m net/minecraft/server/Main.a()Z",
+    "f net/minecraft/server/Main.a Lorg/slf4j/Logger;",
+    "m net/minecraft/server/Main.a(Ldkp$a;Ljoptsimple/OptionSet;Ljoptsimple/OptionSpec;Lacz;Ljoptsimple/OptionSpec;Laga;Lcaj;)Lcom/mojang/datafixers/util/Pair;",
+    "m net/minecraft/server/Main.a(Ldkp$a;Lafn;Lzk;Lacz;Lcom/mojang/authlib/minecraft/MinecraftSessionService;Lcom/mojang/authlib/GameProfileRepository;Lagj;Ljoptsimple/OptionSet;Ljoptsimple/OptionSpec;Ljoptsimple/OptionSpec;Ljoptsimple/OptionSpec;Ljoptsimple/OptionSpec;Ljoptsimple/OptionSpec;Ljoptsimple/OptionSpec;Ljava/lang/Thread;)Lacx;",
+    "m net/minecraft/server/Main.a(Ldkp$a;Lcom/mojang/datafixers/DataFixer;ZLjava/util/function/BooleanSupplier;Lcut;)V",
+    "f net/minecraft/server/Main$1.a Lacx;",
+    "f net/minecraft/util/profiling/jfr/event/NetworkSummaryEvent$a.c Ljava/lang/String;",
+    "f net/minecraft/util/profiling/jfr/event/NetworkSummaryEvent$a.b Ljava/lang/String;",
+    "f net/minecraft/util/profiling/jfr/event/NetworkSummaryEvent$a.a Ljava/lang/String;",
+    "f net/minecraft/util/profiling/jfr/event/NetworkSummaryEvent$a.e Ljava/lang/String;",
+    "f net/minecraft/util/profiling/jfr/event/NetworkSummaryEvent$a.d Ljava/lang/String;",
+    "m net/minecraft/util/profiling/jfr/event/NetworkSummaryEvent$b.b(I)V",
+    "f net/minecraft/util/profiling/jfr/event/NetworkSummaryEvent$b.d Ljava/util/concurrent/atomic/AtomicInteger;",
+    "f net/minecraft/util/profiling/jfr/event/NetworkSummaryEvent$b.c Ljava/util/concurrent/atomic/AtomicLong;",
+    "f net/minecraft/util/profiling/jfr/event/NetworkSummaryEvent$b.b Ljava/util/concurrent/atomic/AtomicInteger;",
+    "f net/minecraft/util/profiling/jfr/event/NetworkSummaryEvent$b.a Ljava/util/concurrent/atomic/AtomicLong;",
+    "m net/minecraft/util/profiling/jfr/event/NetworkSummaryEvent$b.a()V",
+    "f net/minecraft/util/profiling/jfr/event/NetworkSummaryEvent$b.e Lnet/minecraft/util/profiling/jfr/event/NetworkSummaryEvent;"
+  ]
+}

@@ -1,5 +1,4 @@
 package dev.js.mtrheadlight.xiamen.psl;
-import dev.js.mtrheadlight.forge.platform.Ticks;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
 import dev.js.mtrheadlight.LteLog;
@@ -21,6 +20,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.Material;
 import net.minecraft.world.level.material.MaterialColor;
+import dev.js.mtrheadlight.forge.platform.Ticks;
 
 public final class PslObjects {
    public static final String NAMESPACE = "mtrlte";

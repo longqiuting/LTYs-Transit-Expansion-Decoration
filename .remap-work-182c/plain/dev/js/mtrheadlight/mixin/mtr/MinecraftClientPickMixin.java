@@ -1,0 +1,31 @@
+package dev.js.mtrheadlight.mixin.mtr;
+
+import dev.js.mtrheadlight.region.fuzhou.FuzhouMachineCopy;
+import dev.js.mtrheadlight.region.hk.MosaicClipboard;
+import dev.js.mtrheadlight.xiamen.pids.PidsCopy;
+import net.minecraft.client.Minecraft;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin({Minecraft.class})
+public abstract class MinecraftClientPickMixin {
+   @Inject(
+      method = {"doItemPick"},
+      at = {@At("HEAD")},
+      cancellable = true
+   )
+   private void lte$copyProperties(CallbackInfo ci) {
+      if (FuzhouMachineCopy.tryCopy((Minecraft)this)) {
+         ci.cancel();
+      } else if (PidsCopy.tryCopy((Minecraft)this)) {
+         ci.cancel();
+      } else {
+         if (MosaicClipboard.tryCopy((Minecraft)this)) {
+            ci.cancel();
+         }
+
+      }
+   }
+}

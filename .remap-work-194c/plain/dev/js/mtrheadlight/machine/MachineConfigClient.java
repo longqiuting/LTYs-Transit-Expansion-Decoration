@@ -5,8 +5,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import mtr.client.ClientCache;
 import mtr.client.ClientData;
+import mtr.client.ClientCache.ColorNameTuple;
 import mtr.data.RailwayData;
 import mtr.data.Route;
 import mtr.data.Station;
@@ -50,9 +50,9 @@ public final class MachineConfigClient {
          long platformId = RailwayData.getClosePlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE, pos, 5, 3, 3);
          Station station = platformId == 0L ? null : (Station)ClientData.DATA_CACHE.platformIdToStation.get(platformId);
          if (station != null) {
-            Map<Integer, ClientCache.ColorNameTuple> routes = (Map)ClientData.DATA_CACHE.stationIdToRoutes.get(station.id);
+            Map<Integer, ColorNameTuple> routes = (Map)ClientData.DATA_CACHE.stationIdToRoutes.get(station.id);
             if (routes != null) {
-               for(ClientCache.ColorNameTuple tuple : routes.values()) {
+               for(ColorNameTuple tuple : routes.values()) {
                   int rgb = tuple.color & 16777215;
                   if (rgb != 0) {
                      choices.putIfAbsent(rgb, new RouteChoice(rgb, tuple.name));

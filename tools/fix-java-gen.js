@@ -48,6 +48,7 @@ const TABLE = [
   { rel: 'dev/js/mtrheadlight/bind/MtrTiles.java', from: 'new LinkedHashSet((Set)value)', to: 'new LinkedHashSet<Long>((Set)value)', why: 'Set<Object> → Set<Long>：补类型参数' },
   { rel: 'dev/js/mtrheadlight/clock/ClockBlock.java', from: '? null : ClockBlockEntity::tick;', to: '? null : (BlockEntityTicker<T>)(BlockEntityTicker<ClockBlockEntity>)ClockBlockEntity::tick;', why: 'getTicker 三元式丢泛型 cast' },
   { rel: 'dev/js/mtrheadlight/xiamen/eyecandy/EyecandyBlock.java', from: '? EyecandyBlockEntity::tick : null;', to: '? (BlockEntityTicker<T>)(BlockEntityTicker<EyecandyBlockEntity>)EyecandyBlockEntity::tick : null;', why: 'getTicker 三元式丢泛型 cast' },
+  { rel: 'dev/js/mtrheadlight/pole/AmtrPoleBottomBlock.java', from: '? null : AmtrPoleBottomBlockEntity::tick;', to: '? null : (BlockEntityTicker<T>)(BlockEntityTicker<AmtrPoleBottomBlockEntity>)AmtrPoleBottomBlockEntity::tick;', why: 'getTicker 三元式丢泛型 cast（吊柱底块）' },
   { rel: 'dev/js/mtrheadlight/mixin/mtr/RouteAsyncScopeMixin.java', from: 'Object var4;', to: 'U var4;', why: 'lambda 返回值被擦成 Object（应为类型变量 U）' },
   // M4b-5：mixin 选择器从 yarn 名改成 Forge 生产环境实际的名字
   // （Forge 1.20.1 jar 里 MC 类名是 official，成员是 SRG；构造函数名不变，类名必须换）。

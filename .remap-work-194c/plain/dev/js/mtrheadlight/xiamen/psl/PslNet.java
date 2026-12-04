@@ -49,7 +49,8 @@ public final class PslNet {
                long platformId = buf.readLong();
                server.execute(() -> {
                   BlockEntity patt0$temp = player.getLevel().getBlockEntity(pos);
-                  if (patt0$temp instanceof PslBlockEntity psl) {
+                  if (patt0$temp instanceof PslBlockEntity) {
+                     PslBlockEntity psl = (PslBlockEntity)patt0$temp;
                      psl.setPlatformId(platformId);
                      player.displayClientMessage(Component.translatable("message.mtrlte.psl.platform_set"), true);
                   }
@@ -131,7 +132,8 @@ public final class PslNet {
    private static void mirror(ServerPlayer player, BlockPos pos, PslBlockEntity psl) {
       for(BlockPos peer : PslRegistry.peers(player.getLevel(), psl.platformId(), pos)) {
          BlockEntity var6 = player.getLevel().getBlockEntity(peer);
-         if (var6 instanceof PslBlockEntity other) {
+         if (var6 instanceof PslBlockEntity) {
+            PslBlockEntity other = (PslBlockEntity)var6;
             other.setIsolate(psl.isolated());
             other.setDesiredOpen(psl.desiredOpen());
          }
@@ -143,32 +145,32 @@ public final class PslNet {
       BlockEntity entity = player.getLevel().getBlockEntity(pos);
       if (entity instanceof PslBlockEntity) {
          PslBlockEntity psl = (PslBlockEntity)entity;
-         switch (action) {
-            case 0:
-               boolean isolated = !psl.isolated();
-               psl.setIsolate(isolated);
-               if (isolated) {
-                  PslDoors.applyIsolation(player.getLevel(), psl.platformId(), psl.desiredOpen(), true);
-               } else {
-                  PslDoors.clearIsolation(player.getLevel(), psl.platformId());
-               }
+         switch(action) {
+         case 0:
+            boolean isolated = !psl.isolated();
+            psl.setIsolate(isolated);
+            if (isolated) {
+               PslDoors.applyIsolation(player.getLevel(), psl.platformId(), psl.desiredOpen(), true);
+            } else {
+               PslDoors.clearIsolation(player.getLevel(), psl.platformId());
+            }
 
+            mirror(player, pos, psl);
+            player.displayClientMessage(Component.translatable(psl.isolated() ? "message.mtrlte.psl.isolated" : "message.mtrlte.psl.reset"), true);
+            break;
+         case 1:
+            if (psl.isolated()) {
+               psl.setDesiredOpen(true);
+               PslDoors.applyIsolation(player.getLevel(), psl.platformId(), true, true);
                mirror(player, pos, psl);
-               player.displayClientMessage(Component.translatable(psl.isolated() ? "message.mtrlte.psl.isolated" : "message.mtrlte.psl.reset"), true);
-               break;
-            case 1:
-               if (psl.isolated()) {
-                  psl.setDesiredOpen(true);
-                  PslDoors.applyIsolation(player.getLevel(), psl.platformId(), true, true);
-                  mirror(player, pos, psl);
-               }
-               break;
-            case 2:
-               if (psl.isolated()) {
-                  psl.setDesiredOpen(false);
-                  PslDoors.applyIsolation(player.getLevel(), psl.platformId(), false, true);
-                  mirror(player, pos, psl);
-               }
+            }
+            break;
+         case 2:
+            if (psl.isolated()) {
+               psl.setDesiredOpen(false);
+               PslDoors.applyIsolation(player.getLevel(), psl.platformId(), false, true);
+               mirror(player, pos, psl);
+            }
          }
 
       }

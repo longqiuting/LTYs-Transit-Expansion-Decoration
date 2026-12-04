@@ -7,10 +7,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Map.Entry;
 import mtr.data.DataCache;
 import mtr.data.RailwayData;
 import mtr.data.Route;
 import mtr.data.Station;
+import mtr.data.Route.RoutePlatform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 
@@ -103,7 +105,7 @@ public final class PoleColors {
          Station best = null;
          double bestDistance = Double.MAX_VALUE;
 
-         for(Map.Entry<BlockPos, Station> entry : map.entrySet()) {
+         for(Entry<BlockPos, Station> entry : map.entrySet()) {
             BlockPos other = (BlockPos)entry.getKey();
             Station station = (Station)entry.getValue();
             if (other != null && station != null && Math.abs(other.getX() - pos.getX()) <= 24 && Math.abs(other.getY() - pos.getY()) <= 24 && Math.abs(other.getZ() - pos.getZ()) <= 24) {
@@ -143,7 +145,7 @@ public final class PoleColors {
 
    private static boolean servesStation(DataCache cache, Route route, Station station) {
       if (route.platformIds != null && !route.platformIds.isEmpty() && cache != null) {
-         for(Route.RoutePlatform platform : route.platformIds) {
+         for(RoutePlatform platform : route.platformIds) {
             if (platform != null) {
                Station owner = (Station)cache.platformIdToStation.get(platform.platformId);
                if (owner != null && owner.id == station.id) {

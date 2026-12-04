@@ -27,7 +27,9 @@ import dev.js.mtrheadlight.xiamen.sz.ShenzhenRouteCache;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.EndTick;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.Disconnect;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -35,6 +37,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.level.block.Block;
 
 public final class XiamenClient implements ClientModInitializer {
+   private static boolean PENDING_TEXTURE_CLEAR;
+
    public void onInitializeClient() {
       try {
          DecorConfig.load();
@@ -132,15 +136,18 @@ public final class XiamenClient implements ClientModInitializer {
       client("drinks machine", () -> (new DrinksMachineClient()).onInitializeClient());
       client("clock", ClockClient::register);
       client("dynamic texture lifecycle", () -> {
-         ClientPlayConnectionEvents.DISCONNECT.register((ClientPlayConnectionEvents.Disconnect)(handler, mc) -> {
-            FuzhouLedTextures.clear();
-            PsdLcdTextures.clear();
-            PidsXiamenConsistTextures.clear();
-            DestinationColors.clear();
-            HkDestinationLightRenderer.clear();
-            PidsStationResolver.resetCaches();
-         });
-         ClientTickEvents.END_CLIENT_TICK.register((ClientTickEvents.EndTick)(mc) -> {
+         ClientPlayConnectionEvents.DISCONNECT.register((Disconnect)(handler, mc) -> PENDING_TEXTURE_CLEAR = true);
+         ClientTickEvents.END_CLIENT_TICK.register((EndTick)(mc) -> {
+            if (PENDING_TEXTURE_CLEAR) {
+               PENDING_TEXTURE_CLEAR = false;
+               FuzhouLedTextures.clear();
+               PsdLcdTextures.clear();
+               PidsXiamenConsistTextures.clear();
+               DestinationColors.clear();
+               HkDestinationLightRenderer.clear();
+               PidsStationResolver.resetCaches();
+            }
+
             FuzhouLedTextures.sweep();
             PsdLcdTextures.sweep();
             PidsXiamenConsistTextures.sweep();

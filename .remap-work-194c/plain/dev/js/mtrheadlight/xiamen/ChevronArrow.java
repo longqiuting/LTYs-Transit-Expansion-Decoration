@@ -3,8 +3,7 @@ package dev.js.mtrheadlight.xiamen;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.geom.Path2D;
-import java.awt.geom.Rectangle2D;
+import java.awt.geom.Path2D.Float;
 
 final class ChevronArrow {
    static final float INV_SQRT2 = 0.70710677F;
@@ -40,7 +39,7 @@ final class ChevronArrow {
       float backX = vertexX - sign * span;
       g.setColor(color);
       g.setStroke(new BasicStroke(thickness, 0, 0));
-      Path2D.Float v = new Path2D.Float();
+      Float v = new Float();
       v.moveTo(backX, cy - span);
       v.lineTo(vertexX, cy);
       v.lineTo(backX, cy + span);
@@ -50,7 +49,7 @@ final class ChevronArrow {
       float x0 = Math.min(tailX, shaftEnd);
       float w = Math.abs(shaftEnd - tailX);
       if (w > 0.5F) {
-         g.fill(new Rectangle2D.Float(x0, cy - half, w, thickness));
+         g.fill(new java.awt.geom.Rectangle2D.Float(x0, cy - half, w, thickness));
       }
 
    }

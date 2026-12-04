@@ -5,8 +5,10 @@ import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.EndTick;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.ModifyEntries;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -47,11 +49,11 @@ public final class PslObjects {
       if (!registered) {
          registered = true;
          block = (PslBlock)Registry.register(BuiltInRegistries.BLOCK, ID, new PslBlock(Properties.of(Material.METAL, MaterialColor.METAL).strength(2.0F, 6.0F).noOcclusion().sound(SoundType.METAL)));
-         Item item = (Item)Registry.register(BuiltInRegistries.ITEM, ID, new BlockItem(block, new Item.Properties()));
+         Item item = (Item)Registry.register(BuiltInRegistries.ITEM, ID, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
          entityType = (BlockEntityType)Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ID, FabricBlockEntityTypeBuilder.create(PslBlockEntity::new, new Block[]{block}).build());
 
          try {
-            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((ItemGroupEvents.ModifyEntries)(entries) -> entries.method_45421(item));
+            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((ModifyEntries)(entries) -> entries.method_45421(item));
          } catch (Throwable var2) {
             LteLog.LOGGER.warn("[lte] psl could not be added to the Xiamen tab", var2);
          }
@@ -63,7 +65,7 @@ public final class PslObjects {
 
    public static void registerClient() {
       try {
-         ClientTickEvents.END_CLIENT_TICK.register((ClientTickEvents.EndTick)(client) -> {
+         ClientTickEvents.END_CLIENT_TICK.register((EndTick)(client) -> {
             if (client.level != null && ++clientReapply % 10 == 0) {
                PslDoorOverride.entries(client.level).forEach((key, open) -> {
                   BlockPos pos = BlockPos.of(key);

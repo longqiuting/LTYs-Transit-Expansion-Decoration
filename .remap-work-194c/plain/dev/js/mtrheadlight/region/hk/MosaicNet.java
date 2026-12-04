@@ -41,7 +41,8 @@ public final class MosaicNet {
 
                server.execute(() -> {
                   BlockEntity entity = player.getLevel().getBlockEntity(pos);
-                  if (entity instanceof MosaicTileBlockEntity mosaic) {
+                  if (entity instanceof MosaicTileBlockEntity) {
+                     MosaicTileBlockEntity mosaic = (MosaicTileBlockEntity)entity;
                      mosaic.apply(indices, rgb);
                   }
 
@@ -56,12 +57,14 @@ public final class MosaicNet {
                BlockPos pos = buf.readBlockPos();
                server.execute(() -> {
                   BlockEntity patt0$temp = player.getLevel().getBlockEntity(pos);
-                  if (patt0$temp instanceof MosaicTileBlockEntity mosaic) {
+                  if (patt0$temp instanceof MosaicTileBlockEntity) {
                      MosaicTileBlockEntity mosaic;
                      label24: {
+                        mosaic = (MosaicTileBlockEntity)patt0$temp;
                         stack = player.getMainHandItem();
                         Item patt1$temp = stack.getItem();
-                        if (patt1$temp instanceof BlockItem item) {
+                        if (patt1$temp instanceof BlockItem) {
+                           BlockItem item = (BlockItem)patt1$temp;
                            if (item.getBlock() == HkMosaicTiles.block()) {
                               break label24;
                            }

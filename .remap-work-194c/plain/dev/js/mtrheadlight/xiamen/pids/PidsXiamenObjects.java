@@ -3,6 +3,7 @@ package dev.js.mtrheadlight.xiamen.pids;
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.ModifyEntries;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -60,7 +61,8 @@ public final class PidsXiamenObjects {
 
    public static PidsXiamenBlock.Kind kindOf(Block block) {
       PidsXiamenBlock.Kind var10000;
-      if (block instanceof PidsXiamenBlock pids) {
+      if (block instanceof PidsXiamenBlock) {
+         PidsXiamenBlock pids = (PidsXiamenBlock)block;
          var10000 = pids.kind();
       } else {
          var10000 = null;
@@ -78,11 +80,11 @@ public final class PidsXiamenObjects {
          brt = register(PidsXiamenBlock.Kind.BRT);
          brtItem = registerItem(PidsXiamenBlock.Kind.BRT, brt);
          pole = (PidsXiamenPoleBlock)Registry.register(BuiltInRegistries.BLOCK, new ResourceLocation("mtrlte", "pids_xiamen_pole"), new PidsXiamenPoleBlock(Properties.of(Material.METAL).strength(1.0F)));
-         poleItem = (Item)Registry.register(BuiltInRegistries.ITEM, new ResourceLocation("mtrlte", "pids_xiamen_pole"), new BlockItem(pole, new Item.Properties()));
+         poleItem = (Item)Registry.register(BuiltInRegistries.ITEM, new ResourceLocation("mtrlte", "pids_xiamen_pole"), new BlockItem(pole, new net.minecraft.world.item.Item.Properties()));
          entityType = (BlockEntityType)Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ENTITY_ID, FabricBlockEntityTypeBuilder.create(PidsXiamenBlockEntity::new, new Block[]{metro, brt}).build());
 
          try {
-            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((ItemGroupEvents.ModifyEntries)(entries) -> {
+            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((ModifyEntries)(entries) -> {
                entries.method_45421(metroItem);
                entries.method_45421(brtItem);
                entries.method_45421(poleItem);
@@ -102,6 +104,6 @@ public final class PidsXiamenObjects {
 
    private static Item registerItem(PidsXiamenBlock.Kind kind, PidsXiamenBlock block) {
       ResourceLocation id = new ResourceLocation("mtrlte", kind.id());
-      return (Item)Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties()));
+      return (Item)Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
    }
 }

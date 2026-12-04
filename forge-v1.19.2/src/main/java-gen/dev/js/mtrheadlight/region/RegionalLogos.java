@@ -147,7 +147,7 @@ public final class RegionalLogos {
    }
 
    private static LogoBlock registerBlock(ResourceLocation id) {
-      LogoBlock block = new LogoBlock(Properties.of(Material.METAL).color(MaterialColor.METAL).requiresCorrectToolForDrops().destroyTime(2.0F).lightLevel((state) -> 10));
+      LogoBlock block = new LogoBlock(Properties.of(Material.METAL, MaterialColor.METAL).requiresCorrectToolForDrops().destroyTime(2.0F).lightLevel((state) -> 10));
       return Reg.block(id, block);
    }
 

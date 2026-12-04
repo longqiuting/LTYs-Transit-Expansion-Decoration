@@ -69,7 +69,8 @@ public final class ClockNet {
    }
 
    public static void sendConfig(Level world, BlockPos pos, ClockConfig cfg) {
-      if (world instanceof ServerLevel serverWorld) {
+      if (world instanceof ServerLevel) {
+         ServerLevel serverWorld = (ServerLevel)world;
          if (pos != null && cfg != null) {
             for(ServerPlayer player : PlayerLookup.tracking(serverWorld, pos)) {
                if (ServerPlayNetworking.canSend(player, ID)) {

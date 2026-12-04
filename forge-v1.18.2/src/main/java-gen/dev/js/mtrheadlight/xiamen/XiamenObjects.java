@@ -1,9 +1,9 @@
 package dev.js.mtrheadlight.xiamen;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.TabIcons;
 import dev.js.mtrheadlight.compat.FabricItemGroup;
 import dev.js.mtrheadlight.compat.ItemGroupEvents;
-import dev.js.mtrheadlight.decor.LtedCoreItems;
 import dev.js.mtrheadlight.region.RegionalTabs;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -163,10 +163,11 @@ public final class XiamenObjects {
          psdTopEntityType = (BlockEntityType)Reg.blockEntityType(PSD_TOP_BE_ID, XiamenPsdBlocks.TileEntityXiamenPSDTop::new, blocksOf((s) -> s.top));
          apgDoorEntityType = (BlockEntityType)Reg.blockEntityType(APG_DOOR_BE_ID, XiamenPsdBlocks.TileEntityXiamenAPGDoor::new, blocksOf((s) -> s.apgDoor));
          apgGlassEntityType = (BlockEntityType)Reg.blockEntityType(APG_GLASS_BE_ID, XiamenPsdBlocks.TileEntityXiamenAPGGlass::new, apgGlassBlocks());
-         coreTab = FabricItemGroup.builder(CORE_TAB_ID).displayName(new TranslatableComponent("itemGroup.mtrlte.core")).icon(() -> new ItemStack(set(XiamenLine.L1).doorItem)).build();
+         TabIcons.register();
+         coreTab = FabricItemGroup.builder(CORE_TAB_ID).displayName(new TranslatableComponent("itemGroup.mtrlte.core")).icon(() -> new ItemStack(TabIcons.core())).build();
          genericTab = FabricItemGroup.builder(GENERIC_DECOR_TAB_ID).displayName(new TranslatableComponent("itemGroup.mtrlte.generic_decor")).icon(() -> {
-            Item dashboard = LtedCoreItems.dashboard();
-            return dashboard == null ? ItemStack.EMPTY : new ItemStack(dashboard);
+            Item bike = (Item)Registry.ITEM.get(new ResourceLocation("mtrlte", "eyecandy_shared_bike_luotianyi"));
+            return bike == null ? ItemStack.EMPTY : new ItemStack(bike);
          }).build();
          ItemGroupEvents.modifyEntriesEvent(CORE_TAB_ID).register((entries) -> {
             for(XiamenLine line : XiamenLine.values()) {
@@ -266,6 +267,10 @@ public final class XiamenObjects {
 
    public static CreativeModeTab tab() {
       return coreTab;
+   }
+
+   public static CreativeModeTab genericTab() {
+      return genericTab;
    }
 
    static {

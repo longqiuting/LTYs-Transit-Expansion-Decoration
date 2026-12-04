@@ -3,11 +3,13 @@ package dev.js.mtrheadlight.clock;
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.ModifyEntries;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
@@ -38,13 +40,13 @@ public final class ClockObjects {
       if (!registered) {
          registered = true;
          clock = (ClockBlock)Registry.register(BuiltInRegistries.BLOCK, CLOCK_ID, new ClockBlock());
-         clockItem = (Item)Registry.register(BuiltInRegistries.ITEM, CLOCK_ID, new ClockItem(clock, new Item.Properties()));
+         clockItem = (Item)Registry.register(BuiltInRegistries.ITEM, CLOCK_ID, new ClockItem(clock, new Properties()));
          entityType = (BlockEntityType)Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, CLOCK_ID, FabricBlockEntityTypeBuilder.create(ClockBlockEntity::new, new Block[]{clock}).build());
          ClockNet.register();
          ClockGlobalNet.register();
 
          try {
-            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((ItemGroupEvents.ModifyEntries)(entries) -> entries.method_45421(clockItem));
+            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.GENERIC_DECOR_TAB_ID).register((ModifyEntries)(entries) -> entries.method_45421(clockItem));
          } catch (Throwable var1) {
             LteLog.LOGGER.warn("[lte] clock could not be added to the core tab", var1);
          }

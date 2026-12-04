@@ -20,13 +20,13 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 public class MosaicTileBlock extends Block implements EntityBlock {
-   public MosaicTileBlock(BlockBehaviour.Properties settings) {
+   public MosaicTileBlock(Properties settings) {
       super(settings);
    }
 
@@ -34,7 +34,8 @@ public class MosaicTileBlock extends Block implements EntityBlock {
       return RenderShape.MODEL;
    }
 
-   public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+   @Nullable
+   public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
       return new MosaicTileBlockEntity(pos, state);
    }
 

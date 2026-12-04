@@ -105,18 +105,18 @@ public final class PslAdapters {
    private static Field findField(Class<?> type, String name) {
       Object[] cached = CLASS_CACHE.computeIfAbsent(type, (t) -> new Object[6]);
       byte var10000;
-      switch (name) {
-         case "isolation":
-            var10000 = 0;
-            break;
-         case "doorTarget":
-            var10000 = 1;
-            break;
-         case "doorValue":
-            var10000 = 2;
-            break;
-         default:
-            var10000 = -1;
+      switch(name) {
+      case "isolation":
+         var10000 = 0;
+         break;
+      case "doorTarget":
+         var10000 = 1;
+         break;
+      case "doorValue":
+         var10000 = 2;
+         break;
+      default:
+         var10000 = -1;
       }
 
       int slot = var10000;
@@ -179,7 +179,8 @@ public final class PslAdapters {
                setField(entity, "doorTarget", open);
                Object raw = getField(entity, "doorValue");
                float var10000;
-               if (raw instanceof Float f) {
+               if (raw instanceof Float) {
+                  Float f = (Float)raw;
                   var10000 = f;
                } else {
                   var10000 = open ? 0.0F : 1.0F;

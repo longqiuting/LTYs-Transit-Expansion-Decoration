@@ -83,7 +83,7 @@ public final class ChargerObjects {
    }
 
    private static net.minecraft.world.level.block.state.BlockBehaviour.Properties settings(boolean glowing) {
-      net.minecraft.world.level.block.state.BlockBehaviour.Properties settings = net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL).color(MaterialColor.COLOR_YELLOW).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
+      net.minecraft.world.level.block.state.BlockBehaviour.Properties settings = net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL, MaterialColor.COLOR_YELLOW).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
       return glowing ? settings.lightLevel((state) -> 7) : settings;
    }
 }

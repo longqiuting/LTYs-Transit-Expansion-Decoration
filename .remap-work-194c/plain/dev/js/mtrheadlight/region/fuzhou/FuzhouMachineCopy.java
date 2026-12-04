@@ -57,7 +57,8 @@ public final class FuzhouMachineCopy {
 
       for(BlockPos candidate : neighbours(player.getLevel(), pos)) {
          BlockEntity var6 = player.getLevel().getBlockEntity(candidate);
-         if (var6 instanceof FuzhouMachineBlockEntity found) {
+         if (var6 instanceof FuzhouMachineBlockEntity) {
+            FuzhouMachineBlockEntity found = (FuzhouMachineBlockEntity)var6;
             machine = found;
             break;
          }
@@ -97,12 +98,14 @@ public final class FuzhouMachineCopy {
       for(BlockPos candidate : neighbours(player.getLevel(), pos)) {
          BlockState state = player.getLevel().getBlockState(candidate);
          Block stack = state.getBlock();
-         if (stack instanceof XiamenTicketMachineBlock block) {
+         if (stack instanceof XiamenTicketMachineBlock) {
             XiamenTicketMachineBlock block;
             label16: {
+               block = (XiamenTicketMachineBlock)stack;
                stack = player.getMainHandItem();
                Item var8 = stack.getItem();
-               if (var8 instanceof BlockItem item) {
+               if (var8 instanceof BlockItem) {
+                  BlockItem item = (BlockItem)var8;
                   if (item.getBlock() == block) {
                      break label16;
                   }

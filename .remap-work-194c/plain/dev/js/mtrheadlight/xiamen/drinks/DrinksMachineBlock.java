@@ -32,9 +32,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -59,11 +59,11 @@ public class DrinksMachineBlock extends HorizontalDirectionalBlock implements En
    private final boolean top;
    private final DrinksMachineBlock.Variant variant;
 
-   public DrinksMachineBlock(BlockBehaviour.Properties settings, boolean top, String tooltipKey) {
+   public DrinksMachineBlock(Properties settings, boolean top, String tooltipKey) {
       this(settings, top, tooltipKey, DrinksMachineBlock.Variant.SINGLE);
    }
 
-   public DrinksMachineBlock(BlockBehaviour.Properties settings, boolean top, String tooltipKey, DrinksMachineBlock.Variant variant) {
+   public DrinksMachineBlock(Properties settings, boolean top, String tooltipKey, DrinksMachineBlock.Variant variant) {
       super(settings);
       this.top = top;
       this.tooltipKey = tooltipKey;
@@ -100,7 +100,7 @@ public class DrinksMachineBlock extends HorizontalDirectionalBlock implements En
       }
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{FACING});
       if (!this.top) {
          builder.add(new Property[]{OPEN});
@@ -129,18 +129,18 @@ public class DrinksMachineBlock extends HorizontalDirectionalBlock implements En
       double y2 = (double)b[4];
       double z2 = (double)b[5];
       VoxelShape var10000;
-      switch (quarterTurns & 3) {
-         case 1:
-            var10000 = box(16.0D - z2, y1, x1, 16.0D - z1, y2, x2);
-            break;
-         case 2:
-            var10000 = box(16.0D - x2, y1, 16.0D - z2, 16.0D - x1, y2, 16.0D - z1);
-            break;
-         case 3:
-            var10000 = box(z1, y1, 16.0D - x2, z2, y2, 16.0D - x1);
-            break;
-         default:
-            var10000 = box(x1, y1, z1, x2, y2, z2);
+      switch(quarterTurns & 3) {
+      case 1:
+         var10000 = box(16.0D - z2, y1, x1, 16.0D - z1, y2, x2);
+         break;
+      case 2:
+         var10000 = box(16.0D - x2, y1, 16.0D - z2, 16.0D - x1, y2, 16.0D - z1);
+         break;
+      case 3:
+         var10000 = box(z1, y1, 16.0D - x2, z2, y2, 16.0D - x1);
+         break;
+      default:
+         var10000 = box(x1, y1, z1, x2, y2, z2);
       }
 
       return var10000;
@@ -152,18 +152,18 @@ public class DrinksMachineBlock extends HorizontalDirectionalBlock implements En
 
    private static int quarterTurns(Direction facing) {
       byte var10000;
-      switch (facing) {
-         case WEST:
-            var10000 = 1;
-            break;
-         case NORTH:
-            var10000 = 2;
-            break;
-         case EAST:
-            var10000 = 3;
-            break;
-         default:
-            var10000 = 0;
+      switch(facing) {
+      case WEST:
+         var10000 = 1;
+         break;
+      case NORTH:
+         var10000 = 2;
+         break;
+      case EAST:
+         var10000 = 3;
+         break;
+      default:
+         var10000 = 0;
       }
 
       return var10000;
@@ -183,7 +183,8 @@ public class DrinksMachineBlock extends HorizontalDirectionalBlock implements En
 
    private static boolean isTopState(BlockState state) {
       Block var2 = state.getBlock();
-      if (var2 instanceof DrinksMachineBlock block) {
+      if (var2 instanceof DrinksMachineBlock) {
+         DrinksMachineBlock block = (DrinksMachineBlock)var2;
          if (block.top) {
             return true;
          }
@@ -194,7 +195,8 @@ public class DrinksMachineBlock extends HorizontalDirectionalBlock implements En
 
    private static boolean isBottomState(BlockState state) {
       Block var2 = state.getBlock();
-      if (var2 instanceof DrinksMachineBlock block) {
+      if (var2 instanceof DrinksMachineBlock) {
+         DrinksMachineBlock block = (DrinksMachineBlock)var2;
          if (!block.top) {
             return true;
          }
@@ -213,7 +215,8 @@ public class DrinksMachineBlock extends HorizontalDirectionalBlock implements En
 
    private boolean isMyTop(BlockState state) {
       Block var3 = state.getBlock();
-      if (var3 instanceof DrinksMachineBlock block) {
+      if (var3 instanceof DrinksMachineBlock) {
+         DrinksMachineBlock block = (DrinksMachineBlock)var3;
          if (block.top && block.variant == this.variant) {
             return true;
          }
@@ -224,7 +227,8 @@ public class DrinksMachineBlock extends HorizontalDirectionalBlock implements En
 
    private boolean isMyBottom(BlockState state) {
       Block var3 = state.getBlock();
-      if (var3 instanceof DrinksMachineBlock block) {
+      if (var3 instanceof DrinksMachineBlock) {
+         DrinksMachineBlock block = (DrinksMachineBlock)var3;
          if (!block.top && block.variant == this.variant) {
             return true;
          }
@@ -359,7 +363,8 @@ public class DrinksMachineBlock extends HorizontalDirectionalBlock implements En
    private static DrinksMachineBlockEntity blockEntity(Level world, BlockPos base) {
       BlockEntity var3 = world.getBlockEntity(base);
       DrinksMachineBlockEntity var10000;
-      if (var3 instanceof DrinksMachineBlockEntity entity) {
+      if (var3 instanceof DrinksMachineBlockEntity) {
+         DrinksMachineBlockEntity entity = (DrinksMachineBlockEntity)var3;
          var10000 = entity;
       } else {
          var10000 = null;

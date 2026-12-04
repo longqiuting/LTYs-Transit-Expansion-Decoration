@@ -6,6 +6,7 @@ import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.ModifyEntries;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -49,7 +50,7 @@ public final class WallSignObjects {
          registered = true;
          WallSignObjects.Entry xiamen = add("wall_sign_xiamen", "xiamen_logo", XiamenObjects.CORE_TAB_ID);
          WallSignObjects.Entry jiaomei = add("wall_sign_jiaomei", "jiaomei_logo", XiamenObjects.CORE_TAB_ID);
-         WallSignObjects.Entry lte = add("wall_sign_lte", "lte_logo", XiamenObjects.CORE_TAB_ID);
+         WallSignObjects.Entry lte = add("wall_sign_lte", "lte_logo", XiamenObjects.GENERIC_DECOR_TAB_ID);
          WallSignObjects.Entry fuzhou = add("wall_sign_fuzhou", "fuzhou_logo", RegionalTabs.FUZHOU_TAB_ID);
          WallSignObjects.Entry shenzhen = add("wall_sign_shenzhen", "shenzhen_logo", RegionalTabs.SHENZHEN_TAB_ID);
          WallSignObjects.Entry mtrHk = add("wall_sign_mtr_hk", "mtr_hk_logo", RegionalTabs.MTR_HK_TAB_ID);
@@ -66,7 +67,7 @@ public final class WallSignObjects {
          for(WallSignObjects.Entry entry : ENTRIES) {
             try {
                ResourceLocation tab = entry.tab();
-               ItemGroupEvents.modifyEntriesEvent(tab).register((ItemGroupEvents.ModifyEntries)(entries) -> entries.method_45421(entry.item()));
+               ItemGroupEvents.modifyEntriesEvent(tab).register((ModifyEntries)(entries) -> entries.method_45421(entry.item()));
             } catch (Throwable var12) {
                LteLog.LOGGER.warn("[lte] wall sign: could not add the creative tab entry for {}", entry.id(), var12);
             }
@@ -83,7 +84,7 @@ public final class WallSignObjects {
       ResourceLocation identifier = new ResourceLocation("mtrlte", id);
       WallSignBlock block = new WallSignBlock(Properties.of(Material.METAL).requiresCorrectToolForDrops().strength(2.0F).noOcclusion(), logo);
       Registry.register(BuiltInRegistries.BLOCK, identifier, block);
-      Item item = (Item)Registry.register(BuiltInRegistries.ITEM, identifier, new BlockItem(block, new Item.Properties()));
+      Item item = (Item)Registry.register(BuiltInRegistries.ITEM, identifier, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
       WallSignObjects.Entry entry = new WallSignObjects.Entry(id, logo, tab, block, item);
       ENTRIES.add(entry);
       return entry;

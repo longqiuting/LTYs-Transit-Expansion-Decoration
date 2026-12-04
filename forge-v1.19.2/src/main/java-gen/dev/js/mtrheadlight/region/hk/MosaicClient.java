@@ -1,5 +1,4 @@
 package dev.js.mtrheadlight.region.hk;
-import dev.js.mtrheadlight.forge.platform.Colors;
 
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.forge.platform.Net;
@@ -8,6 +7,7 @@ import net.minecraft.client.color.block.BlockColor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import dev.js.mtrheadlight.forge.platform.Colors;
 
 public final class MosaicClient {
    private static boolean initialised;

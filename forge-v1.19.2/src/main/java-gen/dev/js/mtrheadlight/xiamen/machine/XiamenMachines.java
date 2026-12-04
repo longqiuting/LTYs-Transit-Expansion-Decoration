@@ -67,6 +67,6 @@ public final class XiamenMachines {
    }
 
    private static net.minecraft.world.level.block.state.BlockBehaviour.Properties settings() {
-      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL).color(MaterialColor.METAL).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
+      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL, MaterialColor.METAL).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
    }
 }
