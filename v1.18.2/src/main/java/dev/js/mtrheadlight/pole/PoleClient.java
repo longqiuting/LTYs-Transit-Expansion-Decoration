@@ -57,7 +57,6 @@ public final class PoleClient implements net.fabricmc.api.ClientModInitializer {
         registered = true;
         PoleTint.register();
         registerRenderer();
-        PoleProbe.register();
         registerReceiver();
     }
 

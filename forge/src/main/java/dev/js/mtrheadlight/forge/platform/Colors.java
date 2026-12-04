@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.forge.platform;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.client.color.block.BlockColor;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
@@ -28,10 +29,12 @@ public final class Colors {
 
         private final BlockColor provider;
         private final Block[] blocks;
+        private final Supplier<Block>[] suppliers;
 
-        private Registration(BlockColor provider, Block[] blocks) {
+        private Registration(BlockColor provider, Block[] blocks, Supplier<Block>[] suppliers) {
             this.provider = provider;
             this.blocks = blocks;
+            this.suppliers = suppliers;
         }
     }
 
@@ -40,7 +43,15 @@ public final class Colors {
         if (provider == null || blocks == null || blocks.length == 0) {
             return;
         }
-        PENDING.add(new Registration(provider, blocks.clone()));
+        PENDING.add(new Registration(provider, blocks.clone(), new Supplier[0]));
+    }
+
+    /** 方块实例还没注册好时用这个：回放时再解析。 */
+    public static void blockLazy(BlockColor provider, Supplier<Block>... blockSuppliers) {
+        if (provider == null || blockSuppliers == null || blockSuppliers.length == 0) {
+            return;
+        }
+        PENDING.add(new Registration(provider, new Block[0], blockSuppliers.clone()));
     }
 
     /** mod 总线监听器：把攒下的 provider 挂到 Forge 的 BlockColors 上。 */
@@ -69,6 +80,12 @@ public final class Colors {
         PENDING.clear();
         for (Registration registration : queued) {
             for (Block block : registration.blocks) {
+                if (block != null) {
+                    colors.register(registration.provider, block);
+                }
+            }
+            for (Supplier<Block> supplier : registration.suppliers) {
+                Block block = supplier == null ? null : supplier.get();
                 if (block != null) {
                     colors.register(registration.provider, block);
                 }

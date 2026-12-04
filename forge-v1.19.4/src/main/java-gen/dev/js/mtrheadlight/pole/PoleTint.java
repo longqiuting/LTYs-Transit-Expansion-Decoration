@@ -19,11 +19,8 @@ public final class PoleTint {
    public static void register() {
       try {
          AmtrPoleBottomBlock block = PoleBlocks.bottom();
-         if (block == null) {
-            return;
-         }
 
-         Colors.block((BlockColor)(state, world, pos, tintIndex) -> {
+         Colors.blockLazy((BlockColor)(state, world, pos, tintIndex) -> {
             if (tintIndex == 0 && world instanceof Level) {
                Level level = (Level)world;
                if (pos != null) {
@@ -33,7 +30,7 @@ public final class PoleTint {
             }
 
             return -1;
-         }, block);
+         }, () -> PoleBlocks.bottom());
          LteLog.LOGGER.info("[lte] pole tint provider registered");
       } catch (Throwable var1) {
          LteLog.LOGGER.warn("[lte] pole tint provider unavailable (the groove stays white)", var1);

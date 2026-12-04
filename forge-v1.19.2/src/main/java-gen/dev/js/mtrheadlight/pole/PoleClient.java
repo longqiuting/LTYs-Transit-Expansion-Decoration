@@ -30,7 +30,6 @@ public final class PoleClient implements ClientInit {
          registered = true;
          PoleTint.register();
          registerRenderer();
-         PoleProbe.register();
          registerReceiver();
       }
    }
