@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.region;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;

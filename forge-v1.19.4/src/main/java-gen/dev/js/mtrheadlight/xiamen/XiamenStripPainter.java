@@ -11,8 +11,7 @@ import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.font.FontRenderContext;
 import java.awt.geom.AffineTransform;
-import java.awt.geom.Path2D;
-import java.awt.geom.RoundRectangle2D;
+import java.awt.geom.RoundRectangle2D.Float;
 import java.awt.image.BufferedImage;
 import java.util.Locale;
 
@@ -485,7 +484,7 @@ public final class XiamenStripPainter {
          drawSwapBody(g, cx, lineY, ringRgb, swapRgb, ringD, (float)plateTop - 2.0F);
          if (plateW > 0 && plateH > 0) {
             g.setColor(new Color(swapRgb));
-            g.fill(new RoundRectangle2D.Float((float)px, (float)plateTop, (float)plateW, (float)plateH, (float)plateH * 0.34F, (float)plateH * 0.34F));
+            g.fill(new Float((float)px, (float)plateTop, (float)plateW, (float)plateH, (float)plateH * 0.34F, (float)plateH * 0.34F));
             g.setColor(new Color(contrastText(swapRgb), true));
             if (!cn.isEmpty()) {
                Font cjkFont = font().deriveFont(1, cjkSize);
@@ -613,7 +612,7 @@ public final class XiamenStripPainter {
             int w = Math.max(4, Math.round(fit.widths[i]));
             int rgb = grey ? 10395294 : swaps[i].rgb & 16777215;
             g.setColor(new Color(rgb));
-            g.fill(new RoundRectangle2D.Float((float)x, (float)top, (float)w, (float)badgeH, (float)badgeH * 0.34F, (float)badgeH * 0.34F));
+            g.fill(new Float((float)x, (float)top, (float)w, (float)badgeH, (float)badgeH * 0.34F, (float)badgeH * 0.34F));
             String label = labels[i];
             if (!label.isEmpty()) {
                int inner = Math.max(2, w - Math.round((float)badgeH * 0.3F * fit.scale * 2.0F));
@@ -668,9 +667,9 @@ public final class XiamenStripPainter {
       }
    }
 
-   private static Path2D.Float annularSector(float cx, float cy, float rOut, float rIn, float a1, float a2) {
+   private static java.awt.geom.Path2D.Float annularSector(float cx, float cy, float rOut, float rIn, float a1, float a2) {
       int steps = 28;
-      Path2D.Float path = new Path2D.Float();
+      java.awt.geom.Path2D.Float path = new java.awt.geom.Path2D.Float();
 
       for(int i = 0; i <= 28; ++i) {
          double a = Math.toRadians((double)(a1 + (a2 - a1) * (float)i / 28.0F));
@@ -983,7 +982,7 @@ public final class XiamenStripPainter {
       f.s = s;
       float clr = Math.max(8.0F, Math.min(12.0F, s * 0.35F));
       f.clr = clr;
-      float runAvailV = c.namesBelow ? Float.MAX_VALUE : (c.lineY - radius - clr - s * 0.2F - c.nameTop) / (float)DIAG;
+      float runAvailV = c.namesBelow ? java.lang.Float.MAX_VALUE : (c.lineY - radius - clr - s * 0.2F - c.nameTop) / (float)DIAG;
       float runAvailH = c.namesBelow ? (float)c.rightEdge - 6.0F - (float)c.firstTextX : ((float)c.rightEdge - 6.0F - (float)c.firstTextX) / (float)DIAG;
       float runAll = Math.min(runAvailV, runAvailH);
       boolean showEn = hasEn;

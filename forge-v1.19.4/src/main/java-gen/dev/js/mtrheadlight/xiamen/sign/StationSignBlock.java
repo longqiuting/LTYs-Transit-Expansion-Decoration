@@ -7,9 +7,9 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -22,7 +22,7 @@ public class StationSignBlock extends HorizontalDirectionalBlock {
    private final boolean wallMounted;
    private final VoxelShape[] shapes = new VoxelShape[4];
 
-   public StationSignBlock(BlockBehaviour.Properties settings, boolean wallMounted) {
+   public StationSignBlock(Properties settings, boolean wallMounted) {
       super(settings);
       this.wallMounted = wallMounted;
       if (wallMounted) {
@@ -53,33 +53,33 @@ public class StationSignBlock extends HorizontalDirectionalBlock {
    }
 
    private VoxelShape rotatedBox(int yRotation) {
-      switch ((yRotation % 360 + 360) % 360) {
-         case 0:
-         default:
-            return this.box(this.minX, this.maxX, this.minZ, this.maxZ);
-         case 90:
-            return this.box(16.0D - this.maxZ, 16.0D - this.minZ, this.minX, this.maxX);
-         case 180:
-            return this.box(16.0D - this.maxX, 16.0D - this.minX, 16.0D - this.maxZ, 16.0D - this.minZ);
-         case 270:
-            return this.box(this.minZ, this.maxZ, 16.0D - this.maxX, 16.0D - this.minX);
+      switch((yRotation % 360 + 360) % 360) {
+      case 0:
+      default:
+         return this.box(this.minX, this.maxX, this.minZ, this.maxZ);
+      case 90:
+         return this.box(16.0D - this.maxZ, 16.0D - this.minZ, this.minX, this.maxX);
+      case 180:
+         return this.box(16.0D - this.maxX, 16.0D - this.minX, 16.0D - this.maxZ, 16.0D - this.minZ);
+      case 270:
+         return this.box(this.minZ, this.maxZ, 16.0D - this.maxX, 16.0D - this.minX);
       }
    }
 
    public static int blockRotation(Direction facing) {
       short var10000;
-      switch (facing) {
-         case EAST:
-            var10000 = 90;
-            break;
-         case SOUTH:
-            var10000 = 180;
-            break;
-         case WEST:
-            var10000 = 270;
-            break;
-         default:
-            var10000 = 0;
+      switch(facing) {
+      case EAST:
+         var10000 = 90;
+         break;
+      case SOUTH:
+         var10000 = 180;
+         break;
+      case WEST:
+         var10000 = 270;
+         break;
+      default:
+         var10000 = 0;
       }
 
       return var10000;
@@ -89,7 +89,7 @@ public class StationSignBlock extends HorizontalDirectionalBlock {
       return this.shapes[blockRotation(facing) / 90];
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{FACING});
    }
 

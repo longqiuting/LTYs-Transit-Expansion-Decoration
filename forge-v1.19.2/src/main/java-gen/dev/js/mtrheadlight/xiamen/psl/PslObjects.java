@@ -3,6 +3,7 @@ import dev.js.mtrheadlight.forge.platform.Ticks;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import java.util.ArrayList;
 import java.util.List;

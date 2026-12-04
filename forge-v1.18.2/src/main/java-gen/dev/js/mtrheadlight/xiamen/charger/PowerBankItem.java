@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,7 +32,7 @@ public class PowerBankItem extends Item {
    public static final long OVERDUE_MILLIS = 86400000L;
    public static final int OVERDUE_FEE = 100;
 
-   public PowerBankItem(Item.Properties settings) {
+   public PowerBankItem(Properties settings) {
       super(settings);
    }
 

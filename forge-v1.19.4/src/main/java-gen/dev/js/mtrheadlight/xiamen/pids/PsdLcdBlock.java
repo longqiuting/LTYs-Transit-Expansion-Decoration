@@ -21,9 +21,9 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -41,12 +41,12 @@ public class PsdLcdBlock extends HorizontalDirectionalBlock implements EntityBlo
    private static final float PANEL_Z1 = 16.0F;
    public static final float CUT_BOTTOM_Y_PX = 7.5F;
 
-   public PsdLcdBlock(BlockBehaviour.Properties settings) {
+   public PsdLcdBlock(Properties settings) {
       super(settings);
       this.registerDefaultState((BlockState)((BlockState)((BlockState)this.getStateDefinition().any()).setValue(FACING, Direction.NORTH)).setValue(HALF_CUT, false));
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{FACING, HALF_CUT});
    }
 
@@ -68,18 +68,18 @@ public class PsdLcdBlock extends HorizontalDirectionalBlock implements EntityBlo
       float z0 = 10.0F;
       float z1 = 16.0F;
       VoxelShape var10000;
-      switch (facing == null ? Direction.NORTH : facing) {
-         case EAST:
-            var10000 = Block.box(0.0D, (double)y0, 0.0D, 6.0D, 16.0D, 16.0D);
-            break;
-         case SOUTH:
-            var10000 = Block.box(0.0D, (double)y0, 0.0D, 16.0D, 16.0D, 6.0D);
-            break;
-         case WEST:
-            var10000 = Block.box(10.0D, (double)y0, 0.0D, 16.0D, 16.0D, 16.0D);
-            break;
-         default:
-            var10000 = Block.box(0.0D, (double)y0, 10.0D, 16.0D, 16.0D, 16.0D);
+      switch(facing == null ? Direction.NORTH : facing) {
+      case EAST:
+         var10000 = Block.box(0.0D, (double)y0, 0.0D, 6.0D, 16.0D, 16.0D);
+         break;
+      case SOUTH:
+         var10000 = Block.box(0.0D, (double)y0, 0.0D, 16.0D, 16.0D, 6.0D);
+         break;
+      case WEST:
+         var10000 = Block.box(10.0D, (double)y0, 0.0D, 16.0D, 16.0D, 16.0D);
+         break;
+      default:
+         var10000 = Block.box(0.0D, (double)y0, 10.0D, 16.0D, 16.0D, 16.0D);
       }
 
       return var10000;

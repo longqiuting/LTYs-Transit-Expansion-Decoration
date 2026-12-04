@@ -5,7 +5,7 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.geom.RoundRectangle2D;
+import java.awt.geom.RoundRectangle2D.Float;
 import java.awt.image.BufferedImage;
 
 public final class ShenzhenDirectionArrow {
@@ -182,7 +182,7 @@ public final class ShenzhenDirectionArrow {
    private static void drawBadge(Graphics2D g, Color lineColor, float x, float y, float badgeH, String number) {
       float radius = badgeH * 0.3F;
       g.setColor(lineColor);
-      g.fill(new RoundRectangle2D.Float(x, y, badgeWidth(g, badgeH, number), badgeH, radius, radius));
+      g.fill(new Float(x, y, badgeWidth(g, badgeH, number), badgeH, radius, radius));
       Font numFont = XiamenStripPainter.font().deriveFont(1, badgeH * 0.62F);
       Font sideFont = XiamenStripPainter.font().deriveFont(0, badgeH * 0.23F);
       FontMetrics numFm = g.getFontMetrics(numFont);

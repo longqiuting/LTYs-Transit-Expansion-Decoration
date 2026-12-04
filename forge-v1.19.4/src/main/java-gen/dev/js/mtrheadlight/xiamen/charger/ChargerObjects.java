@@ -10,11 +10,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.Material;
 import net.minecraft.world.level.material.MaterialColor;
 import dev.js.mtrheadlight.forge.platform.Reg;
@@ -62,15 +61,15 @@ public final class ChargerObjects {
       if (!registered) {
          registered = true;
          top = (ChargerBlock)Reg.block(TOP_ID, new ChargerBlock(settings(true), true, "charger_top", "tooltip.mtrlte.charger_top"));
-         topItem = (Item)Reg.item(TOP_ID, new BlockItem(top, new Item.Properties()));
+         topItem = (Item)Reg.item(TOP_ID, new BlockItem(top, new Properties()));
          bottom = (ChargerBlock)Reg.block(BOTTOM_ID, new ChargerBlock(settings(false), false, "charger_bottom", (String)null));
-         bottomItem = (Item)Reg.item(BOTTOM_ID, new BlockItem(bottom, new Item.Properties()));
+         bottomItem = (Item)Reg.item(BOTTOM_ID, new BlockItem(bottom, new Properties()));
          blockEntityType = (BlockEntityType)Reg.blockEntityType(BE_ID, ChargerBlockEntity::new, top, bottom);
-         powerBank = (PowerBankItem)Reg.item(POWER_BANK_ID, new PowerBankItem((new Item.Properties()).stacksTo(1)));
+         powerBank = (PowerBankItem)Reg.item(POWER_BANK_ID, new PowerBankItem((new Properties()).stacksTo(1)));
          projectileType = (EntityType)Reg.<PowerBankProjectileEntity>entityType(PROJECTILE_ID, (type, level) -> new PowerBankProjectileEntity(type, level), MobCategory.MISC, 0.25F, 0.25F, 4, 10);
 
          try {
-            Reg.tabEntries(XiamenObjects.CORE_TAB_ID, entries -> {
+            Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, entries -> {
                entries.method_45421(topItem);
                entries.method_45421(bottomItem);
                entries.method_45421(powerBank);
@@ -83,8 +82,8 @@ public final class ChargerObjects {
       }
    }
 
-   private static BlockBehaviour.Properties settings(boolean glowing) {
-      BlockBehaviour.Properties settings = Properties.of(Material.METAL).color(MaterialColor.COLOR_YELLOW).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
+   private static net.minecraft.world.level.block.state.BlockBehaviour.Properties settings(boolean glowing) {
+      net.minecraft.world.level.block.state.BlockBehaviour.Properties settings = net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL).color(MaterialColor.COLOR_YELLOW).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
       return glowing ? settings.lightLevel((state) -> 7) : settings;
    }
 }

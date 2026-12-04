@@ -3,6 +3,7 @@ import dev.js.mtrheadlight.forge.platform.Reg;
 
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.TabIcons;
+import dev.js.mtrheadlight.compat.FabricItemGroup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -22,10 +23,10 @@ public final class RegionalTabs {
       if (!registered) {
          registered = true;
          TabIcons.register();
-         register(FUZHOU_TAB_ID, "itemGroup.mtrlte.fuzhou", TabIcons.fuzhou());
          register(SHENZHEN_TAB_ID, "itemGroup.mtrlte.shenzhen", TabIcons.shenzhen());
+         register(FUZHOU_TAB_ID, "itemGroup.mtrlte.fuzhou", TabIcons.fuzhou());
          register(MTR_HK_TAB_ID, "itemGroup.mtrlte.mtr_hk", TabIcons.mtrHk());
-         LteLog.LOGGER.info("[lte] regional tabs: {} / {} / {}", new Object[]{FUZHOU_TAB_ID, SHENZHEN_TAB_ID, MTR_HK_TAB_ID});
+         LteLog.LOGGER.info("[lte] regional tabs: {} / {} / {}", new Object[]{SHENZHEN_TAB_ID, FUZHOU_TAB_ID, MTR_HK_TAB_ID});
       }
    }
 

@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -28,14 +28,15 @@ public class FangsuPsdGlassRenderer implements BlockEntityRenderer<FangsuPsdGlas
       return RenderDistance.inRange(entity, cameraPos);
    }
 
-   public FangsuPsdGlassRenderer(BlockEntityRendererProvider.Context context) {
+   public FangsuPsdGlassRenderer(Context context) {
    }
 
    public void render(FangsuPsdGlassBlock.FangsuPsdGlassEntity entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
       Level world = entity.getLevel();
       BlockState state = world != null ? world.getBlockState(entity.getBlockPos()) : entity.getBlockState();
       Block def = state.getBlock();
-      if (def instanceof FangsuPsdGlassBlock block) {
+      if (def instanceof FangsuPsdGlassBlock) {
+         FangsuPsdGlassBlock block = (FangsuPsdGlassBlock)def;
          FangsuPsdGlassDef defLted = block.def();
          Map<String, List<RawMesh>> meshes = FangsuPsdBlocks.meshes(defLted);
          List left = (List)meshes.get(defLted.leftForm(block.leftFormOf(state)).group());
@@ -63,18 +64,18 @@ public class FangsuPsdGlassRenderer implements BlockEntityRenderer<FangsuPsdGlas
 
    private static float degreesOf(Direction facing) {
       float var10000;
-      switch (facing) {
-         case EAST:
-            var10000 = 90.0F;
-            break;
-         case SOUTH:
-            var10000 = 180.0F;
-            break;
-         case WEST:
-            var10000 = 270.0F;
-            break;
-         default:
-            var10000 = 0.0F;
+      switch(facing) {
+      case EAST:
+         var10000 = 90.0F;
+         break;
+      case SOUTH:
+         var10000 = 180.0F;
+         break;
+      case WEST:
+         var10000 = 270.0F;
+         break;
+      default:
+         var10000 = 0.0F;
       }
 
       return var10000;

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -98,7 +99,7 @@ public final class RegionalLogos {
    }
 
    public static void pinRegionalTabOrder() {
-      for(Map.Entry<ResourceLocation, List<ResourceLocation>> tab : TAB_FRONT.entrySet()) {
+      for(Entry<ResourceLocation, List<ResourceLocation>> tab : TAB_FRONT.entrySet()) {
          try {
             Reg.tabEntries((ResourceLocation)tab.getKey(), entries -> {
                List<ItemStack> stacks = entries.getDisplayStacks();
@@ -151,6 +152,6 @@ public final class RegionalLogos {
    }
 
    private static Item registerItem(ResourceLocation id, LogoBlock block) {
-      return (Item)Reg.item(id, new BlockItem(block, new Item.Properties()));
+      return (Item)Reg.item(id, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
    }
 }

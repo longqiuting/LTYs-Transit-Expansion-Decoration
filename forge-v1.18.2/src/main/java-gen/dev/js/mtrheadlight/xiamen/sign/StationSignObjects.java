@@ -67,7 +67,7 @@ public final class StationSignObjects {
       ResourceLocation identifier = new ResourceLocation("mtrlte", id);
       StationSignBlock block = new StationSignBlock(Properties.of(Material.METAL).color(MaterialColor.METAL).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).lightLevel((state) -> 15).noOcclusion(), wallMounted);
       Reg.block(identifier, block);
-      Item item = (Item)Reg.item(identifier, new BlockItem(block, new Item.Properties()));
+      Item item = (Item)Reg.item(identifier, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
       StationSignObjects.Entry entry = new StationSignObjects.Entry(id, wallMounted, texture, block, item);
       ENTRIES.add(entry);
       return entry;

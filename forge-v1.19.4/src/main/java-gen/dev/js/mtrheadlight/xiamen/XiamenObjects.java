@@ -1,6 +1,8 @@
 package dev.js.mtrheadlight.xiamen;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.decor.LtedCoreItems;
+import dev.js.mtrheadlight.region.RegionalTabs;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
@@ -12,6 +14,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.CreativeModeTab.Output;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import dev.js.mtrheadlight.forge.platform.Reg;
@@ -30,6 +34,7 @@ public final class XiamenObjects {
    public static final ResourceLocation APG_DOOR_BE_ID = new ResourceLocation("mtrlte", "apg_door_");
    public static final ResourceLocation APG_GLASS_BE_ID = new ResourceLocation("mtrlte", "apg_glass_");
    public static final ResourceLocation CORE_TAB_ID = new ResourceLocation("mtrlte", "core");
+   public static final ResourceLocation GENERIC_DECOR_TAB_ID = new ResourceLocation("mtrlte", "generic_decor");
    public static final ResourceLocation PLAIN_APG_GLASS_ID = new ResourceLocation("mtrlte", "apg_glass_shenzhen_plain");
    private static final Map<XiamenLine, XiamenObjects.LineSet> SETS = new EnumMap(XiamenLine.class);
    private static BlockEntityType<XiamenPsdBlocks.TileEntityXiamenPSDDoor> psdDoorEntityType;
@@ -39,6 +44,7 @@ public final class XiamenObjects {
    private static XiamenPsdBlocks.ApgGlass plainApgGlass;
    private static Item plainApgGlassItem;
    private static CreativeModeTab coreTab;
+   private static CreativeModeTab genericTab;
    private static boolean registered;
 
    private XiamenObjects() {
@@ -50,7 +56,8 @@ public final class XiamenObjects {
 
    public static XiamenLine lineOf(Block block) {
       XiamenLine var10000;
-      if (block instanceof XiamenPsdBlocks.LineAware aware) {
+      if (block instanceof XiamenPsdBlocks.LineAware) {
+         XiamenPsdBlocks.LineAware aware = (XiamenPsdBlocks.LineAware)block;
          var10000 = aware.line();
       } else {
          var10000 = XiamenLine.L1;
@@ -146,8 +153,8 @@ public final class XiamenObjects {
          for(XiamenLine line : XiamenLine.values()) {
             try {
                register(line);
-            } catch (Throwable var5) {
-               LteLog.LOGGER.error("[lte] xiamen {} psd set failed to register - skipping that line", line, var5);
+            } catch (Throwable var6) {
+               LteLog.LOGGER.error("[lte] xiamen {} psd set failed to register - skipping that line", line, var6);
             }
          }
 
@@ -157,12 +164,24 @@ public final class XiamenObjects {
          apgDoorEntityType = (BlockEntityType)Reg.blockEntityType(APG_DOOR_BE_ID, XiamenPsdBlocks.TileEntityXiamenAPGDoor::new, blocksOf((s) -> s.apgDoor));
          apgGlassEntityType = (BlockEntityType)Reg.blockEntityType(APG_GLASS_BE_ID, XiamenPsdBlocks.TileEntityXiamenAPGGlass::new, apgGlassBlocks());
          coreTab = Reg.tab(CORE_TAB_ID, Component.translatable("itemGroup.mtrlte.core"), () -> new ItemStack(set(XiamenLine.L1).doorItem));
+         genericTab = Reg.tab(GENERIC_DECOR_TAB_ID, Component.translatable("itemGroup.mtrlte.generic_decor"), () -> {
+            Item dashboard = LtedCoreItems.dashboard();
+            return dashboard == null ? ItemStack.EMPTY : new ItemStack(dashboard);
+         });
          Reg.tabEntries(CORE_TAB_ID, entries -> {
             for(XiamenLine line : XiamenLine.values()) {
-               addSet(entries, set(line));
+               if ("xiamen".equals(line.brand)) {
+                  addSet(entries, set(line));
+               }
             }
 
          });
+
+         try {
+            Reg.tabEntries(RegionalTabs.SHENZHEN_TAB_ID, entries -> addSet(entries, set(XiamenLine.SZ)));
+         } catch (Throwable var5) {
+            LteLog.LOGGER.warn("[lte] shenzhen psd: could not add to the Shenzhen tab", var5);
+         }
 
          for(XiamenLine line : XiamenLine.values()) {
             XiamenObjects.LineSet set = set(line);
@@ -172,7 +191,7 @@ public final class XiamenObjects {
       }
    }
 
-   private static void addSet(CreativeModeTab.Output entries, XiamenObjects.LineSet set) {
+   private static void addSet(Output entries, XiamenObjects.LineSet set) {
       entries.accept(set.door);
       entries.accept(set.glass);
       entries.accept(set.end);
@@ -189,7 +208,7 @@ public final class XiamenObjects {
       try {
          plainApgGlass = new XiamenPsdBlocks.ApgGlass(XiamenLine.SZ, true);
          Reg.block(PLAIN_APG_GLASS_ID, plainApgGlass);
-         plainApgGlassItem = (Item)Reg.item(PLAIN_APG_GLASS_ID, new PsdAPGItem(plainApgGlass, PsdAPGItem.Kind.APG_GLASS, new Item.Properties()));
+         plainApgGlassItem = (Item)Reg.item(PLAIN_APG_GLASS_ID, new PsdAPGItem(plainApgGlass, PsdAPGItem.Kind.APG_GLASS, new Properties()));
          LteLog.LOGGER.info("[lte] shenzhen plain apg glass: {}", PLAIN_APG_GLASS_ID);
       } catch (Throwable var1) {
          plainApgGlass = null;
@@ -225,24 +244,24 @@ public final class XiamenObjects {
       XiamenObjects.LineSet set = set(line);
       set.door = new XiamenPsdBlocks.Door(line);
       Reg.block(set.doorId, set.door);
-      set.doorItem = (Item)Reg.item(set.doorId, new PsdAPGItem(set.door, PsdAPGItem.Kind.DOOR, new Item.Properties()));
+      set.doorItem = (Item)Reg.item(set.doorId, new PsdAPGItem(set.door, PsdAPGItem.Kind.DOOR, new Properties()));
       set.glass = new XiamenPsdBlocks.Glass(line);
       Reg.block(set.glassId, set.glass);
-      set.glassItem = (Item)Reg.item(set.glassId, new PsdAPGItem(set.glass, PsdAPGItem.Kind.GLASS, new Item.Properties()));
+      set.glassItem = (Item)Reg.item(set.glassId, new PsdAPGItem(set.glass, PsdAPGItem.Kind.GLASS, new Properties()));
       set.end = new XiamenPsdBlocks.GlassEnd(line);
       Reg.block(set.endId, set.end);
-      set.endItem = (Item)Reg.item(set.endId, new PsdAPGItem(set.end, PsdAPGItem.Kind.END, new Item.Properties()));
+      set.endItem = (Item)Reg.item(set.endId, new PsdAPGItem(set.end, PsdAPGItem.Kind.END, new Properties()));
       set.top = new XiamenPsdBlocks.Top(line);
       Reg.block(set.topId, set.top);
       set.apgDoor = new XiamenPsdBlocks.ApgDoor(line);
       Reg.block(set.apgDoorId, set.apgDoor);
-      set.apgDoorItem = (Item)Reg.item(set.apgDoorId, new PsdAPGItem(set.apgDoor, PsdAPGItem.Kind.APG_DOOR, new Item.Properties()));
+      set.apgDoorItem = (Item)Reg.item(set.apgDoorId, new PsdAPGItem(set.apgDoor, PsdAPGItem.Kind.APG_DOOR, new Properties()));
       set.apgGlass = new XiamenPsdBlocks.ApgGlass(line);
       Reg.block(set.apgGlassId, set.apgGlass);
-      set.apgGlassItem = (Item)Reg.item(set.apgGlassId, new PsdAPGItem(set.apgGlass, PsdAPGItem.Kind.APG_GLASS, new Item.Properties()));
+      set.apgGlassItem = (Item)Reg.item(set.apgGlassId, new PsdAPGItem(set.apgGlass, PsdAPGItem.Kind.APG_GLASS, new Properties()));
       set.apgEnd = new XiamenPsdBlocks.ApgEnd(line);
       Reg.block(set.apgEndId, set.apgEnd);
-      set.apgEndItem = (Item)Reg.item(set.apgEndId, new PsdAPGItem(set.apgEnd, PsdAPGItem.Kind.APG_END, new Item.Properties()));
+      set.apgEndItem = (Item)Reg.item(set.apgEndId, new PsdAPGItem(set.apgEnd, PsdAPGItem.Kind.APG_END, new Properties()));
    }
 
    public static CreativeModeTab tab() {

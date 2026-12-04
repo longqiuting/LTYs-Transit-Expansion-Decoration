@@ -6,6 +6,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import dev.js.mtrheadlight.forge.platform.Reg;
@@ -37,12 +38,12 @@ public final class SecurityObjects {
       if (!registered) {
          registered = true;
          liquidScanner = (LiquidScannerBlock)Reg.block(LIQUID_SCANNER_ID, new LiquidScannerBlock());
-         liquidScannerItem = (Item)Reg.item(LIQUID_SCANNER_ID, new LiquidScannerItem(liquidScanner, new Item.Properties()));
+         liquidScannerItem = (Item)Reg.item(LIQUID_SCANNER_ID, new LiquidScannerItem(liquidScanner, new Properties()));
          liquidScannerEntityType = (BlockEntityType)Reg.blockEntityType(LIQUID_SCANNER_ID, LiquidScannerBlockEntity::new, liquidScanner);
          LiquidScannerNet.register();
 
          try {
-            Reg.tabEntries(XiamenObjects.CORE_TAB_ID, entries -> entries.method_45421(liquidScannerItem));
+            Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, entries -> entries.method_45421(liquidScannerItem));
          } catch (Throwable var1) {
             LteLog.LOGGER.warn("[lte] liquid scanner could not be added to the core tab", var1);
          }

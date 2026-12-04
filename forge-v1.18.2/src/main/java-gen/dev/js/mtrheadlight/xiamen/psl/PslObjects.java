@@ -46,7 +46,7 @@ public final class PslObjects {
       if (!registered) {
          registered = true;
          block = (PslBlock)Reg.block(ID, new PslBlock(Properties.of(Material.METAL, MaterialColor.METAL).strength(2.0F, 6.0F).noOcclusion().sound(SoundType.METAL)));
-         Item item = (Item)Reg.item(ID, new BlockItem(block, new Item.Properties()));
+         Item item = (Item)Reg.item(ID, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
          entityType = (BlockEntityType)Reg.blockEntityType(ID, PslBlockEntity::new, block);
 
          try {

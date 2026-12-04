@@ -12,11 +12,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import mtr.client.ClientCache;
 import mtr.client.ClientData;
+import mtr.client.ClientCache.ColorNameTuple;
+import mtr.client.ClientCache.PlatformRouteDetails;
+import mtr.client.ClientCache.PlatformRouteDetails.StationDetails;
 import mtr.data.Route;
 import mtr.data.Station;
 import mtr.data.Route.CircularState;
+import mtr.data.Route.RoutePlatform;
 
 public final class XiamenRouteStrip {
    private XiamenRouteStrip() {
@@ -30,12 +33,12 @@ public final class XiamenRouteStrip {
             DecorConfig cfg = DecorConfig.get();
             if (cfg != null && cfg.xiamenRouteStrip) {
                if (!vertical && aspectRatio > 0.05F) {
-                  List<ClientCache.PlatformRouteDetails> all = ClientData.DATA_CACHE.requestPlatformIdToRoutes(platformId);
-                  ClientCache.PlatformRouteDetails details = primaryDetails(all);
+                  List<PlatformRouteDetails> all = ClientData.DATA_CACHE.requestPlatformIdToRoutes(platformId);
+                  PlatformRouteDetails details = primaryDetails(all);
                   if (details == null) {
                      return null;
                   } else {
-                     List<ClientCache.PlatformRouteDetails.StationDetails> stations = details.stationDetails;
+                     List<StationDetails> stations = details.stationDetails;
                      int count = stations == null ? 0 : stations.size();
                      if (count < 2) {
                         return null;
@@ -47,7 +50,7 @@ public final class XiamenRouteStrip {
                         model.namesEn = new String[count];
 
                         for(int i = 0; i < count; ++i) {
-                           ClientCache.PlatformRouteDetails.StationDetails station = (ClientCache.PlatformRouteDetails.StationDetails)stations.get(i);
+                           StationDetails station = (StationDetails)stations.get(i);
                            String raw = station == null ? "" : station.stationName;
                            model.names[i] = XiamenStripPainter.cjkPart(raw);
                            model.namesEn[i] = XiamenStripPainter.enPart(raw);
@@ -79,9 +82,9 @@ public final class XiamenRouteStrip {
       }
    }
 
-   private static ClientCache.PlatformRouteDetails primaryDetails(List<ClientCache.PlatformRouteDetails> all) {
+   private static PlatformRouteDetails primaryDetails(List<PlatformRouteDetails> all) {
       if (all != null && !all.isEmpty()) {
-         for(ClientCache.PlatformRouteDetails details : all) {
+         for(PlatformRouteDetails details : all) {
             if (details != null && details.circularState == CircularState.NONE && details.stationDetails != null && details.stationDetails.size() >= 2) {
                return details;
             }
@@ -93,11 +96,11 @@ public final class XiamenRouteStrip {
       }
    }
 
-   private static XiamenStripPainter.Interchange[] interchanges(DecorConfig cfg, List<ClientCache.PlatformRouteDetails> allDetails, List<ClientCache.PlatformRouteDetails.StationDetails> stations, String routeName, Route route) {
+   private static XiamenStripPainter.Interchange[] interchanges(DecorConfig cfg, List<PlatformRouteDetails> allDetails, List<StationDetails> stations, String routeName, Route route) {
       Set<Integer> ownColors = new HashSet();
       Set<String> ownNames = new HashSet();
       if (allDetails != null) {
-         for(ClientCache.PlatformRouteDetails details : allDetails) {
+         for(PlatformRouteDetails details : allDetails) {
             if (details != null) {
                ownColors.add(details.routeColor & 16777215);
                ownNames.add(XiamenRouteStyle.shortName(details.routeName));
@@ -110,13 +113,13 @@ public final class XiamenRouteStrip {
       List<XiamenStripPainter.Interchange> found = new ArrayList();
 
       for(int i = 0; i < stations.size(); ++i) {
-         ClientCache.PlatformRouteDetails.StationDetails station = (ClientCache.PlatformRouteDetails.StationDetails)stations.get(i);
-         List<ClientCache.ColorNameTuple> tuples = stationInterchangeTuples(route, i, station == null ? null : station.stationName, ownColors, ownNames);
+         StationDetails station = (StationDetails)stations.get(i);
+         List<ColorNameTuple> tuples = stationInterchangeTuples(route, i, station == null ? null : station.stationName, ownColors, ownNames);
          if (tuples.isEmpty() && station != null) {
             tuples = foreignTuples(station.interchangeRoutes, ownColors, ownNames);
          }
 
-         for(ClientCache.ColorNameTuple tuple : tuples) {
+         for(ColorNameTuple tuple : tuples) {
             Route swapRoute = XiamenRouteStyle.findRouteByName(tuple.name);
             Integer override = XiamenRouteStyle.overrideColor(cfg, swapRoute, tuple.name);
             int rgb;
@@ -135,16 +138,16 @@ public final class XiamenRouteStrip {
       return found.isEmpty() ? null : (XiamenStripPainter.Interchange[])found.toArray(new XiamenStripPainter.Interchange[0]);
    }
 
-   private static List<ClientCache.ColorNameTuple> stationInterchangeTuples(Route route, int index, String expectedStationName, Set<Integer> ownColors, Set<String> ownNames) {
+   private static List<ColorNameTuple> stationInterchangeTuples(Route route, int index, String expectedStationName, Set<Integer> ownColors, Set<String> ownNames) {
       if (route != null && route.platformIds != null && index >= 0 && index < route.platformIds.size()) {
-         long platformId = ((Route.RoutePlatform)route.platformIds.get(index)).platformId;
+         long platformId = ((RoutePlatform)route.platformIds.get(index)).platformId;
          Station station = (Station)ClientData.DATA_CACHE.platformIdToStation.get(platformId);
          if (station == null) {
             return Collections.emptyList();
          } else if (expectedStationName != null && !expectedStationName.isEmpty() && !XiamenStripPainter.cjkPart(expectedStationName).equals(XiamenStripPainter.cjkPart(station.name))) {
             return Collections.emptyList();
          } else {
-            Map<Integer, ClientCache.ColorNameTuple> all = (Map)ClientData.DATA_CACHE.stationIdToRoutes.get(station.id);
+            Map<Integer, ColorNameTuple> all = (Map)ClientData.DATA_CACHE.stationIdToRoutes.get(station.id);
             return all == null ? Collections.emptyList() : foreignTuples(all.values(), ownColors, ownNames);
          }
       } else {
@@ -152,15 +155,15 @@ public final class XiamenRouteStrip {
       }
    }
 
-   private static List<ClientCache.ColorNameTuple> foreignTuples(Collection<ClientCache.ColorNameTuple> tuples, Set<Integer> ownColors, Set<String> ownNames) {
+   private static List<ColorNameTuple> foreignTuples(Collection<ColorNameTuple> tuples, Set<Integer> ownColors, Set<String> ownNames) {
       if (tuples != null && !tuples.isEmpty()) {
-         List<ClientCache.ColorNameTuple> found = new ArrayList();
+         List<ColorNameTuple> found = new ArrayList();
 
-         for(ClientCache.ColorNameTuple tuple : tuples) {
+         for(ColorNameTuple tuple : tuples) {
             if (tuple != null && tuple.name != null && !tuple.name.isEmpty() && !ownColors.contains(tuple.color & 16777215) && !ownNames.contains(XiamenRouteStyle.shortName(tuple.name))) {
                boolean dup = false;
 
-               for(ClientCache.ColorNameTuple kept : found) {
+               for(ColorNameTuple kept : found) {
                   if ((kept.color & 16777215) == (tuple.color & 16777215) && XiamenRouteStyle.shortName(kept.name).equals(XiamenRouteStyle.shortName(tuple.name))) {
                      dup = true;
                      break;
@@ -190,15 +193,15 @@ public final class XiamenRouteStrip {
                if (!(aspectRatio > 0.05F)) {
                   return null;
                } else {
-                  List<ClientCache.PlatformRouteDetails> all = ClientData.DATA_CACHE.requestPlatformIdToRoutes(platformId);
+                  List<PlatformRouteDetails> all = ClientData.DATA_CACHE.requestPlatformIdToRoutes(platformId);
                   if (all != null && !all.isEmpty()) {
                      StringBuilder cjk = new StringBuilder();
                      StringBuilder en = new StringBuilder();
 
-                     for(ClientCache.PlatformRouteDetails details : all) {
+                     for(PlatformRouteDetails details : all) {
                         if (details != null && details.stationDetails != null && !details.stationDetails.isEmpty()) {
                            int index = Math.max(0, Math.min(details.stationDetails.size() - 1, details.currentStationIndex));
-                           ClientCache.PlatformRouteDetails.StationDetails station = (ClientCache.PlatformRouteDetails.StationDetails)details.stationDetails.get(index);
+                           StationDetails station = (StationDetails)details.stationDetails.get(index);
                            String rawName = station == null ? "" : station.stationName;
                            if (rawName != null && !rawName.trim().isEmpty()) {
                               String cjkName = XiamenStripPainter.cjkPart(rawName);

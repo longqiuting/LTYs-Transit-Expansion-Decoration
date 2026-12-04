@@ -40,7 +40,7 @@ public final class PsdLcdObjects {
       if (!registered) {
          registered = true;
          block = (PsdLcdBlock)Reg.block(ID, new PsdLcdBlock(Properties.of(Material.METAL).requiresCorrectToolForDrops().strength(1.5F).noOcclusion()));
-         item = (Item)Reg.item(ID, new BlockItem(block, new Item.Properties()));
+         item = (Item)Reg.item(ID, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
          entityType = (BlockEntityType)Reg.blockEntityType(ID, PsdLcdBlockEntity::new, block);
 
          try {

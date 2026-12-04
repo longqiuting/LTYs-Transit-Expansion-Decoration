@@ -6,6 +6,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Font.DisplayMode;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
@@ -13,7 +14,7 @@ final class PidsXiamenText {
    private PidsXiamenText() {
    }
 
-   static void drawRun(PoseStack matrices, Font textRenderer, MultiBufferSource.BufferSource immediate, PidsXiamenText.Segment[] segments, float x, float boxTop, float boxHeight, PidsXiamenLayout.HAlign align, float maxWidth, float clipLeft, float clipRight) {
+   static void drawRun(PoseStack matrices, Font textRenderer, BufferSource immediate, PidsXiamenText.Segment[] segments, float x, float boxTop, float boxHeight, PidsXiamenLayout.HAlign align, float maxWidth, float clipLeft, float clipRight) {
       if (segments != null && segments.length != 0) {
          float total = 0.0F;
 
@@ -28,18 +29,18 @@ final class PidsXiamenText {
          }
 
          float var10001;
-         switch (align) {
-            case LEFT:
-               var10001 = 0.0F;
-               break;
-            case CENTER:
-               var10001 = -total * 0.5F;
-               break;
-            case RIGHT:
-               var10001 = -total;
-               break;
-            default:
-               throw new IncompatibleClassChangeError();
+         switch(align) {
+         case LEFT:
+            var10001 = 0.0F;
+            break;
+         case CENTER:
+            var10001 = -total * 0.5F;
+            break;
+         case RIGHT:
+            var10001 = -total;
+            break;
+         default:
+            throw new IncompatibleClassChangeError();
          }
 
          float startX = x + var10001;

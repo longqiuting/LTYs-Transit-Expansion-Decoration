@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.xiamen.exit;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import dev.js.mtrheadlight.forge.platform.Layers;
 import net.minecraft.client.renderer.RenderType;
@@ -34,7 +35,7 @@ public final class ExitSignObjects {
       Reg.item(id, item);
 
       try {
-         Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (entries) -> entries.add(item));
+         Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, (entries) -> entries.add(item));
       } catch (Throwable var3) {
          LteLog.LOGGER.warn("[lte] exit sign not added to the Xiamen tab", var3);
       }

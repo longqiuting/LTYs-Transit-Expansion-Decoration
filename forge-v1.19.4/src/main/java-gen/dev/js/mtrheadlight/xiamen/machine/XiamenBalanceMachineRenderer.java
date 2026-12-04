@@ -9,7 +9,7 @@ import dev.js.mtrheadlight.rawmodel.RawModelJson;
 import dev.js.mtrheadlight.rawmodel.RawModelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -32,7 +32,7 @@ public class XiamenBalanceMachineRenderer implements BlockEntityRenderer<XiamenB
       return RenderDistance.inRange(entity, cameraPos);
    }
 
-   public XiamenBalanceMachineRenderer(BlockEntityRendererProvider.Context context) {
+   public XiamenBalanceMachineRenderer(Context context) {
    }
 
    public void render(XiamenBalanceMachineBlockEntity entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {

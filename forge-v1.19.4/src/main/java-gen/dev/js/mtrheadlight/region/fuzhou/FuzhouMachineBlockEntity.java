@@ -107,7 +107,8 @@ public class FuzhouMachineBlockEntity extends BlockEntity implements MachineConf
       nbt.putBoolean("LedScroll", this.ledScroll);
    }
 
-   public @Nullable Packet<ClientGamePacketListener> getUpdatePacket() {
+   @Nullable
+   public Packet<ClientGamePacketListener> getUpdatePacket() {
       return ClientboundBlockEntityDataPacket.create(this);
    }
 

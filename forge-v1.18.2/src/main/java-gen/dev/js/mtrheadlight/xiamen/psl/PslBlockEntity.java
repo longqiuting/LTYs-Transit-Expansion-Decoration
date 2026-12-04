@@ -135,7 +135,8 @@ public class PslBlockEntity extends BlockEntity {
       nbt.putBoolean("DesiredOpen", this.desiredOpen);
    }
 
-   public @Nullable ClientboundBlockEntityDataPacket toUpdatePacket() {
+   @Nullable
+   public ClientboundBlockEntityDataPacket toUpdatePacket() {
       return ClientboundBlockEntityDataPacket.create(this);
    }
 

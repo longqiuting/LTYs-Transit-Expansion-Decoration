@@ -6,9 +6,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.Material;
 import net.minecraft.world.level.material.MaterialColor;
 import dev.js.mtrheadlight.forge.platform.Reg;
@@ -31,7 +30,7 @@ public final class RegionalMachines {
       if (!registered) {
          registered = true;
          ticket = (MtrTicketMachineBlock)Reg.block(MTR_TICKET_ID, new MtrTicketMachineBlock(settings()));
-         ticketItem = (Item)Reg.item(MTR_TICKET_ID, new BlockItem(ticket, new Item.Properties()));
+         ticketItem = (Item)Reg.item(MTR_TICKET_ID, new BlockItem(ticket, new Properties()));
 
          try {
             Reg.tabEntries(RegionalTabs.MTR_HK_TAB_ID, entries -> entries.method_45421(ticketItem));
@@ -43,7 +42,7 @@ public final class RegionalMachines {
       }
    }
 
-   private static BlockBehaviour.Properties settings() {
-      return Properties.of(Material.METAL).color(MaterialColor.METAL).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
+   private static net.minecraft.world.level.block.state.BlockBehaviour.Properties settings() {
+      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL).color(MaterialColor.METAL).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
    }
 }

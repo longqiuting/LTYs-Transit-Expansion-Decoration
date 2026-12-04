@@ -3,7 +3,7 @@ package dev.js.mtrheadlight.xiamen.pids;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.js.mtrheadlight.compat.Buttons;
 import java.util.function.Supplier;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Button.OnPress;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -82,7 +82,7 @@ public final class PidsXiamenSettingsScreen extends Screen {
 
    }
 
-   private void addButton(int y, Supplier<Component> label, Button.OnPress action) {
+   private void addButton(int y, Supplier<Component> label, OnPress action) {
       this.addRenderableWidget(Buttons.builder((Component)label.get(), action).dimensions(this.colX, y, this.colW, 20).build());
    }
 

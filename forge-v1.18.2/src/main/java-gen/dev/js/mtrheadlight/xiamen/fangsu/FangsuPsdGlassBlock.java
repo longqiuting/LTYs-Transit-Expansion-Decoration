@@ -26,8 +26,8 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -165,18 +165,18 @@ public class FangsuPsdGlassBlock extends HorizontalDirectionalBlock implements E
 
    private static int shapeQuarterTurns(BlockState state) {
       byte var10000;
-      switch ((Direction)state.getValue(FACING)) {
-         case EAST:
-            var10000 = 3;
-            break;
-         case SOUTH:
-            var10000 = 0;
-            break;
-         case WEST:
-            var10000 = 1;
-            break;
-         default:
-            var10000 = 2;
+      switch((Direction)state.getValue(FACING)) {
+      case EAST:
+         var10000 = 3;
+         break;
+      case SOUTH:
+         var10000 = 0;
+         break;
+      case WEST:
+         var10000 = 1;
+         break;
+      default:
+         var10000 = 2;
       }
 
       return var10000;
@@ -275,7 +275,8 @@ public class FangsuPsdGlassBlock extends HorizontalDirectionalBlock implements E
    private static boolean applyRelink(Level world, BlockPos pos, boolean forceAuto) {
       BlockState state = world.getBlockState(pos);
       Block base = state.getBlock();
-      if (base instanceof FangsuPsdGlassBlock glass) {
+      if (base instanceof FangsuPsdGlassBlock) {
+         FangsuPsdGlassBlock glass = (FangsuPsdGlassBlock)base;
          BlockState baseLted = forceAuto ? (BlockState)((BlockState)state.setValue(AUTO_LEFT, true)).setValue(AUTO_RIGHT, true) : state;
          BlockState relinked = glass.relink(baseLted, world, pos);
          if (relinked == state) {
@@ -294,7 +295,7 @@ public class FangsuPsdGlassBlock extends HorizontalDirectionalBlock implements E
       return this.relink(placed, ctx.getLevel(), ctx.getClickedPos());
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{FACING, FORM_LEFT, FORM_RIGHT, AUTO_LEFT, AUTO_RIGHT});
    }
 

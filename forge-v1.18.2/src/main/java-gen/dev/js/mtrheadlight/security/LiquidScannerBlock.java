@@ -32,8 +32,8 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.Material;
@@ -76,34 +76,34 @@ public final class LiquidScannerBlock extends HorizontalDirectionalBlock impleme
    }
 
    private static VoxelShape rotatedBox(int yRotation) {
-      switch ((yRotation % 360 + 360) % 360) {
-         case 0:
-         default:
-            return box(3.0D, 13.0D, 2.0D, 14.0D);
-         case 90:
-            return box(2.0D, 14.0D, 3.0D, 13.0D);
-         case 180:
-            return box(3.0D, 13.0D, 2.0D, 14.0D);
-         case 270:
-            return box(2.0D, 14.0D, 3.0D, 13.0D);
+      switch((yRotation % 360 + 360) % 360) {
+      case 0:
+      default:
+         return box(3.0D, 13.0D, 2.0D, 14.0D);
+      case 90:
+         return box(2.0D, 14.0D, 3.0D, 13.0D);
+      case 180:
+         return box(3.0D, 13.0D, 2.0D, 14.0D);
+      case 270:
+         return box(2.0D, 14.0D, 3.0D, 13.0D);
       }
    }
 
    private static VoxelShape shapeFor(Direction facing) {
-      switch (facing) {
-         case EAST:
-            return SHAPE_EAST;
-         case SOUTH:
-            return SHAPE_SOUTH;
-         case WEST:
-            return SHAPE_WEST;
-         case NORTH:
-         default:
-            return SHAPE_NORTH;
+      switch(facing) {
+      case EAST:
+         return SHAPE_EAST;
+      case SOUTH:
+         return SHAPE_SOUTH;
+      case WEST:
+         return SHAPE_WEST;
+      case NORTH:
+      default:
+         return SHAPE_NORTH;
       }
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{FACING, RESULT});
    }
 

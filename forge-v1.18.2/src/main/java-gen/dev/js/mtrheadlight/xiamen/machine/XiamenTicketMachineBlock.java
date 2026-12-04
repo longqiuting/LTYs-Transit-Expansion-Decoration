@@ -14,9 +14,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
@@ -26,11 +26,11 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
    private static final double[] LOWER_BOX = new double[]{0.0D, 16.0D, 0.0D, 16.0D};
    private static final double[] UPPER_BOX = new double[]{0.0D, 16.0D, 0.0D, 14.31D};
 
-   public XiamenTicketMachineBlock(BlockBehaviour.Properties settings) {
+   public XiamenTicketMachineBlock(Properties settings) {
       this(settings, LOWER_BOX, UPPER_BOX, "tooltip.mtrlte.ticket_machine_xiamen");
    }
 
-   protected XiamenTicketMachineBlock(BlockBehaviour.Properties settings, double[] lowerBox, double[] upperBox, String tooltipKey) {
+   protected XiamenTicketMachineBlock(Properties settings, double[] lowerBox, double[] upperBox, String tooltipKey) {
       super(settings.lightLevel((state) -> state.hasProperty(UI) && ((XiamenTicketMachineBlock.TicketUi)state.getValue(UI)).poweredOff() ? 0 : screenGlowOf(state)), lowerBox, upperBox, tooltipKey);
    }
 
@@ -42,7 +42,7 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
       return "screen.mtrlte.ticket_machine";
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       super.createBlockStateDefinition(builder);
       builder.add(new Property[]{UI});
    }
@@ -103,7 +103,8 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
    }
 
    private static void openVanilla(Level world, Player player) {
-      if (player instanceof ServerPlayer serverPlayer) {
+      if (player instanceof ServerPlayer) {
+         ServerPlayer serverPlayer = (ServerPlayer)player;
          PacketTrainDataGuiServer.openTicketMachineScreenS2C(world, serverPlayer);
       }
 
@@ -136,18 +137,18 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
 
       public XiamenTicketMachineBlock.TicketUi next() {
          XiamenTicketMachineBlock.TicketUi var10000;
-         switch (this.ordinal()) {
-            case 0:
-               var10000 = VANILLA;
-               break;
-            case 1:
-               var10000 = ECO;
-               break;
-            case 2:
-               var10000 = FANGSU;
-               break;
-            default:
-               throw new IncompatibleClassChangeError();
+         switch(this.ordinal()) {
+         case 0:
+            var10000 = VANILLA;
+            break;
+         case 1:
+            var10000 = ECO;
+            break;
+         case 2:
+            var10000 = FANGSU;
+            break;
+         default:
+            throw new IncompatibleClassChangeError();
          }
 
          return var10000;

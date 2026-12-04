@@ -42,7 +42,7 @@ public final class XiamenEsbObjects {
          registered = true;
          XiamenEmergencyButton.registerSound();
          block = (XiamenEmergencyButton)Reg.block(ID, new XiamenEmergencyButton(Properties.of(Material.METAL, MaterialColor.METAL).strength(1.0F, 3.0F).noOcclusion().sound(SoundType.METAL)));
-         Item item = (Item)Reg.item(ID, new BlockItem(block, new Item.Properties()));
+         Item item = (Item)Reg.item(ID, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
 
          try {
             Reg.tabEntries(XiamenObjects.CORE_TAB_ID, entries -> entries.method_45421(item));

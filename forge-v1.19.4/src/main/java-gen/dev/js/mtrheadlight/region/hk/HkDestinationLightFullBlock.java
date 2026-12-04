@@ -5,12 +5,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import org.jetbrains.annotations.Nullable;
 
 public class HkDestinationLightFullBlock extends Block implements EntityBlock {
-   public HkDestinationLightFullBlock(BlockBehaviour.Properties settings) {
+   public HkDestinationLightFullBlock(Properties settings) {
       super(settings);
    }
 
@@ -18,7 +18,8 @@ public class HkDestinationLightFullBlock extends Block implements EntityBlock {
       return RenderShape.MODEL;
    }
 
-   public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+   @Nullable
+   public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
       return new HkDestinationLightBlockEntity(pos, state);
    }
 }

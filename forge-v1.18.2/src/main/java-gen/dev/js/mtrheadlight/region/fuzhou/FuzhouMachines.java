@@ -8,11 +8,10 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.Material;
 import net.minecraft.world.level.material.MaterialColor;
 import dev.js.mtrheadlight.forge.platform.Reg;
@@ -44,7 +43,7 @@ public final class FuzhouMachines {
       if (!registered) {
          registered = true;
          block = (FuzhouMachineBlock)Reg.block(ID, new FuzhouMachineBlock(machineSettings()));
-         item = (Item)Reg.item(ID, new BlockItem(block, new Item.Properties()));
+         item = (Item)Reg.item(ID, new BlockItem(block, new Properties()));
          entityType = (BlockEntityType)Reg.blockEntityType(ID, FuzhouMachineBlockEntity::new, block);
 
          try {
@@ -59,7 +58,7 @@ public final class FuzhouMachines {
       }
    }
 
-   private static BlockBehaviour.Properties machineSettings() {
-      return Properties.of(Material.METAL).color(MaterialColor.METAL).requiresCorrectToolForDrops().strength(2.0F, 6.0F).noOcclusion().lightLevel((state) -> FuzhouMachineBlock.isUpper(state) ? 7 : 6).sound(SoundType.METAL);
+   private static net.minecraft.world.level.block.state.BlockBehaviour.Properties machineSettings() {
+      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL).color(MaterialColor.METAL).requiresCorrectToolForDrops().strength(2.0F, 6.0F).noOcclusion().lightLevel((state) -> FuzhouMachineBlock.isUpper(state) ? 7 : 6).sound(SoundType.METAL);
    }
 }

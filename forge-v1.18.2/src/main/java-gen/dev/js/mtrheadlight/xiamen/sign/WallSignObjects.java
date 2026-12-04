@@ -48,7 +48,7 @@ public final class WallSignObjects {
          registered = true;
          WallSignObjects.Entry xiamen = add("wall_sign_xiamen", "xiamen_logo", XiamenObjects.CORE_TAB_ID);
          WallSignObjects.Entry jiaomei = add("wall_sign_jiaomei", "jiaomei_logo", XiamenObjects.CORE_TAB_ID);
-         WallSignObjects.Entry lte = add("wall_sign_lte", "lte_logo", XiamenObjects.CORE_TAB_ID);
+         WallSignObjects.Entry lte = add("wall_sign_lte", "lte_logo", XiamenObjects.GENERIC_DECOR_TAB_ID);
          WallSignObjects.Entry fuzhou = add("wall_sign_fuzhou", "fuzhou_logo", RegionalTabs.FUZHOU_TAB_ID);
          WallSignObjects.Entry shenzhen = add("wall_sign_shenzhen", "shenzhen_logo", RegionalTabs.SHENZHEN_TAB_ID);
          WallSignObjects.Entry mtrHk = add("wall_sign_mtr_hk", "mtr_hk_logo", RegionalTabs.MTR_HK_TAB_ID);
@@ -82,7 +82,7 @@ public final class WallSignObjects {
       ResourceLocation identifier = new ResourceLocation("mtrlte", id);
       WallSignBlock block = new WallSignBlock(Properties.of(Material.METAL).requiresCorrectToolForDrops().strength(2.0F).noOcclusion(), logo);
       Reg.block(identifier, block);
-      Item item = (Item)Reg.item(identifier, new BlockItem(block, new Item.Properties()));
+      Item item = (Item)Reg.item(identifier, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
       WallSignObjects.Entry entry = new WallSignObjects.Entry(id, logo, tab, block, item);
       ENTRIES.add(entry);
       return entry;

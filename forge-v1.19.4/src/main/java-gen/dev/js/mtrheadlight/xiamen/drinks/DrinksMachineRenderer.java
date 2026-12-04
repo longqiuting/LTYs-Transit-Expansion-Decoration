@@ -9,7 +9,7 @@ import dev.js.mtrheadlight.rawmodel.RawModelJson;
 import dev.js.mtrheadlight.rawmodel.RawModelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -32,14 +32,15 @@ public class DrinksMachineRenderer implements BlockEntityRenderer<DrinksMachineB
       return RenderDistance.inRange(entity, cameraPos);
    }
 
-   public DrinksMachineRenderer(BlockEntityRendererProvider.Context context) {
+   public DrinksMachineRenderer(Context context) {
    }
 
    public void render(DrinksMachineBlockEntity entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
       Level world = entity.getLevel();
       BlockState state = world != null ? world.getBlockState(entity.getBlockPos()) : entity.getBlockState();
       Block mesh = state.getBlock();
-      if (mesh instanceof DrinksMachineBlock block) {
+      if (mesh instanceof DrinksMachineBlock) {
+         DrinksMachineBlock block = (DrinksMachineBlock)mesh;
          RawMesh meshLted = RawModelJson.get(RawModelJson.id(DrinksMachineBlock.rawModel(state)));
          if (meshLted != null) {
             VertexConsumer consumer = vertexConsumers.getBuffer(RawModelRenderer.cutoutLayer(meshLted));

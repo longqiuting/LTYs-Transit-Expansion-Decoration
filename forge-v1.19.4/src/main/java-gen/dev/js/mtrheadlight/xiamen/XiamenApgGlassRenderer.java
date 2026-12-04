@@ -1,12 +1,13 @@
 package dev.js.mtrheadlight.xiamen;
 
+import mtr.render.RenderRouteBase;
+
 import dev.js.mtrheadlight.xiamen.sz.ShenzhenRouteCache;
 import mtr.block.IBlock;
 import mtr.block.IBlock.EnumSide;
 import mtr.client.ClientData;
 import mtr.client.IDrawing;
 import mtr.render.RenderAPGGlass;
-import mtr.render.RenderRouteBase;
 import mtr.render.RenderTrains;
 import mtr.render.StoredMatrixTransformations;
 import mtr.render.RenderTrains.QueuedRenderLayer;
@@ -49,7 +50,7 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
       return IBlock.getStatePropertySafe(state, HALF) == DoubleBlockHalf.UPPER;
    }
 
-   protected RenderRouteBase.RenderType getRenderType(BlockGetter world, BlockPos pos, BlockState state) {
+   protected RenderType getRenderType(BlockGetter world, BlockPos pos, BlockState state) {
       SegmentPlanner.Segment segment = SegmentPlanner.forGlass(pos.getX(), pos.getZ());
       SegmentPlanner.Segment drawSegment = isContentHalf(state) ? segment : null;
       if (isPlainGlass(state)) {
@@ -93,16 +94,16 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
                   float aspect = width / height;
                   int arrowDirection = XiamenRouteScope.arrowOf(state);
                   ResourceLocation texture;
-                  switch (segment) {
-                     case STATION:
-                        texture = XiamenPanelCache.stationName(platformId, aspect);
-                        break;
-                     case DIRECTION:
-                        texture = XiamenPanelCache.directionPanel(platformId, arrowDirection, aspect);
-                        break;
-                     case ROUTE:
-                     default:
-                        texture = XiamenPanelCache.glassPanel(platformId, arrowDirection, aspect);
+                  switch(segment) {
+                  case STATION:
+                     texture = XiamenPanelCache.stationName(platformId, aspect);
+                     break;
+                  case DIRECTION:
+                     texture = XiamenPanelCache.directionPanel(platformId, arrowDirection, aspect);
+                     break;
+                  case ROUTE:
+                  default:
+                     texture = XiamenPanelCache.glassPanel(platformId, arrowDirection, aspect);
                   }
 
                   if (texture == null) {
@@ -135,16 +136,16 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
             float aspect = width / height;
             int arrowDirection = XiamenRouteScope.arrowOf(state);
             ResourceLocation texture;
-            switch (segment) {
-               case STATION:
-                  texture = ShenzhenRouteCache.stationPanel(platformId, arrowDirection, aspect, false);
-                  break;
-               case DIRECTION:
-                  texture = ShenzhenRouteCache.directionArrow(platformId, arrowDirection, aspect, false);
-                  break;
-               case ROUTE:
-               default:
-                  texture = ShenzhenRouteCache.routeMap(platformId, arrowDirection, aspect, false);
+            switch(segment) {
+            case STATION:
+               texture = ShenzhenRouteCache.stationPanel(platformId, arrowDirection, aspect, false);
+               break;
+            case DIRECTION:
+               texture = ShenzhenRouteCache.directionArrow(platformId, arrowDirection, aspect, false);
+               break;
+            case ROUTE:
+            default:
+               texture = ShenzhenRouteCache.routeMap(platformId, arrowDirection, aspect, false);
             }
 
             if (texture != null) {

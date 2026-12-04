@@ -166,13 +166,49 @@ function rewriteOldRegistrations(src) {
   return src;
 }
 
-/* 1c) 1.19.2 的 5 参接收器 / tick / 服务端工具方法 */
+/* 1c) 1.19.2 的 5 参接收器 / tick / 生命周期 / 染色 / mixin 强转 / protected 嵌套类型
+   （与 1.19.4 同一套 Fabric API，规则对应 fix-java-gen-194.js 的 CALL_RULES；
+   反编译可能给出短名 (Disconnect)/(EndTick) 或全名 (ClientPlayConnectionEvents.Disconnect)，
+   两样都收） */
 const CALL_192 = [
-  [/ClientPlayConnectionEvents\.DISCONNECT\.register\(\(Disconnect\)\(handler, \w+\) ->/g, 'Net.onDisconnect(() ->'],
-  [/ServerPlayConnectionEvents\.JOIN\.register\(\(Join\)\(handler, sender, server\) ->/g, 'Net.onJoin((player, server) ->'],
-  [/ClientTickEvents\.END_CLIENT_TICK\.register\(\(EndTick\)\((\w+)\) ->/g, 'Ticks.client(($1) ->'],
+  [/ClientPlayConnectionEvents\.DISCONNECT\.register\(\((?:ClientPlayConnectionEvents\.)?Disconnect\)\(handler, \w+\) ->/g, 'Net.onDisconnect(() ->'],
+  [/ServerPlayConnectionEvents\.JOIN\.register\(\((?:ServerPlayConnectionEvents\.)?Join\)\(handler, sender, server\) ->/g, 'Net.onJoin((player, server) ->'],
+  [/ClientTickEvents\.END_CLIENT_TICK\.register\(\((?:ClientTickEvents\.)?EndTick\)\((\w+)\) ->/g, 'Ticks.client(($1) ->'],
   [/server\.C\(\)/g, 'server.getLevel(net.minecraft.world.level.Level.OVERWORLD)'],
   [/server\.k\(\)/g, 'server.isDedicatedServer()'],
+  // ClientLifecycleEvents / ColorProviderRegistry：Forge 侧分别无等价事件、走 Colors 平台层
+  [/ClientLifecycleEvents\.CLIENT_STOPPING\.register\([^;]*\);/g, '/* CLIENT_STOPPING：Forge 无等价事件（进程退出时回收） */'],
+  [/ColorProviderRegistry\.BLOCK\.register\(/g, 'Colors.block('],
+  [/,\s*new Block\[\]\{([^}]*)\}\)/g, ', $1)'],
+  // 5 参网络接收器 → 平台层 3 参形状
+  [/\(client, handler, buf, responseSender\) ->/g, '(client, buf) ->'],
+  [/\(server, player, handler, buf, responseSender\) ->/g, '(server, player, buf) ->'],
+  [/ClientPlayNetworking\.registerGlobalReceiver\(/g, 'Net.registerClient('],
+  [/ServerPlayNetworking\.registerGlobalReceiver\(/g, 'Net.registerServer('],
+  // mixin：反编译丢掉的 (Object) 中转（mixin 类与目标类没有共同父类）
+  [/\(Minecraft\)this/g, '(Minecraft)(Object)this'],
+  [/\(BlockEntity\)this/g, '(BlockEntity)(Object)this'],
+  // RenderRouteBase#RenderType 是 protected 嵌套类：不能 import，只能从子类里限定名访问
+  [/^import mtr\.render\.RenderRouteBase\.RenderType;\r?\n/gm, ''],
+  [/(?<![\w.])RenderType\.NONE/g, 'RenderRouteBase.RenderType.NONE'],
+  // BlockEntityRendererProvider<T> 不变型：MTR 渲染器的 T 是基类实体，只能 raw cast
+  [/BlockEntityRendererProvider<XiamenPsdBlocks\.TileEntityXiamenPSDDoor> factory = RenderPsdDoor::new;/g,
+    'BlockEntityRendererProvider<XiamenPsdBlocks.TileEntityXiamenPSDDoor> factory = (BlockEntityRendererProvider) RenderPsdDoor::new;'],
+  [/BlockEntityRendererProvider<XiamenPsdBlocks\.TileEntityXiamenAPGDoor> factory = RenderPsdApgDoor::new;/g,
+    'BlockEntityRendererProvider<XiamenPsdBlocks.TileEntityXiamenAPGDoor> factory = (BlockEntityRendererProvider) RenderPsdApgDoor::new;'],
+  // 反编译擦除：反射 invoke 返回 Object
+  [/return loaderClass\.getMethod\("isModLoaded", String\.class\)\.invoke\(loader, modId\);/g,
+    'return (Boolean)loaderClass.getMethod("isModLoaded", String.class).invoke(loader, modId);'],
+  // 反编译擦除：裸 Map / List 不能再带类型
+  [/Map<Long, Boolean> m = \(Map\)OVERRIDES\.get\(world\.dimension\(\)\);/g,
+    'Map<Long, Boolean> m = (Map<Long, Boolean>)(Map)OVERRIDES.get(world.dimension());'],
+  [/for\(ResourceLocation id : \(List\)tab\.getValue\(\)\)/g,
+    'for(ResourceLocation id : (List<ResourceLocation>)tab.getValue())'],
+  // 裸 HashMap 副本无法转成 Map<Long, Boolean>
+  [/return \(Map<Long, Boolean>\)\(m == null \? Map\.of\(\) : new HashMap\(m\)\);/g,
+    'return (Map<Long, Boolean>)(m == null ? Map.of() : new HashMap<Long, Boolean>(m));'],
+  // compat 的 ItemGroupEvents.Entries 在 Forge 侧就是 Reg.TabEntries（同 API）
+  [/\bItemGroupEvents\.Entries\b/g, 'Reg.TabEntries'],
 ];
 
 /* 2) ItemGroupEvents.modifyEntriesEvent(id).register(arg) → Reg.tabEntries(id, arg) */
@@ -442,6 +478,7 @@ function ensureImports(out) {
   if (/\bReg\./.test(out)) needed.push(`import ${PLATFORM}Reg;`);
   if (/\bTicks\./.test(out)) needed.push(`import ${PLATFORM}Ticks;`);
   if (/\bNet\./.test(out)) needed.push(`import ${PLATFORM}Net;`);
+  if (/\bColors\./.test(out)) needed.push(`import ${PLATFORM}Colors;`);
   if (/RenderRouteBase\.RenderType/.test(out)) needed.push('import mtr.render.RenderRouteBase;');
   if (/ItemGroupEvents\./.test(out) && !/^package dev\.js\.mtrheadlight\.compat;/m.test(out)) {
     needed.push('import dev.js.mtrheadlight.compat.ItemGroupEvents;');

@@ -7,11 +7,10 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.Material;
 import net.minecraft.world.level.material.MaterialColor;
 import dev.js.mtrheadlight.forge.platform.Reg;
@@ -41,9 +40,9 @@ public final class HkDestinationLights {
       if (!registered) {
          registered = true;
          block = (HkDestinationLightBlock)Reg.block(ID, new HkDestinationLightBlock(settings()));
-         item = (Item)Reg.item(ID, new BlockItem(block, new Item.Properties()));
+         item = (Item)Reg.item(ID, new BlockItem(block, new Properties()));
          fullBlock = (HkDestinationLightFullBlock)Reg.block(FULL_ID, new HkDestinationLightFullBlock(settings()));
-         Item fullItem = (Item)Reg.item(FULL_ID, new BlockItem(fullBlock, new Item.Properties()));
+         Item fullItem = (Item)Reg.item(FULL_ID, new BlockItem(fullBlock, new Properties()));
          entityType = (BlockEntityType)Reg.blockEntityType(ID, HkDestinationLightBlockEntity::new, block, fullBlock);
 
          try {
@@ -57,7 +56,7 @@ public final class HkDestinationLights {
       }
    }
 
-   private static BlockBehaviour.Properties settings() {
-      return Properties.of(Material.METAL).color(MaterialColor.COLOR_BLACK).strength(1.0F, 3.0F).noOcclusion().lightLevel((state) -> 9).sound(SoundType.METAL);
+   private static net.minecraft.world.level.block.state.BlockBehaviour.Properties settings() {
+      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL).color(MaterialColor.COLOR_BLACK).strength(1.0F, 3.0F).noOcclusion().lightLevel((state) -> 9).sound(SoundType.METAL);
    }
 }

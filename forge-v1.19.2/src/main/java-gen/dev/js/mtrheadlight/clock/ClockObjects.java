@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.clock;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
@@ -43,7 +44,7 @@ public final class ClockObjects {
          ClockGlobalNet.register();
 
          try {
-            Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (entries) -> entries.add(clockItem));
+            Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, (entries) -> entries.add(clockItem));
          } catch (Throwable var1) {
             LteLog.LOGGER.warn("[lte] clock could not be added to the core tab", var1);
          }

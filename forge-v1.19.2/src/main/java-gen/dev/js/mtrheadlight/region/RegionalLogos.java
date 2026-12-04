@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.region;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import dev.js.mtrheadlight.logo.LogoBlock;
 import java.util.ArrayList;
 import java.util.Iterator;

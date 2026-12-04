@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -130,7 +131,7 @@ public final class RawModelJson {
    private static String firstTextureName(JsonObject textures) {
       String fallback = null;
 
-      for(Map.Entry<String, JsonElement> entry : textures.entrySet()) {
+      for(Entry<String, JsonElement> entry : textures.entrySet()) {
          String name = ((JsonElement)entry.getValue()).getAsString();
          if (!"particle".equals(entry.getKey())) {
             return name;
@@ -220,15 +221,15 @@ public final class RawModelJson {
          if (rotation.has("axis")) {
             String axis = rotation.get("axis").getAsString();
             float angle = rotation.has("angle") ? rotation.get("angle").getAsFloat() : 0.0F;
-            switch (axis) {
-               case "x":
-                  angles[0] = angle;
-                  break;
-               case "y":
-                  angles[1] = angle;
-                  break;
-               case "z":
-                  angles[2] = angle;
+            switch(axis) {
+            case "x":
+               angles[0] = angle;
+               break;
+            case "y":
+               angles[1] = angle;
+               break;
+            case "z":
+               angles[2] = angle;
             }
          } else {
             angles[0] = rotation.has("x") ? rotation.get("x").getAsFloat() : 0.0F;
@@ -286,23 +287,23 @@ public final class RawModelJson {
 
    public static float shadeOf(Direction face) {
       float var10000;
-      switch (face) {
-         case DOWN:
-            var10000 = 0.5F;
-            break;
-         case UP:
-            var10000 = 1.0F;
-            break;
-         case NORTH:
-         case SOUTH:
-            var10000 = 0.8F;
-            break;
-         case WEST:
-         case EAST:
-            var10000 = 0.6F;
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(face) {
+      case DOWN:
+         var10000 = 0.5F;
+         break;
+      case UP:
+         var10000 = 1.0F;
+         break;
+      case NORTH:
+      case SOUTH:
+         var10000 = 0.8F;
+         break;
+      case WEST:
+      case EAST:
+         var10000 = 0.6F;
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -349,27 +350,27 @@ public final class RawModelJson {
 
    private static float[] faceRight(Direction face) {
       float[] var10000;
-      switch (face) {
-         case DOWN:
-            var10000 = new float[]{1.0F, 0.0F, 0.0F};
-            break;
-         case UP:
-            var10000 = new float[]{1.0F, 0.0F, 0.0F};
-            break;
-         case NORTH:
-            var10000 = new float[]{-1.0F, 0.0F, 0.0F};
-            break;
-         case SOUTH:
-            var10000 = new float[]{1.0F, 0.0F, 0.0F};
-            break;
-         case WEST:
-            var10000 = new float[]{0.0F, 0.0F, 1.0F};
-            break;
-         case EAST:
-            var10000 = new float[]{0.0F, 0.0F, -1.0F};
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(face) {
+      case DOWN:
+         var10000 = new float[]{1.0F, 0.0F, 0.0F};
+         break;
+      case UP:
+         var10000 = new float[]{1.0F, 0.0F, 0.0F};
+         break;
+      case NORTH:
+         var10000 = new float[]{-1.0F, 0.0F, 0.0F};
+         break;
+      case SOUTH:
+         var10000 = new float[]{1.0F, 0.0F, 0.0F};
+         break;
+      case WEST:
+         var10000 = new float[]{0.0F, 0.0F, 1.0F};
+         break;
+      case EAST:
+         var10000 = new float[]{0.0F, 0.0F, -1.0F};
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -377,21 +378,21 @@ public final class RawModelJson {
 
    private static float[] faceDown(Direction face) {
       float[] var10000;
-      switch (face) {
-         case DOWN:
-            var10000 = new float[]{0.0F, 0.0F, -1.0F};
-            break;
-         case UP:
-            var10000 = new float[]{0.0F, 0.0F, 1.0F};
-            break;
-         case NORTH:
-         case SOUTH:
-         case WEST:
-         case EAST:
-            var10000 = new float[]{0.0F, -1.0F, 0.0F};
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(face) {
+      case DOWN:
+         var10000 = new float[]{0.0F, 0.0F, -1.0F};
+         break;
+      case UP:
+         var10000 = new float[]{0.0F, 0.0F, 1.0F};
+         break;
+      case NORTH:
+      case SOUTH:
+      case WEST:
+      case EAST:
+         var10000 = new float[]{0.0F, -1.0F, 0.0F};
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -402,27 +403,27 @@ public final class RawModelJson {
       float my = (y1 + y2) * 0.5F;
       float mz = (z1 + z2) * 0.5F;
       float[] var10000;
-      switch (face) {
-         case DOWN:
-            var10000 = new float[]{mx, y1, mz};
-            break;
-         case UP:
-            var10000 = new float[]{mx, y2, mz};
-            break;
-         case NORTH:
-            var10000 = new float[]{mx, my, z1};
-            break;
-         case SOUTH:
-            var10000 = new float[]{mx, my, z2};
-            break;
-         case WEST:
-            var10000 = new float[]{x1, my, mz};
-            break;
-         case EAST:
-            var10000 = new float[]{x2, my, mz};
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(face) {
+      case DOWN:
+         var10000 = new float[]{mx, y1, mz};
+         break;
+      case UP:
+         var10000 = new float[]{mx, y2, mz};
+         break;
+      case NORTH:
+         var10000 = new float[]{mx, my, z1};
+         break;
+      case SOUTH:
+         var10000 = new float[]{mx, my, z2};
+         break;
+      case WEST:
+         var10000 = new float[]{x1, my, mz};
+         break;
+      case EAST:
+         var10000 = new float[]{x2, my, mz};
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -430,19 +431,19 @@ public final class RawModelJson {
 
    private static float faceWidth(Direction face, float x1, float y1, float z1, float x2, float y2, float z2) {
       float var10000;
-      switch (face) {
-         case DOWN:
-         case UP:
-         case NORTH:
-         case SOUTH:
-            var10000 = x2 - x1;
-            break;
-         case WEST:
-         case EAST:
-            var10000 = z2 - z1;
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(face) {
+      case DOWN:
+      case UP:
+      case NORTH:
+      case SOUTH:
+         var10000 = x2 - x1;
+         break;
+      case WEST:
+      case EAST:
+         var10000 = z2 - z1;
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -450,19 +451,19 @@ public final class RawModelJson {
 
    private static float faceHeight(Direction face, float x1, float y1, float z1, float x2, float y2, float z2) {
       float var10000;
-      switch (face) {
-         case DOWN:
-         case UP:
-            var10000 = z2 - z1;
-            break;
-         case NORTH:
-         case SOUTH:
-         case WEST:
-         case EAST:
-            var10000 = y2 - y1;
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(face) {
+      case DOWN:
+      case UP:
+         var10000 = z2 - z1;
+         break;
+      case NORTH:
+      case SOUTH:
+      case WEST:
+      case EAST:
+         var10000 = y2 - y1;
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;

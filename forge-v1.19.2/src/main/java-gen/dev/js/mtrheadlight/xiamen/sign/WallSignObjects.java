@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.xiamen.sign;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import dev.js.mtrheadlight.region.RegionalTabs;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import java.util.ArrayList;
@@ -47,7 +48,7 @@ public final class WallSignObjects {
          registered = true;
          WallSignObjects.Entry xiamen = add("wall_sign_xiamen", "xiamen_logo", XiamenObjects.CORE_TAB_ID);
          WallSignObjects.Entry jiaomei = add("wall_sign_jiaomei", "jiaomei_logo", XiamenObjects.CORE_TAB_ID);
-         WallSignObjects.Entry lte = add("wall_sign_lte", "lte_logo", XiamenObjects.CORE_TAB_ID);
+         WallSignObjects.Entry lte = add("wall_sign_lte", "lte_logo", XiamenObjects.GENERIC_DECOR_TAB_ID);
          WallSignObjects.Entry fuzhou = add("wall_sign_fuzhou", "fuzhou_logo", RegionalTabs.FUZHOU_TAB_ID);
          WallSignObjects.Entry shenzhen = add("wall_sign_shenzhen", "shenzhen_logo", RegionalTabs.SHENZHEN_TAB_ID);
          WallSignObjects.Entry mtrHk = add("wall_sign_mtr_hk", "mtr_hk_logo", RegionalTabs.MTR_HK_TAB_ID);

@@ -81,18 +81,18 @@ public final class HkDestinationLightRenderer implements BlockEntityRenderer<HkD
       } else {
          Direction facing = (Direction)state.getValue(HkDestinationLightBlock.FACING);
          float var10000;
-         switch (facing) {
-            case EAST:
-               var10000 = 90.0F;
-               break;
-            case SOUTH:
-               var10000 = 180.0F;
-               break;
-            case WEST:
-               var10000 = 270.0F;
-               break;
-            default:
-               var10000 = 0.0F;
+         switch(facing) {
+         case EAST:
+            var10000 = 90.0F;
+            break;
+         case SOUTH:
+            var10000 = 180.0F;
+            break;
+         case WEST:
+            var10000 = 270.0F;
+            break;
+         default:
+            var10000 = 0.0F;
          }
 
          return var10000;

@@ -140,8 +140,8 @@ public final class PslAdapters {
       for(Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
          try {
             return c.getDeclaredField(name);
-         } catch (NoSuchFieldException ignored) {
-            // 往父类找（反编译把空 catch 丢了）
+            } catch (NoSuchFieldException ignored) {
+               // 往父类找
          }
       }
 

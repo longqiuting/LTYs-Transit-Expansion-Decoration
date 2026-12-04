@@ -52,7 +52,8 @@ public final class MachineConfigNet {
       try {
          BlockEntity entity = player.getLevel().getBlockEntity(pos);
          MachineConfig config;
-         if (entity instanceof MachineConfigurable configurable) {
+         if (entity instanceof MachineConfigurable) {
+            MachineConfigurable configurable = (MachineConfigurable)entity;
             config = configurable.machineConfig();
          } else {
             Block var7 = state.getBlock();
@@ -83,11 +84,13 @@ public final class MachineConfigNet {
    private static void apply(ServerPlayer player, BlockPos pos, MachineConfig config) {
       BlockState state = player.getLevel().getBlockState(pos);
       BlockEntity entity = player.getLevel().getBlockEntity(pos);
-      if (entity instanceof MachineConfigurable configurable) {
+      if (entity instanceof MachineConfigurable) {
+         MachineConfigurable configurable = (MachineConfigurable)entity;
          configurable.applyMachineConfig(config.normalized());
       } else {
          Block mode = state.getBlock();
-         if (mode instanceof XiamenTicketMachineBlock machine) {
+         if (mode instanceof XiamenTicketMachineBlock) {
+            XiamenTicketMachineBlock machine = (XiamenTicketMachineBlock)mode;
             int modeLted = config.normalized().mode();
             XiamenTicketMachineBlock.TicketUi[] values = XiamenTicketMachineBlock.TicketUi.values();
             BlockState target = (BlockState)state.setValue(XiamenTicketMachineBlock.UI, values[modeLted]);

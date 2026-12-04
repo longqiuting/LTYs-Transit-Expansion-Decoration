@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 public class PsdAPGItem extends BlockItem {
    private final PsdAPGItem.Kind kind;
 
-   public PsdAPGItem(Block block, PsdAPGItem.Kind kind, Item.Properties settings) {
+   public PsdAPGItem(Block block, PsdAPGItem.Kind kind, Properties settings) {
       super(block, settings);
       this.kind = kind;
    }

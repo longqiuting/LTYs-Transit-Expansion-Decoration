@@ -1,8 +1,11 @@
 package dev.js.mtrheadlight.xiamen;
-import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.compat.FabricItemGroup;
+import dev.js.mtrheadlight.compat.ItemGroupEvents;
+import dev.js.mtrheadlight.decor.LtedCoreItems;
+import dev.js.mtrheadlight.region.RegionalTabs;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
@@ -31,6 +34,7 @@ public final class XiamenObjects {
    public static final ResourceLocation APG_DOOR_BE_ID = new ResourceLocation("mtrlte", "apg_door_");
    public static final ResourceLocation APG_GLASS_BE_ID = new ResourceLocation("mtrlte", "apg_glass_");
    public static final ResourceLocation CORE_TAB_ID = new ResourceLocation("mtrlte", "core");
+   public static final ResourceLocation GENERIC_DECOR_TAB_ID = new ResourceLocation("mtrlte", "generic_decor");
    public static final ResourceLocation PLAIN_APG_GLASS_ID = new ResourceLocation("mtrlte", "apg_glass_shenzhen_plain");
    private static final Map<XiamenLine, XiamenObjects.LineSet> SETS = new EnumMap(XiamenLine.class);
    private static BlockEntityType<XiamenPsdBlocks.TileEntityXiamenPSDDoor> psdDoorEntityType;
@@ -40,6 +44,7 @@ public final class XiamenObjects {
    private static XiamenPsdBlocks.ApgGlass plainApgGlass;
    private static Item plainApgGlassItem;
    private static CreativeModeTab coreTab;
+   private static CreativeModeTab genericTab;
    private static boolean registered;
 
    private XiamenObjects() {
@@ -148,8 +153,8 @@ public final class XiamenObjects {
          for(XiamenLine line : XiamenLine.values()) {
             try {
                register(line);
-            } catch (Throwable var5) {
-               LteLog.LOGGER.error("[lte] xiamen {} psd set failed to register - skipping that line", line, var5);
+            } catch (Throwable var6) {
+               LteLog.LOGGER.error("[lte] xiamen {} psd set failed to register - skipping that line", line, var6);
             }
          }
 
@@ -159,12 +164,24 @@ public final class XiamenObjects {
          apgDoorEntityType = Reg.blockEntityType(APG_DOOR_BE_ID, XiamenPsdBlocks.TileEntityXiamenAPGDoor::new, blocksOf((s) -> s.apgDoor));
          apgGlassEntityType = Reg.blockEntityType(APG_GLASS_BE_ID, XiamenPsdBlocks.TileEntityXiamenAPGGlass::new, apgGlassBlocks());
          coreTab = Reg.tab(CORE_TAB_ID, Component.translatable("itemGroup.mtrlte.core"), () -> new ItemStack(set(XiamenLine.L1).doorItem));
+         genericTab = Reg.tab(GENERIC_DECOR_TAB_ID, Component.translatable("itemGroup.mtrlte.generic_decor"), () -> {
+            Item dashboard = LtedCoreItems.dashboard();
+            return dashboard == null ? ItemStack.EMPTY : new ItemStack(dashboard);
+         });
          Reg.tabEntries(CORE_TAB_ID, (entries) -> {
             for(XiamenLine line : XiamenLine.values()) {
-               addSet(entries, set(line));
+               if ("xiamen".equals(line.brand)) {
+                  addSet(entries, set(line));
+               }
             }
 
          });
+
+         try {
+            Reg.tabEntries(RegionalTabs.SHENZHEN_TAB_ID, (entries) -> addSet(entries, set(XiamenLine.SZ)));
+         } catch (Throwable var5) {
+            LteLog.LOGGER.warn("[lte] shenzhen psd: could not add to the Shenzhen tab", var5);
+         }
 
          for(XiamenLine line : XiamenLine.values()) {
             XiamenObjects.LineSet set = set(line);

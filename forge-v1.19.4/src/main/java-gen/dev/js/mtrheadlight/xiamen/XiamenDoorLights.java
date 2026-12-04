@@ -3,6 +3,7 @@ package dev.js.mtrheadlight.xiamen;
 import dev.js.mtrheadlight.decor.DecorConfig;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Map.Entry;
 import net.minecraft.world.level.block.Block;
 
 public final class XiamenDoorLights {
@@ -40,7 +41,7 @@ public final class XiamenDoorLights {
          if (value == null) {
             String lower = number.toLowerCase(Locale.ROOT);
 
-            for(Map.Entry<String, String> entry : map.entrySet()) {
+            for(Entry<String, String> entry : map.entrySet()) {
                String key = entry.getKey() == null ? "" : ((String)entry.getKey()).trim().toLowerCase(Locale.ROOT);
                if (key.equals(lower) || key.equals(lower + "\u53f7\u7ebf")) {
                   value = (String)entry.getValue();

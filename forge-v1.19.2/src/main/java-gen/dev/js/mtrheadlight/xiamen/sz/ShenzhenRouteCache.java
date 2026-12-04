@@ -1,5 +1,4 @@
 package dev.js.mtrheadlight.xiamen.sz;
-import dev.js.mtrheadlight.forge.platform.Net;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.NativeImage.Format;
@@ -19,6 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
+import dev.js.mtrheadlight.forge.platform.Net;
 
 public final class ShenzhenRouteCache {
    private static final String NAMESPACE = "mtrlte";

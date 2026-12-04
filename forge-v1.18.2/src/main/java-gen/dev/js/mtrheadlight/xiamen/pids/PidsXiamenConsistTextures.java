@@ -177,10 +177,10 @@ public final class PidsXiamenConsistTextures {
    public static void sweep() {
       if (!ENTRIES.isEmpty()) {
          long now = System.currentTimeMillis();
-         Iterator<Map.Entry<String, PidsXiamenConsistTextures.Entry>> it = ENTRIES.entrySet().iterator();
+         Iterator<java.util.Map.Entry<String, PidsXiamenConsistTextures.Entry>> it = ENTRIES.entrySet().iterator();
 
          while(it.hasNext()) {
-            PidsXiamenConsistTextures.Entry entry = (PidsXiamenConsistTextures.Entry)((Map.Entry)it.next()).getValue();
+            PidsXiamenConsistTextures.Entry entry = (PidsXiamenConsistTextures.Entry)((java.util.Map.Entry)it.next()).getValue();
             if (now - entry.lastUse > 30000L) {
                it.remove();
                destroy(entry);

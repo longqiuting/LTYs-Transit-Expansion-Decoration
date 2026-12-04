@@ -1,5 +1,4 @@
 package dev.js.mtrheadlight.xiamen;
-import dev.js.mtrheadlight.forge.platform.Net;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.js.mtrheadlight.LteLog;
@@ -15,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
+import dev.js.mtrheadlight.forge.platform.Net;
 
 public final class XiamenPanelCache {
    private static final String NAMESPACE = "mtrlte";

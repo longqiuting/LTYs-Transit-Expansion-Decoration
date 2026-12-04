@@ -7,13 +7,14 @@ import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
-import java.awt.geom.RoundRectangle2D;
+import java.awt.geom.RoundRectangle2D.Float;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.Map.Entry;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.imageio.ImageIO;
 
@@ -134,7 +135,7 @@ public final class ShenzhenRouteMap {
                   }
                }
 
-               for(Map.Entry<Integer, List<XiamenStripPainter.Interchange>> entry : byStation.entrySet()) {
+               for(Entry<Integer, List<XiamenStripPainter.Interchange>> entry : byStation.entrySet()) {
                   int idx = entry.getKey();
                   boolean swapPassed = showPassed && idx < current;
                   drawInterchangeRow(g, xs[idx], bandY, radius, (List)entry.getValue(), height, width, swapPassed ? new Color(11579568) : lineColor, swapPassed);
@@ -239,7 +240,7 @@ public final class ShenzhenRouteMap {
          int x = cx - boxW / 2;
          int rgb = passed ? 11579568 : swap.rgb;
          g.setColor(new Color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255));
-         g.fill(new RoundRectangle2D.Float((float)x, (float)y, (float)boxW, (float)boxH, (float)Math.min(boxW, boxH) * 0.3F, (float)Math.min(boxW, boxH) * 0.3F));
+         g.fill(new Float((float)x, (float)y, (float)boxW, (float)boxH, (float)Math.min(boxW, boxH) * 0.3F, (float)Math.min(boxW, boxH) * 0.3F));
          g.setColor(Color.WHITE);
          if (digits) {
             FontMetrics lfm = g.getFontMetrics(leadFont);

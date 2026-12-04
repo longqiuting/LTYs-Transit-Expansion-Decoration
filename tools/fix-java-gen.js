@@ -280,8 +280,86 @@ function fixDupVar(rel, errLine) {
   return 'rename';
 }
 
+/* ---------------- 4. 反编译漂移修复（同一字节码、不同一次反编译的形态差异） ----------------
+   重跑管线时 fernflower 偶尔产出比上一轮更差的形态：漏 import、把三元式摊成 label 块、
+   把声明折叠成纯赋值。这些都只是形态差异，语义与已定稿版本一致。匹配的是「未修复形态」，
+   已修好的源码不会再命中（幂等）。 */
+function driftRead(rel) {
+  const s = read(rel);
+  return s ? s.split(String.fromCharCode(13)).join('') : '';
+}
+
+function driftFixes() {
+  // 4a. RenderRouteBase#RenderType 是 protected 嵌套类：不能 import，只能从子类里限定名访问；
+  //     反编译有时把 import 丢了（1.18.2）或写成嵌套 import（1.19.2），统一成「外层类 import + 限定名」。
+  for (const rel of [
+    'dev/js/mtrheadlight/xiamen/XiamenApgGlassRenderer.java',
+    'dev/js/mtrheadlight/xiamen/XiamenPsdTopRenderer.java',
+  ]) {
+    let s = driftRead(rel);
+    if (!s) continue;
+    const before = s;
+    s = s.replace(/^import mtr\.render\.RenderRouteBase\.RenderType;\n/gm, '');
+    s = s.replace(/(?<![\w.])RenderType\.NONE/g, 'RenderRouteBase.RenderType.NONE');
+    const code = s.replace(/^import[^\n]*\n/gm, '');
+    if (/(?:^|[^\w.])RenderRouteBase\./.test(code) && !/import mtr\.render\.RenderRouteBase;/.test(s)) {
+      const pkg = s.match(/^package[^\n]*\n/);
+      if (pkg) {
+        const at = pkg.index + pkg[0].length;
+        s = s.slice(0, at) + "\nimport mtr.render.RenderRouteBase;\n" + s.slice(at);
+      }
+    }
+    if (s !== before) write(rel, s, 'RenderRouteBase 的 protected 嵌套类型 → 外层 import + 限定名');
+  }
+
+  // 4b. FuzhouMachineCopy：Block 变量被复用成 ItemStack + 三元式摊成 label 块
+  {
+    const rel = 'dev/js/mtrheadlight/region/fuzhou/FuzhouMachineCopy.java';
+    let s = driftRead(rel);
+    const re = /[ \t]*Block stack = state\.getBlock\(\);\n[ \t]*if \(stack instanceof XiamenTicketMachineBlock\) \{\n[\s\S]*?label16: \{[\s\S]*?stack\.getOrCreateTag\(\)\.put\("MachineConfig", config\);/;
+    if (s && re.test(s)) {
+      const to = [
+        '         Block stateBlock = state.getBlock();',
+        '         if (stateBlock instanceof XiamenTicketMachineBlock) {',
+        '            XiamenTicketMachineBlock block = (XiamenTicketMachineBlock)stateBlock;',
+        '            ItemStack stack = player.getMainHandItem();',
+        '            Item heldItem = stack.getItem();',
+        '            if (!(heldItem instanceof BlockItem) || ((BlockItem)heldItem).getBlock() != block) {',
+        '               stack = new ItemStack(block);',
+        '               player.setItemInHand(InteractionHand.MAIN_HAND, stack);',
+        '            }',
+        '',
+        '            CompoundTag config = new CompoundTag();',
+        '            config.putInt("Mode", block.uiOf(state).ordinal());',
+        '            stack.getOrCreateTag().put("MachineConfig", config);',
+      ].join("\n");
+      write(rel, s.replace(re, to), 'label 块 + Block/ItemStack 变量复用 → 拆成两个变量');
+    }
+  }
+
+  // 4c. MosaicNet：ItemStack 声明被折叠掉（只剩赋值）+ 三元式摊成 label 块
+  {
+    const rel = 'dev/js/mtrheadlight/region/hk/MosaicNet.java';
+    let s = driftRead(rel);
+    const re = /[ \t]*if \(patt0\$temp instanceof MosaicTileBlockEntity\) \{\n[ \t]*MosaicTileBlockEntity mosaic;\n[\s\S]*?label24: \{[\s\S]*?player\.setItemInHand\(InteractionHand\.MAIN_HAND, stack\);\n[ \t]*\}/;
+    if (s && re.test(s)) {
+      const to = [
+        '                  if (patt0$temp instanceof MosaicTileBlockEntity mosaic) {',
+        '                     ItemStack stack = player.getMainHandItem();',
+        '                     Item patt1$temp = stack.getItem();',
+        '                     if (!(patt1$temp instanceof BlockItem) || ((BlockItem)patt1$temp).getBlock() != HkMosaicTiles.block()) {',
+        '                        stack = new ItemStack(HkMosaicTiles.block());',
+        '                        player.setItemInHand(InteractionHand.MAIN_HAND, stack);',
+        '                     }',
+      ].join("\n");
+      write(rel, s.replace(re, to), 'label 块 + 漏声明 → 恢复 ItemStack 声明');
+    }
+  }
+}
+
 /* ---------------- 主流程 ---------------- */
 applyTable();
+driftFixes();
 
 /* ---------------- 自递归兜底检查（只报警，不改） ---------------- */
 // 反编译会把 `super.read(x)` / `in.read(x)` 掉成裸 `read(x)`：方法体里只剩「用同样实参调自己」

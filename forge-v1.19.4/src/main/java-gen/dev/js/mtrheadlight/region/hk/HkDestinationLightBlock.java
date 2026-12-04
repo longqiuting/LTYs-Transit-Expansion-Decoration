@@ -9,9 +9,9 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -23,16 +23,17 @@ public class HkDestinationLightBlock extends HorizontalDirectionalBlock implemen
    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
    private static final float[] SHAPE = new float[]{0.2F, 14.0F, 0.0F, 15.8F, 16.0F, 2.0F};
 
-   public HkDestinationLightBlock(BlockBehaviour.Properties settings) {
+   public HkDestinationLightBlock(Properties settings) {
       super(settings);
       this.registerDefaultState((BlockState)((BlockState)this.stateDefinition.any()).setValue(FACING, Direction.NORTH));
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{FACING});
    }
 
-   public @Nullable BlockState getStateForPlacement(BlockPlaceContext ctx) {
+   @Nullable
+   public BlockState getStateForPlacement(BlockPlaceContext ctx) {
       return (BlockState)this.defaultBlockState().setValue(FACING, ctx.getHorizontalDirection());
    }
 
@@ -48,7 +49,8 @@ public class HkDestinationLightBlock extends HorizontalDirectionalBlock implemen
       return RenderShape.MODEL;
    }
 
-   public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+   @Nullable
+   public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
       return new HkDestinationLightBlockEntity(pos, state);
    }
 
@@ -60,18 +62,18 @@ public class HkDestinationLightBlock extends HorizontalDirectionalBlock implemen
       double y2 = (double)b[4];
       double z2 = (double)b[5];
       byte var10000;
-      switch (facing) {
-         case EAST:
-            var10000 = 1;
-            break;
-         case SOUTH:
-            var10000 = 2;
-            break;
-         case WEST:
-            var10000 = 3;
-            break;
-         default:
-            var10000 = 0;
+      switch(facing) {
+      case EAST:
+         var10000 = 1;
+         break;
+      case SOUTH:
+         var10000 = 2;
+         break;
+      case WEST:
+         var10000 = 3;
+         break;
+      default:
+         var10000 = 0;
       }
 
       int turns = var10000;

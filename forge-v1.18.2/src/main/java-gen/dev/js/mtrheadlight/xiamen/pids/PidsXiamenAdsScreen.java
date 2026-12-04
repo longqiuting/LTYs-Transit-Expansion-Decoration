@@ -72,7 +72,9 @@ public final class PidsXiamenAdsScreen extends ScreenMapper {
          }
 
          BlockEntity var3 = client.level.getBlockEntity(this.dataPos);
-         if (var3 instanceof PidsXiamenBlockEntity pids) {
+         if (var3 instanceof PidsXiamenBlockEntity) {
+            PidsXiamenBlockEntity pids = (PidsXiamenBlockEntity)var3;
+
             for(long id : pids.getAdCategories()) {
                this.selected.add(id);
             }

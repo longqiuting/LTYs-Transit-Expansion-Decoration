@@ -59,7 +59,8 @@ public final class PidsXiamenObjects {
 
    public static PidsXiamenBlock.Kind kindOf(Block block) {
       PidsXiamenBlock.Kind var10000;
-      if (block instanceof PidsXiamenBlock pids) {
+      if (block instanceof PidsXiamenBlock) {
+         PidsXiamenBlock pids = (PidsXiamenBlock)block;
          var10000 = pids.kind();
       } else {
          var10000 = null;
@@ -77,7 +78,7 @@ public final class PidsXiamenObjects {
          brt = register(PidsXiamenBlock.Kind.BRT);
          brtItem = registerItem(PidsXiamenBlock.Kind.BRT, brt);
          pole = (PidsXiamenPoleBlock)Reg.block(new ResourceLocation("mtrlte", "pids_xiamen_pole"), new PidsXiamenPoleBlock(Properties.of(Material.METAL).strength(1.0F)));
-         poleItem = (Item)Reg.item(new ResourceLocation("mtrlte", "pids_xiamen_pole"), new BlockItem(pole, new Item.Properties()));
+         poleItem = (Item)Reg.item(new ResourceLocation("mtrlte", "pids_xiamen_pole"), new BlockItem(pole, new net.minecraft.world.item.Item.Properties()));
          entityType = (BlockEntityType)Reg.blockEntityType(ENTITY_ID, PidsXiamenBlockEntity::new, metro, brt);
 
          try {
@@ -101,6 +102,6 @@ public final class PidsXiamenObjects {
 
    private static Item registerItem(PidsXiamenBlock.Kind kind, PidsXiamenBlock block) {
       ResourceLocation id = new ResourceLocation("mtrlte", kind.id());
-      return (Item)Reg.item(id, new BlockItem(block, new Item.Properties()));
+      return (Item)Reg.item(id, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
    }
 }

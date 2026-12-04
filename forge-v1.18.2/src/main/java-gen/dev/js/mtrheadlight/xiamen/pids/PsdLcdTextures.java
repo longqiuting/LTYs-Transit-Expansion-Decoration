@@ -101,10 +101,10 @@ public final class PsdLcdTextures {
    public static void sweep() {
       if (!ENTRIES.isEmpty()) {
          long now = System.currentTimeMillis();
-         Iterator<Map.Entry<String, PsdLcdTextures.Entry>> it = ENTRIES.entrySet().iterator();
+         Iterator<java.util.Map.Entry<String, PsdLcdTextures.Entry>> it = ENTRIES.entrySet().iterator();
 
          while(it.hasNext()) {
-            PsdLcdTextures.Entry entry = (PsdLcdTextures.Entry)((Map.Entry)it.next()).getValue();
+            PsdLcdTextures.Entry entry = (PsdLcdTextures.Entry)((java.util.Map.Entry)it.next()).getValue();
             if (now - entry.lastUse > 30000L) {
                it.remove();
                destroy(entry);

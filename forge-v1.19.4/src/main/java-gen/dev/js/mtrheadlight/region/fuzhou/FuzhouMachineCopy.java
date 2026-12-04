@@ -57,7 +57,8 @@ public final class FuzhouMachineCopy {
 
       for(BlockPos candidate : neighbours(player.getLevel(), pos)) {
          BlockEntity var6 = player.getLevel().getBlockEntity(candidate);
-         if (var6 instanceof FuzhouMachineBlockEntity found) {
+         if (var6 instanceof FuzhouMachineBlockEntity) {
+            FuzhouMachineBlockEntity found = (FuzhouMachineBlockEntity)var6;
             machine = found;
             break;
          }
@@ -96,21 +97,22 @@ public final class FuzhouMachineCopy {
    private static void copyXiamenMachine(ServerPlayer player, BlockPos pos) {
       for(BlockPos candidate : neighbours(player.getLevel(), pos)) {
          BlockState state = player.getLevel().getBlockState(candidate);
-         if (!(state.getBlock() instanceof XiamenTicketMachineBlock block)) {
-            continue;
-         }
-         ItemStack stack = player.getMainHandItem();
-         Item heldItem = stack.getItem();
-         if (!(heldItem instanceof BlockItem item) || item.getBlock() != block) {
-            stack = new ItemStack(block);
-            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-         }
+         Block stateBlock = state.getBlock();
+         if (stateBlock instanceof XiamenTicketMachineBlock) {
+            XiamenTicketMachineBlock block = (XiamenTicketMachineBlock)stateBlock;
+            ItemStack stack = player.getMainHandItem();
+            Item heldItem = stack.getItem();
+            if (!(heldItem instanceof BlockItem) || ((BlockItem)heldItem).getBlock() != block) {
+               stack = new ItemStack(block);
+               player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            }
 
-         CompoundTag config = new CompoundTag();
-         config.putInt("Mode", block.uiOf(state).ordinal());
-         stack.getOrCreateTag().put("MachineConfig", config);
-         player.displayClientMessage(Component.translatable("message.mtrlte.mosaic.copied"), true);
-         return;
+            CompoundTag config = new CompoundTag();
+            config.putInt("Mode", block.uiOf(state).ordinal());
+            stack.getOrCreateTag().put("MachineConfig", config);
+            player.displayClientMessage(Component.translatable("message.mtrlte.mosaic.copied"), true);
+            return;
+         }
       }
 
    }

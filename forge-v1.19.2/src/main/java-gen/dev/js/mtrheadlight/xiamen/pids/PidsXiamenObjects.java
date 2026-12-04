@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.xiamen.pids;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;

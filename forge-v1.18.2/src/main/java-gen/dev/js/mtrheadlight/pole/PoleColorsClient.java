@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import mtr.client.ClientCache;
 import mtr.client.ClientData;
+import mtr.client.ClientCache.ColorNameTuple;
 import mtr.data.Station;
 import net.minecraft.core.BlockPos;
 
@@ -24,7 +25,7 @@ final class PoleColorsClient {
             if (station == null) {
                return 0;
             } else {
-               Map<Integer, ClientCache.ColorNameTuple> all = (Map)cache.stationIdToRoutes.get(station.id);
+               Map<Integer, ColorNameTuple> all = (Map)cache.stationIdToRoutes.get(station.id);
                if (all != null && !all.isEmpty()) {
                   List<Integer> colours = new ArrayList(all.keySet());
                   colours.sort(Integer::compareTo);
@@ -60,7 +61,7 @@ final class PoleColorsClient {
                if (stationRgb != 0) {
                   return stationRgb;
                } else {
-                  Map<Integer, ClientCache.ColorNameTuple> all = (Map)cache.stationIdToRoutes.get(station.id);
+                  Map<Integer, ColorNameTuple> all = (Map)cache.stationIdToRoutes.get(station.id);
                   if (all != null && !all.isEmpty()) {
                      List<Integer> colours = new ArrayList(all.keySet());
                      colours.sort(Integer::compareTo);

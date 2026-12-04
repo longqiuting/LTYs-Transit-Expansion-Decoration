@@ -14,6 +14,7 @@ import dev.js.mtrheadlight.forge.platform.Env;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.Button.OnPress;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -167,7 +168,7 @@ public final class LtedDashboardScreen extends Screen {
       return y + 20 > 46 && y < this.height - 36;
    }
 
-   private int actionRow(int yGuess, Component label, Button.OnPress action) {
+   private int actionRow(int yGuess, Component label, OnPress action) {
       int w = this.colW - 20 - 8;
       if (this.inView(yGuess)) {
          this.addRenderableWidget(Button.builder(label, action).bounds(this.colX, yGuess, w, 20).build());
@@ -207,16 +208,17 @@ public final class LtedDashboardScreen extends Screen {
          int w = this.colW - 20 - 8;
          Button[] holder = new Button[]{(Button)this.addRenderableWidget(Button.builder(this.doorLightLabel(), (b) -> {
             DecorConfig cfg = DecorConfig.get();
+            String var4 = DecorConfig.normalizeDoorLightColor(cfg.doorLightColor);
             String var10000;
-            switch (DecorConfig.normalizeDoorLightColor(cfg.doorLightColor)) {
-               case "orange":
-                  var10000 = "green";
-                  break;
-               case "green":
-                  var10000 = "blue";
-                  break;
-               default:
-                  var10000 = "orange";
+            switch(var4) {
+            case "orange":
+               var10000 = "green";
+               break;
+            case "green":
+               var10000 = "blue";
+               break;
+            default:
+               var10000 = "orange";
             }
 
             String next = var10000;

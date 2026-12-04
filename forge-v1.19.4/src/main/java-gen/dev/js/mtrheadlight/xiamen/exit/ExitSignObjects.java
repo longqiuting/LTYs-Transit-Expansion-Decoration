@@ -8,7 +8,6 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.Material;
 import dev.js.mtrheadlight.forge.platform.Reg;
@@ -32,11 +31,11 @@ public final class ExitSignObjects {
    public static void register() {
       ResourceLocation id = new ResourceLocation("mtrlte", "xiamen_exit_sign");
       Reg.block(id, BLOCK);
-      BlockItem item = new BlockItem(BLOCK, new Item.Properties());
+      BlockItem item = new BlockItem(BLOCK, new net.minecraft.world.item.Item.Properties());
       Reg.item(id, item);
 
       try {
-         Reg.tabEntries(XiamenObjects.CORE_TAB_ID, entries -> entries.method_45421(item));
+         Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, entries -> entries.method_45421(item));
       } catch (Throwable var3) {
          LteLog.LOGGER.warn("[lte] exit sign not added to the Xiamen tab", var3);
       }

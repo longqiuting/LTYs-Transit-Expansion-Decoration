@@ -10,12 +10,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.Level;
 
 public final class LtedDashboardItem extends Item {
    private static final String SCREEN_CLASS = "dev.js.mtrheadlight.decor.LtedDashboardScreen";
 
-   public LtedDashboardItem(Item.Properties settings) {
+   public LtedDashboardItem(Properties settings) {
       super(settings);
    }
 

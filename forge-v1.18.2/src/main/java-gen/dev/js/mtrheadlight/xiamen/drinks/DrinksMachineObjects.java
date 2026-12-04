@@ -7,11 +7,10 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.Material;
 import net.minecraft.world.level.material.MaterialColor;
 import dev.js.mtrheadlight.forge.platform.Reg;
@@ -76,14 +75,14 @@ public final class DrinksMachineObjects {
          registered = true;
          top = (DrinksMachineBlock)Reg.block(TOP_ID, new DrinksMachineBlock(settings(10), true, "tooltip.mtrlte.drinks_machine_top", DrinksMachineBlock.Variant.SINGLE));
          bottom = (DrinksMachineBlock)Reg.block(BOTTOM_ID, new DrinksMachineBlock(settings(6), false, "tooltip.mtrlte.drinks_machine_bottom", DrinksMachineBlock.Variant.SINGLE));
-         item = (Item)Reg.item(BOTTOM_ID, new BlockItem(bottom, new Item.Properties()));
+         item = (Item)Reg.item(BOTTOM_ID, new BlockItem(bottom, new Properties()));
          doubleTop = (DrinksMachineBlock)Reg.block(DOUBLE_TOP_ID, new DrinksMachineBlock(settings(10), true, "tooltip.mtrlte.drinks_machine_top", DrinksMachineBlock.Variant.DOUBLE));
          doubleBottom = (DrinksMachineBlock)Reg.block(DOUBLE_BOTTOM_ID, new DrinksMachineBlock(settings(6), false, "tooltip.mtrlte.drinks_machine_bottom", DrinksMachineBlock.Variant.DOUBLE));
-         doubleItem = (Item)Reg.item(DOUBLE_BOTTOM_ID, new BlockItem(doubleBottom, new Item.Properties()));
+         doubleItem = (Item)Reg.item(DOUBLE_BOTTOM_ID, new BlockItem(doubleBottom, new Properties()));
          blockEntityType = (BlockEntityType)Reg.blockEntityType(BE_ID, DrinksMachineBlockEntity::new, top, bottom, doubleTop, doubleBottom);
 
          try {
-            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((entries) -> {
+            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.GENERIC_DECOR_TAB_ID).register((entries) -> {
                entries.add(item);
                entries.add(doubleItem);
             });
@@ -95,7 +94,7 @@ public final class DrinksMachineObjects {
       }
    }
 
-   private static BlockBehaviour.Properties settings(int luminance) {
-      return Properties.of(Material.METAL).color(MaterialColor.COLOR_RED).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion().lightLevel((state) -> luminance);
+   private static net.minecraft.world.level.block.state.BlockBehaviour.Properties settings(int luminance) {
+      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL).color(MaterialColor.COLOR_RED).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion().lightLevel((state) -> luminance);
    }
 }

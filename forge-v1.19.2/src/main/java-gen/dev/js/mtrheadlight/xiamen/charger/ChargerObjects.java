@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.xiamen.charger;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
@@ -68,7 +69,7 @@ public final class ChargerObjects {
          projectileType = Reg.entityType(PROJECTILE_ID, PowerBankProjectileEntity::new, MobCategory.MISC, 0.25F, 0.25F, 4, 10);
 
          try {
-            Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (entries) -> {
+            Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, (entries) -> {
                entries.add(topItem);
                entries.add(bottomItem);
                entries.add(powerBank);

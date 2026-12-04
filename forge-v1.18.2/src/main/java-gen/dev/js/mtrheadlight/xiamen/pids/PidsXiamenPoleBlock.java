@@ -12,9 +12,9 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -23,7 +23,7 @@ public class PidsXiamenPoleBlock extends BlockPoleCheckBase {
    private static final VoxelShape COLLISION = Block.box(7.5D, 0.0D, 7.5D, 8.5D, 16.0D, 8.5D);
    private static final VoxelShape OUTLINE = Block.box(6.0D, 0.0D, 6.0D, 10.0D, 16.0D, 10.0D);
 
-   public PidsXiamenPoleBlock(BlockBehaviour.Properties settings) {
+   public PidsXiamenPoleBlock(Properties settings) {
       super(settings);
    }
 
@@ -46,7 +46,7 @@ public class PidsXiamenPoleBlock extends BlockPoleCheckBase {
    public void appendHoverText(ItemStack stack, BlockGetter world, List<Component> tooltip, TooltipFlag context) {
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{HorizontalDirectionalBlock.FACING});
    }
 

@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.region.fuzhou;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.math.Axis;
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.pole.PoleColors;
@@ -11,7 +12,7 @@ import dev.js.mtrheadlight.rawmodel.RawModelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -25,7 +26,7 @@ public final class FuzhouMachineRenderer implements BlockEntityRenderer<FuzhouMa
    private static final float SCROLL_GAP = 0.1F;
    private static final ResourceLocation FLAT_WHITE = new ResourceLocation("mtrlte", "textures/block/flat_white.png");
 
-   public FuzhouMachineRenderer(BlockEntityRendererProvider.Context context) {
+   public FuzhouMachineRenderer(Context context) {
    }
 
    public void render(FuzhouMachineBlockEntity entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
@@ -88,22 +89,22 @@ public final class FuzhouMachineRenderer implements BlockEntityRenderer<FuzhouMa
 
    private static int resolveColor(FuzhouMachineBlockEntity entity) {
       int var10000;
-      switch (entity.colorSource()) {
-         case 1:
-            int chosen = entity.lineColor() & 16777215;
-            if (chosen != 0) {
-               var10000 = chosen;
-            } else {
-               int rgb = PoleColors.resolveLine(entity.getLevel(), entity.getBlockPos());
-               var10000 = rgb == 0 ? 16777215 : rgb;
-            }
-            break;
-         case 2:
-            var10000 = entity.customColor();
-            break;
-         default:
-            int rgb = PoleColors.resolve(entity.getLevel(), entity.getBlockPos());
+      switch(entity.colorSource()) {
+      case 1:
+         int chosen = entity.lineColor() & 16777215;
+         if (chosen != 0) {
+            var10000 = chosen;
+         } else {
+            int rgb = PoleColors.resolveLine(entity.getLevel(), entity.getBlockPos());
             var10000 = rgb == 0 ? 16777215 : rgb;
+         }
+         break;
+      case 2:
+         var10000 = entity.customColor();
+         break;
+      default:
+         int rgb = PoleColors.resolve(entity.getLevel(), entity.getBlockPos());
+         var10000 = rgb == 0 ? 16777215 : rgb;
       }
 
       return var10000;
@@ -113,7 +114,7 @@ public final class FuzhouMachineRenderer implements BlockEntityRenderer<FuzhouMa
       FuzhouLedTextures.Entry led = FuzhouLedTextures.get(config.ledText());
       if (led != null) {
          VertexConsumer consumer = vertexConsumers.getBuffer(RenderType.entityCutout(led.id));
-         PoseStack.Pose entry = matrices.last();
+         Pose entry = matrices.last();
          float x1 = 0.0625F;
          float x2 = 0.9375F;
          float y0 = 0.8125F;
@@ -142,7 +143,7 @@ public final class FuzhouMachineRenderer implements BlockEntityRenderer<FuzhouMa
       }
    }
 
-   private static void ledQuad(PoseStack.Pose entry, VertexConsumer consumer, float x1, float x2, float y0, float y1, float z, float u0, float u1) {
+   private static void ledQuad(Pose entry, VertexConsumer consumer, float x1, float x2, float y0, float y1, float z, float u0, float u1) {
       int light = 15728880;
       consumer.vertex(entry.pose(), x1, y0, z).color(255, 255, 255, 255).uv(u0, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(15728880).normal(entry.normal(), 0.0F, 0.0F, 1.0F).endVertex();
       consumer.vertex(entry.pose(), x2, y0, z).color(255, 255, 255, 255).uv(u1, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(15728880).normal(entry.normal(), 0.0F, 0.0F, -1.0F).endVertex();
@@ -153,7 +154,7 @@ public final class FuzhouMachineRenderer implements BlockEntityRenderer<FuzhouMa
    private static void drawFlat(PoseStack matrices, MultiBufferSource vertexConsumers, RawMesh mesh, int light, float r, float g, float b) {
       if (mesh != null) {
          VertexConsumer consumer = vertexConsumers.getBuffer(RenderType.entitySolid(FLAT_WHITE));
-         PoseStack.Pose entry = matrices.last();
+         Pose entry = matrices.last();
 
          for(RawMesh.Quad quad : mesh.quads()) {
             float shade = quad.fullBright() ? 1.0F : quad.shade();
@@ -170,18 +171,18 @@ public final class FuzhouMachineRenderer implements BlockEntityRenderer<FuzhouMa
 
    private static float rotationOf(Direction facing) {
       float var10000;
-      switch (facing) {
-         case NORTH:
-            var10000 = 180.0F;
-            break;
-         case EAST:
-            var10000 = 270.0F;
-            break;
-         case WEST:
-            var10000 = 90.0F;
-            break;
-         default:
-            var10000 = 0.0F;
+      switch(facing) {
+      case NORTH:
+         var10000 = 180.0F;
+         break;
+      case EAST:
+         var10000 = 270.0F;
+         break;
+      case WEST:
+         var10000 = 90.0F;
+         break;
+      default:
+         var10000 = 0.0F;
       }
 
       return var10000;

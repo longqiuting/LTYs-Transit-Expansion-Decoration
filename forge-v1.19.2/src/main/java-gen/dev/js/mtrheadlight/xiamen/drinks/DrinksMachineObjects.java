@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.xiamen.drinks;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
@@ -81,7 +82,7 @@ public final class DrinksMachineObjects {
          blockEntityType = Reg.blockEntityType(BE_ID, DrinksMachineBlockEntity::new, top, bottom, doubleTop, doubleBottom);
 
          try {
-            Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (entries) -> {
+            Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, (entries) -> {
                entries.add(item);
                entries.add(doubleItem);
             });

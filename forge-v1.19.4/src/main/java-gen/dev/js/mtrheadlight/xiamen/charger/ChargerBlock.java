@@ -22,9 +22,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
@@ -41,7 +41,7 @@ public class ChargerBlock extends HorizontalDirectionalBlock implements EntityBl
    private final VoxelShape[] shapes = new VoxelShape[4];
    private final String tooltipKey;
 
-   public ChargerBlock(BlockBehaviour.Properties settings, boolean top, String rawModel, String tooltipKey) {
+   public ChargerBlock(Properties settings, boolean top, String rawModel, String tooltipKey) {
       super(settings);
       this.top = top;
       this.rawModel = rawModel;
@@ -76,18 +76,18 @@ public class ChargerBlock extends HorizontalDirectionalBlock implements EntityBl
       double y2 = (double)b[4];
       double z2 = (double)b[5];
       VoxelShape var10000;
-      switch (quarterTurns & 3) {
-         case 1:
-            var10000 = ltedBox(16.0D - z2, 16.0D - z1, y1, y2, x1, x2);
-            break;
-         case 2:
-            var10000 = ltedBox(16.0D - x2, 16.0D - x1, y1, y2, 16.0D - z2, 16.0D - z1);
-            break;
-         case 3:
-            var10000 = ltedBox(z1, z2, y1, y2, 16.0D - x2, 16.0D - x1);
-            break;
-         default:
-            var10000 = ltedBox(x1, x2, y1, y2, z1, z2);
+      switch(quarterTurns & 3) {
+      case 1:
+         var10000 = ltedBox(16.0D - z2, 16.0D - z1, y1, y2, x1, x2);
+         break;
+      case 2:
+         var10000 = ltedBox(16.0D - x2, 16.0D - x1, y1, y2, 16.0D - z2, 16.0D - z1);
+         break;
+      case 3:
+         var10000 = ltedBox(z1, z2, y1, y2, 16.0D - x2, 16.0D - x1);
+         break;
+      default:
+         var10000 = ltedBox(x1, x2, y1, y2, z1, z2);
       }
 
       return var10000;
@@ -95,24 +95,24 @@ public class ChargerBlock extends HorizontalDirectionalBlock implements EntityBl
 
    private static int quarterTurns(Direction facing) {
       byte var10000;
-      switch (facing) {
-         case WEST:
-            var10000 = 1;
-            break;
-         case NORTH:
-            var10000 = 2;
-            break;
-         case EAST:
-            var10000 = 3;
-            break;
-         default:
-            var10000 = 0;
+      switch(facing) {
+      case WEST:
+         var10000 = 1;
+         break;
+      case NORTH:
+         var10000 = 2;
+         break;
+      case EAST:
+         var10000 = 3;
+         break;
+      default:
+         var10000 = 0;
       }
 
       return var10000;
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{FACING});
    }
 

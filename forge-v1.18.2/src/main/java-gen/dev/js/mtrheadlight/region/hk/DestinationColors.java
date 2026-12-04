@@ -10,6 +10,7 @@ import mtr.data.Route;
 import mtr.data.ScheduleEntry;
 import mtr.data.Station;
 import mtr.data.TrainClient;
+import mtr.data.Route.RoutePlatform;
 import mtr.path.PathData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -154,7 +155,7 @@ public final class DestinationColors {
          int hereIndex = route.getPlatformIdIndex(platformId);
          if (hereIndex >= 0 && !route.platformIds.isEmpty()) {
             boolean forward = entry.currentStationIndex <= hereIndex;
-            long terminusId = forward ? ((Route.RoutePlatform)route.platformIds.get(route.platformIds.size() - 1)).platformId : ((Route.RoutePlatform)route.platformIds.get(0)).platformId;
+            long terminusId = forward ? ((RoutePlatform)route.platformIds.get(route.platformIds.size() - 1)).platformId : ((RoutePlatform)route.platformIds.get(0)).platformId;
             Station terminus = (Station)ClientData.DATA_CACHE.platformIdToStation.get(terminusId);
             return terminus == null ? 0 : terminus.color & 16777215;
          } else {

@@ -11,8 +11,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.Score;
@@ -22,7 +22,7 @@ public class XiamenBalanceMachineBlock extends XiamenMachineBlock implements Ent
    private static final double[] LOWER_BOX = new double[]{1.0D, 15.0D, 0.0D, 13.42D};
    private static final double[] UPPER_BOX = new double[]{1.0D, 15.0D, 0.0D, 11.7D};
 
-   public XiamenBalanceMachineBlock(BlockBehaviour.Properties settings) {
+   public XiamenBalanceMachineBlock(Properties settings) {
       super(screenGlow(settings), LOWER_BOX, UPPER_BOX, (String)null);
    }
 

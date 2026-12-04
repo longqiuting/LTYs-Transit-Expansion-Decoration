@@ -8,11 +8,10 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.Material;
 import net.minecraft.world.level.material.MaterialColor;
 import dev.js.mtrheadlight.forge.platform.Reg;
@@ -49,9 +48,9 @@ public final class XiamenMachines {
          registered = true;
          MachineConfigNet.register();
          ticket = (XiamenTicketMachineBlock)Reg.block(TICKET_ID, new XiamenTicketMachineBlock(settings()));
-         ticketItem = (Item)Reg.item(TICKET_ID, new BlockItem(ticket, new Item.Properties()));
+         ticketItem = (Item)Reg.item(TICKET_ID, new BlockItem(ticket, new Properties()));
          balance = (XiamenBalanceMachineBlock)Reg.block(BALANCE_ID, new XiamenBalanceMachineBlock(settings()));
-         balanceItem = (Item)Reg.item(BALANCE_ID, new BlockItem(balance, new Item.Properties()));
+         balanceItem = (Item)Reg.item(BALANCE_ID, new BlockItem(balance, new Properties()));
          balanceEntityType = (BlockEntityType)Reg.blockEntityType(BALANCE_ENTITY_ID, XiamenBalanceMachineBlockEntity::new, balance);
 
          try {
@@ -67,7 +66,7 @@ public final class XiamenMachines {
       }
    }
 
-   private static BlockBehaviour.Properties settings() {
-      return Properties.of(Material.METAL).color(MaterialColor.METAL).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
+   private static net.minecraft.world.level.block.state.BlockBehaviour.Properties settings() {
+      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of(Material.METAL).color(MaterialColor.METAL).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
    }
 }

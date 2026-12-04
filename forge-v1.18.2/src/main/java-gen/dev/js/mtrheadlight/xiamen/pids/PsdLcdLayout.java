@@ -159,21 +159,21 @@ public final class PsdLcdLayout {
 
       public PsdLcdLayout.Face opposite() {
          PsdLcdLayout.Face var10000;
-         switch (this.ordinal()) {
-            case 0:
-               var10000 = SOUTH;
-               break;
-            case 1:
-               var10000 = WEST;
-               break;
-            case 2:
-               var10000 = NORTH;
-               break;
-            case 3:
-               var10000 = EAST;
-               break;
-            default:
-               throw new IncompatibleClassChangeError();
+         switch(this.ordinal()) {
+         case 0:
+            var10000 = SOUTH;
+            break;
+         case 1:
+            var10000 = WEST;
+            break;
+         case 2:
+            var10000 = NORTH;
+            break;
+         case 3:
+            var10000 = EAST;
+            break;
+         default:
+            throw new IncompatibleClassChangeError();
          }
 
          return var10000;
@@ -181,21 +181,21 @@ public final class PsdLcdLayout {
 
       public PsdLcdLayout.Face right() {
          PsdLcdLayout.Face var10000;
-         switch (this.ordinal()) {
-            case 0:
-               var10000 = WEST;
-               break;
-            case 1:
-               var10000 = NORTH;
-               break;
-            case 2:
-               var10000 = EAST;
-               break;
-            case 3:
-               var10000 = SOUTH;
-               break;
-            default:
-               throw new IncompatibleClassChangeError();
+         switch(this.ordinal()) {
+         case 0:
+            var10000 = WEST;
+            break;
+         case 1:
+            var10000 = NORTH;
+            break;
+         case 2:
+            var10000 = EAST;
+            break;
+         case 3:
+            var10000 = SOUTH;
+            break;
+         default:
+            throw new IncompatibleClassChangeError();
          }
 
          return var10000;
@@ -203,21 +203,21 @@ public final class PsdLcdLayout {
 
       public int blockstateY() {
          short var10000;
-         switch (this.ordinal()) {
-            case 0:
-               var10000 = 0;
-               break;
-            case 1:
-               var10000 = 90;
-               break;
-            case 2:
-               var10000 = 180;
-               break;
-            case 3:
-               var10000 = 270;
-               break;
-            default:
-               throw new IncompatibleClassChangeError();
+         switch(this.ordinal()) {
+         case 0:
+            var10000 = 0;
+            break;
+         case 1:
+            var10000 = 90;
+            break;
+         case 2:
+            var10000 = 180;
+            break;
+         case 3:
+            var10000 = 270;
+            break;
+         default:
+            throw new IncompatibleClassChangeError();
          }
 
          return var10000;

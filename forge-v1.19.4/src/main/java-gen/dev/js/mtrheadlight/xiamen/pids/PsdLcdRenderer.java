@@ -25,7 +25,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -47,7 +48,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
    private static boolean carsWarned;
    private long lastSweep;
 
-   public PsdLcdRenderer(BlockEntityRendererProvider.Context context) {
+   public PsdLcdRenderer(Context context) {
       super(context.getBlockEntityRenderDispatcher());
    }
 
@@ -106,10 +107,10 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
                   float[] normal = PsdLcdLayout.screenNormal(face);
                   Matrix4f matrix = matrices.last().pose();
                   Matrix3f normalMatrix = matrices.last().normal();
-                  MultiBufferSource.BufferSource immediate;
+                  BufferSource immediate;
                   boolean flush;
-                  if (vertexConsumers instanceof MultiBufferSource.BufferSource) {
-                     MultiBufferSource.BufferSource direct = (MultiBufferSource.BufferSource)vertexConsumers;
+                  if (vertexConsumers instanceof BufferSource) {
+                     BufferSource direct = (BufferSource)vertexConsumers;
                      immediate = direct;
                      flush = false;
                   } else {
@@ -191,18 +192,18 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
          return PsdLcdLayout.Face.NORTH;
       } else {
          PsdLcdLayout.Face var10000;
-         switch (facing) {
-            case SOUTH:
-               var10000 = PsdLcdLayout.Face.SOUTH;
-               break;
-            case EAST:
-               var10000 = PsdLcdLayout.Face.EAST;
-               break;
-            case WEST:
-               var10000 = PsdLcdLayout.Face.WEST;
-               break;
-            default:
-               var10000 = PsdLcdLayout.Face.NORTH;
+         switch(facing) {
+         case SOUTH:
+            var10000 = PsdLcdLayout.Face.SOUTH;
+            break;
+         case EAST:
+            var10000 = PsdLcdLayout.Face.EAST;
+            break;
+         case WEST:
+            var10000 = PsdLcdLayout.Face.WEST;
+            break;
+         default:
+            var10000 = PsdLcdLayout.Face.NORTH;
          }
 
          return var10000;
@@ -234,7 +235,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
       vc.vertex(m, x, y, z).color(255, 255, 255, 255).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(15728880).normal(n, normal[0], normal[1], normal[2]).endVertex();
    }
 
-   private static void drawStrip(PsdLcdBlockEntity entity, Level world, Matrix4f matrix, Matrix3f normalMatrix, float[] normal, PsdLcdLayout.Face face, boolean[] cuts, List<BlockPos> chain, MultiBufferSource.BufferSource immediate) {
+   private static void drawStrip(PsdLcdBlockEntity entity, Level world, Matrix4f matrix, Matrix3f normalMatrix, float[] normal, PsdLcdLayout.Face face, boolean[] cuts, List<BlockPos> chain, BufferSource immediate) {
       long platformId;
       try {
          platformId = entity.getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
@@ -271,7 +272,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
 
    }
 
-   private static void drawTicker(PsdLcdRenderer.Content content, boolean[] cuts, float extent, int bitmapW, int bitmapH, String key, PsdLcdLayout.Face face, Matrix4f matrix, Matrix3f normalMatrix, float[] normal, MultiBufferSource.BufferSource immediate) {
+   private static void drawTicker(PsdLcdRenderer.Content content, boolean[] cuts, float extent, int bitmapW, int bitmapH, String key, PsdLcdLayout.Face face, Matrix4f matrix, Matrix3f normalMatrix, float[] normal, BufferSource immediate) {
       if (!(content.tickerPhase() < 0.0F) && bitmapW >= 2 && bitmapH >= 2) {
          PsdLcdPainter.Content c = content.content();
          PsdLcdPainter.Assets assets = PsdLcdAssets.get();

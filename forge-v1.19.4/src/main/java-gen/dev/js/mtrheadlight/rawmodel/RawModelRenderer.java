@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.rawmodel;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.renderer.RenderType;
@@ -40,7 +41,7 @@ public final class RawModelRenderer {
 
    public static void render(PoseStack matrices, VertexConsumer consumer, RawMesh mesh, int light, int overlay, boolean emissive, float red, float green, float blue, float alpha, float inflate) {
       if (mesh != null && consumer != null) {
-         PoseStack.Pose entry = matrices.last();
+         Pose entry = matrices.last();
 
          for(RawMesh.Quad quad : mesh.quads()) {
             boolean bright = emissive || quad.fullBright();

@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.region.fuzhou;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import dev.js.mtrheadlight.machine.MachineConfigNet;
 import dev.js.mtrheadlight.region.RegionalTabs;
 import net.minecraft.core.Registry;

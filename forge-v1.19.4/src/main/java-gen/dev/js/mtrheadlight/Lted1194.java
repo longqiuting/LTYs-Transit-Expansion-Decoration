@@ -2,6 +2,7 @@ package dev.js.mtrheadlight;
 
 import dev.js.mtrheadlight.clock.ClockObjects;
 import dev.js.mtrheadlight.decor.DecorConfig;
+import dev.js.mtrheadlight.decor.GenericDecorOrder;
 import dev.js.mtrheadlight.decor.LtedCoreItems;
 import dev.js.mtrheadlight.region.RegionalLogos;
 import dev.js.mtrheadlight.region.RegionalMachines;
@@ -59,6 +60,7 @@ public final class Lted1194 implements CommonInit {
       module("drinks machine", DrinksMachineObjects::register);
       module("clock blocks", ClockObjects::register);
       module("security blocks", SecurityObjects::register);
+      GenericDecorOrder.pin();
       LteLog.LOGGER.info("[lte] 1.19.4 xiamen psd + machines/display content initialised");
    }
 

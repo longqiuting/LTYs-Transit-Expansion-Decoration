@@ -14,6 +14,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import dev.js.mtrheadlight.forge.platform.Reg;
@@ -142,29 +143,40 @@ public final class FangsuPsdBlocks {
                glassEntityType = (BlockEntityType)Reg.blockEntityType(GLASS_ENTITY_ID, FangsuPsdGlassBlock.FangsuPsdGlassEntity::new, (Block[])glassBlocks.toArray(new Block[0]));
             }
 
-            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((entries) -> {
-               for(FangsuPsdDef def : DEFS) {
-                  Item item = item(def);
-                  if (item != null) {
-                     entries.add(item);
-                  }
-               }
-
-               for(FangsuPsdGlassDef def : GLASS_DEFS) {
-                  Item item = glassItem(def);
-                  if (item != null) {
-                     entries.add(item);
-                  }
-               }
-
-            });
+            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.GENERIC_DECOR_TAB_ID).register((entries) -> addDoorItems(entries, true));
+            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID).register((entries) -> addDoorItems(entries, false));
             LteLog.LOGGER.info("[lte] fangsu psd doors: {} auto + {} manual doors + {} glass panels registered ({} / {} / {})", new Object[]{autoBlocks.size(), manualBlocks.size(), GLASS_DEFS.size(), ENTITY_ID, END_DOOR_ENTITY_ID, GLASS_ENTITY_ID});
          }
       }
    }
 
    private static Item registerItem(ResourceLocation id, Block block) {
-      return (Item)Reg.item(id, new BlockItem(block, new Item.Properties()));
+      return (Item)Reg.item(id, new BlockItem(block, new Properties()));
+   }
+
+   private static boolean isGenericDoor(FangsuPsdDef def) {
+      return def.kind() == FangsuPsdDef.Kind.END_DOOR && !def.id().contains("brtduanmen");
+   }
+
+   private static void addDoorItems(ItemGroupEvents.Entries entries, boolean generic) {
+      for(FangsuPsdDef def : DEFS) {
+         if (isGenericDoor(def) == generic) {
+            Item item = item(def);
+            if (item != null) {
+               entries.add(item);
+            }
+         }
+      }
+
+      if (!generic) {
+         for(FangsuPsdGlassDef def : GLASS_DEFS) {
+            Item item = glassItem(def);
+            if (item != null) {
+               entries.add(item);
+            }
+         }
+
+      }
    }
 
    public static Map<String, List<RawMesh>> meshes(FangsuPsdDef def) {

@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.security;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
@@ -42,7 +43,7 @@ public final class SecurityObjects {
          LiquidScannerNet.register();
 
          try {
-            Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (entries) -> entries.add(liquidScannerItem));
+            Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, (entries) -> entries.add(liquidScannerItem));
          } catch (Throwable var1) {
             LteLog.LOGGER.warn("[lte] liquid scanner could not be added to the core tab", var1);
          }
