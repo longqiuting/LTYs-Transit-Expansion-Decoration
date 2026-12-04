@@ -133,6 +133,7 @@ public final class XiamenClient implements ClientInit {
       client("power bank charger", () -> (new ChargerClient()).onInitializeClient());
       client("drinks machine", () -> (new DrinksMachineClient()).onInitializeClient());
       client("clock", ClockClient::register);
+      client("pole colour channel", dev.js.mtrheadlight.pole.PoleClient::register);
       client("xiamen ticket gates", dev.js.mtrheadlight.xiamen.ticket.XiamenTicketGateClient::register);
       client("xiamen eyecandy", dev.js.mtrheadlight.xiamen.eyecandy.EyecandyClient::register);
       client("dynamic texture lifecycle", () -> {

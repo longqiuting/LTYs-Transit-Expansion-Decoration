@@ -20,7 +20,7 @@ public final class MosaicClient {
          initialised = true;
 
          try {
-            Colors.block((BlockColor)(state, world, pos, tintIndex) -> {
+            Colors.blockLazy((BlockColor)(state, world, pos, tintIndex) -> {
                if (world != null && pos != null) {
                   BlockEntity patt0$temp = world.getBlockEntity(pos);
                   if (patt0$temp instanceof MosaicTileBlockEntity) {
@@ -33,7 +33,7 @@ public final class MosaicClient {
                } else {
                   return -1;
                }
-            }, HkMosaicTiles.block());
+            }, () -> HkMosaicTiles.block());
          } catch (Throwable var2) {
             LteLog.LOGGER.warn("[lte] mosaic colour provider unavailable", var2);
          }
