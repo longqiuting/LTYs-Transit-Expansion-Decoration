@@ -49,9 +49,11 @@ import net.minecraft.util.Identifier;
  *
  * <h2>页签顺序</h2>
  * <ul>
- *   <li><b>厦门风格物件</b>（{@link XiamenObjects#CORE_TAB_ID}）：厦门 / 角美 / LTE 三面牌子加到这一页，
- *       由 {@code LogoObjects.pinCoreTabOrder()} 统一重排（LTE logo → LTE 贴墙标识 → 厦门 logo →
- *       角美 logo → 两面贴墙标识 → 四件站外标志）。</li>
+ *   <li><b>厦门风格物件</b>（{@link XiamenObjects#CORE_TAB_ID}）：厦门 / 角美两面牌子加到这一页，
+ *       由 {@code LogoObjects.pinCoreTabOrder()} 统一重排（厦门 logo → 角美 logo → 两面贴墙标识 →
+ *       四件站外标志）。</li>
+ *   <li><b>通用装饰物件</b>（{@link XiamenObjects#GENERIC_DECOR_TAB_ID}）：LTE 贴墙标识跟着 LTE logo 走
+ *       （LTE 标识不是城市专属）。</li>
  *   <li><b>三个地区页签</b>（{@link dev.js.mtrheadlight.region.RegionalTabs}）：福州 / 深圳 / 香港各一面，
  *       由 {@code RegionalLogos.pinRegionalTabOrder()} 统一压到「标志块 → 贴墙标」两位。</li>
  * </ul>
@@ -100,11 +102,11 @@ public final class WallSignObjects {
         }
         registered = true;
 
-        // 顺序 = 注册顺序：厦门 → 角美 → LTE（进「厦门风格物件」），再福州 → 深圳 → 香港（各进自己的地区页签）。
-        // 页签里实际的先后由两个 pin 方法决定。
+        // 顺序 = 注册顺序：厦门 → 角美（进「厦门风格物件」）、LTE（进「通用装饰物件」），
+        // 再福州 → 深圳 → 香港（各进自己的地区页签）。页签里实际的先后由两个 pin 方法决定。
         final Entry xiamen = add("wall_sign_xiamen", "xiamen_logo", XiamenObjects.CORE_TAB_ID);
         final Entry jiaomei = add("wall_sign_jiaomei", "jiaomei_logo", XiamenObjects.CORE_TAB_ID);
-        final Entry lte = add("wall_sign_lte", "lte_logo", XiamenObjects.CORE_TAB_ID);
+        final Entry lte = add("wall_sign_lte", "lte_logo", XiamenObjects.GENERIC_DECOR_TAB_ID);
         final Entry fuzhou = add("wall_sign_fuzhou", "fuzhou_logo",
                 dev.js.mtrheadlight.region.RegionalTabs.FUZHOU_TAB_ID);
         final Entry shenzhen = add("wall_sign_shenzhen", "shenzhen_logo",

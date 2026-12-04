@@ -66,7 +66,7 @@ public final class DepOnWallObjects {
 
         // 进「厦门风格物件」页签（和 PIDS 一样：页签在 XiamenObjects 里建好，这里追加条目）。
         try {
-            ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, XiamenObjects.CORE_TAB_ID))
+            ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, XiamenObjects.GENERIC_DECOR_TAB_ID))
                     .register(entries -> entries.add(item));
         } catch (Throwable t) {
             LteLog.LOGGER.warn("[lte] dep on wall: could not add the creative tab entry", t);

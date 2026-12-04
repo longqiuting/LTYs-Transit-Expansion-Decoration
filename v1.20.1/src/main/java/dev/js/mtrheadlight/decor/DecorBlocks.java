@@ -111,13 +111,13 @@ public final class DecorBlocks {
 
         try {
             ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP,
-                            XiamenObjects.CORE_TAB_ID))
+                            XiamenObjects.GENERIC_DECOR_TAB_ID))
                     .register(entries -> {
                         entries.add(marbleFloorItem);
                         entries.add(marblePlatformItem);
                     });
         } catch (Throwable t) {
-            LteLog.LOGGER.warn("[lte] marble blocks could not be added to the core tab", t);
+            LteLog.LOGGER.warn("[lte] marble blocks could not be added to the generic decor tab", t);
         }
 
         LteLog.LOGGER.info("[lte] decor: {} / {}", MARBLE_FLOOR_ID, MARBLE_PLATFORM_ID);

@@ -51,7 +51,7 @@ import net.minecraft.util.Identifier;
  * 各自掉自己（原版 {@code Block#onStateReplaced} 走战利品表，没有手写 {@code onBreak}）。
  *
  * <p>由 {@code LteServerDecor} 在厦门售票机 / 余额查询机之后调用；条目进
- * 「厦门风格物件」页签（{@link XiamenObjects#CORE_TAB_ID}）。
+ * 「通用装饰物件」页签（{@link XiamenObjects#GENERIC_DECOR_TAB_ID}）。
  */
 public final class ChargerObjects {
 
@@ -138,7 +138,7 @@ public final class ChargerObjects {
                         .build());
 
         try {
-            ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, XiamenObjects.CORE_TAB_ID))
+            ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, XiamenObjects.GENERIC_DECOR_TAB_ID))
                     .register(entries -> {
                         entries.add(topItem);
                         entries.add(bottomItem);

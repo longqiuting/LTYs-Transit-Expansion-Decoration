@@ -27,14 +27,14 @@ import net.minecraft.util.Identifier;
  *   <caption>方块 / 贴图 / 页签</caption>
  *   <tr><th>id</th><th>贴图</th><th>进哪个页签</th></tr>
  *   <tr><td>{@code mtrlte:lte_logo}</td><td>{@code block/lte_logo}（LTE 标志）</td>
- *       <td>{@code mtrlte:core}「厦门风格物件」（<b>第 1 位</b>）</td></tr>
+ *       <td>{@code mtrlte:generic_decor}「通用装饰物件」（<b>第 1 位</b>）</td></tr>
  *   <tr><td>{@code mtrlte:jiaomei_logo}</td><td>{@code block/jiaomei_logo}（角美地铁标志）</td>
  *       <td>{@code mtrlte:core}「厦门风格物件」（{@link XiamenObjects#CORE_TAB_ID}）</td></tr>
  * </table>
  *
  * <p>「厦门风格物件」页签的<b>最前排</b>顺序由 {@link #pinCoreTabOrder()} 统一重排：
- * LTE logo → LTE 贴墙标识 → 厦门 logo → 角美 logo → 厦门贴墙标识 → 角美贴墙标识 → 四件站外标志，
- * 不依赖「谁先注册谁在前」。
+ * 厦门 logo → 角美 logo → 厦门贴墙标识 → 角美贴墙标识 → 四件站外标志，
+ * 不依赖「谁先注册谁在前」；LTE logo 在「通用装饰物件」页首（跟着 {@code wall_sign_lte} 后面那一件是贴墙标）。
  *
  * <p>方块和物品用同一个 id（本模组一贯的规矩）。两个方块除了贴图没有别的区别，
  * 所以同一个 {@link LogoBlock} 类实例化两次。
@@ -74,16 +74,13 @@ public final class LogoObjects {
 
     /**
      * 「厦门风格物件」页签最前面那几件，<b>按用户点名的顺序</b>：
-     * LTE logo → LTE 贴墙标识 → 厦门 logo → 角美 logo → 厦门贴墙标识 → 角美贴墙标识 →
-     * 四件站外标志（挂墙 / 杆上 × 厦门 / 角美）。
+     * 厦门 logo → 角美 logo → 厦门贴墙标识 → 角美贴墙标识 → 四件站外标志（挂墙 / 杆上 × 厦门 / 角美）。
      *
-     * <p>LTE 的两件（{@code lte_logo} / {@code wall_sign_lte}）原先在「LTE 工具」页签里；
-     * 优化侧搬走之后那个页签只剩 LTED 仪表板，用户要求把这两件挪到「厦门地铁物件」页签的
-     * <b>开头两位</b>，所以它们现在是本列表的第 1、2 位。
+     * <p>LTE 的两件（{@code lte_logo} / {@code wall_sign_lte}）<b>不在这一页</b>：它们与厦门无关，
+     * 现在进 {@code mtrlte:generic_decor}「通用装饰物件」（见 {@link #register()} 与
+     * {@code WallSignObjects}），所以本列表只按城市排行。
      */
     private static final List<Identifier> CORE_TAB_FRONT = List.of(
-            LTE_ID,
-            new Identifier(NAMESPACE, "wall_sign_lte"),
             XiamenObjects.LOGO_ID,
             JIAOMEI_ID,
             new Identifier(NAMESPACE, "wall_sign_xiamen"),
@@ -133,20 +130,29 @@ public final class LogoObjects {
         lteItem = registerItem(LTE_ID, lteLogo);
         jiaomeiItem = registerItem(JIAOMEI_ID, jiaomeiLogo);
 
-        // 三个标志都进「厦门风格物件」页签（先有位就行；最终顺序由 pinCoreTabOrder() 统一重排：
-        // LTE logo → LTE 贴墙标识 → 厦门 logo → 角美 logo → …）。
+        // 两个 logo：厦门 / 角美进「厦门风格物件」，LTE 进「通用装饰物件」（LTE 标识不是城市专属）。
+        // 最终顺序由 pinCoreTabOrder() 统一重排（厦门 logo → 角美 logo → …）。
         try {
+            // 通用装饰物件：LTE logo 排在最前（后面跟着 WallSignObjects 加的 wall_sign_lte）。
+            ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP,
+                            XiamenObjects.GENERIC_DECOR_TAB_ID))
+                    .register(entries -> {
+                        final List<ItemStack> stacks = entries.getDisplayStacks();
+                        stacks.removeIf(s -> s.isOf(lteItem));
+                        stacks.add(0, new ItemStack(lteItem));
+                    });
+
+            // 厦门风格物件：两个城市 logo 以及已有的厦门方块，一并提到最前。
             ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, XiamenObjects.CORE_TAB_ID))
                     .register(entries -> {
                         final Item xiamenItem = XiamenObjects.logo().asItem();
                         final List<ItemStack> stacks = entries.getDisplayStacks();
-                        stacks.removeIf(s -> s.isOf(xiamenItem) || s.isOf(jiaomeiItem) || s.isOf(lteItem));
+                        stacks.removeIf(s -> s.isOf(xiamenItem) || s.isOf(jiaomeiItem));
                         stacks.add(0, new ItemStack(jiaomeiItem));
                         stacks.add(0, new ItemStack(xiamenItem));
-                        stacks.add(0, new ItemStack(lteItem));
                     });
         } catch (Throwable t) {
-            LteLog.LOGGER.warn("[lte] logo blocks: could not add the core tab entries", t);
+            LteLog.LOGGER.warn("[lte] logo blocks: could not add the creative tab entries", t);
         }
 
         LteLog.LOGGER.info("[lte] logo blocks: {} / {}", LTE_ID, JIAOMEI_ID);

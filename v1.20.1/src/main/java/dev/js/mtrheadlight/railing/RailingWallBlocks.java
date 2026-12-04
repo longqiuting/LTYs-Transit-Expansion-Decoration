@@ -1,4 +1,4 @@
-// 墙上扶手的注册：11 个几何段 = 11 个独立方块 + 11 个方块物品（全部进 mtrlte:core 页签）。
+// 墙上扶手的注册：11 个几何段 = 11 个独立方块 + 11 个方块物品（全部进 mtrlte:generic_decor「通用装饰物件」页签）。
 package dev.js.mtrheadlight.railing;
 
 import java.util.ArrayList;
@@ -33,8 +33,8 @@ import net.minecraft.util.Identifier;
  */
 public final class RailingWallBlocks {
 
-    /** 物品栏页签 id（与 {@code XiamenObjects#CORE_TAB_ID} 相同）。 */
-    private static final Identifier CORE_TAB_ID = new Identifier("mtrlte", "core");
+    /** 物品栏页签 id（{@code mtrlte:generic_decor}「通用装饰物件」，与 {@code XiamenObjects#GENERIC_DECOR_TAB_ID} 相同）。 */
+    private static final Identifier GENERIC_DECOR_TAB_ID = new Identifier("mtrlte", "generic_decor");
 
     /**
      * 一个几何段：方块 id 后缀、模型文件（{@code assets/mtrlte/models/block/} 下的名字）、
@@ -129,7 +129,7 @@ public final class RailingWallBlocks {
             }
         }
 
-        ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, CORE_TAB_ID))
+        ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, GENERIC_DECOR_TAB_ID))
                 .register(entries -> ITEMS.forEach(entries::add));
 
         LteLog.LOGGER.info("[lte] railing wall: {} variants ({} .. {})",

@@ -21,6 +21,8 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.event.RegistryEvent;
+import net.minecraft.world.level.block.Block;
 
 @Mod(LtedForge.MOD_ID)
 public final class LtedForge {
@@ -32,9 +34,9 @@ public final class LtedForge {
 
         Reg.register(modBus);
 
-        // 1.18.2 没有 RegisterEvent（1.19 才加）：DeferredRegister 自己会在各自的
-        // RegistryEvent.Register 里落地，所以 java-gen 的注册流程只要在注册事件之前把条目排好就行。
-        // 放在构造器里 = 最早、最确定的时机（此时什么注册表都还没冻结）。
+        // 1.18.2 在 mod 构造阶段注册表已冻结（Block/Item 构造器要写 intrusive holder）。
+        // 先解冻再整段注册；Forge 会在 LOADING 阶段重新冻结并校验 holder。
+        net.minecraftforge.registries.GameData.unfreezeData();
         try {
             new Lted1182().onInitialize();
         } catch (Throwable t) {

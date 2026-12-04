@@ -95,6 +95,14 @@ public final class XiamenObjects {
     public static final Identifier CORE_TAB_ID = new Identifier(NAMESPACE, "core");
 
     /**
+     * 页签 id：{@code mtrlte:generic_decor}「通用装饰物件」——
+     * 厦门风格物件里那些<b>与厦门无关</b>的通用件（公共装饰 15、栏杆 22、饮料机 / 充电宝 / 安检 / 出口标 /
+     * 时钟 / 大理石 / 柱子 / DEP / 非厦门BRT 端门 …，共 62 件），从 {@code mtrlte:core} 分出来单开一页。
+     * 名字由 {@code itemGroup.mtrlte.generic_decor} 决定，图标是蓝色的那辆共享单车。
+     */
+    public static final Identifier GENERIC_DECOR_TAB_ID = new Identifier(NAMESPACE, "generic_decor");
+
+    /**
      * 深圳半高玻璃「无线路图」版：{@code mtrlte:apg_glass_shenzhen_plain}。
      *
      * <p>和 {@code apg_glass_shenzhen} 是<b>同一套东西</b>（同方块类、同属性、同方块实体类型、
@@ -329,6 +337,16 @@ public final class XiamenObjects {
                 FabricItemGroup.builder()
                         .displayName(Text.translatable("itemGroup.mtrlte.core"))
                         .icon(() -> new ItemStack(TabIcons.core()))
+                        .build());
+
+        // 「通用装饰物件」：紧排在「厦门风格物件」后面，两个页签在创造菜单里是相邻的一段。
+        // 图标直接用共享单车里那辆蓝车（洛天依蓝，id = mtrlte:eyecandy_shared_bike_luotianyi）的方块物品，
+        // 不新建贴图；条目由各模块加（eyecandy / 栏杆 / 设备 / 时钟 / 方速端门）。
+        Registry.register(Registries.ITEM_GROUP, GENERIC_DECOR_TAB_ID,
+                FabricItemGroup.builder()
+                        .displayName(Text.translatable("itemGroup.mtrlte.generic_decor"))
+                        .icon(() -> new ItemStack(Registries.ITEM.get(
+                                new Identifier(NAMESPACE, "eyecandy_shared_bike_luotianyi"))))
                         .build());
 
         // 顺序 = 页签里从左到右的顺序：先标志，再 1/2/3/4/6 号线各一组（门扇 → 玻璃 → 端头），

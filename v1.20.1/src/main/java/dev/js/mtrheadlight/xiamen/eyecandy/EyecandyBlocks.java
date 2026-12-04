@@ -17,7 +17,6 @@ import dev.js.mtrheadlight.rawmodel.RawMesh;
 import dev.js.mtrheadlight.rawmodel.RawObjParser;
 import dev.js.mtrheadlight.server.RegistrySelfCheck;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.block.AbstractBlock;
@@ -27,31 +26,31 @@ import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
-import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.sound.BlockSoundGroup;
-import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.shape.VoxelShape;
 
 /**
- * eyecandy（{@code .obj} 装饰物件）的注册入口。<b>两套素材 = 两个页签</b>：
+ * eyecandy（{@code .obj} 装饰物件）的注册入口。<b>一份描述文件 = 一组素材</b>，页签按「城市」分：
  *
  * <table border="1">
  *   <caption>两套素材</caption>
  *   <tr><th>素材包</th><th>描述文件</th><th>件数</th><th>页签</th></tr>
  *   <tr><td>{@code resourcepacks/厦门风格物件包}</td><td>{@code assets/mtrlte/eyecandies/first.json}</td>
- *       <td>25</td><td>{@code mtrlte:core}「厦门风格物件」（与屏蔽门 / 闸机 / 栏杆同一页）</td></tr>
+ *       <td>26</td><td>厦门本地 11 件 → {@code mtrlte:core}「厦门风格物件」；
+ *       公共装饰 15 件 → {@code mtrlte:generic_decor}「通用装饰物件」</td></tr>
  *   <tr><td>{@code resourcepacks/厦门南普陀相关装饰物件}</td>
  *       <td>{@code assets/mtrlte/eyecandies/nanputuo.json}</td><td>34</td>
- *       <td>{@code mtrlte:nanputuo_decor}「南普陀装饰物件」（单独一页）</td></tr>
+ *       <td>{@code mtrlte:core}「厦门风格物件」，排在厦门本体之后</td></tr>
  * </table>
  *
  * <p>原来那个 {@code mtrlte:xiamen_decor}「厦门装饰物件」页签<b>已经不注册了</b>（用户要求并进
- * 「厦门风格物件」，别再多出一个只放这 25 件的页）。来源是 {@link EyecandyEntry.Pack}。
+ * 「厦门风格物件」，别再多出一个只放这 25 件的页）；{@code mtrlte:nanputuo_decor} 也<b>已经删掉</b>
+ * （核心逻辑只按城市分区，南普陀并进厦门页）。来源是 {@link EyecandyEntry.Pack}。
  *
  * <h2>素材</h2>
  * <p>{@code .obj} 和 {@code .png} 全部复制到本模组的 {@code assets/mtrlte/eyecandies/} 与
@@ -112,9 +111,6 @@ public final class EyecandyBlocks {
     /** 模组命名空间。 */
     public static final String NAMESPACE = "mtrlte";
 
-    /** 南普陀页签 id：{@code mtrlte:nanputuo_decor}（名字由 {@code itemGroup.mtrlte.nanputuo_decor} 决定）。 */
-    public static final Identifier NANPUTUO_TAB_ID = new Identifier(NAMESPACE, "nanputuo_decor");
-
     /** 59 个方块共用的方块实体类型 id。 */
     public static final Identifier ENTITY_ID = new Identifier(NAMESPACE, "eyecandy");
 
@@ -133,6 +129,30 @@ public final class EyecandyBlocks {
      * <p>轮廓 = 1×1×1 整格框（对齐用），碰撞 = 空集（一格方框不该挡人，真正的墩身是 20 格高的几何）。
      */
     private static final Set<String> NO_COLLISION_KEYS = new LinkedHashSet<>(List.of("bridge_pier_20"));
+
+    /**
+     * 「通用装饰物件」的 key（{@code mtrlte:generic_decor}）：厦门风格物件包里<b>与厦门无关</b>的公共装饰，
+     * 共 15 件 ——
+     * MSD 转角栏杆 4（{@code msd_corner_railing} 及其 mirror / 2 / 2_mirror）、
+     * 共享单车 8（{@code shared_bike} + 7 个涂装）、桥墩 {@code bridge_pier_20}、石柱 {@code stone_bollard}、
+     * 消防器材柜 {@code xiamen_brt_fire_cabinet}（通用设备，不是厦门独有）。
+     *
+     * <p>其余 11 件（厦门地铁 / BRT 的标识牌、屏蔽门半扇、栏杆、垃圾桶、售票亭）仍进
+     * {@code mtrlte:core}「厦门风格物件」。
+     */
+    private static final Set<String> GENERIC_KEYS = new LinkedHashSet<>(List.of(
+            "msd_corner_railing", "msd_corner_railing_mirror",
+            "msd_corner_railing_2", "msd_corner_railing_2_mirror",
+            "shared_bike", "shared_bike_luotianyi", "shared_bike_lezhengling",
+            "shared_bike_lezhenglongya", "shared_bike_yanhe", "shared_bike_zhiyumoke",
+            "shared_bike_moqingxian", "shared_bike_hatsunemiku",
+            "bridge_pier_20", "stone_bollard",
+            "xiamen_brt_fire_cabinet"));
+
+    /** 是否属于「通用装饰物件」（公共装饰 15 件）。 */
+    private static boolean isGeneric(final EyecandyEntry entry) {
+        return GENERIC_KEYS.contains(entry.key());
+    }
 
     /**
      * 放置时按玩家朝向转（全部 59 件都是；这里不留任何 key 集合，也没有「不转」的例外）。
@@ -573,8 +593,10 @@ public final class EyecandyBlocks {
     /**
      * 方块 + 物品 + 方块实体类型 + 两个页签的条目，{@code LteServerDecor} 入口调一次。幂等。
      *
-     * <p>页签：厦门那 25 件追加进 {@code mtrlte:core}（注册顺序在别的模块之后，所以排在页签末尾），
-     * 南普陀 34 件进自己新开的 {@code mtrlte:nanputuo_decor}。
+     * <p>页签（核心逻辑只按城市分区）：厦门包按 {@link #GENERIC_KEYS} 一分为二 —— 公共装饰 15 件
+     * （MSD 转角栏杆 / 共享单车 / 桥墩 / 石柱）进 {@code mtrlte:generic_decor}「通用装饰物件」，
+     * 厦门本地 11 件留 {@code mtrlte:core}「厦门风格物件」；南普陀 34 件也进 {@code mtrlte:core}，
+     * 排在厦门本体之后（不再单开 {@code nanputuo_decor} 页）。
      */
     public static void register() {
         if (registered) {
@@ -624,21 +646,19 @@ public final class EyecandyBlocks {
         entityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, ENTITY_ID,
                 FabricBlockEntityTypeBuilder.create(EyecandyBlockEntity::new, blocks.toArray(new Block[0])).build());
 
-        // 页签 1：厦门 25 件追加进「厦门风格物件」（mtrlte:core，别的模块已经建好了这一页）。
-        ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, XiamenObjects.CORE_TAB_ID))
-                .register(entries -> addAll(entries, EyecandyEntry.Pack.XIAMEN));
+        // 页签 1a：厦门风格物件包里的公共装饰 15 件 → 「通用装饰物件」（mtrlte:generic_decor）。
+        // 这一页由 XiamenObjects 建好，条目在这里按 key 分流。
+        ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP,
+                        XiamenObjects.GENERIC_DECOR_TAB_ID))
+                .register(entries -> addAllWhere(entries, EyecandyEntry.Pack.XIAMEN, true));
 
-        // 页签 2：南普陀 34 件单开一页。
-        final List<EyecandyEntry> nanputuo = entriesOf(EyecandyEntry.Pack.NANPUTUO);
-        if (!nanputuo.isEmpty()) {
-            Registry.register(Registries.ITEM_GROUP, NANPUTUO_TAB_ID,
-                    FabricItemGroup.builder()
-                            .displayName(Text.translatable("itemGroup.mtrlte.nanputuo_decor"))
-                            .icon(() -> new ItemStack(ITEMS.get(nanputuo.get(0).key())))
-                            .build());
-            ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, NANPUTUO_TAB_ID))
-                    .register(entries -> addAll(entries, EyecandyEntry.Pack.NANPUTUO));
-        }
+        // 页签 1b：厦门本地的 11 件 + 南普陀 34 件都进「厦门风格物件」（mtrlte:core）。
+        // 顺序 = 厦门本体在前、南普陀在后（同一个回调里连着加，后面的模块只会往更后面追加）。
+        ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, XiamenObjects.CORE_TAB_ID))
+                .register(entries -> {
+                    addAllWhere(entries, EyecandyEntry.Pack.XIAMEN, false);
+                    addAll(entries, EyecandyEntry.Pack.NANPUTUO);
+                });
 
         for (final EyecandyEntry entry : ENTRIES) {
             final List<double[]> boxes = boxesOf(entry);
@@ -649,25 +669,16 @@ public final class EyecandyBlocks {
                     round(box[0]), round(box[1]), round(box[2]),
                     hasNoCollision(entry.key()) ? " (outline only)" : isCorner(entry.key()) ? " (corner)" : "");
         }
-        LteLog.LOGGER.info("[lte] eyecandy: {} decorations registered ({} into {}, {} into {})",
-                ENTRIES.size(), entriesOf(EyecandyEntry.Pack.XIAMEN).size(), XiamenObjects.CORE_TAB_ID,
-                nanputuo.size(), NANPUTUO_TAB_ID);
+        LteLog.LOGGER.info("[lte] eyecandy: {} decorations registered ({} xiamen + {} nanputuo into {}, {} into {})",
+                ENTRIES.size(),
+                countWhere(EyecandyEntry.Pack.XIAMEN, false), countWhere(EyecandyEntry.Pack.NANPUTUO, false),
+                XiamenObjects.CORE_TAB_ID,
+                countWhere(EyecandyEntry.Pack.XIAMEN, true), XiamenObjects.GENERIC_DECOR_TAB_ID);
     }
 
     /** 某个页签（已注册时才有；调试用）。 */
     public static ItemGroup tab(final Identifier id) {
         return Registries.ITEM_GROUP.get(id);
-    }
-
-    /** 某一包的条目（按描述文件顺序）。 */
-    private static List<EyecandyEntry> entriesOf(final EyecandyEntry.Pack pack) {
-        final List<EyecandyEntry> out = new ArrayList<>();
-        for (final EyecandyEntry entry : ENTRIES) {
-            if (entry.pack() == pack) {
-                out.add(entry);
-            }
-        }
-        return out;
     }
 
     /** 把某一包的物品按描述文件顺序追加进一个页签。 */
@@ -681,6 +692,36 @@ public final class EyecandyBlocks {
                 entries.add(item);
             }
         }
+    }
+
+    /**
+     * 把某一包里「是 / 不是公共装饰」的那一半按描述文件顺序追加进页签。
+     *
+     * <p>厦门包按 {@link #GENERIC_KEYS} 一分为二：{@code generic=true} 的 15 件进
+     * {@code mtrlte:generic_decor}，{@code generic=false} 的 11 件留 {@code mtrlte:core}。
+     */
+    private static void addAllWhere(final ItemGroup.Entries entries, final EyecandyEntry.Pack pack,
+                                    final boolean generic) {
+        for (final EyecandyEntry entry : ENTRIES) {
+            if (entry.pack() != pack || isGeneric(entry) != generic) {
+                continue;
+            }
+            final Item item = ITEMS.get(entry.key());
+            if (item != null) {
+                entries.add(item);
+            }
+        }
+    }
+
+    /** 某一包里「是 / 不是公共装饰」的件数（日志 / 自检用）。 */
+    private static int countWhere(final EyecandyEntry.Pack pack, final boolean generic) {
+        int count = 0;
+        for (final EyecandyEntry entry : ENTRIES) {
+            if (entry.pack() == pack && isGeneric(entry) == generic) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static double round(final double value) {

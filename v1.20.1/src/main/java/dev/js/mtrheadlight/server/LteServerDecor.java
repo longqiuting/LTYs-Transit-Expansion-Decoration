@@ -11,7 +11,8 @@ import net.fabricmc.api.ModInitializer;
  * 与 B 侧两半。优化代码整体搬去 LTE 之后，壳和 A 侧都没了，本类直接就是 {@code main} 入口。
  *
  * <h2>顺序</h2>
- * 厦门物件页签 → 福州 / 深圳 / 香港三个地区页签与标志块 → 两个 logo → 贴墙标识 → 扶手 → 装饰 / RCC 站台 → PIDS / PSD-LCD
+ * 厦门物件页签（core）+ 通用装饰物件页签 → 深圳 / 福州 / 香港三个地区页签与标志块 → 两个 logo →
+ * 贴墙标识 → 扶手 → 装饰 / RCC 站台 → 「LTED 工具」页签 → PIDS / PSD-LCD
  * → 网络通道 → 发车倒数器 → 站外标志 → <b>厦门页签重排</b> → <b>地区页签重排</b> → 售票机 / 港铁售票机 / 充电宝 / 售卖机 / 安检 /
  * 时钟 / 闸机 / eyecandy / 方速屏蔽门。页签重排必须在「往这一页加条目的模块都注册完」之后，
  * 之后注册的模块只会往末尾追加，排不回来。
@@ -38,8 +39,8 @@ public final class LteServerDecor implements ModInitializer {
         blockModule("xiamen psl", dev.js.mtrheadlight.xiamen.psl.PslObjects::register);
         blockModule("xiamen exit sign", dev.js.mtrheadlight.xiamen.exit.ExitSignObjects::register);
 
-        // 三个地区页签（福州 → 深圳 → 香港）：紧跟「厦门风格物件」，于是创造菜单里
-        // 厦门 / 福州 / 深圳 / 香港 四条地铁风格页签是连续的一段。
+        // 三个地区页签（深圳 → 福州 → 香港）：紧跟「厦门风格物件 / 通用装饰物件」，于是创造菜单里
+        // 厦门 → 通用装饰 → 深圳 → 福州 → 香港 是连续的一段。
         blockModule("regional tabs", dev.js.mtrheadlight.region.RegionalTabs::register);
 
         // 三个地区标志块（fuzhou_logo / shenzhen_logo / mtr_hk_logo），各进自己的地区页签。
@@ -57,8 +58,8 @@ public final class LteServerDecor implements ModInitializer {
         // 必须排在上面两个页签之后 —— 往还没建的页签里加条目会抛异常。
         blockModule("logo blocks", dev.js.mtrheadlight.logo.LogoObjects::register);
 
-        // LTED 仪表板物品（mtrlte:lted_dashboard）：只注册物品，页签位置由下面的 pin 决定。
-        module("lted dashboard item", dev.js.mtrheadlight.decor.LtedCoreItems::register);
+        // LTED 仪表板物品（mtrlte:lted_dashboard）：注册在本文件后面（「rcc platforms」之后），
+        // 让创造菜单里「LTED 工具」排在「站台方块（RCC）」后面。
 
         // 贴墙标识（厦门 / 角美 / LTE）：方块直接继承 MTR 的 station_name_entrance，渲染器也是 MTR
         // 自己的 RenderStationNameTiled(dispatcher, true) —— 放置 / 朝向 / 站名 / 刷子 / 相邻连接全走 MTR。
@@ -78,6 +79,10 @@ public final class LteServerDecor implements ModInitializer {
 
         // RCC 三种站台（平齐 / 内凹 / 石英）：独立页签 mtrlte:rcc_platform，同样继承 BlockPlatform。
         blockModule("rcc platforms", dev.js.mtrheadlight.decor.RccPlatforms::register);
+
+        // LTED 仪表板物品（mtrlte:lted_dashboard）+「LTED 工具」页签：排在这一段，创造菜单里
+        // 就落在「站台方块（RCC）」之后、是最后一条地铁/工具页签。
+        module("lted dashboard item", dev.js.mtrheadlight.decor.LtedCoreItems::register);
 
         // 厦门 PIDS（地铁 / BRT）：模型与渲染照天津地铁，广告表走资源包。
         blockModule("xiamen pids blocks", dev.js.mtrheadlight.xiamen.pids.PidsXiamenObjects::register);
@@ -145,9 +150,9 @@ public final class LteServerDecor implements ModInitializer {
         // 音效换成南滨的 crt_ticket / crt_ticket_error（这次一并注册这两个 SoundEvent）。
         blockModule("xiamen ticket gates", dev.js.mtrheadlight.xiamen.ticket.XiamenTicketGates::register);
 
-        // eyecandy（.obj 几何，运行时由 BER 画）：厦门风格物件包 26 件追加进「厦门风格物件」页签，
-        // 南普陀 34 件单开一页 mtrlte:nanputuo_decor。碰撞箱在注册期从 obj 顶点重推（两端都要，
-        // 所以排在服务端也跑的这一段里）。每个方块带四向 rotation，MTR 刷子右键循环。
+        // eyecandy（.obj 几何，运行时由 BER 画）：厦门风格物件包 26 件按城市分流 —— 厦门本地 12 件进
+        // 「厦门风格物件」，公共装饰 14 件进「通用装饰物件」；南普陀 34 件也并进「厦门风格物件」，
+        // 排在厦门本体之后。碰撞箱在注册期从 obj 顶点重推（两端都要，所以排在服务端也跑的这一段里）。
         blockModule("xiamen eyecandy decorations",
                 dev.js.mtrheadlight.xiamen.eyecandy.EyecandyBlocks::register);
 

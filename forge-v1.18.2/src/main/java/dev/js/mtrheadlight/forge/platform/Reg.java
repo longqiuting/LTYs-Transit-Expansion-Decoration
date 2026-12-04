@@ -56,22 +56,24 @@ public final class Reg {
     private Reg() {
     }
 
-    /** 把 5 个 DeferredRegister 挂到 mod 事件总线上（mod 构造器里调用一次）。 */
+    /** 把 5 个 DeferredRegister 挂到 mod 事件总线上（mod 构造器里调用一次）。
+     *
+     * <p>1.18.2 的注册走 {@link net.minecraft.core.Registry#register} 直写（见下），
+     * DeferredRegister 只留作历史入口，保持调用方不需改动。
+     */
     public static void register(IEventBus bus) {
-        BLOCKS.register(bus);
-        ITEMS.register(bus);
-        BLOCK_ENTITIES.register(bus);
-        ENTITIES.register(bus);
-        SOUNDS.register(bus);
+        // no-op: 1.18.2 在 RegistryEvent 窗口内直接写注册表
     }
 
     public static <T extends Block> T block(ResourceLocation id, T block) {
-        BLOCKS.register(id.getPath(), () -> block);
+        block.setRegistryName(id);
+        ForgeRegistries.BLOCKS.register(block);
         return block;
     }
 
     public static <T extends Item> T item(ResourceLocation id, T item) {
-        ITEMS.register(id.getPath(), () -> item);
+        item.setRegistryName(id);
+        ForgeRegistries.ITEMS.register(item);
         return item;
     }
 
@@ -79,7 +81,8 @@ public final class Reg {
     public static <T extends BlockEntity> BlockEntityType<T> blockEntityType(
             ResourceLocation id, BlockEntityType.BlockEntitySupplier<T> factory, Block... blocks) {
         BlockEntityType<T> type = BlockEntityType.Builder.of(factory, blocks).build(null);
-        BLOCK_ENTITIES.register(id.getPath(), () -> type);
+        type.setRegistryName(id);
+        ForgeRegistries.BLOCK_ENTITIES.register(type);
         return type;
     }
 
@@ -99,14 +102,16 @@ public final class Reg {
                 .clientTrackingRange(trackingRange)
                 .updateInterval(updateInterval)
                 .build(id.getPath());
-        ENTITIES.register(id.getPath(), () -> type);
+        type.setRegistryName(id);
+        ForgeRegistries.ENTITIES.register(type);
         return type;
     }
 
     /** {@code Registry.register(Registry.SOUND_EVENT, id, new SoundEvent(id))} 的 1.18.2 写法。 */
     public static SoundEvent sound(ResourceLocation id) {
         SoundEvent event = new SoundEvent(id);
-        SOUNDS.register(id.getPath(), () -> event);
+        event.setRegistryName(id);
+        ForgeRegistries.SOUND_EVENTS.register(event);
         return event;
     }
 

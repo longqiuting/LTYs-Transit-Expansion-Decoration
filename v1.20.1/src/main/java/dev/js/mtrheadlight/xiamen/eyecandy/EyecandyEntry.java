@@ -23,12 +23,13 @@ import net.minecraft.util.Identifier;
  *   <caption>两套素材</caption>
  *   <tr><th>{@link Pack}</th><th>描述文件（classpath）</th><th>条数</th><th>进哪个页签</th></tr>
  *   <tr><td>{@code XIAMEN}（厦门风格物件包）</td><td>{@code assets/mtrlte/eyecandies/first.json}</td>
- *       <td>25</td><td>{@code mtrlte:core}「厦门风格物件」</td></tr>
+ *       <td>26</td><td>厦门本地 11 件 → {@code mtrlte:core}「厦门风格物件」；
+ *       公共装饰 15 件 → {@code mtrlte:generic_decor}「通用装饰物件」</td></tr>
  *   <tr><td>{@code NANPUTUO}（厦门南普陀相关装饰物件）</td><td>{@code assets/mtrlte/eyecandies/nanputuo.json}</td>
- *       <td>34</td><td>{@code mtrlte:nanputuo_decor}「南普陀装饰物件」</td></tr>
+ *       <td>34</td><td>{@code mtrlte:core}「厦门风格物件」（排在厦门本体之后）</td></tr>
  * </table>
  * 两份的 {@code .obj} / {@code .png} 都放在同一个 {@code eyecandies/} 目录里（key、文件名都不冲突），
- * 所以只有描述文件是分开的 —— 一份描述 = 一个页签。
+ * 所以只有描述文件是分开的 —— 页签只按城市分（厦门 / 通用装饰）。
  *
  * <pre>
  * "xiamen_metro_100m_sign": {               // 顶层 key = 方块 id 去掉 mtrlte:eyecandy_ 前缀（中文名的英译）
@@ -83,9 +84,10 @@ public record EyecandyEntry(Pack pack, String key, String displayName, Identifie
 
     /** 两套素材：一份描述文件 = 一个页签。 */
     public enum Pack {
-        /** 厦门风格物件包（{@code resourcepacks/厦门风格物件包}），进「厦门风格物件」页签。 */
+        /** 厦门风格物件包（{@code resourcepacks/厦门风格物件包}）：厦门本地 11 件进「厦门风格物件」，
+         *  公共装饰 15 件进「通用装饰物件」。 */
         XIAMEN("/assets/mtrlte/eyecandies/first.json"),
-        /** 厦门南普陀相关装饰物件（{@code resourcepacks/厦门南普陀相关装饰物件}），自己开一页。 */
+        /** 厦门南普陀相关装饰物件（{@code resourcepacks/厦门南普陀相关装饰物件}）：并进「厦门风格物件」。 */
         NANPUTUO("/assets/mtrlte/eyecandies/nanputuo.json");
 
         private final String descriptor;

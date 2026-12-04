@@ -37,7 +37,7 @@ public final class ExitSignObjects {
         Registry.register(Registries.ITEM, id, item);
         try {
             ItemGroupEvents.modifyEntriesEvent(net.minecraft.registry.RegistryKey.of(
-                            net.minecraft.registry.RegistryKeys.ITEM_GROUP, XiamenObjects.CORE_TAB_ID))
+                            net.minecraft.registry.RegistryKeys.ITEM_GROUP, XiamenObjects.GENERIC_DECOR_TAB_ID))
                     .register(entries -> entries.add(item));
         } catch (final Throwable t) {
             LteLog.LOGGER.warn("[lte] exit sign not added to the Xiamen tab", t);

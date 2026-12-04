@@ -3,8 +3,10 @@
 #
 #   tools/fix-java-gen.js          —— 表格修复 + 结构性修复（重复局部变量改名等）
 #   tools/fix-java-gen-platform.js —— Fabric API → Forge 平台 shim（1.20.1 那套表格）
-#   tools/fix-java-gen-192.js      —— 1.19.2 独有：compat 页签 API（builder/displayName、
-#                                    ItemGroupEvents 立即注册）→ Reg.tab / Reg.tabEntries
+#   tools/fix-java-gen-194.js      —— 与 1.19.4 共用的结构修复（RenderType protected 嵌套类、
+#                                    mixin 里 (Minecraft)(Object)this、PslDoorOverride 泛型等）
+#   tools/fix-java-gen-192.js      —— 1.19.2 独有：旧注册 API（Registry.register(Registry.X,…)）、
+#                                    compat 页签 API、5 参网络接收器、server.getLevel(OVERWORLD)
 #
 # 用法：./tools/fix-java-gen-192.sh [--rounds N]
 set -uo pipefail
@@ -35,6 +37,7 @@ for round in $(seq 1 "$ROUNDS"); do
   echo "== 机械修复（重复变量 $dups 处）"
   node tools/fix-java-gen.js | tail -3
   node tools/fix-java-gen-platform.js | tail -2
+  node tools/fix-java-gen-194.js | tail -2
   node tools/fix-java-gen-192.js | tail -2
 done
 exit 1

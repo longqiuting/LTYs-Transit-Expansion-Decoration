@@ -37,7 +37,9 @@ final class ClientBootstrap {
         modBus.addListener(Renderers::onRegisterRenderers);
         modBus.addListener(Resources::onRegisterClientReloadListeners);
         modBus.addListener(Colors::onRegisterBlockColours);
-        modBus.addListener(Ticks::onClientTick);
+        // TickEvent is a GAME bus event; registering it on the mod bus throws
+        // "not a subtype of IModBusEvent" and kills mod construction.
+        MinecraftForge.EVENT_BUS.addListener(Ticks::onClientTick);
 
         // BER 队列必须在 RegisterRenderers 之前填满：把客户端初始化交给 Renderers 调度（谁先到谁跑）。
         Renderers.setClientInit(() -> {

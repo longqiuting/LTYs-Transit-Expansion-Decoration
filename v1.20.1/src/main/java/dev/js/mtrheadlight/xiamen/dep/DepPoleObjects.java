@@ -72,7 +72,7 @@ public final class DepPoleObjects {
                 FabricBlockEntityTypeBuilder.create(DepPoleBlockEntity::new, block).build());
 
         try {
-            ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, XiamenObjects.CORE_TAB_ID))
+            ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, XiamenObjects.GENERIC_DECOR_TAB_ID))
                     .register(entries -> entries.add(item));
         } catch (Throwable t) {
             LteLog.LOGGER.warn("[lte] dep pole: could not add the creative tab entry", t);

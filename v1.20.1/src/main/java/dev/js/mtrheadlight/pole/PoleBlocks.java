@@ -115,13 +115,13 @@ public final class PoleBlocks {
 
         try {
             ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP,
-                            XiamenObjects.CORE_TAB_ID))
+                            XiamenObjects.GENERIC_DECOR_TAB_ID))
                     .register(entries -> {
                         entries.add(bottomItem);
                         entries.add(middleItem);
                     });
         } catch (final Throwable t) {
-            LteLog.LOGGER.warn("[lte] pole blocks could not be added to the core tab", t);
+            LteLog.LOGGER.warn("[lte] pole blocks could not be added to the generic decor tab", t);
         }
 
         LteLog.LOGGER.info("[lte] pole: {} / {}", BOTTOM_ID, MIDDLE_ID);
