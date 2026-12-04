@@ -40,6 +40,7 @@ final class ClientBootstrap {
         // TickEvent is a GAME bus event; registering it on the mod bus throws
         // "not a subtype of IModBusEvent" and kills mod construction.
         MinecraftForge.EVENT_BUS.addListener(Ticks::onClientTick);
+        MinecraftForge.EVENT_BUS.addListener(dev.js.mtrheadlight.forge.client.PolePick::onRawMouse);
 
         // BER 队列必须在 RegisterRenderers 之前填满：把客户端初始化交给 Renderers 调度（谁先到谁跑）。
         Renderers.setClientInit(() -> {
