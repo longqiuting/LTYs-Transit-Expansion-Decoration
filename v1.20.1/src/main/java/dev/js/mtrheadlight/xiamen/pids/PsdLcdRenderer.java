@@ -126,6 +126,45 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
     private static boolean carsWarned;
     private long lastSweep;
 
+    /**
+     * 屏幕内容的**重算间隔**（毫秒）。
+     *
+     * <p>{@link #contentOf} 会读时刻表、格式化日期/星期/时间、查车站与编组 —— 这些结果最短也是
+     * 分钟级变化，但以前<b>每帧</b>对每块屏都跑一遍，站在一整排 PSD-LCD 前面时直接把帧率打到个位数。
+     * 现在按锚点缓存，150ms 内复用同一份（滚动标语的相位最多滞后 0.15 秒，7px/s 下不到 1 像素）。
+     */
+    private static final long CONTENT_TTL_MS = 150L;
+
+    private record CachedContent(Content content, long at, int page) {
+    }
+
+    private final java.util.Map<Long, CachedContent> contentCache = new java.util.HashMap<>();
+
+    /**
+     * 一整条屏的几何信息：锚点、朝向、链、剪口、宽度。
+     *
+     * <p>以前<b>每个方块每帧</b>都要走一遍 {@code anchorOf()} / {@code run()}（链越长、扫描次数按长度平方长），
+     * 非锚点格也要先扫完才 return。现在按坐标缓存 400ms，拆 / 接一格最多 0.4 秒后生效。
+     * 非锚点格的 {@code anchor != pos}，缓存里存 anchor 本身，命中后直接判定并返回。
+     */
+    private record ChainInfo(BlockPos anchor, PsdLcdLayout.Face face, java.util.List<BlockPos> chain,
+                             boolean[] cuts, float extent, BlockState state, long at) {
+    }
+
+    private static final long CHAIN_TTL_MS = 400L;
+
+    private final java.util.Map<Long, ChainInfo> chainCache = new java.util.HashMap<>();
+
+    // ---- 临时性能探针（每 5 秒一行，确认瓶颈用，验证完删掉）
+    private static long perfChain;
+    private static long perfContent;
+    private static long perfPaint;
+    private static long perfDraw;
+    private static int perfCalls;
+    private static int perfDrawn;
+    private static int perfPaints;
+    private static long perfAt;
+
     public PsdLcdRenderer(final BlockEntityRendererFactory.Context context) {
         super(context.getRenderDispatcher());
     }
@@ -159,6 +198,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
     @Override
     public void render(final PsdLcdBlockEntity entity, final float tickDelta, final MatrixStack matrices,
                        final VertexConsumerProvider vertexConsumers, final int light, final int overlay) {
+        final long t0 = System.nanoTime();
         try {
             renderSafe(entity, matrices, vertexConsumers);
         } catch (final Throwable t) {
@@ -166,7 +206,42 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
                 this.warned = true;
                 LteLog.LOGGER.error("[lte] psd lcd render failed", t);
             }
+        } finally {
+            perfCalls++;
+            perfDraw += System.nanoTime() - t0;
+            perfHeartbeat();
         }
+    }
+
+    /** 每 5 秒一行：把这几段各自花了多少毫秒摊开，用来定位真正的瓶颈。 */
+    private static void perfHeartbeat() {
+        final long now = System.currentTimeMillis();
+        if (perfAt == 0L) {
+            perfAt = now;
+            return;
+        }
+        if (now - perfAt < 5_000L) {
+            return;
+        }
+        final double ms = 1.0E6D;
+        LteLog.LOGGER.info("[lte] psd lcd perf: calls={} drawn={} reuse={} recreate={} chain={}ms content={}ms paint={}ms upload={}ms paints={} total={}ms avg={}ms",
+                Integer.valueOf(perfCalls), Integer.valueOf(perfDrawn),
+                Integer.valueOf(PsdLcdTextures.reuses), Integer.valueOf(PsdLcdTextures.recreates),
+                Double.valueOf(perfChain / ms), Double.valueOf(perfContent / ms),
+                Double.valueOf(perfPaint / ms), Double.valueOf(PsdLcdTextures.Entry.uploadNs / ms), Integer.valueOf(perfPaints),
+                Double.valueOf(perfDraw / ms),
+                Double.valueOf(perfCalls == 0 ? 0.0D : perfDraw / ms / perfCalls));
+        perfChain = 0L;
+        perfContent = 0L;
+        perfPaint = 0L;
+        perfDraw = 0L;
+        perfCalls = 0;
+        perfDrawn = 0;
+        perfPaints = 0;
+        perfAt = now;
+        PsdLcdTextures.reuses = 0;
+        PsdLcdTextures.recreates = 0;
+        PsdLcdTextures.Entry.uploadNs = 0L;
     }
 
     private void renderSafe(final PsdLcdBlockEntity entity, final MatrixStack matrices,
@@ -177,44 +252,45 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         }
         this.sweep(world);
         final BlockPos pos = entity.getPos();
-        final BlockState state = world.getBlockState(pos);
-        if (!(state.getBlock() instanceof PsdLcdBlock)) {
+        final long tChain0 = System.nanoTime();
+        final ChainInfo info = this.chainInfo(world, pos);
+        if (info == null) {
             return;
         }
-        // 整条链只由最左一格画（每次渲染都会重新算，拆 / 接一格立刻生效）。
-        final BlockPos anchor = PsdLcdBlock.anchorOf(world, pos);
-        if (!anchor.equals(pos)) {
-            return;
-        }
-        final Direction facing = state.get(PsdLcdBlock.FACING);
-        final PsdLcdLayout.Face face = faceOf(facing);
-        // 一格 = 一整段（16px 宽）：剪刀不改宽度，只改这一格的 y 带，所以链的宽度永远是
-        // 段数 × 16px，每格的四边形就是自己的那一整段。
-        final java.util.List<BlockPos> chain = PsdLcdBlock.run(world, anchor);
-        final boolean[] cuts = cutsOf(world, chain, state);
-        final float extent = Math.max(1, chain.size()) * 16.0F;
+        perfChain += System.nanoTime() - tChain0;
+        final long tContent0 = System.nanoTime();
+        final BlockPos anchor = info.anchor;
+        final PsdLcdLayout.Face face = info.face;
+        final java.util.List<BlockPos> chain = info.chain;
+        final boolean[] cuts = info.cuts;
+        final float extent = info.extent;
 
         final int bitmapW = PsdLcdLayout.bitmapWidthFor(extent);
         // 位图高度跟着窗口高度走（整块 7px、剪后 9…16 也是 7px ⇒ 455px，两条一样）。
         final int bitmapH = PsdLcdLayout.bitmapHeight(anyCut(cuts));
 
-        final Content content = contentOf(entity, world, anchor, extent, bitmapW, bitmapH);
+        final Content content = contentCached(entity, world, anchor, extent, bitmapW, bitmapH);
         final String shapeKey = shapeKey(cuts);
         final String key = world.getRegistryKey().getValue() + "|" + anchor.asLong() + "|" + shapeKey;
         final PsdLcdTextures.Entry texture = PsdLcdTextures.acquire(key, bitmapW, bitmapH);
+        perfContent += System.nanoTime() - tContent0;
         if (texture == null) {
             return;
         }
         // 内容变了才重画（时钟 / 倒计时是分钟级，一般一分钟一次）。
         // 标语滚动相位**不**在哈希里：滚动标语走下面那张小贴图，不重画整屏。
-        if (!content.hash().equals(texture.hash)) {
+        if (!content.hash().equals(texture.hash) && PsdLcdTextures.mayPaint(key, 500L)) {
+            final long tPaint = System.nanoTime();
+            perfPaints++;
             final BufferedImage image = PsdLcdPainter.paint(content.content(), PsdLcdAssets.get(),
                     content.ad(), bitmapW, bitmapH);
             texture.hash = content.hash();
             PsdLcdTextures.upload(texture, image);
             // 换了广告 / 换了标语：滚动小贴图下一帧要重画（它的触发条件是「相位像素变了」）
             PsdLcdTextures.invalidateTicker(key);
+            perfPaint += System.nanoTime() - tPaint;
         }
+        perfDrawn++;
 
         final float[] normal = PsdLcdLayout.screenNormal(face);
         final Matrix4f matrix = matrices.peek().getPositionMatrix();
@@ -524,6 +600,61 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
 
     /** 这一帧播的是哪张广告，以及它这一轮的起点 / 终点（广告轮播与标语滚动共用同一条时间线）。 */
     private record AdSlot(PidsXiamenAds.Ad ad, long passStart, long passEnd) {
+    }
+
+    /**
+     * 取（并缓存）这一格的屏几何。返回 {@code null} 表示「这格不该画」（不是我们的方块，或不是锚点格）。
+     */
+    private ChainInfo chainInfo(final World world, final BlockPos pos) {
+        final long id = pos.asLong();
+        final long now = net.minecraft.util.Util.getMeasuringTimeMs();
+        final BlockState state = world.getBlockState(pos);
+        final ChainInfo hit = this.chainCache.get(id);
+        if (hit != null && hit.state == state && now - hit.at <= CHAIN_TTL_MS) {
+            return hit.anchor.equals(pos) ? hit : null;
+        }
+        if (!(state.getBlock() instanceof PsdLcdBlock)) {
+            return null;
+        }
+        final BlockPos anchor = PsdLcdBlock.anchorOf(world, pos);
+        if (this.chainCache.size() > 256) {
+            this.chainCache.clear();
+        }
+        if (!anchor.equals(pos)) {
+            this.chainCache.put(id, new ChainInfo(anchor, null, java.util.List.of(),
+                    new boolean[0], 0.0F, state, now));
+            return null;
+        }
+        final Direction facing = state.get(PsdLcdBlock.FACING);
+        final java.util.List<BlockPos> chain = PsdLcdBlock.run(world, anchor);
+        final boolean[] cuts = cutsOf(world, chain, state);
+        final ChainInfo fresh = new ChainInfo(anchor, faceOf(facing), chain, cuts,
+                Math.max(1, chain.size()) * 16.0F, state, now);
+        this.chainCache.put(id, fresh);
+        return fresh;
+    }
+
+    /**
+     * 带缓存的 {@link #contentOf}：同一块屏 150ms 内只重算一次。
+     *
+     * <p>缓存键是<b>锚点坐标</b>（整条链只有最左一格画），另外比一次页码 —— 翻页要立刻生效。
+     * 表最多 64 条，超了整表清空（重算一次的代价远小于泄漏）。
+     */
+    private Content contentCached(final PsdLcdBlockEntity entity, final World world, final BlockPos anchor,
+                                  final float spanPx, final int bitmapW, final int bitmapH) {
+        final long id = anchor.asLong();
+        final int page = Math.max(0, entity.getDisplayPage());
+        final long now = net.minecraft.util.Util.getMeasuringTimeMs();
+        final CachedContent hit = this.contentCache.get(id);
+        if (hit != null && hit.page == page && now - hit.at <= CONTENT_TTL_MS) {
+            return hit.content;
+        }
+        final Content fresh = contentOf(entity, world, anchor, spanPx, bitmapW, bitmapH);
+        if (this.contentCache.size() > 64) {
+            this.contentCache.clear();
+        }
+        this.contentCache.put(id, new CachedContent(fresh, now, page));
+        return fresh;
     }
 
     private static Content contentOf(final PsdLcdBlockEntity entity, final World world, final BlockPos pos,

@@ -406,12 +406,15 @@ public final class PsdLcdPainter {
                 BufferedImage.TYPE_INT_ARGB);
         final Graphics2D g = image.createGraphics();
         try {
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
-            // 素材（2144×1024 的卡片）缩到屏幕尺寸：双线性 + drawScaled 的逐级减半，不用最近邻
+            // 这块屏最后是按方块大小贴在墙上的（12 格 = 192 游戏像素），Java2D 的 LCD 次像素抗锯齿
+            // 在这里既看不出来、又是 Windows 上最贵的一条路径（实测单次重绘 50ms，帧率个位数）。
+            // 关掉 AA / 分数度量 / 高质量重采样，画面几乎无差，速度快一个数量级。
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_DEFAULT);
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_SPEED);
+            g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_OFF);
+            // 素材（2144×1024 的卡片）缩到屏幕尺寸：双线性就够，不需要双三次。
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             paintInto(g, c, assets, ad, width, height, tickerPhase);
         } finally {
@@ -1748,23 +1751,53 @@ public final class PsdLcdPainter {
     }
 
     private static float inkWidth(final Font font, final String text) {
-        final Shape s = outline(font, text);
-        return s == null ? 0.0F : (float) s.getBounds2D().getWidth();
+        final java.awt.geom.Rectangle2D r = inkBounds(font, text);
+        return r == null ? 0.0F : (float) r.getWidth();
     }
 
     private static float inkHeight(final Font font, final String text) {
-        final Shape s = outline(font, text);
-        return s == null ? 0.0F : (float) s.getBounds2D().getHeight();
+        final java.awt.geom.Rectangle2D r = inkBounds(font, text);
+        return r == null ? 0.0F : (float) r.getHeight();
     }
 
     private static float inkX0(final Font font, final String text) {
-        final Shape s = outline(font, text);
-        return s == null ? 0.0F : (float) s.getBounds2D().getX();
+        final java.awt.geom.Rectangle2D r = inkBounds(font, text);
+        return r == null ? 0.0F : (float) r.getX();
     }
 
     private static float inkY0(final Font font, final String text) {
+        final java.awt.geom.Rectangle2D r = inkBounds(font, text);
+        return r == null ? 0.0F : (float) r.getY();
+    }
+
+    /**
+     * 「这段字在墨迹上的包围盒」缓存。
+     *
+     * <p>{@link #outline} 每次都要走一遍 {@code GlyphVector} 取轮廓 —— 一次重绘里有几十处文字要按
+     * 墨迹反解字号，每处又要试好几档字号，实测单次重绘 50ms 里大半花在这里。字号/文字不变时结果
+     * 完全一样，所以按 <code>字体名|样式|字号|文字</code> 缓存；表满就整表清空。
+     */
+    private static final java.util.Map<String, java.awt.geom.Rectangle2D> INK = new java.util.HashMap<>();
+
+    private static java.awt.geom.Rectangle2D inkBounds(final Font font, final String text) {
+        if (font == null || text == null || text.isEmpty()) {
+            return null;
+        }
+        final String key = font.getFontName() + '|' + font.getStyle() + '|' + font.getSize2D() + '|' + text;
+        final java.awt.geom.Rectangle2D hit = INK.get(key);
+        if (hit != null) {
+            return hit;
+        }
         final Shape s = outline(font, text);
-        return s == null ? 0.0F : (float) s.getBounds2D().getY();
+        if (s == null) {
+            return null;
+        }
+        final java.awt.geom.Rectangle2D bounds = s.getBounds2D();
+        if (INK.size() > 8192) {
+            INK.clear();
+        }
+        INK.put(key, bounds);
+        return bounds;
     }
 
     // ================================================================ 工具
