@@ -27,6 +27,7 @@ public final class PolePick {
             return;
         }
         final Minecraft client = Minecraft.getInstance();
+        dev.js.mtrheadlight.LteLog.LOGGER.info("[lte] pole pick probe: ctrl={} screen={} hit={} held={}", Screen.hasControlDown(), client.screen != null, client.hitResult, client.player == null ? "noplayer" : client.player.getMainHandItem().getItem().getRegistryName());
         if (client.screen != null || !Screen.hasControlDown()) {
             return;
         }

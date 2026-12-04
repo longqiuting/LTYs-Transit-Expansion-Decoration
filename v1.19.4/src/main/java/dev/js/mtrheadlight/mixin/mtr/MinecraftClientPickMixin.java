@@ -25,13 +25,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *   <li>只在客户端混入（mixin 配置的 {@code client} 列表）。</li>
  * </ul>
  *
- * <p>1.19.4 版比 1.20.1 少一条：柱子（{@code PoleClient}）不在本批次内。
  */
 @Mixin(MinecraftClient.class)
 public abstract class MinecraftClientPickMixin {
 
     @Inject(method = "doItemPick", at = @At("HEAD"), cancellable = true)
     private void lte$copyProperties(final CallbackInfo ci) {
+        // 柱子：ctrl+中键复制柱子的配色属性
+        if (dev.js.mtrheadlight.pole.PoleClient.tryCopyProperties((MinecraftClient) (Object) this)) {
+            ci.cancel();
+            return;
+        }
         // 售票机：ctrl+中键把整套配置写进手里的机器
         if (dev.js.mtrheadlight.region.fuzhou.FuzhouMachineCopy.tryCopy((MinecraftClient) (Object) this)) {
             ci.cancel();
