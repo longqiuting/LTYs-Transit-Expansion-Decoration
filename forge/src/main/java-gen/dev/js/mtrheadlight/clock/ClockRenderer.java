@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -36,7 +36,7 @@ public final class ClockRenderer implements BlockEntityRenderer<ClockBlockEntity
    private final Font textRenderer;
    private static final String[] ROMAN = new String[]{"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"};
 
-   public ClockRenderer(BlockEntityRendererProvider.Context context) {
+   public ClockRenderer(Context context) {
       this.textRenderer = context.getFont();
    }
 
@@ -151,59 +151,59 @@ public final class ClockRenderer implements BlockEntityRenderer<ClockBlockEntity
             double px = Math.cos(theta);
             double py = -Math.sin(theta);
             double weight = i == 0 ? 1.35D : 1.0D;
-            switch (cfg.tickStyle) {
-               case BAR: {
+            switch(cfg.tickStyle) {
+            case BAR: {
 
-                  double inner = ring - radius * 0.085D * weight;
-                  double outer = ring + radius * 0.045D * weight;
-                  double half = Math.max(0.004D, radius * 0.014D * weight);
-                  frame.vertex(vc, matrix, dx * inner + px * half, dy * inner + py * half, color);
-                  frame.vertex(vc, matrix, dx * outer + px * half, dy * outer + py * half, color);
-                  frame.vertex(vc, matrix, dx * outer - px * half, dy * outer - py * half, color);
-                  frame.vertex(vc, matrix, dx * inner - px * half, dy * inner - py * half, color);
-                  break;
-               }
-               case DOT: {
+               double inner = ring - radius * 0.085D * weight;
+               double outer = ring + radius * 0.045D * weight;
+               double half = Math.max(0.004D, radius * 0.014D * weight);
+               frame.vertex(vc, matrix, dx * inner + px * half, dy * inner + py * half, color);
+               frame.vertex(vc, matrix, dx * outer + px * half, dy * outer + py * half, color);
+               frame.vertex(vc, matrix, dx * outer - px * half, dy * outer - py * half, color);
+               frame.vertex(vc, matrix, dx * inner - px * half, dy * inner - py * half, color);
+               break;
+            }
+            case DOT: {
 
-                  double r = Math.max(0.006D, radius * 0.026D * weight);
-                  double cx = dx * ring;
-                  double cy = dy * ring;
-                  frame.vertex(vc, matrix, cx, cy, color);
-                  frame.vertex(vc, matrix, cx + px * r, cy + py * r, color);
-                  frame.vertex(vc, matrix, cx + dx * r, cy + dy * r, color);
-                  frame.vertex(vc, matrix, cx - px * r, cy - py * r, color);
-                  break;
-               }
-               case SQUARE: {
+               double r = Math.max(0.006D, radius * 0.026D * weight);
+               double cx = dx * ring;
+               double cy = dy * ring;
+               frame.vertex(vc, matrix, cx, cy, color);
+               frame.vertex(vc, matrix, cx + px * r, cy + py * r, color);
+               frame.vertex(vc, matrix, cx + dx * r, cy + dy * r, color);
+               frame.vertex(vc, matrix, cx - px * r, cy - py * r, color);
+               break;
+            }
+            case SQUARE: {
 
-                  double h = Math.max(0.006D, radius * 0.028D * weight);
-                  double cx = dx * ring;
-                  double cy = dy * ring;
-                  frame.vertex(vc, matrix, cx + px * h + dx * h, cy + py * h + dy * h, color);
-                  frame.vertex(vc, matrix, cx - px * h + dx * h, cy - py * h + dy * h, color);
-                  frame.vertex(vc, matrix, cx - px * h - dx * h, cy - py * h - dy * h, color);
-                  frame.vertex(vc, matrix, cx + px * h - dx * h, cy + py * h - dy * h, color);
-                  break;
-               }
-               case TRIANGLE: {
+               double h = Math.max(0.006D, radius * 0.028D * weight);
+               double cx = dx * ring;
+               double cy = dy * ring;
+               frame.vertex(vc, matrix, cx + px * h + dx * h, cy + py * h + dy * h, color);
+               frame.vertex(vc, matrix, cx - px * h + dx * h, cy - py * h + dy * h, color);
+               frame.vertex(vc, matrix, cx - px * h - dx * h, cy - py * h - dy * h, color);
+               frame.vertex(vc, matrix, cx + px * h - dx * h, cy + py * h - dy * h, color);
+               break;
+            }
+            case TRIANGLE: {
 
-                  double apex = ring + radius * 0.05D * weight;
-                  double base = ring - radius * 0.045D * weight;
-                  double half = Math.max(0.006D, radius * 0.026D * weight);
-                  frame.vertex(vc, matrix, dx * apex, dy * apex, color);
-                  frame.vertex(vc, matrix, dx * base + px * half, dy * base + py * half, color);
-                  frame.vertex(vc, matrix, dx * base - px * half, dy * base - py * half, color);
-                  frame.vertex(vc, matrix, dx * apex, dy * apex, color);
-                  break;
-               }
-               case ARABIC: {
+               double apex = ring + radius * 0.05D * weight;
+               double base = ring - radius * 0.045D * weight;
+               double half = Math.max(0.006D, radius * 0.026D * weight);
+               frame.vertex(vc, matrix, dx * apex, dy * apex, color);
+               frame.vertex(vc, matrix, dx * base + px * half, dy * base + py * half, color);
+               frame.vertex(vc, matrix, dx * base - px * half, dy * base - py * half, color);
+               frame.vertex(vc, matrix, dx * apex, dy * apex, color);
+               break;
+            }
+            case ARABIC: {
 
-               }
-               case ROMAN: {
+            }
+            case ROMAN: {
 
-                  String label = cfg.tickStyle == ClockConfig.TickStyle.ARABIC ? Integer.toString(i == 0 ? 12 : i) : ROMAN[i == 0 ? 11 : i - 1];
-                  this.numeral(matrices, vertexConsumers, frame, dx * ring, dy * ring, radius, label, color);
-               }
+               String label = cfg.tickStyle == ClockConfig.TickStyle.ARABIC ? Integer.toString(i == 0 ? 12 : i) : ROMAN[i == 0 ? 11 : i - 1];
+               this.numeral(matrices, vertexConsumers, frame, dx * ring, dy * ring, radius, label, color);
+            }
             }
          }
 

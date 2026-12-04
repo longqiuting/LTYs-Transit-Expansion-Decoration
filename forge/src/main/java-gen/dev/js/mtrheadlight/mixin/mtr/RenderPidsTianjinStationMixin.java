@@ -28,10 +28,10 @@ public abstract class RenderPidsTianjinStationMixin {
          PidsStationResolver.Result result = PidsStationResolver.resolve(stations, dataCache, pos);
          PidsStationResolver.log("tj", pos, result);
          return result.station();
-      } catch (Throwable var6) {
+      } catch (Throwable var7) {
          try {
             return RailwayData.getStation(stations, dataCache, pos);
-         } catch (Throwable var5) {
+         } catch (Throwable var6) {
             return null;
          }
       }

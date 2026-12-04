@@ -7,6 +7,10 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class XiamenRouteScope {
    private static final ThreadLocal<int[]> STATE = ThreadLocal.withInitial(() -> new int[3]);
+   private static final ThreadLocal<String> BRAND = new ThreadLocal();
+   private static volatile String lastBrand;
+   private static volatile String lastKind;
+   private static final ThreadLocal<String> KIND = new ThreadLocal();
 
    private XiamenRouteScope() {
    }
@@ -21,6 +25,8 @@ public final class XiamenRouteScope {
    }
 
    public static void pop() {
+      BRAND.remove();
+      KIND.remove();
       int[] state = (int[])STATE.get();
       if (state[0] > 0) {
          int var10002 = state[0]--;
@@ -35,6 +41,25 @@ public final class XiamenRouteScope {
          state[2] = 0;
       }
 
+   }
+
+   public static void brand(String brand) {
+      BRAND.set(brand);
+      lastBrand = brand;
+   }
+
+   public static void kind(String kind) {
+      KIND.set(kind);
+   }
+
+   public static String kind() {
+      String value = (String)KIND.get();
+      return value == null ? lastKind : value;
+   }
+
+   public static String brand() {
+      String value = (String)BRAND.get();
+      return value == null ? lastBrand : value;
    }
 
    public static void arrow(int direction) {
@@ -58,6 +83,6 @@ public final class XiamenRouteScope {
    }
 
    public static String cacheKeySuffix() {
-      return active() ? "_lte" + ((int[])STATE.get())[2] : "";
+      return !active() ? "" : "_lte" + ((int[])STATE.get())[2] + "_" + (brand() == null ? "" : brand()) + "_" + (kind() == null ? "" : kind());
    }
 }

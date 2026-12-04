@@ -20,8 +20,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
@@ -47,25 +47,25 @@ public final class ClockBlock extends Block implements EntityBlock {
       this.registerDefaultState((BlockState)((BlockState)((BlockState)this.getStateDefinition().any()).setValue(FACING, Direction.NORTH)).setValue(POWERED, Boolean.FALSE));
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{FACING, POWERED});
    }
 
    public static VoxelShape shapeFor(Direction facing) {
-      switch (facing) {
-         case SOUTH:
-            return SHAPE_SOUTH;
-         case WEST:
-            return SHAPE_WEST;
-         case EAST:
-            return SHAPE_EAST;
-         case UP:
-            return SHAPE_UP;
-         case DOWN:
-            return SHAPE_DOWN;
-         case NORTH:
-         default:
-            return SHAPE_NORTH;
+      switch(facing) {
+      case SOUTH:
+         return SHAPE_SOUTH;
+      case WEST:
+         return SHAPE_WEST;
+      case EAST:
+         return SHAPE_EAST;
+      case UP:
+         return SHAPE_UP;
+      case DOWN:
+         return SHAPE_DOWN;
+      case NORTH:
+      default:
+         return SHAPE_NORTH;
       }
    }
 

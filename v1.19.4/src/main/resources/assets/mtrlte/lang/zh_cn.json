@@ -240,7 +240,7 @@
   "block.mtrlte.wall_sign_mtr_corp": "地铁公司 贴墙标识",
   "block.mtrlte.wall_sign_kcr": "九广铁路 贴墙标识",
   "item.mtrlte.lted_dashboard": "LTED 仪表板",
-  "itemGroup.mtrlte.tools": "LTED 工具",
+  "itemGroup.mtrlte.generic_decor": "通用装饰物件",
   "tooltip.mtrlte.lted_dashboard.hint": "拿在手上右键 = 打开 LTED 仪表板（显示屏 / 时钟 / 装饰配色）",
   "tooltip.mtrlte.lted_dashboard.client_only": "界面只在客户端打开，服务端不处理",
   "screen.mtrlte.lted_dashboard": "LTED 仪表板",

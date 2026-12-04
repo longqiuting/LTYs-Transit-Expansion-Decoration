@@ -166,7 +166,7 @@ public final class DrinksMachineObjects {
                         top, bottom, doubleTop, doubleBottom).build());
 
         try {
-            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID)
+            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.GENERIC_DECOR_TAB_ID)
                     .register(entries -> {
                         entries.add(item);
                         entries.add(doubleItem);

@@ -2,17 +2,18 @@ package dev.js.mtrheadlight.xiamen;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 
 public final class PsdQuads {
    private PsdQuads() {
    }
 
-   private static void vertex(PoseStack.Pose entry, VertexConsumer vc, float x, float y, float z, float u, float v, float nx, float ny, float nz, int light, int overlay) {
+   private static void vertex(Pose entry, VertexConsumer vc, float x, float y, float z, float u, float v, float nx, float ny, float nz, int light, int overlay) {
       vc.vertex(entry.pose(), x / 16.0F, y / 16.0F, z / 16.0F).color(255, 255, 255, 255).uv(u, v).overlayCoords(overlay).uv2(light).normal(entry.normal(), nx, ny, nz).endVertex();
    }
 
    public static void quadZ(PoseStack matrices, VertexConsumer vc, float x0, float x1, float y0, float y1, float z, PsdQuads.Uv uv, boolean positive, int light, int overlay) {
-      PoseStack.Pose entry = matrices.last();
+      Pose entry = matrices.last();
       float nz = positive ? 1.0F : -1.0F;
       if (positive) {
          vertex(entry, vc, x0, y0, z, uv.u0(), uv.v1(), 0.0F, 0.0F, nz, light, overlay);
@@ -29,7 +30,7 @@ public final class PsdQuads {
    }
 
    public static void quadX(PoseStack matrices, VertexConsumer vc, float x, float y0, float y1, float z0, float z1, PsdQuads.Uv uv, boolean positive, int light, int overlay) {
-      PoseStack.Pose entry = matrices.last();
+      Pose entry = matrices.last();
       float nx = positive ? 1.0F : -1.0F;
       if (positive) {
          vertex(entry, vc, x, y0, z0, uv.u0(), uv.v1(), nx, 0.0F, 0.0F, light, overlay);
@@ -46,7 +47,7 @@ public final class PsdQuads {
    }
 
    public static void quadY(PoseStack matrices, VertexConsumer vc, float y, float x0, float x1, float z0, float z1, PsdQuads.Uv uv, boolean positive, int light, int overlay) {
-      PoseStack.Pose entry = matrices.last();
+      Pose entry = matrices.last();
       float ny = positive ? 1.0F : -1.0F;
       if (positive) {
          vertex(entry, vc, x0, y, z1, uv.u0(), uv.v1(), 0.0F, ny, 0.0F, light, overlay);

@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.xiamen.dep;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.math.Axis;
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.client.RenderDistance;
@@ -10,7 +11,7 @@ import dev.js.mtrheadlight.rawmodel.RawModelJson;
 import dev.js.mtrheadlight.rawmodel.RawModelRenderer;
 import mtr.mappings.BlockEntityRendererMapper;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -41,7 +42,7 @@ public class DepOnRoofRenderer extends BlockEntityRendererMapper<DepOnRoofBlockE
       return RenderDistance.inRange(entity, cameraPos);
    }
 
-   public DepOnRoofRenderer(BlockEntityRendererProvider.Context context) {
+   public DepOnRoofRenderer(Context context) {
       super(context.getBlockEntityRenderDispatcher());
    }
 
@@ -116,7 +117,7 @@ public class DepOnRoofRenderer extends BlockEntityRendererMapper<DepOnRoofBlockE
       matrices.mulPose(Axis.YN.rotationDegrees((float)DepOnRoofBlock.blockRotation(facing)));
       matrices.translate(SCREEN_CENTER_X - 0.5F, SCREEN_CENTER_Y - 0.5F, SCREEN_CENTER_Z - 0.5F);
       Matrix4f basis = screenBasis();
-      PoseStack.Pose entry = matrices.last();
+      Pose entry = matrices.last();
       entry.pose().mul(basis);
       entry.normal().mul(new Matrix3f(basis));
       float scale = 0.0078125F;

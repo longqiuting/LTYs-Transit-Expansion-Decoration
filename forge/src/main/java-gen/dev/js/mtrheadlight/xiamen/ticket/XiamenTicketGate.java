@@ -54,7 +54,7 @@ public class XiamenTicketGate extends BlockTicketBarrier implements EntityBlock 
    public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
       Direction facing = (Direction)state.getValue(FACING);
       VoxelShape frame = IBlock.getVoxelShapeByDirection(12.0D, 0.0D, 0.0D, 16.0D, 24.0D, 16.0D, facing);
-      return ((TicketSystem.EnumTicketBarrierOpen)state.getValue(OPEN)).isOpen() ? frame : Shapes.or(frame, IBlock.getVoxelShapeByDirection(0.0D, 0.0D, 7.0D, 16.0D, 24.0D, 9.0D, facing));
+      return ((EnumTicketBarrierOpen)state.getValue(OPEN)).isOpen() ? frame : Shapes.or(frame, IBlock.getVoxelShapeByDirection(0.0D, 0.0D, 7.0D, 16.0D, 24.0D, 9.0D, facing));
    }
 
    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
@@ -67,14 +67,14 @@ public class XiamenTicketGate extends BlockTicketBarrier implements EntityBlock 
             Player player = (Player)entity;
             Direction facing = (Direction)state.getValue(FACING);
             Vec3 local = player.position().subtract((double)pos.getX() + 0.5D, 0.0D, (double)pos.getZ() + 0.5D).yRot((float)Math.toRadians((double)facing.toYRot()));
-            TicketSystem.EnumTicketBarrierOpen open = (TicketSystem.EnumTicketBarrierOpen)state.getValue(OPEN);
+            EnumTicketBarrierOpen open = (EnumTicketBarrierOpen)state.getValue(OPEN);
             if (open.isOpen()) {
                if (local.z > 0.0D) {
                   world.setBlockAndUpdate(pos, (BlockState)state.setValue(OPEN, EnumTicketBarrierOpen.CLOSED));
                }
 
             } else if (!(local.z >= 0.0D)) {
-               TicketSystem.EnumTicketBarrierOpen result = TicketSystem.passThrough(world, pos, player, this.entrance, !this.entrance, XiamenTicketGateSounds.CRT_TICKET, XiamenTicketGateSounds.CRT_TICKET, XiamenTicketGateSounds.CRT_TICKET, XiamenTicketGateSounds.CRT_TICKET, XiamenTicketGateSounds.CRT_TICKET_ERROR, false);
+               EnumTicketBarrierOpen result = TicketSystem.passThrough(world, pos, player, this.entrance, !this.entrance, XiamenTicketGateSounds.CRT_TICKET, XiamenTicketGateSounds.CRT_TICKET, XiamenTicketGateSounds.CRT_TICKET, XiamenTicketGateSounds.CRT_TICKET, XiamenTicketGateSounds.CRT_TICKET_ERROR, false);
                world.setBlockAndUpdate(pos, (BlockState)state.setValue(OPEN, result));
                if (result != EnumTicketBarrierOpen.CLOSED && !world.getBlockTicks().hasScheduledTick(pos, this)) {
                   Utilities.scheduleBlockTick(world, pos, this, 40);

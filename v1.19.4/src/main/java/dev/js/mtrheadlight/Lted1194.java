@@ -85,6 +85,10 @@ public final class Lted1194 implements ModInitializer {
         // 安检类方块（液体安检机）：方块 + 物品 + 创造页签条目，排在厦门那一组之后注册。
         module("security blocks", dev.js.mtrheadlight.security.SecurityObjects::register);
 
+        // 「通用装饰物件」页重排：必须在所有往这一页加条目的模块之后
+        //（仪表板第一件、其余按注册顺序稳定排序）。
+        dev.js.mtrheadlight.decor.GenericDecorOrder.pin();
+
         LteLog.LOGGER.info("[lte] 1.19.4 xiamen psd + machines/display content initialised");
     }
 

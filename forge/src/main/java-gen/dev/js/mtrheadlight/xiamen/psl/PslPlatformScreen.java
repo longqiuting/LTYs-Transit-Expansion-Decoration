@@ -1,4 +1,3 @@
-// 选站台的小列表（面板里「选择站台」点开）。
 package dev.js.mtrheadlight.xiamen.psl;
 
 import java.util.function.LongConsumer;
@@ -7,91 +6,74 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/**
- * 站台列表：一行一个，点了就绑定。
- *
- * <p>mojmap 版（与 Fabric 侧 {@code PslPlatformScreen.java} 一一对应）：
- * {@code addDrawableChild} → {@link #addRenderableWidget}，
- * {@code clearAndInit()} → {@link #rebuildWidgets}，{@code close()} → {@link #onClose}，
- * {@code shouldPause()} → {@link #isPauseScreen}。
- */
 public final class PslPlatformScreen extends Screen {
+   private static final int ROW = 20;
+   private static final int VISIBLE = 10;
+   private final Screen parent;
+   private final long[] ids;
+   private final String[] names;
+   private final LongConsumer onPick;
+   private int page;
 
-    private static final int ROW = 20;
-    private static final int VISIBLE = 10;
+   public PslPlatformScreen(Screen parent, long[] ids, String[] names, LongConsumer onPick) {
+      super(Component.literal("\u9009\u62e9\u7ad9\u53f0"));
+      this.parent = parent;
+      this.ids = ids;
+      this.names = names;
+      this.onPick = onPick;
+   }
 
-    private final Screen parent;
-    private final long[] ids;
-    private final String[] names;
-    private final LongConsumer onPick;
-    private int page;
+   protected void init() {
+      int left = this.width / 2 - 120;
+      int top = this.height / 2 - 100;
+      int pages = Math.max(1, (this.ids.length + 10 - 1) / 10);
+      this.page = Math.max(0, Math.min(this.page, pages - 1));
+      int from = this.page * 10;
+      int to = Math.min(this.ids.length, from + 10);
 
-    public PslPlatformScreen(final Screen parent, final long[] ids, final String[] names,
-                             final LongConsumer onPick) {
-        super(Component.literal("选择站台"));
-        this.parent = parent;
-        this.ids = ids;
-        this.names = names;
-        this.onPick = onPick;
-    }
+      for(int i = from; i < to; ++i) {
+         int index = i;
+         String label = this.names[i] != null && !this.names[i].isEmpty() ? this.names[i] : "\u7ad9\u53f0 #" + this.ids[i];
+         this.addRenderableWidget(Button.builder(Component.literal(label), (b) -> {
+            this.onPick.accept(this.ids[index]);
+            this.onClose();
+         }).bounds(left, top + (i - from) * 20, 240, 18).build());
+      }
 
-    @Override
-    protected void init() {
-        final int left = this.width / 2 - 120;
-        final int top = this.height / 2 - 100;
-        final int pages = Math.max(1, (this.ids.length + VISIBLE - 1) / VISIBLE);
-        this.page = Math.max(0, Math.min(this.page, pages - 1));
-        final int from = this.page * VISIBLE;
-        final int to = Math.min(this.ids.length, from + VISIBLE);
+      if (pages > 1) {
+         this.addRenderableWidget(Button.builder(Component.literal("\u25c0"), (b) -> {
+            this.page = (this.page + pages - 1) % pages;
+            this.rebuildWidgets();
+         }).bounds(left, top + 200 + 6, 40, 20).build());
+         this.addRenderableWidget(Button.builder(Component.literal(this.page + 1 + "/" + pages), (b) -> {
+         }).bounds(left + 44, top + 200 + 6, 152, 20).build());
+         this.addRenderableWidget(Button.builder(Component.literal("\u25b6"), (b) -> {
+            this.page = (this.page + 1) % pages;
+            this.rebuildWidgets();
+         }).bounds(left + 200, top + 200 + 6, 40, 20).build());
+      }
 
-        for (int i = from; i < to; i++) {
-            final int index = i;
-            final String label = this.names[i] == null || this.names[i].isEmpty()
-                    ? "站台 #" + this.ids[i] : this.names[i];
-            this.addRenderableWidget(Button.builder(Component.literal(label), b -> {
-                this.onPick.accept(this.ids[index]);
-                this.onClose();
-            }).bounds(left, top + (i - from) * ROW, 240, 18).build());
-        }
+      this.addRenderableWidget(Button.builder(Component.literal("\u53d6\u6d88"), (b) -> this.onClose()).bounds(left + 70, top + 200 + 34, 100, 20).build());
+   }
 
-        if (pages > 1) {
-            this.addRenderableWidget(Button.builder(Component.literal("◀"), b -> {
-                this.page = (this.page + pages - 1) % pages;
-                this.rebuildWidgets();
-            }).bounds(left, top + VISIBLE * ROW + 6, 40, 20).build());
-            this.addRenderableWidget(Button.builder(Component.literal(this.page + 1 + "/" + pages), b -> {
-            }).bounds(left + 44, top + VISIBLE * ROW + 6, 152, 20).build());
-            this.addRenderableWidget(Button.builder(Component.literal("▶"), b -> {
-                this.page = (this.page + 1) % pages;
-                this.rebuildWidgets();
-            }).bounds(left + 200, top + VISIBLE * ROW + 6, 40, 20).build());
-        }
+   public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
+      this.renderBackground(context);
+      context.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 120, 16777215);
+      if (this.ids.length == 0) {
+         context.drawCenteredString(this.font, Component.literal("\u8fd9\u4e2a\u4e16\u754c\u6ca1\u6709\u7ad9\u53f0\u6570\u636e"), this.width / 2, this.height / 2 - 60, 11184810);
+      }
 
-        this.addRenderableWidget(Button.builder(Component.literal("取消"), b -> this.onClose())
-                .bounds(left + 70, top + VISIBLE * ROW + 34, 100, 20).build());
-    }
+      super.render(context, mouseX, mouseY, delta);
+   }
 
-    @Override
-    public void render(final GuiGraphics context, final int mouseX, final int mouseY, final float delta) {
-        this.renderBackground(context);
-        context.drawCenteredString(this.font, this.title, this.width / 2,
-                this.height / 2 - 120, 0xFFFFFF);
-        if (this.ids.length == 0) {
-            context.drawCenteredString(this.font,
-                    Component.literal("这个世界没有站台数据"), this.width / 2, this.height / 2 - 60, 0xAAAAAA);
-        }
-        super.render(context, mouseX, mouseY, delta);
-    }
+   public void onClose() {
+      if (this.minecraft != null) {
+         this.minecraft.setScreen(this.parent);
+      }
 
-    @Override
-    public void onClose() {
-        if (this.minecraft != null) {
-            this.minecraft.setScreen(this.parent);
-        }
-    }
+   }
 
-    @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
+   public boolean isPauseScreen() {
+      return false;
+   }
 }

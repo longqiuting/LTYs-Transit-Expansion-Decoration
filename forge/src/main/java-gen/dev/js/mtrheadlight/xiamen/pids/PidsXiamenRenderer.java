@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.xiamen.pids;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.math.Axis;
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.bind.PidsStationResolver;
@@ -30,7 +31,8 @@ import mtr.render.MoreRenderLayers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -60,7 +62,7 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
       return RenderDistance.inRange(entity, cameraPos);
    }
 
-   public PidsXiamenRenderer(BlockEntityRendererProvider.Context context) {
+   public PidsXiamenRenderer(Context context) {
       super(context.getBlockEntityRenderDispatcher());
    }
 
@@ -89,10 +91,10 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
                if (facingLted != null) {
                   Minecraft client = Minecraft.getInstance();
                   if (client != null && client.font != null) {
-                     MultiBufferSource.BufferSource textConsumers;
+                     BufferSource textConsumers;
                      boolean flushText;
-                     if (vertexConsumers instanceof MultiBufferSource.BufferSource) {
-                        MultiBufferSource.BufferSource immediate = (MultiBufferSource.BufferSource)vertexConsumers;
+                     if (vertexConsumers instanceof BufferSource) {
+                        BufferSource immediate = (BufferSource)vertexConsumers;
                         textConsumers = immediate;
                         flushText = false;
                      } else {
@@ -129,7 +131,7 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
       }
    }
 
-   private void renderFace(PoseStack matrices, MultiBufferSource vertexConsumers, MultiBufferSource.BufferSource textConsumers, PidsXiamenBlock.Kind kind, Font textRenderer, Direction screenFacing, float cellDx, float cellDz, PidsXiamenRenderer.Screen screen) {
+   private void renderFace(PoseStack matrices, MultiBufferSource vertexConsumers, BufferSource textConsumers, PidsXiamenBlock.Kind kind, Font textRenderer, Direction screenFacing, float cellDx, float cellDz, PidsXiamenRenderer.Screen screen) {
       matrices.pushPose();
 
       try {
@@ -179,7 +181,7 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
    }
 
    private static void drawQuad(PoseStack matrices, VertexConsumer buffer, float x, float y, float width, float height) {
-      PoseStack.Pose entry = matrices.last();
+      Pose entry = matrices.last();
       Matrix4f position = entry.pose();
       Matrix3f normal = entry.normal();
       vertex(buffer, position, normal, x, y, 0.0F, 0.0F);
@@ -210,7 +212,7 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
       }
    }
 
-   private static void renderConsistText(PoseStack matrices, Font textRenderer, MultiBufferSource.BufferSource immediate, PidsXiamenRenderer.Screen screen) {
+   private static void renderConsistText(PoseStack matrices, Font textRenderer, BufferSource immediate, PidsXiamenRenderer.Screen screen) {
       if (screen.kind() == PidsXiamenBlock.Kind.METRO && screen.cars() > 0) {
          if (PidsXiamenConsistTextures.texture(screen.cars()) != null) {
             PidsXiamenConsist.Card[] cards = PidsXiamenConsist.layout(screen.cars());
@@ -224,7 +226,7 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
       }
    }
 
-   private void renderClock(PoseStack matrices, Font textRenderer, MultiBufferSource.BufferSource immediate, PidsXiamenBlock.Kind kind, PidsXiamenRenderer.Screen screen) {
+   private void renderClock(PoseStack matrices, Font textRenderer, BufferSource immediate, PidsXiamenBlock.Kind kind, PidsXiamenRenderer.Screen screen) {
       PidsXiamenLayout.Clock clock = clockOf(kind);
       PidsXiamenLayout.Rect card = clock.card();
       PidsXiamenLayout.TextStyle date = clock.date();
@@ -232,7 +234,7 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
       this.drawFlow(matrices, textRenderer, immediate, card, clock.padRatio(), clock.gapRatio(), line(date, card, kind == PidsXiamenBlock.Kind.BRT ? screen.dateBrt() : screen.dateIso()), line(time, card, screen.clock()));
    }
 
-   private void renderArrivals(PoseStack matrices, Font textRenderer, MultiBufferSource.BufferSource immediate, PidsXiamenBlock.Kind kind, PidsXiamenRenderer.Screen screen) {
+   private void renderArrivals(PoseStack matrices, Font textRenderer, BufferSource immediate, PidsXiamenBlock.Kind kind, PidsXiamenRenderer.Screen screen) {
       if (kind == PidsXiamenBlock.Kind.BRT) {
          this.renderBrtRows(matrices, textRenderer, immediate, screen);
       } else {
@@ -241,7 +243,7 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
 
    }
 
-   private void renderMetroRows(PoseStack matrices, Font textRenderer, MultiBufferSource.BufferSource immediate, PidsXiamenRenderer.Screen screen) {
+   private void renderMetroRows(PoseStack matrices, Font textRenderer, BufferSource immediate, PidsXiamenRenderer.Screen screen) {
       PidsXiamenLayout.Row[] rows = PidsXiamenLayout.METRO.rows();
       TextFit.Metrics metrics = metrics(textRenderer);
       List<PidsXiamenColumns.Label> labels = new ArrayList();
@@ -273,7 +275,7 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
 
    }
 
-   private void renderBrtRows(PoseStack matrices, Font textRenderer, MultiBufferSource.BufferSource immediate, PidsXiamenRenderer.Screen screen) {
+   private void renderBrtRows(PoseStack matrices, Font textRenderer, BufferSource immediate, PidsXiamenRenderer.Screen screen) {
       PidsXiamenLayout.BrtRow[] rows = PidsXiamenLayout.BRT.rows();
 
       for(int i = 0; i < rows.length; ++i) {
@@ -397,7 +399,7 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
       }
    }
 
-   private void drawFlow(PoseStack matrices, Font textRenderer, MultiBufferSource.BufferSource immediate, PidsXiamenLayout.Rect card, float padRatio, float gapRatio, PidsXiamenRenderer.Line... lines) {
+   private void drawFlow(PoseStack matrices, Font textRenderer, BufferSource immediate, PidsXiamenLayout.Rect card, float padRatio, float gapRatio, PidsXiamenRenderer.Line... lines) {
       if (lines.length != 0) {
          float gap = card.h() * gapRatio;
          float total = gap * (float)(lines.length - 1);
@@ -483,15 +485,15 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
 
    private static String labelKey(int row) {
       String var10000;
-      switch (row) {
-         case 0:
-            var10000 = "gui.mtrlte.pids.bound_for_label";
-            break;
-         case 1:
-            var10000 = "gui.mtrlte.pids.next_train_label";
-            break;
-         default:
-            var10000 = "gui.mtrlte.pids.third_train_label";
+      switch(row) {
+      case 0:
+         var10000 = "gui.mtrlte.pids.bound_for_label";
+         break;
+      case 1:
+         var10000 = "gui.mtrlte.pids.next_train_label";
+         break;
+      default:
+         var10000 = "gui.mtrlte.pids.third_train_label";
       }
 
       return var10000;
@@ -499,15 +501,15 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
 
    private static String labelSubKey(int row) {
       String var10000;
-      switch (row) {
-         case 0:
-            var10000 = "gui.mtrlte.pids.bound_for_sub";
-            break;
-         case 1:
-            var10000 = "gui.mtrlte.pids.next_train_sub";
-            break;
-         default:
-            var10000 = "gui.mtrlte.pids.third_train_sub";
+      switch(row) {
+      case 0:
+         var10000 = "gui.mtrlte.pids.bound_for_sub";
+         break;
+      case 1:
+         var10000 = "gui.mtrlte.pids.next_train_sub";
+         break;
+      default:
+         var10000 = "gui.mtrlte.pids.third_train_sub";
       }
 
       return var10000;
@@ -694,7 +696,6 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
          warnedDouble = true;
          LteLog.LOGGER.warn("[lte] pids draw: pos={} \u540c\u4e00\u5e27\u88ab\u753b\u4e86 {} \u6b21\uff08\u4e24\u534a\u90fd\u5728\u6e32\u67d3\uff1f\uff09", pos, count);
       }
-
 
    }
 

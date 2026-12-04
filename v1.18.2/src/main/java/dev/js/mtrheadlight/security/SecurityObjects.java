@@ -75,7 +75,7 @@ public final class SecurityObjects {
         LiquidScannerNet.register();
 
         try {
-            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID)
+            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.GENERIC_DECOR_TAB_ID)
                     .register(entries -> entries.add(liquidScannerItem));
         } catch (Throwable t) {
             LteLog.LOGGER.warn("[lte] liquid scanner could not be added to the core tab", t);

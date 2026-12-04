@@ -81,6 +81,10 @@ public final class Lted1182 implements ModInitializer {
         // 安检机（药水检测 + 结果灯 + 刷子配置界面，界面在客户端 SecurityClient）。
         module("security blocks", dev.js.mtrheadlight.security.SecurityObjects::register);
 
+        // 「通用装饰物件」页重排：必须在所有往这一页加条目的模块之后
+        //（仪表板第一件、其余按注册顺序稳定排序）。
+        dev.js.mtrheadlight.decor.GenericDecorOrder.pin();
+
         LteLog.LOGGER.info("[lte] 1.18.2 xiamen psd + machines/display content initialised");
     }
 

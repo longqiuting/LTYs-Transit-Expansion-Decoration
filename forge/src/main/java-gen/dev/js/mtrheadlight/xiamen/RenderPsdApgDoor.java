@@ -2,16 +2,16 @@ package dev.js.mtrheadlight.xiamen;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.js.mtrheadlight.client.RenderDistance;
-import mtr.block.BlockPSDAPGDoorBase;
+import mtr.block.BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase;
 import mtr.render.RenderPSDAPGDoor;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.world.phys.Vec3;
 
-public class RenderPsdApgDoor extends RenderPSDAPGDoor<BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase> implements IXiamenTextureNamespace {
+public class RenderPsdApgDoor extends RenderPSDAPGDoor<TileEntityPSDAPGDoorBase> implements IXiamenTextureNamespace {
    private static final int TYPE = 2;
 
-   public boolean rendersOutsideBoundingBox(BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase entity) {
+   public boolean rendersOutsideBoundingBox(TileEntityPSDAPGDoorBase entity) {
       return true;
    }
 
@@ -19,11 +19,11 @@ public class RenderPsdApgDoor extends RenderPSDAPGDoor<BlockPSDAPGDoorBase.TileE
       return RenderDistance.blocks();
    }
 
-   public boolean isInRenderDistance(BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase entity, Vec3 cameraPos) {
+   public boolean isInRenderDistance(TileEntityPSDAPGDoorBase entity, Vec3 cameraPos) {
       return RenderDistance.inRange(entity, cameraPos);
    }
 
-   public RenderPsdApgDoor(BlockEntityRendererProvider.Context context) {
+   public RenderPsdApgDoor(Context context) {
       super(context.getBlockEntityRenderDispatcher(), 2);
    }
 
@@ -31,12 +31,12 @@ public class RenderPsdApgDoor extends RenderPSDAPGDoor<BlockPSDAPGDoorBase.TileE
       return "mtrlte";
    }
 
-   public void render(BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
+   public void render(TileEntityPSDAPGDoorBase entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
       String variant = XiamenObjects.textureVariantOf(entity.getBlockState().getBlock());
       XiamenTextures.withVariant(variant, XiamenDoorLights.colorFor(entity.getBlockState().getBlock(), entity.getBlockPos()), () -> this.drawInMtr(entity, tickDelta, matrices, vertexConsumers, light, overlay));
    }
 
-   private void drawInMtr(BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
+   private void drawInMtr(TileEntityPSDAPGDoorBase entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
       super.render(entity, tickDelta, matrices, vertexConsumers, light, overlay);
    }
 }

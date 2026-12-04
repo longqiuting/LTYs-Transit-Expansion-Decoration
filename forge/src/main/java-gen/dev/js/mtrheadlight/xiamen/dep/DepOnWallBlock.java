@@ -13,8 +13,8 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -42,38 +42,38 @@ public class DepOnWallBlock extends HorizontalDirectionalBlock implements Entity
    }
 
    private static VoxelShape rotatedBox(int yRotation) {
-      switch ((yRotation % 360 + 360) % 360) {
-         case 0:
-         default:
-            return box(1.0D, 15.0D, 12.0D, 16.0D);
-         case 90:
-            return box(0.0D, 4.0D, 1.0D, 15.0D);
-         case 180:
-            return box(1.0D, 15.0D, 0.0D, 4.0D);
-         case 270:
-            return box(12.0D, 16.0D, 1.0D, 15.0D);
+      switch((yRotation % 360 + 360) % 360) {
+      case 0:
+      default:
+         return box(1.0D, 15.0D, 12.0D, 16.0D);
+      case 90:
+         return box(0.0D, 4.0D, 1.0D, 15.0D);
+      case 180:
+         return box(1.0D, 15.0D, 0.0D, 4.0D);
+      case 270:
+         return box(12.0D, 16.0D, 1.0D, 15.0D);
       }
    }
 
    public static int blockRotation(Direction facing) {
       short var10000;
-      switch (facing) {
-         case EAST:
-            var10000 = 90;
-            break;
-         case SOUTH:
-            var10000 = 180;
-            break;
-         case WEST:
-            var10000 = 270;
-            break;
-         case NORTH:
-         case UP:
-         case DOWN:
-            var10000 = 0;
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(facing) {
+      case EAST:
+         var10000 = 90;
+         break;
+      case SOUTH:
+         var10000 = 180;
+         break;
+      case WEST:
+         var10000 = 270;
+         break;
+      case NORTH:
+      case UP:
+      case DOWN:
+         var10000 = 0;
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -81,29 +81,29 @@ public class DepOnWallBlock extends HorizontalDirectionalBlock implements Entity
 
    private static VoxelShape shapeFor(Direction facing) {
       VoxelShape var10000;
-      switch (facing) {
-         case EAST:
-            var10000 = SHAPE_EAST;
-            break;
-         case SOUTH:
-            var10000 = SHAPE_SOUTH;
-            break;
-         case WEST:
-            var10000 = SHAPE_WEST;
-            break;
-         case NORTH:
-         case UP:
-         case DOWN:
-            var10000 = SHAPE_NORTH;
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(facing) {
+      case EAST:
+         var10000 = SHAPE_EAST;
+         break;
+      case SOUTH:
+         var10000 = SHAPE_SOUTH;
+         break;
+      case WEST:
+         var10000 = SHAPE_WEST;
+         break;
+      case NORTH:
+      case UP:
+      case DOWN:
+         var10000 = SHAPE_NORTH;
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{FACING});
    }
 

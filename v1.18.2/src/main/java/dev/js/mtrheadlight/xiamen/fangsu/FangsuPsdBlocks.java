@@ -232,24 +232,13 @@ public final class FangsuPsdBlocks {
                             glassBlocks.toArray(new Block[0])).build());
         }
 
-        // 页签：进「厦门风格物件」（mtrlte:core，由 XiamenObjects 建），排在 eyecandy 之后 ——
-        // 这一页本来就是「厦门风格」的大杂烩（屏蔽门 / 闸机 / 栏杆 / 装饰件）。
-        // 顺序 = 门扇那一组 → 玻璃板（厦门高，一个方块 = 一整格）。
+        // 页签按城市分（核心逻辑只按城市分区）：
+        //   「通用装饰物件」= 非厦门 BRT 的 4 款端门 × 左右（8 块）；
+        //   「厦门风格物件」= 厦门 BRT 端门 2 块 + 厦门滑动屏蔽门 2 款 × 左右（4 块）+ 高玻璃板 1 块。
+        ItemGroupEvents.modifyEntriesEvent(XiamenObjects.GENERIC_DECOR_TAB_ID)
+                .register(entries -> addDoorItems(entries, true));
         ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID)
-                .register(entries -> {
-                    for (final FangsuPsdDef def : DEFS) {
-                        final Item item = item(def);
-                        if (item != null) {
-                            entries.add(item);
-                        }
-                    }
-                    for (final FangsuPsdGlassDef def : GLASS_DEFS) {
-                        final Item item = glassItem(def);
-                        if (item != null) {
-                            entries.add(item);
-                        }
-                    }
-                });
+                .register(entries -> addDoorItems(entries, false));
 
         LteLog.LOGGER.info("[lte] fangsu psd doors: {} auto + {} manual doors + {} glass panels registered ({} / {} / {})",
                 autoBlocks.size(), manualBlocks.size(), GLASS_DEFS.size(),
@@ -259,6 +248,44 @@ public final class FangsuPsdBlocks {
     /** 注册一个 {@code BlockItem}（方块已经注册完，这里只做物品那一半）。 */
     private static Item registerItem(final Identifier id, final Block block) {
         return Registry.register(Registry.ITEM, id, new BlockItem(block, new Item.Settings()));
+    }
+
+    /**
+     * 这一扇端门是不是「通用装饰物件」那一页的：<b>非厦门 BRT</b> 的 4 款端门
+     * （{@code mtrduanmen} / {@code drlduanmen} / {@code shlowduanmen} / {@code shhighduanmen}）
+     * 是其他城市 / 通用款，进 {@code mtrlte:generic_decor}；厦门 BRT 端门与厦门滑动门留在
+     * {@code mtrlte:core}「厦门风格物件」。
+     */
+    private static boolean isGenericDoor(final FangsuPsdDef def) {
+        return def.kind() == FangsuPsdDef.Kind.END_DOOR && !def.id().contains("brtduanmen");
+    }
+
+    /**
+     * 往页签里加门（{@code generic=true} 只加通用端门；{@code false} 加厦门那一组 + 高玻璃板）。
+     *
+     * <p>厦门那一组（方速 BRT 端门 2 + 厦门滑动门 4 + 高玻璃板 1，共 7 件）按描述文件顺序追加，
+     * 跟以前一样排在厦门页其它装饰件之后。
+     */
+    private static void addDoorItems(final dev.js.mtrheadlight.compat.ItemGroupEvents.Entries entries,
+                                     final boolean generic) {
+        for (final FangsuPsdDef def : DEFS) {
+            if (isGenericDoor(def) != generic) {
+                continue;
+            }
+            final Item item = item(def);
+            if (item != null) {
+                entries.add(item);
+            }
+        }
+        if (generic) {
+            return;
+        }
+        for (final FangsuPsdGlassDef def : GLASS_DEFS) {
+            final Item item = glassItem(def);
+            if (item != null) {
+                entries.add(item);
+            }
+        }
     }
 
     /**

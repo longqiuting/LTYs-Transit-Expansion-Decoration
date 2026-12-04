@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -87,38 +87,38 @@ public class DepOnRoofBlock extends HorizontalDirectionalBlock implements Entity
          double x2 = b[3];
          double z1 = b[2];
          double z2 = b[5];
-         switch ((yRotation % 360 + 360) % 360) {
-            case 90: {
+         switch((yRotation % 360 + 360) % 360) {
+         case 90: {
 
-               double nx1 = 16.0D - z2;
-               double nx2 = 16.0D - z1;
-               z1 = x1;
-               z2 = x2;
-               x1 = nx1;
-               x2 = nx2;
-               break;
-            }
-            case 180: {
+            double nx1 = 16.0D - z2;
+            double nx2 = 16.0D - z1;
+            z1 = x1;
+            z2 = x2;
+            x1 = nx1;
+            x2 = nx2;
+            break;
+         }
+         case 180: {
 
-               double nx1 = 16.0D - x2;
-               double nx2 = 16.0D - x1;
-               double nz1 = 16.0D - z2;
-               double nz2 = 16.0D - z1;
-               x1 = nx1;
-               x2 = nx2;
-               z1 = nz1;
-               z2 = nz2;
-               break;
-            }
-            case 270: {
+            double nx1 = 16.0D - x2;
+            double nx2 = 16.0D - x1;
+            double nz1 = 16.0D - z2;
+            double nz2 = 16.0D - z1;
+            x1 = nx1;
+            x2 = nx2;
+            z1 = nz1;
+            z2 = nz2;
+            break;
+         }
+         case 270: {
 
-               double nx1 = z1;
-               double nx2 = z2;
-               z1 = 16.0D - x2;
-               z2 = 16.0D - x1;
-               x1 = nx1;
-               x2 = nx2;
-            }
+            double nx1 = z1;
+            double nx2 = z2;
+            z1 = 16.0D - x2;
+            z2 = 16.0D - x1;
+            x1 = nx1;
+            x2 = nx2;
+         }
          }
 
          parts.add(Block.box(x1, b[1], z1, x2, b[4], z2));
@@ -135,23 +135,23 @@ public class DepOnRoofBlock extends HorizontalDirectionalBlock implements Entity
 
    public static int blockRotation(Direction facing) {
       short var10000;
-      switch (facing) {
-         case EAST:
-            var10000 = 90;
-            break;
-         case SOUTH:
-            var10000 = 180;
-            break;
-         case WEST:
-            var10000 = 270;
-            break;
-         case NORTH:
-         case UP:
-         case DOWN:
-            var10000 = 0;
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(facing) {
+      case EAST:
+         var10000 = 90;
+         break;
+      case SOUTH:
+         var10000 = 180;
+         break;
+      case WEST:
+         var10000 = 270;
+         break;
+      case NORTH:
+      case UP:
+      case DOWN:
+         var10000 = 0;
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -166,18 +166,18 @@ public class DepOnRoofBlock extends HorizontalDirectionalBlock implements Entity
       int rotation = Math.round((float)(wantedAngle - 135) / 90.0F) * 90;
       rotation = (rotation % 360 + 360) % 360;
       Direction var10000;
-      switch (rotation) {
-         case 90:
-            var10000 = Direction.EAST;
-            break;
-         case 180:
-            var10000 = Direction.SOUTH;
-            break;
-         case 270:
-            var10000 = Direction.WEST;
-            break;
-         default:
-            var10000 = Direction.NORTH;
+      switch(rotation) {
+      case 90:
+         var10000 = Direction.EAST;
+         break;
+      case 180:
+         var10000 = Direction.SOUTH;
+         break;
+      case 270:
+         var10000 = Direction.WEST;
+         break;
+      default:
+         var10000 = Direction.NORTH;
       }
 
       return var10000;
@@ -187,7 +187,7 @@ public class DepOnRoofBlock extends HorizontalDirectionalBlock implements Entity
       return SHAPES[blockRotation(facing) / 90];
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{FACING});
    }
 

@@ -7,9 +7,9 @@ import net.minecraft.core.Direction.Plane;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -21,7 +21,7 @@ public class RailingWallBlock extends Block {
    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
    private final VoxelShape[] shapes = new VoxelShape[4];
 
-   public RailingWallBlock(BlockBehaviour.Properties settings, double[][] modelBoxes) {
+   public RailingWallBlock(Properties settings, double[][] modelBoxes) {
       super(settings);
       this.registerDefaultState((BlockState)this.defaultBlockState().setValue(FACING, Direction.NORTH));
       double[][] floorBoxes = stretchToFloor(modelBoxes);
@@ -55,18 +55,18 @@ public class RailingWallBlock extends Block {
          double y2 = b[4];
          double z2 = b[5];
          VoxelShape var10002;
-         switch (facing) {
-            case NORTH:
-               var10002 = Block.box(16.0D - z2, y1, x1, 16.0D - z1, y2, x2);
-               break;
-            case EAST:
-               var10002 = Block.box(16.0D - x2, y1, 16.0D - z2, 16.0D - x1, y2, 16.0D - z1);
-               break;
-            case SOUTH:
-               var10002 = Block.box(z1, y1, 16.0D - x2, z2, y2, 16.0D - x1);
-               break;
-            default:
-               var10002 = Block.box(x1, y1, z1, x2, y2, z2);
+         switch(facing) {
+         case NORTH:
+            var10002 = Block.box(16.0D - z2, y1, x1, 16.0D - z1, y2, x2);
+            break;
+         case EAST:
+            var10002 = Block.box(16.0D - x2, y1, 16.0D - z2, 16.0D - x1, y2, 16.0D - z1);
+            break;
+         case SOUTH:
+            var10002 = Block.box(z1, y1, 16.0D - x2, z2, y2, 16.0D - x1);
+            break;
+         default:
+            var10002 = Block.box(x1, y1, z1, x2, y2, z2);
          }
 
          parts[i] = var10002;
@@ -75,7 +75,7 @@ public class RailingWallBlock extends Block {
       return parts.length == 1 ? parts[0] : Shapes.or(parts[0], (VoxelShape[])Arrays.copyOfRange(parts, 1, parts.length));
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{FACING});
    }
 

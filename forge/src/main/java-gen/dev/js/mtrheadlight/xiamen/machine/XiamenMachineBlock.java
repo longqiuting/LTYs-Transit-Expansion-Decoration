@@ -4,6 +4,7 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -17,9 +18,9 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -36,7 +37,7 @@ public abstract class XiamenMachineBlock extends HorizontalDirectionalBlock {
    protected static final int SCREEN_GLOW_UPPER = 8;
    protected static final int SCREEN_GLOW_LOWER = 6;
 
-   protected static BlockBehaviour.Properties screenGlow(BlockBehaviour.Properties settings) {
+   protected static Properties screenGlow(Properties settings) {
       return settings.lightLevel(XiamenMachineBlock::screenGlowOf);
    }
 
@@ -44,7 +45,7 @@ public abstract class XiamenMachineBlock extends HorizontalDirectionalBlock {
       return state.hasProperty(HALF) && state.getValue(HALF) == DoubleBlockHalf.UPPER ? 8 : 6;
    }
 
-   protected XiamenMachineBlock(BlockBehaviour.Properties settings, double[] lowerBox, double[] upperBox, String tooltipKey) {
+   protected XiamenMachineBlock(Properties settings, double[] lowerBox, double[] upperBox, String tooltipKey) {
       super(settings);
 
       for(int i = 0; i < 4; ++i) {
@@ -65,18 +66,18 @@ public abstract class XiamenMachineBlock extends HorizontalDirectionalBlock {
       double minZ = b[2];
       double maxZ = b[3];
       VoxelShape var10000;
-      switch ((yRotation % 360 + 360) % 360) {
-         case 90:
-            var10000 = ltedBox(16.0D - maxZ, 16.0D - minZ, 0.0D, 16.0D, minX, maxX);
-            break;
-         case 180:
-            var10000 = ltedBox(16.0D - maxX, 16.0D - minX, 0.0D, 16.0D, 16.0D - maxZ, 16.0D - minZ);
-            break;
-         case 270:
-            var10000 = ltedBox(minZ, maxZ, 0.0D, 16.0D, 16.0D - maxX, 16.0D - minX);
-            break;
-         default:
-            var10000 = ltedBox(minX, maxX, 0.0D, 16.0D, minZ, maxZ);
+      switch((yRotation % 360 + 360) % 360) {
+      case 90:
+         var10000 = ltedBox(16.0D - maxZ, 16.0D - minZ, 0.0D, 16.0D, minX, maxX);
+         break;
+      case 180:
+         var10000 = ltedBox(16.0D - maxX, 16.0D - minX, 0.0D, 16.0D, 16.0D - maxZ, 16.0D - minZ);
+         break;
+      case 270:
+         var10000 = ltedBox(minZ, maxZ, 0.0D, 16.0D, 16.0D - maxX, 16.0D - minX);
+         break;
+      default:
+         var10000 = ltedBox(minX, maxX, 0.0D, 16.0D, minZ, maxZ);
       }
 
       return var10000;
@@ -84,18 +85,18 @@ public abstract class XiamenMachineBlock extends HorizontalDirectionalBlock {
 
    public static int blockRotation(Direction facing) {
       short var10000;
-      switch (facing) {
-         case WEST:
-            var10000 = 90;
-            break;
-         case NORTH:
-            var10000 = 180;
-            break;
-         case EAST:
-            var10000 = 270;
-            break;
-         default:
-            var10000 = 0;
+      switch(facing) {
+      case WEST:
+         var10000 = 90;
+         break;
+      case NORTH:
+         var10000 = 180;
+         break;
+      case EAST:
+         var10000 = 270;
+         break;
+      default:
+         var10000 = 0;
       }
 
       return var10000;
@@ -106,7 +107,7 @@ public abstract class XiamenMachineBlock extends HorizontalDirectionalBlock {
       return state.getValue(HALF) == DoubleBlockHalf.UPPER ? this.upperShapes[index] : this.lowerShapes[index];
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       super.createBlockStateDefinition(builder);
       builder.add(new Property[]{FACING});
       builder.add(new Property[]{HALF});
@@ -135,7 +136,21 @@ public abstract class XiamenMachineBlock extends HorizontalDirectionalBlock {
    }
 
    public void setPlacedBy(Level world, BlockPos pos, BlockState state, LivingEntity placer, ItemStack itemStack) {
-      world.setBlock(pos.above(), (BlockState)state.setValue(HALF, DoubleBlockHalf.UPPER), 3);
+      BlockState placed = state;
+      CompoundTag nbt = itemStack.getTag();
+      if (nbt != null && nbt.contains("MachineConfig")) {
+         CompoundTag config = nbt.getCompound("MachineConfig");
+         int mode = Math.max(0, Math.min(2, config.getInt("Mode")));
+         Block values = state.getBlock();
+         if (values instanceof XiamenTicketMachineBlock) {
+            XiamenTicketMachineBlock machine = (XiamenTicketMachineBlock)values;
+            XiamenTicketMachineBlock.TicketUi[] valuesLted = XiamenTicketMachineBlock.TicketUi.values();
+            placed = (BlockState)state.setValue(XiamenTicketMachineBlock.UI, valuesLted[mode]);
+            world.setBlock(pos, placed, 3);
+         }
+      }
+
+      world.setBlock(pos.above(), (BlockState)placed.setValue(HALF, DoubleBlockHalf.UPPER), 3);
    }
 
    public boolean canSurvive(BlockState state, LevelReader world, BlockPos pos) {

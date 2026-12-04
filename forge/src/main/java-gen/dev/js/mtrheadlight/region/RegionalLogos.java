@@ -6,7 +6,11 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -16,19 +20,13 @@ import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.MapColor;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
-// mojmap 版（与 Fabric 侧 v1.20.1/.../region/RegionalLogos.java 一一对应）：
-// AbstractBlock.Settings → BlockBehaviour.Properties，Registries.ITEM → BuiltInRegistries.ITEM，
-// Registry.register → Reg.block / Reg.item，ItemGroupEvents → Reg.tabEntries。
 public final class RegionalLogos {
    public static final String NAMESPACE = "mtrlte";
    public static final ResourceLocation FUZHOU_ID = new ResourceLocation("mtrlte", "fuzhou_logo");
    public static final ResourceLocation SHENZHEN_ID = new ResourceLocation("mtrlte", "shenzhen_logo");
-   /** 深圳地铁（新版标志）：{@code mtrlte:shenzhen_new_logo}（深圳页签）。 */
    public static final ResourceLocation SHENZHEN_NEW_ID = new ResourceLocation("mtrlte", "shenzhen_new_logo");
    public static final ResourceLocation MTR_HK_ID = new ResourceLocation("mtrlte", "mtr_hk_logo");
-   /** 地铁公司（MTR Corporation）旧标志：{@code mtrlte:mtr_corp_logo}（香港页签）。 */
    public static final ResourceLocation MTR_CORP_ID = new ResourceLocation("mtrlte", "mtr_corp_logo");
-   /** 九广铁路（KCR）标志：{@code mtrlte:kcr_logo}（香港页签）。 */
    public static final ResourceLocation KCR_ID = new ResourceLocation("mtrlte", "kcr_logo");
    private static LogoBlock fuzhouLogo;
    private static LogoBlock shenzhenLogo;
@@ -43,15 +41,7 @@ public final class RegionalLogos {
    private static Item mtrCorpItem;
    private static Item kcrItem;
    private static boolean registered;
-   // 每个地区页签开头的几件：标志块 → 贴墙标（贴墙标那一件的 id 在 WallSignObjects 里注册）。
-   private static final Map<ResourceLocation, List<ResourceLocation>> TAB_FRONT = Map.of(
-      RegionalTabs.FUZHOU_TAB_ID, List.of(FUZHOU_ID, new ResourceLocation("mtrlte", "wall_sign_fuzhou")),
-      RegionalTabs.SHENZHEN_TAB_ID, List.of(SHENZHEN_ID, new ResourceLocation("mtrlte", "wall_sign_shenzhen"),
-         SHENZHEN_NEW_ID, new ResourceLocation("mtrlte", "wall_sign_shenzhen_new")),
-      RegionalTabs.MTR_HK_TAB_ID, List.of(MTR_HK_ID, new ResourceLocation("mtrlte", "wall_sign_mtr_hk"),
-         MTR_CORP_ID, new ResourceLocation("mtrlte", "wall_sign_mtr_corp"),
-         KCR_ID, new ResourceLocation("mtrlte", "wall_sign_kcr"))
-   );
+   private static final Map<ResourceLocation, List<ResourceLocation>> TAB_FRONT = Map.of(RegionalTabs.FUZHOU_TAB_ID, List.of(FUZHOU_ID, new ResourceLocation("mtrlte", "wall_sign_fuzhou")), RegionalTabs.SHENZHEN_TAB_ID, List.of(SHENZHEN_ID, new ResourceLocation("mtrlte", "wall_sign_shenzhen"), SHENZHEN_NEW_ID, new ResourceLocation("mtrlte", "wall_sign_shenzhen_new")), RegionalTabs.MTR_HK_TAB_ID, List.of(MTR_HK_ID, new ResourceLocation("mtrlte", "wall_sign_mtr_hk"), MTR_CORP_ID, new ResourceLocation("mtrlte", "wall_sign_mtr_corp"), KCR_ID, new ResourceLocation("mtrlte", "wall_sign_kcr")));
 
    private RegionalLogos() {
    }
@@ -80,7 +70,6 @@ public final class RegionalLogos {
       return mtrHkItem;
    }
 
-   /** 全部标志块（客户端挂 cutout 用）。 */
    public static List<LogoBlock> all() {
       return List.of(fuzhouLogo, shenzhenLogo, shenzhenNewLogo, mtrHkLogo, mtrCorpLogo, kcrLogo);
    }
@@ -106,20 +95,18 @@ public final class RegionalLogos {
          addToTab(RegionalTabs.MTR_HK_TAB_ID, mtrHkItem);
          addToTab(RegionalTabs.MTR_HK_TAB_ID, mtrCorpItem);
          addToTab(RegionalTabs.MTR_HK_TAB_ID, kcrItem);
-         LteLog.LOGGER.info("[lte] regional logos: {} / {} / {} + shenzhen_new / mtr_corp / kcr", new Object[]{FUZHOU_ID, SHENZHEN_ID, MTR_HK_ID});
+         LteLog.LOGGER.info("[lte] regional logos: {} / {} / {}", new Object[]{FUZHOU_ID, SHENZHEN_ID, MTR_HK_ID});
       }
    }
 
    public static void pinRegionalTabOrder() {
-      for(Map.Entry<ResourceLocation, List<ResourceLocation>> tab : TAB_FRONT.entrySet()) {
-         List<ResourceLocation> frontIds = tab.getValue();
-         ResourceLocation tabId = tab.getKey();
+      for(Entry<ResourceLocation, List<ResourceLocation>> tab : TAB_FRONT.entrySet()) {
          try {
-            Reg.tabEntries(tabId, (Reg.TabEntriesConsumer)(entries) -> {
+            Reg.tabEntries((ResourceLocation)tab.getKey(), (Reg.TabEntriesConsumer)(entries) -> {
                List<ItemStack> stacks = entries.getDisplayStacks();
-               List<ItemStack> front = new ArrayList(frontIds.size());
+               List<ItemStack> front = new ArrayList(((List)tab.getValue()).size());
 
-               for(ResourceLocation id : frontIds) {
+               for(ResourceLocation id : (List<ResourceLocation>)tab.getValue()) {
                   remember(stacks, id, front);
                }
 
@@ -129,7 +116,7 @@ public final class RegionalLogos {
 
             });
          } catch (Throwable var3) {
-            LteLog.LOGGER.warn("[lte] regional tab order: could not pin {}", tabId, var3);
+            LteLog.LOGGER.warn("[lte] regional tab order: could not pin {}", tab.getKey(), var3);
          }
       }
 
@@ -166,6 +153,6 @@ public final class RegionalLogos {
    }
 
    private static Item registerItem(ResourceLocation id, LogoBlock block) {
-      return (Item)Reg.item(id, new BlockItem(block, new Item.Properties()));
+      return (Item)Reg.item(id, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
    }
 }

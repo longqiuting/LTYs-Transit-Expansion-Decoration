@@ -6,7 +6,6 @@ import dev.js.mtrheadlight.decor.LtedDashboardScreen;
 import dev.js.mtrheadlight.xiamen.dep.DepOnWallDebug;
 import dev.js.mtrheadlight.xiamen.dep.DepOnWallOrient;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import dev.js.mtrheadlight.forge.platform.Cmds;
 
@@ -30,9 +29,14 @@ public final class Commands {
    }
 
    private static int openDashboard(CommandSourceStack source) {
-      Minecraft client = Minecraft.getInstance();
-      client.execute(() -> client.setScreen(new LtedDashboardScreen(client.screen)));
-      Cmds.feedback(source, Component.literal("LTED\uff1a\u5df2\u6253\u5f00\u4eea\u8868\u677f"));
+      LtedDashboardScreen.openAsync((failure) -> {
+         if (failure == null) {
+            Cmds.feedback(source, Component.literal("LTED\uff1a\u5df2\u6253\u5f00\u4eea\u8868\u677f"));
+         } else {
+            Cmds.feedback(source, Component.literal("LTED\uff1a\u6253\u5f00\u5931\u8d25 \u2014\u2014 " + failure + "\uff08\u8be6\u7ec6\u5806\u6808\u89c1 logs/latest.log \u7684 [lte] \u884c\uff09"));
+         }
+
+      });
       return 1;
    }
 

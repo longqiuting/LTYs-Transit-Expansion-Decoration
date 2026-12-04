@@ -1,179 +1,162 @@
 package dev.js.mtrheadlight.pole;
 
+import dev.js.mtrheadlight.LteLog;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
-import dev.js.mtrheadlight.LteLog;
+import java.util.Map.Entry;
 import mtr.data.DataCache;
 import mtr.data.RailwayData;
 import mtr.data.Route;
 import mtr.data.Station;
+import mtr.data.Route.RoutePlatform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 
-/**
- * 车站色解析（Forge / mojmap 版）。判定链与 Fabric 侧 {@code PoleColors} 逐条一致：
- * <ol>
- *   <li>{@code dataCache.blockPosToStation.get(pos)}（这一格正好是车站登记坐标）；</li>
- *   <li>{@code blockPosToStation} 里 ±{@value #SCAN_RADIUS} 格内最近的车站；</li>
- *   <li>{@code RailwayData.getStation(stations, dataCache, pos)}（MTR 自己的「在车站区域内」判定）；</li>
- *   <li>都没有 → {@code 0}（调用方用白色）。</li>
- * </ol>
- * 车站 → 线路色：线路的 {@code platformIds} 里有站台属于该车站，取线路 id 升序的第一条颜色非 0。
- */
 public final class PoleColors {
+   public static final int WHITE = -1;
+   public static final int SCAN_RADIUS = 24;
+   private static boolean loggedFailure;
 
-    /** 默认色（白）。<b>必须带不透明 alpha</b>：这个 int 被当作 ARGB 乘进顶点色，alpha=0 会让面全透明。 */
-    public static final int WHITE = 0xFFFFFFFF;
-    public static final int SCAN_RADIUS = 24;
+   private PoleColors() {
+   }
 
-    private static boolean loggedFailure;
-
-    private PoleColors() {
-    }
-
-    public static int resolve(final Level level, final BlockPos pos) {
-        if (level == null || pos == null) {
-            return 0;
-        }
-        try {
-            if (level.isClientSide) {
-                return PoleColorsClient.resolve(pos);
+   public static int resolve(Level world, BlockPos pos) {
+      if (world != null && pos != null) {
+         try {
+            if (world.isClientSide) {
+               return PoleColorsClient.resolve(pos);
+            } else {
+               RailwayData data = RailwayData.getInstance(world);
+               if (data != null && data.dataCache != null) {
+                  Station station = findStation(data.dataCache, pos, data.stations);
+                  if (station == null) {
+                     return 0;
+                  } else {
+                     int stationRgb = station.color & 16777215;
+                     return stationRgb != 0 ? stationRgb : routeColor(data.routes, data.dataCache, station);
+                  }
+               } else {
+                  return 0;
+               }
             }
-            final RailwayData data = RailwayData.getInstance(level);
-            if (data == null || data.dataCache == null) {
-                return 0;
-            }
-            final Station station = findStation(data.dataCache, pos, data.stations);
-            if (station == null) {
-                return 0;
-            }
-            // MTR 每个车站自己有专属色（Station 继承 NameColorDataBase.color），优先用车站色；
-            // 车站色为 0 时才退回「服务该站的第一条线路色」。
-            final int stationRgb = station.color & 0xFFFFFF;
-            if (stationRgb != 0) {
-                return stationRgb;
-            }
-            return routeColor(data.routes, data.dataCache, station);
-        } catch (final Throwable t) {
+         } catch (Throwable var5) {
             if (!loggedFailure) {
-                loggedFailure = true;
-                LteLog.LOGGER.warn("[lte] pole: could not resolve the station colour at {}", pos, t);
+               loggedFailure = true;
+               LteLog.LOGGER.warn("[lte] pole: could not resolve the station colour at {}", pos, var5);
             }
-            return 0;
-        }
-    }
 
-    /**
-     * 这一格的<b>线路色</b>（不管车站自带色，只按「服务该站的第一条线路」算）。
-     *
-     * <p>售票机那边「线路色 / 车站色」是两个不同的数据源，所以这里单独给一条。
-     * （福州售票机的面板颜色 / LED 渲染要用它。）
-     *
-     * @return {@code 0xRRGGBB}；{@code 0} = 没解析出来
-     */
-    public static int resolveLine(final Level level, final BlockPos pos) {
-        if (level == null || pos == null) {
             return 0;
-        }
-        try {
-            if (level.isClientSide) {
-                return PoleColorsClient.resolveLine(pos);
-            }
-            final RailwayData data = RailwayData.getInstance(level);
-            if (data == null || data.dataCache == null) {
-                return 0;
-            }
-            final Station station = findStation(data.dataCache, pos, data.stations);
-            return station == null ? 0 : routeColor(data.routes, data.dataCache, station);
-        } catch (final Throwable t) {
-            return 0;
-        }
-    }
+         }
+      } else {
+         return 0;
+      }
+   }
 
-    public static Station findStation(final DataCache cache, final BlockPos pos, final Set<Station> stations) {
-        if (cache == null || pos == null) {
-            return null;
-        }
-        final Station exact = cache.blockPosToStation.get(pos);
-        if (exact != null) {
+   public static int resolveLine(Level world, BlockPos pos) {
+      if (world != null && pos != null) {
+         try {
+            if (world.isClientSide) {
+               return PoleColorsClient.resolveLine(pos);
+            } else {
+               RailwayData data = RailwayData.getInstance(world);
+               if (data != null && data.dataCache != null) {
+                  Station station = findStation(data.dataCache, pos, data.stations);
+                  return station == null ? 0 : routeColor(data.routes, data.dataCache, station);
+               } else {
+                  return 0;
+               }
+            }
+         } catch (Throwable var4) {
+            return 0;
+         }
+      } else {
+         return 0;
+      }
+   }
+
+   public static Station findStation(DataCache cache, BlockPos pos, Set<Station> stations) {
+      if (cache != null && pos != null) {
+         Station exact = (Station)cache.blockPosToStation.get(pos);
+         if (exact != null) {
             return exact;
-        }
-        final Station near = nearest(cache.blockPosToStation, pos);
-        if (near != null) {
-            return near;
-        }
-        try {
-            return RailwayData.getStation(stations, cache, pos);
-        } catch (final Throwable ignored) {
-            return null;
-        }
-    }
+         } else {
+            Station near = nearest(cache.blockPosToStation, pos);
+            if (near != null) {
+               return near;
+            } else {
+               try {
+                  return RailwayData.getStation(stations, cache, pos);
+               } catch (Throwable var6) {
+                  return null;
+               }
+            }
+         }
+      } else {
+         return null;
+      }
+   }
 
-    private static Station nearest(final Map<BlockPos, Station> map, final BlockPos pos) {
-        if (map == null || map.isEmpty()) {
-            return null;
-        }
-        Station best = null;
-        double bestDistance = Double.MAX_VALUE;
-        for (final Map.Entry<BlockPos, Station> entry : map.entrySet()) {
-            final BlockPos other = entry.getKey();
-            final Station station = entry.getValue();
-            if (other == null || station == null) {
-                continue;
-            }
-            if (Math.abs(other.getX() - pos.getX()) > SCAN_RADIUS
-                    || Math.abs(other.getY() - pos.getY()) > SCAN_RADIUS
-                    || Math.abs(other.getZ() - pos.getZ()) > SCAN_RADIUS) {
-                continue;
-            }
-            final double distance = other.distSqr(pos);
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                best = station;
-            }
-        }
-        return best;
-    }
+   private static Station nearest(Map<BlockPos, Station> map, BlockPos pos) {
+      if (map != null && !map.isEmpty()) {
+         Station best = null;
+         double bestDistance = Double.MAX_VALUE;
 
-    private static int routeColor(final java.util.Collection<Route> routes, final DataCache cache,
-                                  final Station station) {
-        if (routes == null || routes.isEmpty() || station == null) {
-            return 0;
-        }
-        final List<Route> sorted = new ArrayList<>(routes);
-        sorted.sort(Comparator.comparingLong(route -> route == null ? Long.MAX_VALUE : route.id));
-        for (final Route route : sorted) {
-            if (route == null) {
-                continue;
+         for(Entry<BlockPos, Station> entry : map.entrySet()) {
+            BlockPos other = (BlockPos)entry.getKey();
+            Station station = (Station)entry.getValue();
+            if (other != null && station != null && Math.abs(other.getX() - pos.getX()) <= 24 && Math.abs(other.getY() - pos.getY()) <= 24 && Math.abs(other.getZ() - pos.getZ()) <= 24) {
+               double distance = other.distSqr(pos);
+               if (distance < bestDistance) {
+                  bestDistance = distance;
+                  best = station;
+               }
             }
-            final int rgb = route.color & 0xFFFFFF;
-            if (rgb == 0) {
-                continue;
-            }
-            if (servesStation(cache, route, station)) {
-                return rgb;
-            }
-        }
-        return 0;
-    }
+         }
 
-    private static boolean servesStation(final DataCache cache, final Route route, final Station station) {
-        if (route.platformIds == null || route.platformIds.isEmpty() || cache == null) {
-            return false;
-        }
-        for (final Route.RoutePlatform platform : route.platformIds) {
-            if (platform == null) {
-                continue;
+         return best;
+      } else {
+         return null;
+      }
+   }
+
+   public static int routeColor(Collection<Route> routes, DataCache cache, Station station) {
+      if (routes != null && !routes.isEmpty() && station != null) {
+         List<Route> sorted = new ArrayList(routes);
+         sorted.sort(Comparator.comparingLong((routex) -> routex == null ? Long.MAX_VALUE : routex.id));
+
+         for(Route route : sorted) {
+            if (route != null) {
+               int rgb = route.color & 16777215;
+               if (rgb != 0 && servesStation(cache, route, station)) {
+                  return rgb;
+               }
             }
-            final Station owner = cache.platformIdToStation.get(Long.valueOf(platform.platformId));
-            if (owner != null && owner.id == station.id) {
-                return true;
+         }
+
+         return 0;
+      } else {
+         return 0;
+      }
+   }
+
+   private static boolean servesStation(DataCache cache, Route route, Station station) {
+      if (route.platformIds != null && !route.platformIds.isEmpty() && cache != null) {
+         for(RoutePlatform platform : route.platformIds) {
+            if (platform != null) {
+               Station owner = (Station)cache.platformIdToStation.get(platform.platformId);
+               if (owner != null && owner.id == station.id) {
+                  return true;
+               }
             }
-        }
-        return false;
-    }
+         }
+
+         return false;
+      } else {
+         return false;
+      }
+   }
 }

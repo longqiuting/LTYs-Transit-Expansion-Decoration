@@ -17,6 +17,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import dev.js.mtrheadlight.forge.platform.Reg;
@@ -147,29 +149,66 @@ public final class FangsuPsdBlocks {
                glassEntityType = (BlockEntityType)Reg.blockEntityType(GLASS_ENTITY_ID, FangsuPsdGlassBlock.FangsuPsdGlassEntity::new, (Block[])glassBlocks.toArray(new Block[0]));
             }
 
-            Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> {
-               for(FangsuPsdDef def : DEFS) {
-                  Item item = item(def);
-                  if (item != null) {
-                     entries.method_45421(item);
-                  }
-               }
-
-               for(FangsuPsdGlassDef def : GLASS_DEFS) {
-                  Item item = glassItem(def);
-                  if (item != null) {
-                     entries.method_45421(item);
-                  }
-               }
-
-            });
+            Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> addDoorItems(entries, true));
+            Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> addDoorItems(entries, false));
             LteLog.LOGGER.info("[lte] fangsu psd doors: {} auto + {} manual doors + {} glass panels registered ({} / {} / {})", new Object[]{autoBlocks.size(), manualBlocks.size(), GLASS_DEFS.size(), ENTITY_ID, END_DOOR_ENTITY_ID, GLASS_ENTITY_ID});
          }
       }
    }
 
    private static Item registerItem(ResourceLocation id, Block block) {
-      return (Item)Reg.item(id, new BlockItem(block, new Item.Properties()));
+      return (Item)Reg.item(id, new BlockItem(block, new Properties()));
+   }
+
+   private static boolean isGenericDoor(FangsuPsdDef def) {
+      return def.kind() == FangsuPsdDef.Kind.END_DOOR && !def.id().contains("brtduanmen");
+   }
+
+   private static void addDoorItems(Reg.TabEntries entries, boolean generic) {
+      List<Item> mine = new ArrayList(9);
+
+      for(FangsuPsdDef def : DEFS) {
+         if (isGenericDoor(def) == generic) {
+            Item item = item(def);
+            if (item != null) {
+               mine.add(item);
+            }
+         }
+      }
+
+      if (generic) {
+         for(Item item : mine) {
+            entries.method_45421(item);
+         }
+
+      } else {
+         for(FangsuPsdGlassDef def : GLASS_DEFS) {
+            Item item = glassItem(def);
+            if (item != null) {
+               mine.add(item);
+            }
+         }
+
+         List<ItemStack> stacks = entries.getDisplayStacks();
+         int insertAt = stacks.size();
+
+         for(int i = 0; i < stacks.size(); ++i) {
+            if (isNanputuo((ItemStack)stacks.get(i))) {
+               insertAt = i;
+               break;
+            }
+         }
+
+         for(Item item : mine) {
+            stacks.add(insertAt++, new ItemStack(item));
+         }
+
+      }
+   }
+
+   private static boolean isNanputuo(ItemStack stack) {
+      ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+      return "mtrlte".equals(id.getNamespace()) && id.getPath().startsWith("eyecandy_nanputuo_");
    }
 
    public static Map<String, List<RawMesh>> meshes(FangsuPsdDef def) {

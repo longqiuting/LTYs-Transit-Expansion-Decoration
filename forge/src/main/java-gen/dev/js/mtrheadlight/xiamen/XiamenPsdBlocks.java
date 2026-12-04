@@ -9,8 +9,11 @@ import mtr.block.BlockPSDAPGGlassBase;
 import mtr.block.BlockPSDAPGGlassEndBase;
 import mtr.block.BlockPSDTop;
 import mtr.block.IBlock;
+import mtr.block.BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase;
 import mtr.block.BlockPSDAPGGlassEndBase.EnumPSDAPGGlassEndSide;
 import mtr.block.BlockPSDTop.EnumPersistent;
+import mtr.block.BlockPSDTop.TileEntityRouteBase;
+import mtr.block.IBlock.EnumSide;
 import mtr.mappings.BlockEntityMapper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,6 +29,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class XiamenPsdBlocks {
@@ -88,24 +92,17 @@ public final class XiamenPsdBlocks {
 
    public static final class ApgGlass extends BlockAPGGlass implements XiamenPsdBlocks.LineAware {
       private final XiamenLine line;
-      /** {@code true} = 纯玻璃版（无线路图）：除了「不画内容」以外与普通玻璃完全一致。 */
       private final boolean plain;
 
       public ApgGlass(XiamenLine line) {
          this(line, false);
       }
 
-      /**
-       * @param plain {@code true} 时这一块是「无线路图」的纯玻璃 —— 渲染器看到它就一点都不画
-       *              （getRenderType → NONE、renderAdditional 直接 return），只剩 blockstate 里的透明玻璃模型。
-       *              Forge 树对应 {@code mtrlte:apg_glass_shenzhen_plain}（见 {@code XiamenObjects#registerShenzhenPlainGlass}）。
-       */
       public ApgGlass(XiamenLine line, boolean plain) {
          this.line = line;
          this.plain = plain;
       }
 
-      /** 纯玻璃（不画线路图 / 站名 / 方向）。 */
       public boolean isPlain() {
          return this.plain;
       }
@@ -123,7 +120,25 @@ public final class XiamenPsdBlocks {
       }
 
       public Item asItem() {
-         return XiamenPsdBlocks.itemOrAir(this.plain ? XiamenObjects.plainApgGlassItem() : XiamenObjects.set(this.line).apgGlassItem);
+         return this.plain ? XiamenPsdBlocks.itemOrAir(XiamenObjects.plainApgGlassItem()) : XiamenPsdBlocks.itemOrAir(XiamenObjects.set(this.line).apgGlassItem);
+      }
+
+      public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+         double hitY = hit.getLocation().y;
+         boolean panelHit = IBlock.getStatePropertySafe(state, HALF) == DoubleBlockHalf.UPPER && hitY - Math.floor(hitY) > 0.21875D;
+         if (!panelHit) {
+            super.use(state, world, pos, player, hand, hit);
+         }
+
+         return IBlock.checkHoldingBrush(world, player, () -> {
+            BlockState now = world.getBlockState(pos);
+            if (now.hasProperty(ARROW_DIRECTION)) {
+               Direction facing = (Direction)IBlock.getStatePropertySafe(now, FACING);
+               world.setBlockAndUpdate(pos, (BlockState)now.cycle(ARROW_DIRECTION));
+               this.propagate(world, pos, facing.getClockWise(), ARROW_DIRECTION, 3);
+               this.propagate(world, pos, facing.getCounterClockWise(), ARROW_DIRECTION, 3);
+            }
+         });
       }
    }
 
@@ -171,6 +186,10 @@ public final class XiamenPsdBlocks {
       public Item asItem() {
          return XiamenPsdBlocks.itemOrAir(XiamenObjects.set(this.line).glassItem);
       }
+
+      public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+         return super.use(state, world, pos, player, hand, hit);
+      }
    }
 
    public static final class GlassEnd extends BlockPSDAPGGlassEndBase implements XiamenPsdBlocks.LineAware {
@@ -193,25 +212,25 @@ public final class XiamenPsdBlocks {
       XiamenLine line();
    }
 
-   public static final class TileEntityXiamenAPGDoor extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase {
+   public static final class TileEntityXiamenAPGDoor extends TileEntityPSDAPGDoorBase {
       public TileEntityXiamenAPGDoor(BlockPos pos, BlockState state) {
          super(XiamenObjects.apgDoorEntityType(), pos, state);
       }
    }
 
-   public static final class TileEntityXiamenAPGGlass extends BlockPSDTop.TileEntityRouteBase {
+   public static final class TileEntityXiamenAPGGlass extends TileEntityRouteBase {
       public TileEntityXiamenAPGGlass(BlockPos pos, BlockState state) {
          super(XiamenObjects.apgGlassEntityType(), pos, state);
       }
    }
 
-   public static final class TileEntityXiamenPSDDoor extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase {
+   public static final class TileEntityXiamenPSDDoor extends TileEntityPSDAPGDoorBase {
       public TileEntityXiamenPSDDoor(BlockPos pos, BlockState state) {
          super(XiamenObjects.psdDoorEntityType(), pos, state);
       }
    }
 
-   public static final class TileEntityXiamenPSDTop extends BlockPSDTop.TileEntityRouteBase {
+   public static final class TileEntityXiamenPSDTop extends TileEntityRouteBase {
       public TileEntityXiamenPSDTop(BlockPos pos, BlockState state) {
          super(XiamenObjects.psdTopEntityType(), pos, state);
       }
@@ -265,7 +284,7 @@ public final class XiamenPsdBlocks {
       private void setState(Level world, BlockPos pos, boolean persistent) {
          Block blockBelow = world.getBlockState(pos.below()).getBlock();
          if (blockBelow instanceof BlockPSDAPGBase) {
-            BlockPSDTop.EnumPersistent value;
+            EnumPersistent value;
             if (!persistent) {
                value = EnumPersistent.NONE;
             } else if (blockBelow instanceof BlockPSDAPGDoorBase) {
@@ -282,13 +301,13 @@ public final class XiamenPsdBlocks {
 
       public static BlockState actualState(BlockGetter world, BlockPos pos) {
          Direction facing = null;
-         IBlock.EnumSide side = null;
+         EnumSide side = null;
          boolean airLeft = false;
          boolean airRight = false;
          BlockState stateBelow = world.getBlockState(pos.below());
          Block blockBelow = stateBelow.getBlock();
          if (blockBelow instanceof BlockPSDAPGBase) {
-            side = blockBelow instanceof BlockPSDAPGDoorBase ? (IBlock.EnumSide)IBlock.getStatePropertySafe(stateBelow, IBlock.SIDE) : (IBlock.EnumSide)IBlock.getStatePropertySafe(stateBelow, IBlock.SIDE_EXTENDED);
+            side = blockBelow instanceof BlockPSDAPGDoorBase ? (EnumSide)IBlock.getStatePropertySafe(stateBelow, IBlock.SIDE) : (EnumSide)IBlock.getStatePropertySafe(stateBelow, IBlock.SIDE_EXTENDED);
             if (blockBelow instanceof BlockPSDAPGGlassEndBase) {
                if (IBlock.getStatePropertySafe(stateBelow, BlockPSDAPGGlassEndBase.TOUCHING_LEFT) == EnumPSDAPGGlassEndSide.AIR) {
                   airLeft = true;

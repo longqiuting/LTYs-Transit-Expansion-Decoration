@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
-final class PidsXiamenConsistTextures {
+public final class PidsXiamenConsistTextures {
    private static final long TTL_MS = 30000L;
    private static final Map<String, PidsXiamenConsistTextures.Entry> ENTRIES = new HashMap();
    private static int generation;
@@ -178,13 +178,13 @@ final class PidsXiamenConsistTextures {
       }
    }
 
-   static void sweep() {
+   public static void sweep() {
       if (!ENTRIES.isEmpty()) {
          long now = System.currentTimeMillis();
-         Iterator<Map.Entry<String, PidsXiamenConsistTextures.Entry>> it = ENTRIES.entrySet().iterator();
+         Iterator<java.util.Map.Entry<String, PidsXiamenConsistTextures.Entry>> it = ENTRIES.entrySet().iterator();
 
          while(it.hasNext()) {
-            PidsXiamenConsistTextures.Entry entry = (PidsXiamenConsistTextures.Entry)((Map.Entry)it.next()).getValue();
+            PidsXiamenConsistTextures.Entry entry = (PidsXiamenConsistTextures.Entry)((java.util.Map.Entry)it.next()).getValue();
             if (now - entry.lastUse > 30000L) {
                it.remove();
                destroy(entry);
@@ -192,6 +192,10 @@ final class PidsXiamenConsistTextures {
          }
 
       }
+   }
+
+   public static void clear() {
+      invalidate();
    }
 
    static void invalidate() {

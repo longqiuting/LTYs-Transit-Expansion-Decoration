@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Map.Entry;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
@@ -15,7 +16,7 @@ final class PsdLcdAssets {
    private static final String DIR = "textures/gui/psd_lcd/";
    private static PsdLcdPainter.Assets cached;
    private static final Map<String, BufferedImage> AD_CACHE_MAP = new LinkedHashMap<String, BufferedImage>(8, 0.75F, true) {
-      protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> eldest) {
+      protected boolean removeEldestEntry(Entry<String, BufferedImage> eldest) {
          return this.size() > 8;
       }
    };

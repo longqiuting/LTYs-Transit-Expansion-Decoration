@@ -91,7 +91,8 @@ public final class XiamenTextures {
    }
 
    public static String resolve(Object renderer, String raw) {
-      if (useModTextures && raw != null && renderer instanceof IXiamenTextureNamespace provider) {
+      if (useModTextures && raw != null && renderer instanceof IXiamenTextureNamespace) {
+         IXiamenTextureNamespace provider = (IXiamenTextureNamespace)renderer;
          return resolve(provider.lte$textureNamespace(), raw);
       } else {
          return raw;

@@ -8,10 +8,10 @@ import dev.js.mtrheadlight.rawmodel.RawMesh;
 import dev.js.mtrheadlight.rawmodel.RawModelJson;
 import dev.js.mtrheadlight.rawmodel.RawModelRenderer;
 import mtr.block.BlockTicketBarrier;
-import mtr.data.TicketSystem;
+import mtr.data.TicketSystem.EnumTicketBarrierOpen;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -33,7 +33,7 @@ public class XiamenTicketGateRenderer implements BlockEntityRenderer<XiamenTicke
       return RenderDistance.inRange(entity, cameraPos);
    }
 
-   public XiamenTicketGateRenderer(BlockEntityRendererProvider.Context context) {
+   public XiamenTicketGateRenderer(Context context) {
    }
 
    public void render(XiamenTicketGateBlockEntity entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
@@ -42,8 +42,9 @@ public class XiamenTicketGateRenderer implements BlockEntityRenderer<XiamenTicke
       Block consumer = state.getBlock();
       String modelName;
       boolean side;
-      if (consumer instanceof XiamenTicketGate gate) {
-         boolean open = state.hasProperty(BlockTicketBarrier.OPEN) && ((TicketSystem.EnumTicketBarrierOpen)state.getValue(BlockTicketBarrier.OPEN)).isOpen();
+      if (consumer instanceof XiamenTicketGate) {
+         XiamenTicketGate gate = (XiamenTicketGate)consumer;
+         boolean open = state.hasProperty(BlockTicketBarrier.OPEN) && ((EnumTicketBarrierOpen)state.getValue(BlockTicketBarrier.OPEN)).isOpen();
          modelName = gate.rawModel() + (open ? "_open" : "_closed");
          side = false;
       } else {

@@ -78,7 +78,7 @@ public final class ClockObjects {
         ClockGlobalNet.register();
 
         try {
-            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID)
+            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.GENERIC_DECOR_TAB_ID)
                     .register(entries -> entries.add(clockItem));
         } catch (Throwable t) {
             LteLog.LOGGER.warn("[lte] clock could not be added to the core tab", t);

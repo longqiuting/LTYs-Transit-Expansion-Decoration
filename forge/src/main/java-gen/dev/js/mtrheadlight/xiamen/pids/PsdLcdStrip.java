@@ -113,5 +113,4 @@ public final class PsdLcdStrip {
 
       return -16777216 | rgb;
    }
-
 }

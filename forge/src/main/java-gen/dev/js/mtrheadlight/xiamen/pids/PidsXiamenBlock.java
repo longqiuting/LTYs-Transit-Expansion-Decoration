@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -28,6 +29,14 @@ public class PidsXiamenBlock extends BlockPIDSBaseHorizontal {
    private final PidsXiamenBlock.Kind kind;
    private static final ThreadLocal<Boolean> PLAYER_BREAK = ThreadLocal.withInitial(() -> Boolean.FALSE);
    private static boolean clearingPartner;
+
+   public void setPlacedBy(Level world, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+      super.setPlacedBy(world, pos, state, placer, stack);
+      if (!world.isClientSide) {
+         PidsCopy.applyOnPlace(world, pos, stack);
+      }
+
+   }
 
    public PidsXiamenBlock(PidsXiamenBlock.Kind kind) {
       this.kind = kind;

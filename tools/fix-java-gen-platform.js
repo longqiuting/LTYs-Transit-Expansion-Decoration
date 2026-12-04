@@ -187,6 +187,7 @@ const IMPORT_RULES = [
   ['import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;', 'import net.minecraft.commands.CommandSourceStack;'],
   // 纯 Fabric 事件的 import：直接去掉（调用点已改写）
   ['import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;', null],
+  ['import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.ModifyEntries;', null],
   ['import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;', null],
   ['import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;', null],
   ['import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;', null],
@@ -236,6 +237,8 @@ const TEXT_RULES = [
   ['server.l()', 'server.isDedicatedServer()'],
   // 页签监听器的函数式类型
   ['(ItemGroupEvents.ModifyEntries)', '(Reg.TabEntriesConsumer)'],
+  // 新 jar 反编译把内层类型单独 import（ItemGroupEvents.ModifyEntries），cast 只剩短名
+  ['(ModifyEntries)', '(Reg.TabEntriesConsumer)'],
 ];
 
 const JOIN_OLD = 'ServerPlayConnectionEvents.JOIN.register((ServerPlayConnectionEvents.Join)(handler, sender, server) -> {';
@@ -313,9 +316,29 @@ public final class ModMenuIntegration {
 `,
 };
 
+/* ---------------- 内层类型 import 还原 ---------------- */
+/* 新版反编译会把 Fabric 事件的内层类型单独 import（如 ClientPlayConnectionEvents.Disconnect、
+   ClientTickEvents.EndTick），调用点的强转因此只剩短名；下面的规则全按「Outer.Inner」全名写的。
+   这里先把这类 import 去掉、把短名展开回 Outer.Inner，让规则照常命中。 */
+function inflateNestedFabricImports(src) {
+  const re = /^import (net\.fabricmc\.[\w.$]+)\.([A-Z][\w$]*)\.([A-Z][\w$]*);\s*$/;
+  const nested = [];
+  for (const l of src.split('\n')) {
+    const m = l.trim().match(re);
+    if (m) nested.push({ outer: m[2], inner: m[3] });
+  }
+  if (!nested.length) return src;
+  let out = src.split(/\n/).filter((l) => !re.test(l.trim())).join('\n');
+  for (const { outer, inner } of nested) {
+    out = out.replace(new RegExp(`(?<![\\w.$])${inner}(?![\\w$])`, 'g'), `${outer}.${inner}`);
+  }
+  return out;
+}
+
 /* ---------------- 单文件处理 ---------------- */
 function transform(src) {
-  let out = rewriteRegistrations(src);
+  let out = inflateNestedFabricImports(src);
+  out = rewriteRegistrations(out);
   out = rewriteTabEntries(out);
 
   for (const [from, to] of IMPORT_RULES) {

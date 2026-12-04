@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import dev.js.mtrheadlight.forge.platform.Reg;
@@ -42,11 +43,11 @@ public final class DepPoleObjects {
       if (!registered) {
          registered = true;
          block = (DepPoleBlock)Reg.block(IDENTIFIER, new DepPoleBlock());
-         item = (Item)Reg.item(IDENTIFIER, new BlockItem(block, new Item.Properties()));
-         entityType = (BlockEntityType)Reg.blockEntityType(IDENTIFIER, DepPoleBlockEntity::new, new Block[]{block});
+         item = (Item)Reg.item(IDENTIFIER, new BlockItem(block, new Properties()));
+         entityType = (BlockEntityType)Reg.blockEntityType(IDENTIFIER, DepPoleBlockEntity::new, block);
 
          try {
-            Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> entries.method_45421(item));
+            Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> entries.method_45421(item));
          } catch (Throwable var1) {
             LteLog.LOGGER.warn("[lte] dep pole: could not add the creative tab entry", var1);
          }

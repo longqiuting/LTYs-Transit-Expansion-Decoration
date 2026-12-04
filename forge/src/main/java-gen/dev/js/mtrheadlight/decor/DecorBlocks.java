@@ -9,10 +9,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.MapColor;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
@@ -49,24 +48,24 @@ public final class DecorBlocks {
       if (!registered) {
          registered = true;
          marbleFloor = (Block)Reg.block(MARBLE_FLOOR_ID, new Block(stoneSettings()));
-         marbleFloorItem = (Item)Reg.item(MARBLE_FLOOR_ID, new BlockItem(marbleFloor, new Item.Properties()));
-         marblePlatform = (MarblePlatformBlock)Reg.block(MARBLE_PLATFORM_ID, new MarblePlatformBlock(Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(2.0F, 6.0F).sound(SoundType.STONE)));
-         marblePlatformItem = (Item)Reg.item(MARBLE_PLATFORM_ID, new BlockItem(marblePlatform, new Item.Properties()));
+         marbleFloorItem = (Item)Reg.item(MARBLE_FLOOR_ID, new BlockItem(marbleFloor, new Properties()));
+         marblePlatform = (MarblePlatformBlock)Reg.block(MARBLE_PLATFORM_ID, new MarblePlatformBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(2.0F, 6.0F).sound(SoundType.STONE)));
+         marblePlatformItem = (Item)Reg.item(MARBLE_PLATFORM_ID, new BlockItem(marblePlatform, new Properties()));
 
          try {
-            Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> {
+            Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> {
                entries.method_45421(marbleFloorItem);
                entries.method_45421(marblePlatformItem);
             });
          } catch (Throwable var1) {
-            LteLog.LOGGER.warn("[lte] marble blocks could not be added to the core tab", var1);
+            LteLog.LOGGER.warn("[lte] marble blocks could not be added to the generic decor tab", var1);
          }
 
          LteLog.LOGGER.info("[lte] decor: {} / {}", MARBLE_FLOOR_ID, MARBLE_PLATFORM_ID);
       }
    }
 
-   private static BlockBehaviour.Properties stoneSettings() {
-      return Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(1.5F, 6.0F).sound(SoundType.STONE);
+   private static net.minecraft.world.level.block.state.BlockBehaviour.Properties stoneSettings() {
+      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(1.5F, 6.0F).sound(SoundType.STONE);
    }
 }

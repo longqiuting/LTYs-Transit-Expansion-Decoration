@@ -1,6 +1,8 @@
 package dev.js.mtrheadlight.mixin.mtr;
 
 import dev.js.mtrheadlight.xiamen.sign.WallSignLogos;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import mtr.client.RouteMapGenerator;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -11,6 +13,8 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
    remap = false
 )
 public abstract class StationNameEntranceLogoMixin {
+   private static final Set<String> ONCE = ConcurrentHashMap.newKeySet();
+
    @ModifyArg(
       method = {"drawResource"},
       at = @At(

@@ -10,9 +10,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
 public final class XiamenTicketGates {
@@ -49,13 +49,13 @@ public final class XiamenTicketGates {
          for(XiamenTicketGates.Gate gate : GATES) {
             gate.block = (XiamenTicketGate)Reg.block(gate.id, new XiamenTicketGate(gate.entrance, gate.rawModel));
             blocks[cursor++] = gate.block;
-            gate.item = (Item)Reg.item(gate.id, new BlockItem(gate.block, new Item.Properties()));
+            gate.item = (Item)Reg.item(gate.id, new BlockItem(gate.block, new Properties()));
          }
 
          for(XiamenTicketGates.Side side : SIDES) {
-            side.block = (XiamenTicketGateSide)Reg.block(side.id, new XiamenTicketGateSide(Properties.of().strength(2.0F).requiresCorrectToolForDrops().noOcclusion(), side.rawModel));
+            side.block = (XiamenTicketGateSide)Reg.block(side.id, new XiamenTicketGateSide(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().strength(2.0F).requiresCorrectToolForDrops().noOcclusion(), side.rawModel));
             blocks[cursor++] = side.block;
-            side.item = (Item)Reg.item(side.id, new BlockItem(side.block, new Item.Properties()));
+            side.item = (Item)Reg.item(side.id, new BlockItem(side.block, new Properties()));
          }
 
          entityType = (BlockEntityType)Reg.blockEntityType(ENTITY_ID, XiamenTicketGateBlockEntity::new, blocks);

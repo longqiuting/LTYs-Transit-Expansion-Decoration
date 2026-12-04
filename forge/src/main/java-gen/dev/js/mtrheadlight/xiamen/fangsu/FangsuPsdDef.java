@@ -19,24 +19,24 @@ public record FangsuPsdDef(String id, String nameZh, String nameEn, ResourceLoca
 
    private static String[] duanmenName(String file) {
       String[] var10000;
-      switch (file) {
-         case "brtduanmen":
-            var10000 = new String[]{"\u65b9\u901f\u7aef\u95e8 BRT", "Fangsu end door BRT"};
-            break;
-         case "mtrduanmen":
-            var10000 = new String[]{"\u65b9\u901f\u7aef\u95e8 MTR", "Fangsu end door MTR"};
-            break;
-         case "drlduanmen":
-            var10000 = new String[]{"\u65b9\u901f\u7aef\u95e8 DRL", "Fangsu end door DRL"};
-            break;
-         case "shlowduanmen":
-            var10000 = new String[]{"\u65b9\u901f\u7aef\u95e8 SH \u4f4e", "Fangsu end door SH low"};
-            break;
-         case "shhighduanmen":
-            var10000 = new String[]{"\u65b9\u901f\u7aef\u95e8 SH \u9ad8", "Fangsu end door SH high"};
-            break;
-         default:
-            var10000 = new String[]{file, file};
+      switch(file) {
+      case "brtduanmen":
+         var10000 = new String[]{"\u53a6\u95e8BRT\u9ad8\u5c4f\u853d\u95e8\u7aef\u95e8", "Xiamen BRT high PSD end door"};
+         break;
+      case "mtrduanmen":
+         var10000 = new String[]{"MTR\u4f4e\u5c4f\u853d\u95e8\u7aef\u95e8", "MTR low PSD end door"};
+         break;
+      case "drlduanmen":
+         var10000 = new String[]{"MTR\u8fea\u58eb\u5c3c\u7ebf\u5c4f\u853d\u95e8\u7aef\u95e8", "MTR Disneyland Resort Line PSD end door"};
+         break;
+      case "shlowduanmen":
+         var10000 = new String[]{"\u4e0a\u6d77\u5730\u94c1\u7535\u52a8\u680f\u6746\u7aef\u95e8", "Shanghai Metro electric barrier end door"};
+         break;
+      case "shhighduanmen":
+         var10000 = new String[]{"\u4e0a\u6d77\u5730\u94c1\u5c4f\u853d\u95e8\u7aef\u95e8", "Shanghai Metro PSD end door"};
+         break;
+      default:
+         var10000 = new String[]{file, file};
       }
 
       return var10000;
@@ -108,7 +108,7 @@ public record FangsuPsdDef(String id, String nameZh, String nameEn, ResourceLoca
          }
 
          if (!motions.isEmpty()) {
-            out.add(new FangsuPsdDef("fangsu_psd_screendoor_" + file + "_" + side, "\u65b9\u901f\u5c4f\u853d\u95e8 \u53a6\u95e8" + label + "\uff08" + (side.equals("left") ? "\u5de6" : "\u53f3") + "\uff09", "Fangsu platform screen door Xiamen " + labelEn + (side.equals("left") ? " (left)" : " (right)"), model, flipV, FangsuPsdDef.Kind.SCREENDOOR, (String)null, List.copyOf(motions), List.copyOf(close)));
+            out.add(new FangsuPsdDef("fangsu_psd_screendoor_" + file + "_" + side, "\u53a6\u95e8BRT" + label + "\u5c4f\u853d\u95e8\uff08" + (side.equals("left") ? "\u5de6" : "\u53f3") + "\uff09", "Xiamen BRT " + labelEn + " PSD" + (side.equals("left") ? " (left)" : " (right)"), model, flipV, FangsuPsdDef.Kind.SCREENDOOR, (String)null, List.copyOf(motions), List.copyOf(close)));
          }
       }
 

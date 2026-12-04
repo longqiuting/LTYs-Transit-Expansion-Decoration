@@ -1,6 +1,7 @@
 package dev.js.mtrheadlight.xiamen.machine;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.machine.MachineConfigNet;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -9,11 +10,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.MapColor;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
@@ -47,11 +47,12 @@ public final class XiamenMachines {
    public static void register() {
       if (!registered) {
          registered = true;
+         MachineConfigNet.register();
          ticket = (XiamenTicketMachineBlock)Reg.block(TICKET_ID, new XiamenTicketMachineBlock(settings()));
-         ticketItem = (Item)Reg.item(TICKET_ID, new BlockItem(ticket, new Item.Properties()));
+         ticketItem = (Item)Reg.item(TICKET_ID, new BlockItem(ticket, new Properties()));
          balance = (XiamenBalanceMachineBlock)Reg.block(BALANCE_ID, new XiamenBalanceMachineBlock(settings()));
-         balanceItem = (Item)Reg.item(BALANCE_ID, new BlockItem(balance, new Item.Properties()));
-         balanceEntityType = (BlockEntityType)Reg.blockEntityType(BALANCE_ENTITY_ID, XiamenBalanceMachineBlockEntity::new, new Block[]{balance});
+         balanceItem = (Item)Reg.item(BALANCE_ID, new BlockItem(balance, new Properties()));
+         balanceEntityType = (BlockEntityType)Reg.blockEntityType(BALANCE_ENTITY_ID, XiamenBalanceMachineBlockEntity::new, balance);
 
          try {
             Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> {
@@ -66,7 +67,7 @@ public final class XiamenMachines {
       }
    }
 
-   private static BlockBehaviour.Properties settings() {
-      return Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
+   private static net.minecraft.world.level.block.state.BlockBehaviour.Properties settings() {
+      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
    }
 }

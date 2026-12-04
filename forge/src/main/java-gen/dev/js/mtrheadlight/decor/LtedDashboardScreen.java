@@ -6,12 +6,14 @@ import dev.js.mtrheadlight.xiamen.pids.PidsXiamenAdSetScreen;
 import dev.js.mtrheadlight.xiamen.pids.PidsXiamenSettingsScreen;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import dev.js.mtrheadlight.forge.platform.Env;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.Button.OnPress;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -49,13 +51,68 @@ public final class LtedDashboardScreen extends Screen {
    }
 
    public static void open() {
-      try {
-         Minecraft client = Minecraft.getInstance();
-         client.execute(() -> client.setScreen(new LtedDashboardScreen(client.screen)));
-      } catch (Throwable var1) {
-         LteLog.LOGGER.warn("[lte] could not open the LTED dashboard", var1);
+      openAsync((Consumer<String>)null);
+   }
+
+   public static void openAsync(Consumer<String> reporter) {
+      Minecraft client = Minecraft.getInstance();
+      Runnable task = () -> {
+         String failure = null;
+
+         try {
+            Screen parent = client.screen;
+            Screen screen = new LtedDashboardScreen(parent);
+            client.setScreen(screen);
+            if (client.screen != screen) {
+               failure = "\u754c\u9762\u88ab\u7acb\u523b\u66ff\u6362\u6389\u4e86\uff08\u5f53\u524d\uff1a" + (client.screen == null ? "\u65e0\uff08\u6e38\u620f\u754c\u9762\uff09" : client.screen.getClass().getSimpleName()) + "\uff09";
+            }
+         } catch (Throwable var5) {
+            LteLog.LOGGER.warn("[lte] could not open the LTED dashboard", var5);
+            failure = summarize(var5);
+         }
+
+         if (failure != null) {
+            LteLog.LOGGER.warn("[lte] LTED dashboard did not stay open: {}", failure);
+         }
+
+         if (reporter != null) {
+            reporter.accept(failure);
+         }
+
+      };
+      if (client.isSameThread()) {
+         client.execute(task);
+      } else {
+         client.execute(task);
       }
 
+   }
+
+   private static String summarize(Throwable t) {
+      Throwable root = t;
+
+      for(int depth = 0; depth < 8 && root.getCause() != null && root.getCause() != root; ++depth) {
+         root = root.getCause();
+      }
+
+      StringBuilder sb = new StringBuilder(t.getClass().getSimpleName());
+      appendMessage(sb, t.getMessage());
+      if (root != t) {
+         sb.append(" \u2190 ").append(root.getClass().getSimpleName());
+         appendMessage(sb, root.getMessage());
+      }
+
+      return sb.length() > 220 ? sb.substring(0, 217) + "\u2026" : sb.toString();
+   }
+
+   private static void appendMessage(StringBuilder sb, String raw) {
+      if (raw != null) {
+         String first = raw.split("\\R", 2)[0].trim();
+         if (!first.isEmpty()) {
+            sb.append(": ").append(first.length() > 160 ? first.substring(0, 157) + "\u2026" : first);
+         }
+
+      }
    }
 
    protected void init() {
@@ -110,7 +167,7 @@ public final class LtedDashboardScreen extends Screen {
       return y + 20 > 46 && y < this.height - 36;
    }
 
-   private int actionRow(int yGuess, Component label, Button.OnPress action) {
+   private int actionRow(int yGuess, Component label, OnPress action) {
       int w = this.colW - 20 - 8;
       if (this.inView(yGuess)) {
          this.addRenderableWidget(Button.builder(label, action).bounds(this.colX, yGuess, w, 20).build());
@@ -150,16 +207,17 @@ public final class LtedDashboardScreen extends Screen {
          int w = this.colW - 20 - 8;
          Button[] holder = new Button[]{(Button)this.addRenderableWidget(Button.builder(this.doorLightLabel(), (b) -> {
             DecorConfig cfg = DecorConfig.get();
+            String var4 = DecorConfig.normalizeDoorLightColor(cfg.doorLightColor);
             String var10000;
-            switch (DecorConfig.normalizeDoorLightColor(cfg.doorLightColor)) {
-               case "orange":
-                  var10000 = "green";
-                  break;
-               case "green":
-                  var10000 = "blue";
-                  break;
-               default:
-                  var10000 = "orange";
+            switch(var4) {
+            case "orange":
+               var10000 = "green";
+               break;
+            case "green":
+               var10000 = "blue";
+               break;
+            default:
+               var10000 = "orange";
             }
 
             String next = var10000;

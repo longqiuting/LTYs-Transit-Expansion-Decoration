@@ -27,23 +27,13 @@ public final class PoleForgeClient {
     private PoleForgeClient() {
     }
 
-    /** 客户端初始化：mod 总线上的染色事件 + 普通总线上的按键事件 + 颜色通道的客户端接收器。 */
+    /** 客户端初始化：普通总线上的按键事件 + 颜色通道的客户端接收器（染色由 Colors 统一回放）。 */
     public static void init(final IEventBus modBus) {
-        modBus.addListener(EventPriority.NORMAL, PoleForgeClient::onRegisterBlockColours);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(PoleForgeClient::onInteractionKey);
         try {
             PoleClient.register();
         } catch (Throwable t) {
             LteLog.LOGGER.warn("[lte] pole colour channel (client side) unavailable", t);
-        }
-    }
-
-    /** 染色 provider（每帧每面都会被问，取色只读方块实体里的缓存字段）。 */
-    private static void onRegisterBlockColours(final RegisterColorHandlersEvent.Block event) {
-        try {
-            dev.js.mtrheadlight.pole.PoleTint.onRegisterBlockColours(event.getBlockColors());
-        } catch (Throwable t) {
-            LteLog.LOGGER.warn("[lte] pole tint provider unavailable (the colour band stays white)", t);
         }
     }
 

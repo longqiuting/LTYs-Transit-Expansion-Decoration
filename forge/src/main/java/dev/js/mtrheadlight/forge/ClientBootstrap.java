@@ -41,6 +41,11 @@ final class ClientBootstrap {
 
         Net.installClientHooks();
         MinecraftForge.EVENT_BUS.addListener(Cmds::onRegisterClientCommands);
+        MinecraftForge.EVENT_BUS.addListener(dev.js.mtrheadlight.forge.platform.Ticks::onClientTick);
+
+        // 染色 provider 排队：java-gen 里的 ColorProviderRegistry.BLOCK.register(...) 会先攒到 Colors，
+        // 等 RegisterColorHandlersEvent.Block 到这里再统一回放（厦门柱子 / 香港马赛克瓷砖）。
+        modBus.addListener(dev.js.mtrheadlight.forge.platform.Colors::onRegisterBlockColours);
 
         // 厦门地铁柱子：染色 provider（RegisterColorHandlersEvent.Block）+ ctrl+中键 + 颜色通道接收器。
         dev.js.mtrheadlight.forge.client.PoleForgeClient.init(modBus);

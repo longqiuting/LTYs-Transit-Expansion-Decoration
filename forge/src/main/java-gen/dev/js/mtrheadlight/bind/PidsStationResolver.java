@@ -86,6 +86,12 @@ public final class PidsStationResolver {
       return Collections.emptySet();
    }
 
+   public static void resetCaches() {
+      lastWorld = null;
+      PidsStationIndex.reset();
+      LAST_LINE.clear();
+   }
+
    private static void lte$resetIfWorldChanged() {
       try {
          ClientLevel world = Minecraft.getInstance().level;

@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
@@ -137,7 +138,7 @@ public final class RawObjParser {
                      emit(face, verts, geometry.texCoords, (List)byMaterial.computeIfAbsent(face.material() == null ? "" : face.material(), (key) -> new ArrayList()));
                   }
 
-                  for(Map.Entry<String, List<RawMesh.Quad>> entry : byMaterial.entrySet()) {
+                  for(Entry<String, List<RawMesh.Quad>> entry : byMaterial.entrySet()) {
                      String png = (String)maps.get(entry.getKey());
                      if (png == null) {
                         LteLog.LOGGER.warn("[lte] obj materials: {}/{} has no map_Kd in the mtl, skipped", objId, entry.getKey());
@@ -489,29 +490,29 @@ public final class RawObjParser {
             String keyword = space < 0 ? line : line.substring(0, space);
             if (space >= 0) {
                String rest = line.substring(space + 1).strip();
-               switch (keyword) {
-                  case "v":
-                     g.positions.add(parseTriple(rest));
-                     break;
-                  case "vt":
-                     float[] uv = parsePair(rest);
-                     g.texCoords.add(new float[]{wrap(uv[0]), wrap(flipV ? 1.0F - uv[1] : uv[1])});
-                     break;
-                  case "o":
-                  case "g":
-                     group = rest;
-                     ++paragraph;
-                     break;
-                  case "usemtl":
-                     material = rest;
-                     break;
-                  case "f":
-                     if (withFaces) {
-                        RawObjParser.Face face = parseFace(rest, g, group, paragraph, material);
-                        if (face != null) {
-                           g.faces.add(face);
-                        }
+               switch(keyword) {
+               case "v":
+                  g.positions.add(parseTriple(rest));
+                  break;
+               case "vt":
+                  float[] uv = parsePair(rest);
+                  g.texCoords.add(new float[]{wrap(uv[0]), wrap(flipV ? 1.0F - uv[1] : uv[1])});
+                  break;
+               case "o":
+               case "g":
+                  group = rest;
+                  ++paragraph;
+                  break;
+               case "usemtl":
+                  material = rest;
+                  break;
+               case "f":
+                  if (withFaces) {
+                     RawObjParser.Face face = parseFace(rest, g, group, paragraph, material);
+                     if (face != null) {
+                        g.faces.add(face);
                      }
+                  }
                }
             }
          }

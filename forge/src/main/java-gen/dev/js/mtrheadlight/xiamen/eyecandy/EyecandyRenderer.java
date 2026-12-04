@@ -9,7 +9,7 @@ import dev.js.mtrheadlight.rawmodel.RawModelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -29,14 +29,15 @@ public class EyecandyRenderer implements BlockEntityRenderer<EyecandyBlockEntity
       return RenderDistance.inRange(entity, cameraPos);
    }
 
-   public EyecandyRenderer(BlockEntityRendererProvider.Context context) {
+   public EyecandyRenderer(Context context) {
    }
 
    public void render(EyecandyBlockEntity entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
       Level world = entity.getLevel();
       BlockState state = world != null ? world.getBlockState(entity.getBlockPos()) : entity.getBlockState();
       Block entry = state.getBlock();
-      if (entry instanceof EyecandyBlock block) {
+      if (entry instanceof EyecandyBlock) {
+         EyecandyBlock block = (EyecandyBlock)entry;
          EyecandyEntry entryLted = block.entry();
          if (entryLted.bakedModel() == null) {
             boolean warningLight = block.hasWarningLight();

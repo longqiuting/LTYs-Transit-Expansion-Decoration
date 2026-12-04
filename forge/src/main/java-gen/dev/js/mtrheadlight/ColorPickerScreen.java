@@ -5,6 +5,7 @@ import java.util.function.IntConsumer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Button.OnPress;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -227,7 +228,7 @@ public final class ColorPickerScreen extends Screen {
 
    }
 
-   private Button addButton(int x, int y, int w, int h, Component label, Button.OnPress action) {
+   private Button addButton(int x, int y, int w, int h, Component label, OnPress action) {
       return (Button)this.addRenderableWidget(Button.builder(label, action).bounds(x, y, w, h).build());
    }
 }

@@ -9,9 +9,6 @@ import java.awt.Shape;
 import java.awt.font.FontRenderContext;
 import java.awt.font.GlyphVector;
 import java.awt.geom.AffineTransform;
-import java.awt.geom.Ellipse2D;
-import java.awt.geom.Rectangle2D;
-import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.ImageObserver;
 import java.util.ArrayList;
@@ -162,7 +159,7 @@ public final class PsdLcdPainter {
          float h = layoutHeight(width, height);
          float offY = (height - h) * 0.5F;
          g.setColor(argb(-16644384));
-         g.fill(new Rectangle2D.Float(0.0F, 0.0F, width, height));
+         g.fill(new java.awt.geom.Rectangle2D.Float(0.0F, 0.0F, width, height));
          adBlock(g, c, assets, ad, width, height, h, offY);
          AffineTransform savedTransform = g.getTransform();
          if (offY > 0.01F) {
@@ -218,7 +215,7 @@ public final class PsdLcdPainter {
          if (ad != null && ad.getWidth() > 0 && ad.getHeight() > 0) {
             float[] uv = adSourceUv();
             Shape old = g.getClip();
-            g.clip(new Rectangle2D.Float(x0, y0, x1 - x0, y1 - y0));
+            g.clip(new java.awt.geom.Rectangle2D.Float(x0, y0, x1 - x0, y1 - y0));
 
             try {
                drawScaled(g, ad, x0, y0, x1 - x0, y1 - y0, uv);
@@ -242,7 +239,7 @@ public final class PsdLcdPainter {
       float sw = Math.max(1.0F, 0.009F * h);
       g.setColor(argb(-723201));
       g.setStroke(new BasicStroke(sw, 0, 1));
-      g.draw(new RoundRectangle2D.Float(x0 + sw * 0.5F, y0 + sw * 0.5F, x1 - x0 - sw, y1 - y0 - sw, 0.048F * h * 2.0F, 0.048F * h * 2.0F));
+      g.draw(new java.awt.geom.RoundRectangle2D.Float(x0 + sw * 0.5F, y0 + sw * 0.5F, x1 - x0 - sw, y1 - y0 - sw, 0.048F * h * 2.0F, 0.048F * h * 2.0F));
       g.setStroke(new BasicStroke(1.0F));
    }
 
@@ -418,7 +415,7 @@ public final class PsdLcdPainter {
          float y0 = 0.0565F * h;
          float y1 = 0.3273F * h;
          g.setColor(new Color(color, true));
-         g.fill(new RoundRectangle2D.Float(x0, y0, x1 - x0, y1 - y0, 0.03F * h * 2.0F, 0.03F * h * 2.0F));
+         g.fill(new java.awt.geom.RoundRectangle2D.Float(x0, y0, x1 - x0, y1 - y0, 0.03F * h * 2.0F, 0.03F * h * 2.0F));
          Font cjk = assets == null ? null : assets.cjk();
          Font latin = assets == null ? null : assets.latin();
          int white = -1;
@@ -496,25 +493,25 @@ public final class PsdLcdPainter {
 
    private static float[] columnInkBand(PsdLcdPainter.Column column) {
       float[] var10000;
-      switch (column.ordinal()) {
-         case 0:
-            var10000 = new float[]{-0.0976F, 0.1014F};
-            break;
-         case 1:
-            var10000 = new float[]{0.0462F, 0.0513F};
-            break;
-         case 2:
-            var10000 = new float[]{0.0693F, 0.1643F};
-            break;
-         case 3:
-            var10000 = new float[]{0.2593F, 0.0552F};
-            break;
-         case 4:
-         case 5:
-            var10000 = new float[]{-0.1066F, 0.1772F};
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(column.ordinal()) {
+      case 0:
+         var10000 = new float[]{-0.0976F, 0.1014F};
+         break;
+      case 1:
+         var10000 = new float[]{0.0462F, 0.0513F};
+         break;
+      case 2:
+         var10000 = new float[]{0.0693F, 0.1643F};
+         break;
+      case 3:
+         var10000 = new float[]{0.2593F, 0.0552F};
+         break;
+      case 4:
+      case 5:
+         var10000 = new float[]{-0.1066F, 0.1772F};
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -574,7 +571,7 @@ public final class PsdLcdPainter {
             g.setColor(argb(-1));
 
             for(int i = 0; i < 3; ++i) {
-               g.fill(new Ellipse2D.Float(dx, cy - d * 0.5F, d, d));
+               g.fill(new java.awt.geom.Ellipse2D.Float(dx, cy - d * 0.5F, d, d));
                dx += step;
             }
          }
@@ -687,7 +684,7 @@ public final class PsdLcdPainter {
          float radius = (ty1 - ty0) * 0.5F;
          g.setColor(argb(-1643777));
          g.setStroke(new BasicStroke(Math.max(1.0F, 0.0075F * h), 0, 1));
-         g.draw(new RoundRectangle2D.Float(tx0 + 0.0075F * h * 0.5F, ty0 + 0.0075F * h * 0.5F, tx1 - tx0 - 0.0075F * h, ty1 - ty0 - 0.0075F * h, radius * 2.0F, radius * 2.0F));
+         g.draw(new java.awt.geom.RoundRectangle2D.Float(tx0 + 0.0075F * h * 0.5F, ty0 + 0.0075F * h * 0.5F, tx1 - tx0 - 0.0075F * h, ty1 - ty0 - 0.0075F * h, radius * 2.0F, radius * 2.0F));
          g.setStroke(new BasicStroke(1.0F));
          float[] inner = tickerInner(width, height);
          float textW = tickerTextWidth(c, assets, width, height);
@@ -754,15 +751,15 @@ public final class PsdLcdPainter {
          float inkY0 = inkY0(font, drawn);
          float top = fitted.shrunk() ? inkTop + (inkH - inkHeight(font, drawn)) * 0.5F : inkTop;
          float var10000;
-         switch (align.ordinal()) {
-            case 1:
-               var10000 = anchor - inkX0 - w * 0.5F;
-               break;
-            case 2:
-               var10000 = anchor - inkX0 - w;
-               break;
-            default:
-               var10000 = anchor - inkX0;
+         switch(align.ordinal()) {
+         case 1:
+            var10000 = anchor - inkX0 - w * 0.5F;
+            break;
+         case 2:
+            var10000 = anchor - inkX0 - w;
+            break;
+         default:
+            var10000 = anchor - inkX0;
          }
 
          float x = var10000;
@@ -774,23 +771,23 @@ public final class PsdLcdPainter {
 
    public static float columnWidth(PsdLcdPainter.Column column, float width) {
       float var10000;
-      switch (column.ordinal()) {
-         case 0:
-         case 1:
-            var10000 = 2.0F * Math.min(0.058300003F, 0.07689999F) * width;
-            break;
-         case 2:
-         case 3:
-            var10000 = 2.0F * Math.min(0.06380004F, 0.10519999F) * width;
-            break;
-         case 4:
-            var10000 = 0.04190001F * width;
-            break;
-         case 5:
-            var10000 = 0.12710002F * width;
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(column.ordinal()) {
+      case 0:
+      case 1:
+         var10000 = 2.0F * Math.min(0.058300003F, 0.07689999F) * width;
+         break;
+      case 2:
+      case 3:
+         var10000 = 2.0F * Math.min(0.06380004F, 0.10519999F) * width;
+         break;
+      case 4:
+         var10000 = 0.04190001F * width;
+         break;
+      case 5:
+         var10000 = 0.12710002F * width;
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -802,23 +799,23 @@ public final class PsdLcdPainter {
 
    public static float columnAnchor(PsdLcdPainter.Column column, float width) {
       float var10000;
-      switch (column.ordinal()) {
-         case 0:
-         case 1:
-            var10000 = 0.2212F * width;
-            break;
-         case 2:
-         case 3:
-            var10000 = 0.6075F * width;
-            break;
-         case 4:
-            var10000 = 0.34F * width;
-            break;
-         case 5:
-            var10000 = 0.3051F * width;
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(column.ordinal()) {
+      case 0:
+      case 1:
+         var10000 = 0.2212F * width;
+         break;
+      case 2:
+      case 3:
+         var10000 = 0.6075F * width;
+         break;
+      case 4:
+         var10000 = 0.34F * width;
+         break;
+      case 5:
+         var10000 = 0.3051F * width;
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -830,21 +827,21 @@ public final class PsdLcdPainter {
 
    public static PsdLcdPainter.Align columnAlign(PsdLcdPainter.Column column) {
       PsdLcdPainter.Align var10000;
-      switch (column.ordinal()) {
-         case 0:
-         case 1:
-         case 2:
-         case 3:
-            var10000 = PsdLcdPainter.Align.CENTER;
-            break;
-         case 4:
-            var10000 = PsdLcdPainter.Align.RIGHT;
-            break;
-         case 5:
-            var10000 = PsdLcdPainter.Align.LEFT;
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(column.ordinal()) {
+      case 0:
+      case 1:
+      case 2:
+      case 3:
+         var10000 = PsdLcdPainter.Align.CENTER;
+         break;
+      case 4:
+         var10000 = PsdLcdPainter.Align.RIGHT;
+         break;
+      case 5:
+         var10000 = PsdLcdPainter.Align.LEFT;
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -853,18 +850,18 @@ public final class PsdLcdPainter {
    public static float columnLeft(PsdLcdPainter.Column column, float width) {
       float anchor = columnAnchor(column, width);
       float var10000;
-      switch (columnAlign(column).ordinal()) {
-         case 0:
-            var10000 = anchor;
-            break;
-         case 1:
-            var10000 = anchor - columnWidth(column, width) * 0.5F;
-            break;
-         case 2:
-            var10000 = anchor - columnWidth(column, width);
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(columnAlign(column).ordinal()) {
+      case 0:
+         var10000 = anchor;
+         break;
+      case 1:
+         var10000 = anchor - columnWidth(column, width) * 0.5F;
+         break;
+      case 2:
+         var10000 = anchor - columnWidth(column, width);
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -873,18 +870,18 @@ public final class PsdLcdPainter {
    public static float columnLeft(PsdLcdPainter.Column column, float width, PsdLcdPainter.ArrivalColumns cols) {
       float anchor = columnAnchor(column, width, cols);
       float var10000;
-      switch (columnAlign(column).ordinal()) {
-         case 0:
-            var10000 = anchor;
-            break;
-         case 1:
-            var10000 = anchor - columnWidth(column, width, cols) * 0.5F;
-            break;
-         case 2:
-            var10000 = anchor - columnWidth(column, width, cols);
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(columnAlign(column).ordinal()) {
+      case 0:
+         var10000 = anchor;
+         break;
+      case 1:
+         var10000 = anchor - columnWidth(column, width, cols) * 0.5F;
+         break;
+      case 2:
+         var10000 = anchor - columnWidth(column, width, cols);
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -893,18 +890,18 @@ public final class PsdLcdPainter {
    public static float columnRight(PsdLcdPainter.Column column, float width) {
       float anchor = columnAnchor(column, width);
       float var10000;
-      switch (columnAlign(column).ordinal()) {
-         case 0:
-            var10000 = anchor + columnWidth(column, width);
-            break;
-         case 1:
-            var10000 = anchor + columnWidth(column, width) * 0.5F;
-            break;
-         case 2:
-            var10000 = anchor;
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(columnAlign(column).ordinal()) {
+      case 0:
+         var10000 = anchor + columnWidth(column, width);
+         break;
+      case 1:
+         var10000 = anchor + columnWidth(column, width) * 0.5F;
+         break;
+      case 2:
+         var10000 = anchor;
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -913,18 +910,18 @@ public final class PsdLcdPainter {
    public static float columnRight(PsdLcdPainter.Column column, float width, PsdLcdPainter.ArrivalColumns cols) {
       float anchor = columnAnchor(column, width, cols);
       float var10000;
-      switch (columnAlign(column).ordinal()) {
-         case 0:
-            var10000 = anchor + columnWidth(column, width, cols);
-            break;
-         case 1:
-            var10000 = anchor + columnWidth(column, width, cols) * 0.5F;
-            break;
-         case 2:
-            var10000 = anchor;
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(columnAlign(column).ordinal()) {
+      case 0:
+         var10000 = anchor + columnWidth(column, width, cols);
+         break;
+      case 1:
+         var10000 = anchor + columnWidth(column, width, cols) * 0.5F;
+         break;
+      case 2:
+         var10000 = anchor;
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -934,18 +931,18 @@ public final class PsdLcdPainter {
       float anchor = columnAnchor(column, width);
       float w = inkWidth(fitted.font(), fitted.text());
       float var10000;
-      switch (columnAlign(column).ordinal()) {
-         case 0:
-            var10000 = anchor;
-            break;
-         case 1:
-            var10000 = anchor - w * 0.5F;
-            break;
-         case 2:
-            var10000 = anchor - w;
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(columnAlign(column).ordinal()) {
+      case 0:
+         var10000 = anchor;
+         break;
+      case 1:
+         var10000 = anchor - w * 0.5F;
+         break;
+      case 2:
+         var10000 = anchor - w;
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -955,18 +952,18 @@ public final class PsdLcdPainter {
       float anchor = columnAnchor(column, width, cols);
       float w = inkWidth(fitted.font(), fitted.text());
       float var10000;
-      switch (columnAlign(column).ordinal()) {
-         case 0:
-            var10000 = anchor;
-            break;
-         case 1:
-            var10000 = anchor - w * 0.5F;
-            break;
-         case 2:
-            var10000 = anchor - w;
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(columnAlign(column).ordinal()) {
+      case 0:
+         var10000 = anchor;
+         break;
+      case 1:
+         var10000 = anchor - w * 0.5F;
+         break;
+      case 2:
+         var10000 = anchor - w;
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
@@ -990,36 +987,36 @@ public final class PsdLcdPainter {
       Font base;
       String ref;
       float inkH;
-      switch (column.ordinal()) {
-         case 0:
-            base = a.cjk();
-            ref = "\u534e\u4fa8\u5927\u5b66";
-            inkH = 0.1014F * h;
-            break;
-         case 1:
-            base = a.latin();
-            ref = "Huaqiao University";
-            inkH = 0.0513F * h;
-            break;
-         case 2:
-            base = a.cjk();
-            ref = "\u8463\u4efb";
-            inkH = 0.1643F * h;
-            break;
-         case 3:
-            base = a.latin();
-            ref = "Dongren";
-            inkH = 0.0552F * h;
-            break;
-         case 4:
-            base = a.digits();
-            ref = "0";
-            inkH = 0.1772F * h;
-            break;
-         default:
-            base = a.cjk();
-            ref = "\u5df2\u5230\u7ad9";
-            inkH = 0.1772F * h;
+      switch(column.ordinal()) {
+      case 0:
+         base = a.cjk();
+         ref = "\u534e\u4fa8\u5927\u5b66";
+         inkH = 0.1014F * h;
+         break;
+      case 1:
+         base = a.latin();
+         ref = "Huaqiao University";
+         inkH = 0.0513F * h;
+         break;
+      case 2:
+         base = a.cjk();
+         ref = "\u8463\u4efb";
+         inkH = 0.1643F * h;
+         break;
+      case 3:
+         base = a.latin();
+         ref = "Dongren";
+         inkH = 0.0552F * h;
+         break;
+      case 4:
+         base = a.digits();
+         ref = "0";
+         inkH = 0.1772F * h;
+         break;
+      default:
+         base = a.cjk();
+         ref = "\u5df2\u5230\u7ad9";
+         inkH = 0.1772F * h;
       }
 
       boolean mayTruncate = column != PsdLcdPainter.Column.COUNT;

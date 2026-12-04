@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
+import java.util.Map.Entry;
 import net.minecraft.resources.ResourceLocation;
 
 public record EyecandyEntry(EyecandyEntry.Pack pack, String key, String displayName, ResourceLocation modelId, ResourceLocation texture, boolean flipV, float[] scale, float[] rotation, float[] translation, boolean[] mirror, int glow, ResourceLocation blockId, ResourceLocation bakedModel, int yaw) {
@@ -30,7 +30,7 @@ public record EyecandyEntry(EyecandyEntry.Pack pack, String key, String displayN
 
                JsonObject root = JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
 
-               for(Map.Entry<String, JsonElement> item : root.entrySet()) {
+               for(Entry<String, JsonElement> item : root.entrySet()) {
                   JsonObject json = ((JsonElement)item.getValue()).getAsJsonObject();
                   out.add(new EyecandyEntry(pack, (String)item.getKey(), string(json, "name", (String)item.getKey()), modelId(string(json, "model", "")), textureId(string(json, "textureId", "")), bool(json, "flipV", true), triple(json, "scale", 1.0F), triple(json, "rotation", 0.0F), triple(json, "translation", 0.0F), bools(json, "mirror"), glow(json), new ResourceLocation("mtrlte", "eyecandy_" + ((String)item.getKey()).toLowerCase(Locale.ROOT)), bakedModel(json), intValue(json, "yaw", 0)));
                }

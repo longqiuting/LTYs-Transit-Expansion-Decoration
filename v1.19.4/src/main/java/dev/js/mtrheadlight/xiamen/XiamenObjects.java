@@ -61,6 +61,15 @@ public final class XiamenObjects {
     public static final Identifier CORE_TAB_ID = new Identifier(NAMESPACE, "core");
 
     /**
+     * 页签 id：{@code mtrlte:generic_decor}「通用装饰物件」——
+     * 那些<b>与厦门无关</b>的通用件（仪表板 / 饮料机 / 充电宝 / 安检 / 出口标志 / LTE 标识 /
+     * 时钟 / 非厦门 BRT 端门），从 {@code mtrlte:core} 分出来单开一页。
+     * 名字由 {@code itemGroup.mtrlte.generic_decor} 决定，图标是第一件的 LTED 仪表板；
+     * 页内顺序见 {@code dev.js.mtrheadlight.decor.GenericDecorOrder}。
+     */
+    public static final Identifier GENERIC_DECOR_TAB_ID = new Identifier(NAMESPACE, "generic_decor");
+
+    /**
      * 深圳半高玻璃「无线路图」版：{@code mtrlte:apg_glass_shenzhen_plain}。
      *
      * <p>和 {@code apg_glass_shenzhen} 是<b>同一套东西</b>（同方块类、同属性、同方块实体类型、
@@ -135,6 +144,7 @@ public final class XiamenObjects {
     private static XiamenPsdBlocks.ApgGlass plainApgGlass;
     private static Item plainApgGlassItem;
     private static ItemGroup coreTab;
+    private static ItemGroup genericTab;
     private static boolean registered;
 
     private XiamenObjects() {
@@ -283,13 +293,37 @@ public final class XiamenObjects {
                 .icon(() -> new ItemStack(set(XiamenLine.L1).doorItem))
                 .build();
 
-        // 顺序 = 页签里从左到右的顺序：1/2/3/4/6 号线各一组（门扇 → 玻璃 → 端头 → 半高三件）。
+        // 「通用装饰物件」：紧排在「厦门风格物件」后面，两个页签在创造菜单里是相邻的一段。
+        // 图标 = 这一页的第一件（LTED 仪表板），不新建贴图；supplier 延迟求值，
+        // 画页签时 LtedCoreItems 早已注册完（null 时退化成空图标，不会崩）。
+        genericTab = FabricItemGroup.builder(GENERIC_DECOR_TAB_ID)
+                .displayName(Text.translatable("itemGroup.mtrlte.generic_decor"))
+                .icon(() -> {
+                    final Item dashboard = dev.js.mtrheadlight.decor.LtedCoreItems.dashboard();
+                    return dashboard == null ? ItemStack.EMPTY : new ItemStack(dashboard);
+                })
+                .build();
+
+        // 顺序 = 页签里从左到右的顺序：1/2/3/4/6 号线各一组（门扇 → 玻璃 → 端头 → 半高三件）；
+        // 深圳那套进「深圳地铁风格物件」，不混进厦门页。
         ItemGroupEvents.modifyEntriesEvent(CORE_TAB_ID)
                 .register(entries -> {
                     for (final XiamenLine line : XiamenLine.values()) {
+                        if (!"xiamen".equals(line.brand)) {
+                            continue;
+                        }
                         addSet(entries, set(line));
                     }
                 });
+
+        // 深圳地铁那套（同几何、不同贴图）进「深圳地铁风格物件」页签。
+        try {
+            ItemGroupEvents.modifyEntriesEvent(
+                            dev.js.mtrheadlight.region.RegionalTabs.SHENZHEN_TAB_ID)
+                    .register(entries -> addSet(entries, set(XiamenLine.SZ)));
+        } catch (final Throwable t) {
+            LteLog.LOGGER.warn("[lte] shenzhen psd: could not add to the Shenzhen tab", t);
+        }
 
         for (final XiamenLine line : XiamenLine.values()) {
             final LineSet set = set(line);

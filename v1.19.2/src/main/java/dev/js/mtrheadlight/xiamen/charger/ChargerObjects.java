@@ -137,7 +137,7 @@ public final class ChargerObjects {
                         .build());
 
         try {
-            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.CORE_TAB_ID)
+            ItemGroupEvents.modifyEntriesEvent(XiamenObjects.GENERIC_DECOR_TAB_ID)
                     .register(entries -> {
                         entries.add(topItem);
                         entries.add(bottomItem);

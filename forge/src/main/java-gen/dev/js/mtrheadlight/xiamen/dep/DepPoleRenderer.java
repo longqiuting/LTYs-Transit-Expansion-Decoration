@@ -10,7 +10,7 @@ import dev.js.mtrheadlight.rawmodel.RawModelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -29,7 +29,7 @@ public class DepPoleRenderer implements BlockEntityRenderer<DepPoleBlockEntity> 
       return RenderDistance.inRange(entity, cameraPos);
    }
 
-   public DepPoleRenderer(BlockEntityRendererProvider.Context context) {
+   public DepPoleRenderer(Context context) {
    }
 
    public void render(DepPoleBlockEntity entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {

@@ -5,7 +5,7 @@ import net.minecraft.util.registry.Registry;
 import net.minecraft.util.Identifier;
 
 /**
- * 创造页签的图标物品：{@code mtrlte:tab_core} / {@code tab_tools}，以及三个地区页签的
+ * 创造页签的图标物品：{@code mtrlte:tab_core}，以及三个地区页签的
  * {@code tab_fuzhou} / {@code tab_shenzhen} / {@code tab_mtr_hk}。
  *
  * <h2>为什么要有「物品」</h2>
@@ -21,7 +21,7 @@ import net.minecraft.util.Identifier;
  * 让页签有一个可以指向的模型：
  * <ul>
  *   <li>{@code item/tab_core.json} → {@code mtrlte:item/tab_core}</li>
- *   <li>{@code item/tab_tools.json} → {@code mtrlte:item/tab_tools}</li>
+ *   <li>{@code item/tab_tools.json} → {@code mtrlte:item/tab_tools}（已随「LTE 工具」页签删除）</li>
  *   <li>{@code item/tab_fuzhou.json} / {@code tab_shenzhen.json} / {@code tab_mtr_hk.json}
  *       → 三个地区页签</li>
  * </ul>
@@ -43,9 +43,6 @@ public final class TabIcons {
     /** 图标物品 id：{@code mtrlte:tab_core}（「厦门风格物件」页签）。 */
     public static final Identifier CORE_ID = new Identifier("mtrlte", "tab_core");
 
-    /** 图标物品 id：{@code mtrlte:tab_tools}（「LTE 工具」页签）。 */
-    public static final Identifier TOOLS_ID = new Identifier("mtrlte", "tab_tools");
-
     /** 图标物品 id：{@code mtrlte:tab_fuzhou}（「福州地铁风格物件」页签）。 */
     public static final Identifier FUZHOU_ID = new Identifier("mtrlte", "tab_fuzhou");
 
@@ -56,7 +53,6 @@ public final class TabIcons {
     public static final Identifier MTR_HK_ID = new Identifier("mtrlte", "tab_mtr_hk");
 
     private static Item core;
-    private static Item tools;
     private static Item fuzhou;
     private static Item shenzhen;
     private static Item mtrHk;
@@ -72,7 +68,6 @@ public final class TabIcons {
         }
         registered = true;
         core = Registry.register(Registry.ITEM, CORE_ID, new Item(new Item.Settings()));
-        tools = Registry.register(Registry.ITEM, TOOLS_ID, new Item(new Item.Settings()));
         fuzhou = Registry.register(Registry.ITEM, FUZHOU_ID, new Item(new Item.Settings()));
         shenzhen = Registry.register(Registry.ITEM, SHENZHEN_ID, new Item(new Item.Settings()));
         mtrHk = Registry.register(Registry.ITEM, MTR_HK_ID, new Item(new Item.Settings()));
@@ -82,12 +77,6 @@ public final class TabIcons {
     public static Item core() {
         register();
         return core;
-    }
-
-    /** 「LTE 工具」页签的图标物品。 */
-    public static Item tools() {
-        register();
-        return tools;
     }
 
     /** 「福州地铁风格物件」页签的图标物品（贴图 {@code mtrlte:item/tab_fuzhou}）。 */

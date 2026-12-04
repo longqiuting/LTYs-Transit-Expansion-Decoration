@@ -1,36 +1,62 @@
 package dev.js.mtrheadlight.pole;
 
 import dev.js.mtrheadlight.LteLog;
-import net.minecraft.client.color.block.BlockColors;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.client.color.block.BlockColor;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import dev.js.mtrheadlight.forge.platform.Colors;
 
-/**
- * 柱子那一圈的染色 provider（Forge 侧）。
- *
- * <p>Fabric 侧对应物是 {@code v1.20.1/.../pole/PoleTint.java}（{@code ColorProviderRegistry.BLOCK}），
- * 这里换成 Forge 的 {@code RegisterColorHandlersEvent.Block}：两者都是「给某个方块挂一个
- * {@code (state, world, pos, tintIndex) -> rgb} 的取色器」，模型里 {@code tintindex: 0} 的面每帧都会问。
- *
- * <p>由 {@code ClientBootstrap} 在 mod 事件总线上注册 {@link #onRegisterBlockColours}。
- */
 public final class PoleTint {
+   private static final Map<String, Integer> CLIENT_COLORS = new ConcurrentHashMap();
+   private static final int CLIENT_CACHE_LIMIT = 4096;
 
-    private PoleTint() {
-    }
+   private PoleTint() {
+   }
 
-    /** {@code RegisterColorHandlersEvent.Block} 的监听体。 */
-    public static void onRegisterBlockColours(final BlockColors colours) {
-        try {
-            final Block block = PoleBlocks.bottom();
-            if (block == null) {
-                return;
+   public static void register() {
+      try {
+         AmtrPoleBottomBlock block = PoleBlocks.bottom();
+         if (block == null) {
+            return;
+         }
+
+         Colors.block((BlockColor)(state, world, pos, tintIndex) -> {
+            if (tintIndex == 0 && world instanceof Level) {
+               Level level = (Level)world;
+               if (pos != null) {
+                  int rgb = colorAt(level, pos);
+                  return -16777216 | rgb;
+               }
             }
-            colours.register((state, level, pos, tintIndex) ->
-                    tintIndex == 0 ? AmtrPoleBottomBlock.effectiveTint(level, pos) : PoleColors.WHITE,
-                    block);
-            LteLog.LOGGER.info("[lte] pole tint provider registered");
-        } catch (Throwable t) {
-            LteLog.LOGGER.warn("[lte] pole tint provider unavailable (the colour band stays white)", t);
-        }
-    }
+
+            return -1;
+         }, block);
+         LteLog.LOGGER.info("[lte] pole tint provider registered");
+      } catch (Throwable var1) {
+         LteLog.LOGGER.warn("[lte] pole tint provider unavailable (the groove stays white)", var1);
+      }
+
+   }
+
+   private static int colorAt(Level world, BlockPos pos) {
+      try {
+         int fromEntity = AmtrPoleBottomBlock.effectiveTint(world, pos) & 16777215;
+         if (fromEntity != 16777215) {
+            return fromEntity;
+         } else {
+            if (CLIENT_COLORS.size() > 4096) {
+               CLIENT_COLORS.clear();
+            }
+
+            String key = String.valueOf(world.dimension().location()) + "#" + pos.asLong();
+            int cached = CLIENT_COLORS.computeIfAbsent(key, (k) -> PoleColors.resolve(world, pos));
+            return cached == 0 ? 16777215 : cached & 16777215;
+         }
+      } catch (Throwable var5) {
+         return 16777215;
+      }
+   }
 }

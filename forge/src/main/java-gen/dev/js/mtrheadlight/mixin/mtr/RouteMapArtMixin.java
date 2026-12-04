@@ -3,7 +3,7 @@ package dev.js.mtrheadlight.mixin.mtr;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.js.mtrheadlight.xiamen.XiamenRouteStrip;
 import mtr.client.RouteMapGenerator;
-import mtr.data.IGui;
+import mtr.data.IGui.HorizontalAlignment;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -48,7 +48,7 @@ public abstract class RouteMapArtMixin {
       cancellable = true,
       remap = false
    )
-   private static void lte$directionArrow(long platformId, boolean hasLeft, boolean hasRight, IGui.HorizontalAlignment horizontalAlignment, boolean showToString, float paddingScale, float aspectRatio, int backgroundColor, int textColor, int transparentColor, CallbackInfoReturnable<NativeImage> cir) {
+   private static void lte$directionArrow(long platformId, boolean hasLeft, boolean hasRight, HorizontalAlignment horizontalAlignment, boolean showToString, float paddingScale, float aspectRatio, int backgroundColor, int textColor, int transparentColor, CallbackInfoReturnable<NativeImage> cir) {
       NativeImage image = XiamenRouteStrip.directionArrow(platformId, hasLeft, hasRight, showToString, aspectRatio);
       if (image != null) {
          cir.setReturnValue(image);

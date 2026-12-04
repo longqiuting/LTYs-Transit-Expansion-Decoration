@@ -74,7 +74,7 @@ public final class RccPlatforms {
    }
 
    private static Item registerItem(ResourceLocation id, Block block) {
-      return (Item)Reg.item(id, new BlockItem(block, new Item.Properties()));
+      return (Item)Reg.item(id, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
    }
 
    public static CreativeModeTab tab() {

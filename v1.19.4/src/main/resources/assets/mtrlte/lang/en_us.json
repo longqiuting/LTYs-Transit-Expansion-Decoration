@@ -240,7 +240,7 @@
   "block.mtrlte.wall_sign_mtr_corp": "MTR Corporation Wall Sign",
   "block.mtrlte.wall_sign_kcr": "KCR Wall Sign",
   "item.mtrlte.lted_dashboard": "LTED dashboard",
-  "itemGroup.mtrlte.tools": "LTED Tools",
+  "itemGroup.mtrlte.generic_decor": "Generic Decorations",
   "tooltip.mtrlte.lted_dashboard.hint": "Right-click to open the LTED dashboard (displays / clock / decor colouring)",
   "tooltip.mtrlte.lted_dashboard.client_only": "The screen opens client-side only; the server ignores it",
   "screen.mtrlte.lted_dashboard": "LTED dashboard",

@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.js.mtrheadlight.client.RenderDistance;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -23,14 +23,15 @@ public class FangsuPsdEndDoorRenderer implements BlockEntityRenderer<FangsuPsdEn
       return RenderDistance.inRange(entity, cameraPos);
    }
 
-   public FangsuPsdEndDoorRenderer(BlockEntityRendererProvider.Context context) {
+   public FangsuPsdEndDoorRenderer(Context context) {
    }
 
    public void render(FangsuPsdEndDoorBlock.FangsuPsdEndDoorEntity entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
       Level world = entity.getLevel();
       BlockState state = world != null ? world.getBlockState(entity.getBlockPos()) : entity.getBlockState();
       Block progress = state.getBlock();
-      if (progress instanceof FangsuPsdEndDoorBlock block) {
+      if (progress instanceof FangsuPsdEndDoorBlock) {
+         FangsuPsdEndDoorBlock block = (FangsuPsdEndDoorBlock)progress;
          if (!FangsuPsdDraw.isUpperHalf(state)) {
             float progressLted = entity.progress(state, world == null ? 0L : world.getGameTime(), tickDelta);
             FangsuPsdDraw.draw(block.def(), progressLted, FangsuPsdDraw.facingOf(state), matrices, vertexConsumers, light, overlay);

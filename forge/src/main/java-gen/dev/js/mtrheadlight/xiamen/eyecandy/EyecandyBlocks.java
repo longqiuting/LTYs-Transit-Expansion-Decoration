@@ -18,14 +18,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.item.CreativeModeTab.Output;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -36,10 +34,10 @@ import dev.js.mtrheadlight.forge.platform.Reg;
 
 public final class EyecandyBlocks {
    public static final String NAMESPACE = "mtrlte";
-   public static final ResourceLocation NANPUTUO_TAB_ID = new ResourceLocation("mtrlte", "nanputuo_decor");
    public static final ResourceLocation ENTITY_ID = new ResourceLocation("mtrlte", "eyecandy");
    private static final Set<String> CORNER_KEYS = new LinkedHashSet(List.of("msd_corner_railing", "msd_corner_railing_mirror", "msd_corner_railing_2", "msd_corner_railing_2_mirror", "xiamen_brt_railing_corner"));
    private static final Set<String> NO_COLLISION_KEYS = new LinkedHashSet(List.of("bridge_pier_20"));
+   private static final Set<String> GENERIC_KEYS = new LinkedHashSet(List.of("msd_corner_railing", "msd_corner_railing_mirror", "msd_corner_railing_2", "msd_corner_railing_2_mirror", "shared_bike", "shared_bike_luotianyi", "shared_bike_lezhengling", "shared_bike_lezhenglongya", "shared_bike_yanhe", "shared_bike_zhiyumoke", "shared_bike_moqingxian", "shared_bike_hatsunemiku", "bridge_pier_20", "stone_bollard", "xiamen_brt_fire_cabinet"));
    private static final double NUDGE_UNITS = 2.5D;
    private static final double MIN_SIZE_UNITS = 1.0D;
    private static final int GAP_UNITS = 2;
@@ -52,6 +50,10 @@ public final class EyecandyBlocks {
    private static final Map<String, String> MODEL_TEXTS = new LinkedHashMap();
    private static BlockEntityType<EyecandyBlockEntity> entityType;
    private static boolean registered;
+
+   private static boolean isGeneric(EyecandyEntry entry) {
+      return GENERIC_KEYS.contains(entry.key());
+   }
 
    private EyecandyBlocks() {
    }
@@ -418,7 +420,7 @@ public final class EyecandyBlocks {
                   List<double[]> boxes = boxesOf(entry);
                   EyecandyBlock block = new EyecandyBlock(Properties.of().mapColor(MapColor.COLOR_GRAY).strength(0.8F).sound(SoundType.STONE).noOcclusion(), entry, boxes, !hasNoCollision(entry.key()));
                   Reg.block(entry.blockId(), block);
-                  Item item = (Item)Reg.item(entry.blockId(), new BlockItem(block, new Item.Properties()));
+                  Item item = (Item)Reg.item(entry.blockId(), new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
                   blocks.add(block);
                   BLOCKS.put(entry.key(), block);
                   ITEMS.put(entry.key(), item);
@@ -429,12 +431,11 @@ public final class EyecandyBlocks {
             }
 
             entityType = (BlockEntityType)Reg.blockEntityType(ENTITY_ID, EyecandyBlockEntity::new, (Block[])blocks.toArray(new Block[0]));
-            Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> addAll(entries, EyecandyEntry.Pack.XIAMEN));
-            List<EyecandyEntry> nanputuo = entriesOf(EyecandyEntry.Pack.NANPUTUO);
-            if (!nanputuo.isEmpty()) {
-               Reg.tab(NANPUTUO_TAB_ID, Component.translatable("itemGroup.mtrlte.nanputuo_decor"), () -> new ItemStack((ItemLike)ITEMS.get(((EyecandyEntry)nanputuo.get(0)).key())));
-               Reg.tabEntries(NANPUTUO_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> addAll(entries, EyecandyEntry.Pack.NANPUTUO));
-            }
+            Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> addAllWhere(entries, EyecandyEntry.Pack.XIAMEN, true));
+            Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> {
+               addAllWhere(entries, EyecandyEntry.Pack.XIAMEN, false);
+               addAll(entries, EyecandyEntry.Pack.NANPUTUO);
+            });
 
             for(EyecandyEntry entry : ENTRIES) {
                List<double[]> boxes = boxesOf(entry);
@@ -442,7 +443,7 @@ public final class EyecandyBlocks {
                LteLog.LOGGER.info("[lte] eyecandy {} ({}) {} box(es), aabb {}x{}x{} at [{}, {}, {}]{}", new Object[]{entry.blockId(), entry.displayName(), boxes.size(), round(box[3] - box[0]), round(box[4] - box[1]), round(box[5] - box[2]), round(box[0]), round(box[1]), round(box[2]), hasNoCollision(entry.key()) ? " (outline only)" : (isCorner(entry.key()) ? " (corner)" : "")});
             }
 
-            LteLog.LOGGER.info("[lte] eyecandy: {} decorations registered ({} into {}, {} into {})", new Object[]{ENTRIES.size(), entriesOf(EyecandyEntry.Pack.XIAMEN).size(), XiamenObjects.CORE_TAB_ID, nanputuo.size(), NANPUTUO_TAB_ID});
+            LteLog.LOGGER.info("[lte] eyecandy: {} decorations registered ({} xiamen + {} nanputuo into {}, {} into {})", new Object[]{ENTRIES.size(), countWhere(EyecandyEntry.Pack.XIAMEN, false), countWhere(EyecandyEntry.Pack.NANPUTUO, false), XiamenObjects.CORE_TAB_ID, countWhere(EyecandyEntry.Pack.XIAMEN, true), XiamenObjects.GENERIC_DECOR_TAB_ID});
          }
       }
    }
@@ -451,19 +452,7 @@ public final class EyecandyBlocks {
       return (CreativeModeTab)BuiltInRegistries.CREATIVE_MODE_TAB.get(id);
    }
 
-   private static List<EyecandyEntry> entriesOf(EyecandyEntry.Pack pack) {
-      List<EyecandyEntry> out = new ArrayList();
-
-      for(EyecandyEntry entry : ENTRIES) {
-         if (entry.pack() == pack) {
-            out.add(entry);
-         }
-      }
-
-      return out;
-   }
-
-   private static void addAll(CreativeModeTab.Output entries, EyecandyEntry.Pack pack) {
+   private static void addAll(Output entries, EyecandyEntry.Pack pack) {
       for(EyecandyEntry entry : ENTRIES) {
          if (entry.pack() == pack) {
             Item item = (Item)ITEMS.get(entry.key());
@@ -473,6 +462,30 @@ public final class EyecandyBlocks {
          }
       }
 
+   }
+
+   private static void addAllWhere(Output entries, EyecandyEntry.Pack pack, boolean generic) {
+      for(EyecandyEntry entry : ENTRIES) {
+         if (entry.pack() == pack && isGeneric(entry) == generic) {
+            Item item = (Item)ITEMS.get(entry.key());
+            if (item != null) {
+               entries.accept(item);
+            }
+         }
+      }
+
+   }
+
+   private static int countWhere(EyecandyEntry.Pack pack, boolean generic) {
+      int count = 0;
+
+      for(EyecandyEntry entry : ENTRIES) {
+         if (entry.pack() == pack && isGeneric(entry) == generic) {
+            ++count;
+         }
+      }
+
+      return count;
    }
 
    private static double round(double value) {

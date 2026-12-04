@@ -1,17 +1,18 @@
 package dev.js.mtrheadlight.region;
 
 import dev.js.mtrheadlight.LteLog;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.MapColor;
 import dev.js.mtrheadlight.forge.platform.Reg;
 
-// mojmap 版（与 Fabric 侧 v1.20.1/.../region/RegionalMachines.java 一一对应）：
-// AbstractBlock.Settings → BlockBehaviour.Properties，BlockSoundGroup → SoundType，
-// Registry.register → Reg.block / Reg.item，ItemGroupEvents → Reg.tabEntries。
 public final class RegionalMachines {
    public static final String NAMESPACE = "mtrlte";
    public static final ResourceLocation MTR_TICKET_ID = new ResourceLocation("mtrlte", "ticket_machine_mtr");
@@ -30,7 +31,7 @@ public final class RegionalMachines {
       if (!registered) {
          registered = true;
          ticket = (MtrTicketMachineBlock)Reg.block(MTR_TICKET_ID, new MtrTicketMachineBlock(settings()));
-         ticketItem = (Item)Reg.item(MTR_TICKET_ID, new BlockItem(ticket, new Item.Properties()));
+         ticketItem = (Item)Reg.item(MTR_TICKET_ID, new BlockItem(ticket, new Properties()));
 
          try {
             Reg.tabEntries(RegionalTabs.MTR_HK_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> entries.method_45421(ticketItem));
@@ -38,11 +39,11 @@ public final class RegionalMachines {
             LteLog.LOGGER.warn("[lte] mtr ticket machine: could not add the creative tab entry", var1);
          }
 
-         LteLog.LOGGER.info("[lte] mtr ticket machine: {} (default ui={})", new Object[]{MTR_TICKET_ID, MtrTicketMachineBlock.defaultUi()});
+         LteLog.LOGGER.info("[lte] mtr ticket machine: {} (default ui={})", MTR_TICKET_ID, MtrTicketMachineBlock.defaultUi());
       }
    }
 
-   private static Properties settings() {
-      return Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
+   private static net.minecraft.world.level.block.state.BlockBehaviour.Properties settings() {
+      return net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.METAL).noOcclusion();
    }
 }

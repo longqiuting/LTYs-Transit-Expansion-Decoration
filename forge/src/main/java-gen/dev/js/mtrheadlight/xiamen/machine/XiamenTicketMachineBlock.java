@@ -1,8 +1,8 @@
 package dev.js.mtrheadlight.xiamen.machine;
 
+import dev.js.mtrheadlight.machine.MachineConfigNet;
 import mtr.Items;
 import mtr.packet.PacketTrainDataGuiServer;
-import dev.js.mtrheadlight.machine.MachineConfigNet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,9 +14,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
@@ -26,30 +26,23 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
    private static final double[] LOWER_BOX = new double[]{0.0D, 16.0D, 0.0D, 16.0D};
    private static final double[] UPPER_BOX = new double[]{0.0D, 16.0D, 0.0D, 14.31D};
 
-   public XiamenTicketMachineBlock(BlockBehaviour.Properties settings) {
+   public XiamenTicketMachineBlock(Properties settings) {
       this(settings, LOWER_BOX, UPPER_BOX, "tooltip.mtrlte.ticket_machine_xiamen");
    }
 
-   // 同一条交互框架，但几何包围盒 / 物品提示换成子类自己的那份（港铁那台 z 只到 15.5）。
-   protected XiamenTicketMachineBlock(BlockBehaviour.Properties settings, double[] lowerBox, double[] upperBox, String tooltipKey) {
+   protected XiamenTicketMachineBlock(Properties settings, double[] lowerBox, double[] upperBox, String tooltipKey) {
       super(settings.lightLevel((state) -> state.hasProperty(UI) && ((XiamenTicketMachineBlock.TicketUi)state.getValue(UI)).poweredOff() ? 0 : screenGlowOf(state)), lowerBox, upperBox, tooltipKey);
-   }
-
-   // 方速界面标题：默认「厦门地铁售票机」，港铁那台覆写。
-   protected String screenTitleKey() {
-      return "screen.mtrlte.ticket_machine";
    }
 
    public static XiamenTicketMachineBlock.TicketUi defaultUi() {
       return FangsuTicketUi.loaded() ? XiamenTicketMachineBlock.TicketUi.FANGSU : XiamenTicketMachineBlock.TicketUi.VANILLA;
    }
 
-   /** 这一格当前的界面模式（通用配置面板 / ctrl+中键复制要用）。 */
-   public XiamenTicketMachineBlock.TicketUi uiOf(BlockState state) {
-      return state.hasProperty(UI) ? (XiamenTicketMachineBlock.TicketUi)state.getValue(UI) : defaultUi();
+   protected String screenTitleKey() {
+      return "screen.mtrlte.ticket_machine";
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       super.createBlockStateDefinition(builder);
       builder.add(new Property[]{UI});
    }
@@ -57,6 +50,10 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
       BlockState placed = super.getStateForPlacement(ctx);
       return placed == null ? null : (BlockState)placed.setValue(UI, defaultUi());
+   }
+
+   public XiamenTicketMachineBlock.TicketUi uiOf(BlockState state) {
+      return state.hasProperty(UI) ? (XiamenTicketMachineBlock.TicketUi)state.getValue(UI) : XiamenTicketMachineBlock.TicketUi.VANILLA;
    }
 
    public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
@@ -68,10 +65,11 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
             if (world.isClientSide) {
                return InteractionResult.SUCCESS;
             } else {
-               // 刷子不再循环三档：跟福州那台一样开统一配置面板（模式在这里选）。
-               if (player instanceof ServerPlayer serverPlayer) {
-                  MachineConfigNet.open(serverPlayer, base);
+               if (player instanceof ServerPlayer) {
+                  ServerPlayer serverPlayer = (ServerPlayer)player;
+                  MachineConfigNet.open(serverPlayer, pos);
                }
+
                return InteractionResult.SUCCESS;
             }
          } else if (((XiamenTicketMachineBlock.TicketUi)state.getValue(UI)).poweredOff()) {
@@ -105,7 +103,8 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
    }
 
    private static void openVanilla(Level world, Player player) {
-      if (player instanceof ServerPlayer serverPlayer) {
+      if (player instanceof ServerPlayer) {
+         ServerPlayer serverPlayer = (ServerPlayer)player;
          PacketTrainDataGuiServer.openTicketMachineScreenS2C(world, serverPlayer);
       }
 
@@ -138,18 +137,18 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
 
       public XiamenTicketMachineBlock.TicketUi next() {
          XiamenTicketMachineBlock.TicketUi var10000;
-         switch (this.ordinal()) {
-            case 0:
-               var10000 = VANILLA;
-               break;
-            case 1:
-               var10000 = ECO;
-               break;
-            case 2:
-               var10000 = FANGSU;
-               break;
-            default:
-               throw new IncompatibleClassChangeError();
+         switch(this.ordinal()) {
+         case 0:
+            var10000 = VANILLA;
+            break;
+         case 1:
+            var10000 = ECO;
+            break;
+         case 2:
+            var10000 = FANGSU;
+            break;
+         default:
+            throw new IncompatibleClassChangeError();
          }
 
          return var10000;

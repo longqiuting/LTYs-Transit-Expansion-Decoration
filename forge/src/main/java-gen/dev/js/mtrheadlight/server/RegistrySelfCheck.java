@@ -5,6 +5,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
@@ -81,7 +82,7 @@ public final class RegistrySelfCheck {
       if (pending != null && !pending.isEmpty()) {
          List<Object> leaked = new ArrayList();
 
-         for(Map.Entry<Object, Object> entry : pending.entrySet()) {
+         for(Entry<Object, Object> entry : pending.entrySet()) {
             Object key = entry.getKey();
             if (!(key instanceof Block)) {
                leaked.add(key);

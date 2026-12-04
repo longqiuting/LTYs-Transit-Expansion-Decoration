@@ -2,6 +2,8 @@ package dev.js.mtrheadlight.pole;
 
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.forge.platform.Net;
+import dev.js.mtrheadlight.forge.platform.Net;
+import dev.js.mtrheadlight.forge.platform.Net;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -10,171 +12,168 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
-/**
- * 柱子颜色通道 {@code mtrlte:pole_color}（Forge / mojmap 版）。
- *
- * <p>包体与 Fabric 侧逐字节一致（kind 字节 + BlockPos + int），传输走 {@link Net} 这个
- * SimpleChannel shim：{@code ServerPlayNetworking} → {@link Net#registerServer} /
- * {@link Net#send}，{@code ClientPlayNetworking} → {@link Net#registerClient} /
- * {@link Net#sendToServer}。
- */
 public final class PoleNet {
+   public static final ResourceLocation ID = new ResourceLocation("mtrlte", "pole_color");
+   public static final byte KIND_OPEN = 0;
+   public static final byte KIND_SET = 1;
+   public static final byte KIND_RESET = 2;
+   public static final byte KIND_SYNC = 3;
+   public static final byte KIND_COPY = 4;
+   private static final int MAX_DISTANCE = 64;
+   private static boolean registered;
 
-    public static final ResourceLocation ID = new ResourceLocation("mtrlte", "pole_color");
+   private PoleNet() {
+   }
 
-    public static final byte KIND_OPEN = 0;
-    public static final byte KIND_SET = 1;
-    public static final byte KIND_RESET = 2;
-    public static final byte KIND_SYNC = 3;
-    public static final byte KIND_COPY = 4;
+   public static void register() {
+      if (!registered) {
+         registered = true;
 
-    private static final int MAX_DISTANCE = 64;
-
-    private static boolean registered;
-
-    private PoleNet() {
-    }
-
-    public static void register() {
-        if (registered) {
-            return;
-        }
-        registered = true;
-        try {
+         try {
             Net.registerServer(ID, (server, player, buf) -> {
-                byte kind;
-                BlockPos pos;
-                int rgb;
-                try {
-                    kind = buf.readByte();
-                    pos = buf.readBlockPos();
-                    rgb = kind == KIND_SET ? buf.readInt() : 0;
-                } catch (Throwable bad) {
-                    return;
-                }
-                server.execute(() -> {
-                    if (kind == KIND_SET) {
-                        applySet(player, pos, rgb);
-                    } else if (kind == KIND_RESET) {
-                        applyReset(player, pos);
-                    } else if (kind == KIND_COPY) {
-                        applyCopy(player, pos);
-                    }
-                });
+               byte kind;
+               BlockPos pos;
+               int rgb;
+               try {
+                  kind = buf.readByte();
+                  pos = buf.readBlockPos();
+                  rgb = kind == 1 ? buf.readInt() : 0;
+               } catch (Throwable var9) {
+                  return;
+               }
+
+               server.execute(() -> {
+                  if (kind == 1) {
+                     applySet(player, pos, rgb);
+                  } else if (kind == 2) {
+                     applyReset(player, pos);
+                  } else if (kind == 4) {
+                     applyCopy(player, pos);
+                  }
+
+               });
             });
-        } catch (Throwable t) {
-            LteLog.LOGGER.warn("[lte] pole colour channel unavailable", t);
-        }
-    }
+         } catch (Throwable var1) {
+            LteLog.LOGGER.warn("[lte] pole colour channel unavailable", var1);
+         }
 
-    public static void sendOpen(ServerPlayer player, BlockPos pos, AmtrPoleBottomBlockEntity pole) {
-        if (player == null || pos == null || pole == null || !Net.canSend(player, ID)) {
-            return;
-        }
-        FriendlyByteBuf buf = Net.buf();
-        buf.writeByte(KIND_OPEN);
-        buf.writeBlockPos(pos);
-        buf.writeInt(pole.isCustomMode() ? AmtrPoleBottomBlockEntity.MODE_CUSTOM
-                : AmtrPoleBottomBlockEntity.MODE_AUTO);
-        buf.writeInt(pole.effectiveColor());
-        Net.send(player, ID, buf);
-    }
+      }
+   }
 
-    public static void sendSync(Level world, BlockPos pos, int mode, int rgb) {
-        if (!(world instanceof ServerLevel serverLevel) || pos == null) {
-            return;
-        }
-        for (ServerPlayer player : Net.tracking(serverLevel, pos)) {
-            if (Net.canSend(player, ID)) {
-                Net.send(player, ID, syncPacket(pos, mode, rgb));
+   public static void sendOpen(ServerPlayer player, BlockPos pos, AmtrPoleBottomBlockEntity pole) {
+      if (player != null && pos != null && pole != null && Net.canSend(player, ID)) {
+         FriendlyByteBuf buf = Net.buf();
+         buf.writeByte(0);
+         buf.writeBlockPos(pos);
+         buf.writeInt(pole.isCustomMode() ? 1 : 0);
+         buf.writeInt(pole.effectiveColor());
+         Net.send(player, ID, buf);
+      }
+   }
+
+   public static void sendSync(Level world, BlockPos pos, int mode, int rgb) {
+      if (world instanceof ServerLevel) {
+         ServerLevel serverWorld = (ServerLevel)world;
+         if (pos != null) {
+            for(ServerPlayer player : Net.tracking(serverWorld, pos)) {
+               if (Net.canSend(player, ID)) {
+                  Net.send(player, ID, syncPacket(pos, mode, rgb));
+               }
             }
-        }
-    }
 
-    public static FriendlyByteBuf syncPacket(BlockPos pos, int mode, int rgb) {
-        FriendlyByteBuf buf = Net.buf();
-        buf.writeByte(KIND_SYNC);
-        buf.writeBlockPos(pos);
-        buf.writeInt(mode);
-        buf.writeInt(rgb & 0xFFFFFF);
-        return buf;
-    }
-
-    public static FriendlyByteBuf setPacket(BlockPos pos, int rgb) {
-        FriendlyByteBuf buf = Net.buf();
-        buf.writeByte(KIND_SET);
-        buf.writeBlockPos(pos);
-        buf.writeInt(rgb & 0xFFFFFF);
-        return buf;
-    }
-
-    public static FriendlyByteBuf resetPacket(BlockPos pos) {
-        FriendlyByteBuf buf = Net.buf();
-        buf.writeByte(KIND_RESET);
-        buf.writeBlockPos(pos);
-        return buf;
-    }
-
-    public static FriendlyByteBuf copyPacket(BlockPos pos) {
-        FriendlyByteBuf buf = Net.buf();
-        buf.writeByte(KIND_COPY);
-        buf.writeBlockPos(pos);
-        return buf;
-    }
-
-    private static void applySet(ServerPlayer player, BlockPos pos, int rgb) {
-        AmtrPoleBottomBlockEntity pole = resolve(player, pos);
-        if (pole == null) {
             return;
-        }
-        pole.setCustomColor(rgb & 0xFFFFFF);
-        LteLog.LOGGER.debug("[lte] pole at {} coloured #{}", pos,
-                String.format("%06X", Integer.valueOf(rgb & 0xFFFFFF)));
-    }
+         }
+      }
 
-    private static void applyReset(ServerPlayer player, BlockPos pos) {
-        AmtrPoleBottomBlockEntity pole = resolve(player, pos);
-        if (pole == null) {
-            return;
-        }
-        pole.resetToStationColor();
-    }
+   }
 
-    /** 服务端：ctrl+中键复制属性 → 写进主手那堆柱底物品的 NBT，然后刷一次容器。 */
-    private static void applyCopy(ServerPlayer player, BlockPos pos) {
-        AmtrPoleBottomBlockEntity pole = resolve(player, pos);
-        if (pole == null) {
-            return;
-        }
-        ItemStack held = player.getMainHandItem();
-        if (!(held.getItem() instanceof AmtrPoleBottomItem)) {
-            return;
-        }
-        PoleItemData.write(held, pole.isCustomMode(), pole.customColor());
-        player.containerMenu.broadcastChanges();
-        player.inventoryMenu.broadcastChanges();
-        String value = pole.isCustomMode()
-                ? "#" + String.format("%06X", Integer.valueOf(pole.customColor()))
-                : Component.translatable("message.mtrlte.amtr_pole.auto").getString();
-        player.displayClientMessage(Component.translatable("message.mtrlte.amtr_pole.copied", value), true);
-        LteLog.LOGGER.debug("[lte] pole at {} copied to {}'s hand", pos, player.getName().getString());
-    }
+   public static FriendlyByteBuf syncPacket(BlockPos pos, int mode, int rgb) {
+      FriendlyByteBuf buf = Net.buf();
+      buf.writeByte(3);
+      buf.writeBlockPos(pos);
+      buf.writeInt(mode);
+      buf.writeInt(rgb & 16777215);
+      return buf;
+   }
 
-    private static AmtrPoleBottomBlockEntity resolve(ServerPlayer player, BlockPos pos) {
-        if (player == null || pos == null) {
+   public static FriendlyByteBuf setPacket(BlockPos pos, int rgb) {
+      FriendlyByteBuf buf = Net.buf();
+      buf.writeByte(1);
+      buf.writeBlockPos(pos);
+      buf.writeInt(rgb & 16777215);
+      return buf;
+   }
+
+   public static FriendlyByteBuf resetPacket(BlockPos pos) {
+      FriendlyByteBuf buf = Net.buf();
+      buf.writeByte(2);
+      buf.writeBlockPos(pos);
+      return buf;
+   }
+
+   public static FriendlyByteBuf copyPacket(BlockPos pos) {
+      FriendlyByteBuf buf = Net.buf();
+      buf.writeByte(4);
+      buf.writeBlockPos(pos);
+      return buf;
+   }
+
+   private static void applySet(ServerPlayer player, BlockPos pos, int rgb) {
+      AmtrPoleBottomBlockEntity pole = resolve(player, pos);
+      if (pole != null) {
+         pole.setCustomColor(rgb & 16777215);
+         LteLog.LOGGER.debug("[lte] pole at {} coloured #{}", pos, String.format("%06X", rgb & 16777215));
+      }
+   }
+
+   private static void applyReset(ServerPlayer player, BlockPos pos) {
+      AmtrPoleBottomBlockEntity pole = resolve(player, pos);
+      if (pole != null) {
+         pole.resetToStationColor();
+      }
+   }
+
+   private static void applyCopy(ServerPlayer player, BlockPos pos) {
+      AmtrPoleBottomBlockEntity pole = resolve(player, pos);
+      if (pole != null) {
+         ItemStack held = player.getMainHandItem();
+         if (held.getItem() instanceof AmtrPoleBottomItem) {
+            PoleItemData.write(held, pole.isCustomMode(), pole.customColor());
+            player.containerMenu.broadcastChanges();
+            player.inventoryMenu.broadcastChanges();
+            player.displayClientMessage(Component.translatable("message.mtrlte.amtr_pole.copied", new Object[]{pole.isCustomMode() ? "#" + String.format("%06X", pole.customColor()) : Component.translatable("message.mtrlte.amtr_pole.auto").getString()}), true);
+            LteLog.LOGGER.debug("[lte] pole at {} copied to {}'s hand", pos, player.getName().getString());
+         }
+      }
+   }
+
+   private static AmtrPoleBottomBlockEntity resolve(ServerPlayer player, BlockPos pos) {
+      if (player != null && pos != null) {
+         Level world = player.level();
+         if (world != null && world.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
+            if (player.blockPosition().distSqr(pos) > 4096.0D) {
+               return null;
+            } else if (!(world.getBlockState(pos).getBlock() instanceof AmtrPoleBottomBlock)) {
+               return null;
+            } else {
+               BlockEntity var4 = world.getBlockEntity(pos);
+               AmtrPoleBottomBlockEntity var10000;
+               if (var4 instanceof AmtrPoleBottomBlockEntity) {
+                  AmtrPoleBottomBlockEntity pole = (AmtrPoleBottomBlockEntity)var4;
+                  var10000 = pole;
+               } else {
+                  var10000 = null;
+               }
+
+               return var10000;
+            }
+         } else {
             return null;
-        }
-        Level world = player.level();
-        if (world == null || !world.hasChunkAt(pos)) {
-            return null;
-        }
-        if (player.blockPosition().distSqr(pos) > (double) MAX_DISTANCE * MAX_DISTANCE) {
-            return null;
-        }
-        if (!(world.getBlockState(pos).getBlock() instanceof AmtrPoleBottomBlock)) {
-            return null;
-        }
-        return world.getBlockEntity(pos) instanceof AmtrPoleBottomBlockEntity pole ? pole : null;
-    }
+         }
+      } else {
+         return null;
+      }
+   }
 }

@@ -1,4 +1,3 @@
-// 地区标志块的客户端接线（Forge 侧）：三张挖空的 logo 贴图必须挂 cutout 渲染层。
 package dev.js.mtrheadlight.region;
 
 import dev.js.mtrheadlight.LteLog;
@@ -7,24 +6,22 @@ import dev.js.mtrheadlight.forge.platform.Layers;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.level.block.Block;
 
-/** 福州 / 深圳（新旧）/ 港铁 / 地铁公司 / 九广铁路标志块：透明 logo 贴图走 cutout，否则整面被底色糊满。 */
 public final class RegionalLogosClient implements ClientInit {
+   public void onInitializeClient() {
+      for(Block block : RegionalLogos.all()) {
+         put(block, "regional logo");
+      }
 
-    @Override
-    public void onInitializeClient() {
-        for (final Block block : RegionalLogos.all()) {
-            put(block, "regional logo");
-        }
-    }
+   }
 
-    private static void put(final Block block, final String what) {
-        if (block == null) {
-            return;
-        }
-        try {
+   private static void put(Block block, String what) {
+      if (block != null) {
+         try {
             Layers.put(block, RenderType.cutout());
-        } catch (final Throwable t) {
-            LteLog.LOGGER.warn("[lte] could not set the cutout layer for the {} block", what, t);
-        }
-    }
+         } catch (Throwable var3) {
+            LteLog.LOGGER.warn("[lte] could not set the cutout layer for the {} block", what, var3);
+         }
+
+      }
+   }
 }

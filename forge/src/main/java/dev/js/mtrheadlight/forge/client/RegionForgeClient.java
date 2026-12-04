@@ -33,23 +33,9 @@ public final class RegionForgeClient {
     }
 
     public static void init(final IEventBus modBus) {
-        modBus.addListener(EventPriority.NORMAL, RegionForgeClient::onRegisterBlockColours);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(RegionForgeClient::onInteractionKey);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(RegionForgeClient::onClientTick);
         Net.onDisconnect(RegionForgeClient::clearCaches);
-    }
-
-    /** 马赛克瓷砖：每个 tintindex = 一块小瓷砖，颜色从方块实体里取。 */
-    private static void onRegisterBlockColours(final RegisterColorHandlersEvent.Block event) {
-        try {
-            final Block block = HkMosaicTiles.block();
-            if (block != null) {
-                event.getBlockColors().register(MosaicClient::tint, block);
-                LteLog.LOGGER.info("[lte] mosaic tile tint provider registered");
-            }
-        } catch (final Throwable t) {
-            LteLog.LOGGER.warn("[lte] mosaic colour provider unavailable", t);
-        }
     }
 
     /**

@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.xiamen.dep;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.math.Axis;
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.client.RenderDistance;
@@ -11,7 +12,7 @@ import dev.js.mtrheadlight.rawmodel.RawModelRenderer;
 import mtr.mappings.BlockEntityRendererMapper;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -38,7 +39,7 @@ public class DepOnWallRenderer extends BlockEntityRendererMapper<DepOnWallBlockE
       return RenderDistance.inRange(entity, cameraPos);
    }
 
-   public DepOnWallRenderer(BlockEntityRendererProvider.Context context) {
+   public DepOnWallRenderer(Context context) {
       super(context.getBlockEntityRenderDispatcher());
    }
 
@@ -109,7 +110,7 @@ public class DepOnWallRenderer extends BlockEntityRendererMapper<DepOnWallBlockE
       matrices.mulPose(Axis.YN.rotationDegrees((float)DepOnWallBlock.blockRotation(facing)));
       matrices.translate(0.0F, 0.0F, 0.2475F);
       Matrix4f basis = screenBasis();
-      PoseStack.Pose entry = matrices.last();
+      Pose entry = matrices.last();
       entry.pose().mul(basis);
       entry.normal().mul(new Matrix3f(basis));
       float scale = 0.0078125F;
@@ -127,7 +128,7 @@ public class DepOnWallRenderer extends BlockEntityRendererMapper<DepOnWallBlockE
 
    private static void drawScreen(PoseStack matrices, MultiBufferSource vertexConsumers) {
       VertexConsumer buffer = vertexConsumers.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE));
-      PoseStack.Pose entry = matrices.last();
+      Pose entry = matrices.last();
       Matrix4f position = entry.pose();
       Matrix3f normal = entry.normal();
       float halfWidth = 48.0F;
@@ -150,7 +151,7 @@ public class DepOnWallRenderer extends BlockEntityRendererMapper<DepOnWallBlockE
          float left = -width * 0.5F;
          float top = -height * 0.5F;
          VertexConsumer buffer = vertexConsumers.getBuffer(RenderType.entityTranslucentEmissive(LED_TEXTURE));
-         PoseStack.Pose entry = matrices.last();
+         Pose entry = matrices.last();
          DepOnWallDigits.draw(buffer, entry.pose(), entry.normal(), display.text(), left, top, height, display.overdue() ? -65536 : -16718218);
       }
    }

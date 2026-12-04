@@ -12,9 +12,9 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -28,7 +28,7 @@ public class EyecandyBlock extends Block implements EntityBlock {
    private final VoxelShape[] shapes;
    private final boolean collides;
 
-   public EyecandyBlock(BlockBehaviour.Properties settings, EyecandyEntry entry, List<double[]> boxes, boolean collides) {
+   public EyecandyBlock(Properties settings, EyecandyEntry entry, List<double[]> boxes, boolean collides) {
       super(entry.glow() > 0 ? settings.lightLevel((state) -> entry.glow()) : settings);
       this.entry = entry;
       this.collides = collides;
@@ -69,7 +69,7 @@ public class EyecandyBlock extends Block implements EntityBlock {
       return this.shapes[blockRotation(facing) / 90];
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       super.createBlockStateDefinition(builder);
       builder.add(new Property[]{FACING});
    }
@@ -138,23 +138,23 @@ public class EyecandyBlock extends Block implements EntityBlock {
 
    public static int blockRotation(Direction direction) {
       short var10000;
-      switch (direction) {
-         case EAST:
-            var10000 = 90;
-            break;
-         case SOUTH:
-            var10000 = 180;
-            break;
-         case WEST:
-            var10000 = 270;
-            break;
-         case NORTH:
-         case UP:
-         case DOWN:
-            var10000 = 0;
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(direction) {
+      case EAST:
+         var10000 = 90;
+         break;
+      case SOUTH:
+         var10000 = 180;
+         break;
+      case WEST:
+         var10000 = 270;
+         break;
+      case NORTH:
+      case UP:
+      case DOWN:
+         var10000 = 0;
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;

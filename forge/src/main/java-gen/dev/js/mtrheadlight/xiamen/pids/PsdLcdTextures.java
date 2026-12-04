@@ -11,7 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 
-final class PsdLcdTextures {
+public final class PsdLcdTextures {
    private static final long TTL_MS = 30000L;
    private static final Map<String, PsdLcdTextures.Entry> ENTRIES = new HashMap();
    private static boolean warned;
@@ -98,13 +98,13 @@ final class PsdLcdTextures {
 
    }
 
-   static void sweep() {
+   public static void sweep() {
       if (!ENTRIES.isEmpty()) {
          long now = System.currentTimeMillis();
-         Iterator<Map.Entry<String, PsdLcdTextures.Entry>> it = ENTRIES.entrySet().iterator();
+         Iterator<java.util.Map.Entry<String, PsdLcdTextures.Entry>> it = ENTRIES.entrySet().iterator();
 
          while(it.hasNext()) {
-            PsdLcdTextures.Entry entry = (PsdLcdTextures.Entry)((Map.Entry)it.next()).getValue();
+            PsdLcdTextures.Entry entry = (PsdLcdTextures.Entry)((java.util.Map.Entry)it.next()).getValue();
             if (now - entry.lastUse > 30000L) {
                it.remove();
                destroy(entry);
@@ -132,7 +132,7 @@ final class PsdLcdTextures {
 
    }
 
-   static void clear() {
+   public static void clear() {
       for(PsdLcdTextures.Entry entry : ENTRIES.values()) {
          destroy(entry);
       }

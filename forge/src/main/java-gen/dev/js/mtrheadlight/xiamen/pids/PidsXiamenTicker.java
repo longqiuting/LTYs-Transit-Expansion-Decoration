@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
@@ -76,11 +76,11 @@ public final class PidsXiamenTicker {
       override = null;
    }
 
-   public static void draw(PoseStack matrices, Font textRenderer, MultiBufferSource.BufferSource immediate, PidsXiamenLayout.Rect bar, float sizeRatio, long gameTick) {
+   public static void draw(PoseStack matrices, Font textRenderer, BufferSource immediate, PidsXiamenLayout.Rect bar, float sizeRatio, long gameTick) {
       draw(matrices, textRenderer, immediate, bar, sizeRatio, gameTick, (List<PidsXiamenTicker.Message>)null);
    }
 
-   public static void draw(PoseStack matrices, Font textRenderer, MultiBufferSource.BufferSource immediate, PidsXiamenLayout.Rect bar, float sizeRatio, long gameTick, List<PidsXiamenTicker.Message> messages) {
+   public static void draw(PoseStack matrices, Font textRenderer, BufferSource immediate, PidsXiamenLayout.Rect bar, float sizeRatio, long gameTick, List<PidsXiamenTicker.Message> messages) {
       List<PidsXiamenTicker.Message> list = messages != null && !messages.isEmpty() ? messages : messages();
       if (!list.isEmpty() && bar != null) {
          float sizePx = sizePx(bar, sizeRatio);

@@ -4,11 +4,19 @@ import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.clock.ClockObjects;
 import dev.js.mtrheadlight.decor.DecorBlocks;
 import dev.js.mtrheadlight.decor.DecorConfig;
+import dev.js.mtrheadlight.decor.GenericDecorOrder;
 import dev.js.mtrheadlight.decor.LtedCoreItems;
 import dev.js.mtrheadlight.decor.RccPlatforms;
 import dev.js.mtrheadlight.logo.LogoObjects;
+import dev.js.mtrheadlight.pole.PoleBlocks;
 import dev.js.mtrheadlight.railing.RailingGlassBlocks;
 import dev.js.mtrheadlight.railing.RailingWallBlocks;
+import dev.js.mtrheadlight.region.RegionalLogos;
+import dev.js.mtrheadlight.region.RegionalMachines;
+import dev.js.mtrheadlight.region.RegionalTabs;
+import dev.js.mtrheadlight.region.fuzhou.FuzhouMachines;
+import dev.js.mtrheadlight.region.hk.HkDestinationLights;
+import dev.js.mtrheadlight.region.hk.HkMosaicTiles;
 import dev.js.mtrheadlight.security.SecurityObjects;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import dev.js.mtrheadlight.xiamen.charger.ChargerObjects;
@@ -16,6 +24,8 @@ import dev.js.mtrheadlight.xiamen.dep.DepOnRoofObjects;
 import dev.js.mtrheadlight.xiamen.dep.DepOnWallObjects;
 import dev.js.mtrheadlight.xiamen.dep.DepPoleObjects;
 import dev.js.mtrheadlight.xiamen.drinks.DrinksMachineObjects;
+import dev.js.mtrheadlight.xiamen.esb.XiamenEsbObjects;
+import dev.js.mtrheadlight.xiamen.exit.ExitSignObjects;
 import dev.js.mtrheadlight.xiamen.eyecandy.EyecandyBlocks;
 import dev.js.mtrheadlight.xiamen.fangsu.FangsuPsdBlocks;
 import dev.js.mtrheadlight.xiamen.machine.XiamenMachines;
@@ -23,6 +33,7 @@ import dev.js.mtrheadlight.xiamen.pids.PidsAdSetNet;
 import dev.js.mtrheadlight.xiamen.pids.PidsXiamenNet;
 import dev.js.mtrheadlight.xiamen.pids.PidsXiamenObjects;
 import dev.js.mtrheadlight.xiamen.pids.PsdLcdObjects;
+import dev.js.mtrheadlight.xiamen.psl.PslObjects;
 import dev.js.mtrheadlight.xiamen.sign.StationSignObjects;
 import dev.js.mtrheadlight.xiamen.sign.WallSignObjects;
 import dev.js.mtrheadlight.xiamen.ticket.XiamenTicketGates;
@@ -37,23 +48,22 @@ public final class LteServerDecor implements CommonInit {
       }
 
       blockModule("xiamen objects", XiamenObjects::register);
-      // 厦门地铁紧急停车按钮（贴墙一格薄片，右键播发车铃）。
-      blockModule("xiamen emergency button", dev.js.mtrheadlight.xiamen.esb.XiamenEsbObjects::register);
-      // 厦门地铁屏蔽门 PSL（就地控制盘：隔离/复位 + 开关整个站台的门）。
-      blockModule("xiamen psl", dev.js.mtrheadlight.xiamen.psl.PslObjects::register);
-      blockModule("xiamen exit sign", dev.js.mtrheadlight.xiamen.exit.ExitSignObjects::register);
-      blockModule("regional tabs", dev.js.mtrheadlight.region.RegionalTabs::register);
-      blockModule("regional logo blocks", dev.js.mtrheadlight.region.RegionalLogos::register);
-      blockModule("fuzhou ticket machine", dev.js.mtrheadlight.region.fuzhou.FuzhouMachines::register);
-      blockModule("hk destination light", dev.js.mtrheadlight.region.hk.HkDestinationLights::register);
-      blockModule("hk mosaic tile", dev.js.mtrheadlight.region.hk.HkMosaicTiles::register);
+      blockModule("xiamen emergency button", XiamenEsbObjects::register);
+      blockModule("xiamen psl", PslObjects::register);
+      blockModule("xiamen exit sign", ExitSignObjects::register);
+      blockModule("regional tabs", RegionalTabs::register);
+      blockModule("regional logo blocks", RegionalLogos::register);
+      blockModule("fuzhou ticket machine", FuzhouMachines::register);
+      blockModule("hk destination light", HkDestinationLights::register);
+      blockModule("hk mosaic tile", HkMosaicTiles::register);
       blockModule("logo blocks", LogoObjects::register);
-      module("lted dashboard item", LtedCoreItems::register);
       blockModule("wall sign blocks", WallSignObjects::register);
       blockModule("railing wall", RailingWallBlocks::register);
       blockModule("railing glass", RailingGlassBlocks::register);
       blockModule("decor blocks", DecorBlocks::register);
+      blockModule("amtr pole blocks", PoleBlocks::register);
       blockModule("rcc platforms", RccPlatforms::register);
+      module("lted dashboard item", LtedCoreItems::register);
       blockModule("xiamen pids blocks", PidsXiamenObjects::register);
       blockModule("psd lcd block", PsdLcdObjects::register);
       module("xiamen pids channel", PidsXiamenNet::registerServer);
@@ -63,10 +73,9 @@ public final class LteServerDecor implements CommonInit {
       blockModule("dep pole block", DepPoleObjects::register);
       blockModule("station sign blocks", StationSignObjects::register);
       module("core tab order", LogoObjects::pinCoreTabOrder);
-      module("regional tab order", dev.js.mtrheadlight.region.RegionalLogos::pinRegionalTabOrder);
-      module("lted dashboard tab", LtedCoreItems::pinToolsTabOrder);
+      module("regional tab order", RegionalLogos::pinRegionalTabOrder);
       blockModule("xiamen ticket / balance machines", XiamenMachines::register);
-      blockModule("mtr hk ticket machine", dev.js.mtrheadlight.region.RegionalMachines::register);
+      blockModule("mtr hk ticket machine", RegionalMachines::register);
       blockModule("power bank charger", ChargerObjects::register);
       blockModule("drinks machine", DrinksMachineObjects::register);
       blockModule("security blocks", SecurityObjects::register);
@@ -74,6 +83,7 @@ public final class LteServerDecor implements CommonInit {
       blockModule("xiamen ticket gates", XiamenTicketGates::register);
       blockModule("xiamen eyecandy decorations", EyecandyBlocks::register);
       blockModule("fangsu psd doors", FangsuPsdBlocks::register);
+      module("generic decor order", GenericDecorOrder::pin);
    }
 
    static void module(String name, Runnable body) {

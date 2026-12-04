@@ -70,6 +70,14 @@ const TABLE = [
   { rel: 'dev/js/mtrheadlight/xiamen/charger/PowerBankItem.java', re: /\bisDamaged\b/g, to: 'isDamagedTag', why: 'static isDamaged 与 IForgeItem.isDamaged 冲突，改名保语义' },
   { rel: 'dev/js/mtrheadlight/xiamen/charger/ChargerBlock.java', from: 'PowerBankItem.isDamaged(', to: 'PowerBankItem.isDamagedTag(', why: '跟随 isDamaged 改名' },
 
+  // --- fernflower 丢掉空 catch：try 块后直接接 }，javac 报「'try' 缺少 'catch'/'finally'」---
+  {
+    rel: 'dev/js/mtrheadlight/xiamen/psl/PslAdapters.java',
+    re: /try \{\r?\n(\s*)return c\.getDeclaredField\(name\);\r?\n(\s*)\}\r?\n(\s*)\}\r?\n\r?\n(\s*)return null;/,
+    to: 'try {\n$1return c.getDeclaredField(name);\n$1} catch (NoSuchFieldException ignored) {\n$1   // 往父类找\n$2}\n$3}\n\n$4return null;',
+    why: '空 catch 被丢（try 后无 catch）→ 补 NoSuchFieldException',
+  },
+
   // --- yarn 名残留：这些类的 createBlockEntity 要保留（MTR 的抽象方法），另补 newBlockEntity 桥 ---
 ];
 

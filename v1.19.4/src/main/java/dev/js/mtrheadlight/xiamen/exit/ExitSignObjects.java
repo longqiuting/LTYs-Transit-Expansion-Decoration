@@ -37,7 +37,7 @@ public final class ExitSignObjects {
         final BlockItem item = new BlockItem(BLOCK, new Item.Settings());
         Registry.register(Registries.ITEM, id, item);
         try {
-            ItemGroupEvents.modifyEntriesEvent(dev.js.mtrheadlight.xiamen.XiamenObjects.CORE_TAB_ID)
+            ItemGroupEvents.modifyEntriesEvent(dev.js.mtrheadlight.xiamen.XiamenObjects.GENERIC_DECOR_TAB_ID)
                     .register(entries -> entries.add(item));
         } catch (final Throwable t) {
             LteLog.LOGGER.warn("[lte] exit sign not added to the Xiamen tab", t);

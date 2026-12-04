@@ -105,7 +105,7 @@ public final class WallSignObjects {
         // 页签里实际的先后由两个 pin 方法决定。
         final Entry xiamen = add("wall_sign_xiamen", "xiamen_logo", XiamenObjects.CORE_TAB_ID);
         final Entry jiaomei = add("wall_sign_jiaomei", "jiaomei_logo", XiamenObjects.CORE_TAB_ID);
-        final Entry lte = add("wall_sign_lte", "lte_logo", XiamenObjects.CORE_TAB_ID);
+        final Entry lte = add("wall_sign_lte", "lte_logo", XiamenObjects.GENERIC_DECOR_TAB_ID);
         final Entry fuzhou = add("wall_sign_fuzhou", "fuzhou_logo",
                 dev.js.mtrheadlight.region.RegionalTabs.FUZHOU_TAB_ID);
         final Entry shenzhen = add("wall_sign_shenzhen", "shenzhen_logo",

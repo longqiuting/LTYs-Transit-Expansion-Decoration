@@ -155,35 +155,35 @@ public final class DepOnWallOrient {
             }
 
             DepOnWallOrient.Mode var10000;
-            switch (key) {
-               case "none":
-               case "off":
-               case "base":
-               case "normal":
-               case "default":
-                  var10000 = NORMAL;
-                  break;
-               case "x":
-               case "h":
-               case "horizontal":
-               case "mirror_x":
-                  var10000 = MIRROR;
-                  break;
-               case "y":
-               case "v":
-               case "vertical":
-               case "flip_y":
-               case "flipy":
-                  var10000 = FLIP_Y;
-                  break;
-               case "180":
-               case "rot180":
-               case "rotate180":
-               case "both":
-                  var10000 = ROTATE;
-                  break;
-               default:
-                  var10000 = null;
+            switch(key) {
+            case "none":
+            case "off":
+            case "base":
+            case "normal":
+            case "default":
+               var10000 = NORMAL;
+               break;
+            case "x":
+            case "h":
+            case "horizontal":
+            case "mirror_x":
+               var10000 = MIRROR;
+               break;
+            case "y":
+            case "v":
+            case "vertical":
+            case "flip_y":
+            case "flipy":
+               var10000 = FLIP_Y;
+               break;
+            case "180":
+            case "rot180":
+            case "rotate180":
+            case "both":
+               var10000 = ROTATE;
+               break;
+            default:
+               var10000 = null;
             }
 
             return var10000;

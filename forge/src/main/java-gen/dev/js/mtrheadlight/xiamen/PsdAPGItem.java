@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 public class PsdAPGItem extends BlockItem {
    private final PsdAPGItem.Kind kind;
 
-   public PsdAPGItem(Block block, PsdAPGItem.Kind kind, Item.Properties settings) {
+   public PsdAPGItem(Block block, PsdAPGItem.Kind kind, Properties settings) {
       super(block, settings);
       this.kind = kind;
    }
@@ -55,8 +55,6 @@ public class PsdAPGItem extends BlockItem {
          return InteractionResult.SUCCESS;
       }
    }
-
-   // 物品 tooltip 已按需求整组删除（屏蔽门 / 玻璃 / 端部 / 半高 APG 一律不再加提示行）。
 
    public static boolean blocksNotReplaceable(UseOnContext context, int width, int height, Block blacklistBlock) {
       Direction facing = context.getHorizontalDirection();

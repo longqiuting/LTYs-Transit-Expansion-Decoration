@@ -27,7 +27,7 @@ public final class LogoObjects {
    private static Item lteItem;
    private static Item jiaomeiItem;
    private static boolean registered;
-   private static final List<ResourceLocation> CORE_TAB_FRONT = List.of(LTE_ID, new ResourceLocation("mtrlte", "wall_sign_lte"), XiamenObjects.LOGO_ID, JIAOMEI_ID, new ResourceLocation("mtrlte", "wall_sign_xiamen"), new ResourceLocation("mtrlte", "wall_sign_jiaomei"), new ResourceLocation("mtrlte", "station_sign_wall_xiamen"), new ResourceLocation("mtrlte", "station_sign_pole_xiamen"), new ResourceLocation("mtrlte", "station_sign_wall_jiaomei"), new ResourceLocation("mtrlte", "station_sign_pole_jiaomei"));
+   private static final List<ResourceLocation> CORE_TAB_FRONT = List.of(XiamenObjects.LOGO_ID, JIAOMEI_ID, new ResourceLocation("mtrlte", "wall_sign_xiamen"), new ResourceLocation("mtrlte", "wall_sign_jiaomei"), new ResourceLocation("mtrlte", "station_sign_wall_xiamen"), new ResourceLocation("mtrlte", "station_sign_pole_xiamen"), new ResourceLocation("mtrlte", "station_sign_wall_jiaomei"), new ResourceLocation("mtrlte", "station_sign_pole_jiaomei"));
    private static final List<ResourceLocation> CORE_TAB_TAIL = List.of();
 
    private LogoObjects() {
@@ -58,16 +58,20 @@ public final class LogoObjects {
          jiaomeiItem = registerItem(JIAOMEI_ID, jiaomeiLogo);
 
          try {
+            Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> {
+               List<ItemStack> stacks = entries.getDisplayStacks();
+               stacks.removeIf((s) -> s.is(lteItem));
+               stacks.add(0, new ItemStack(lteItem));
+            });
             Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> {
                Item xiamenItem = XiamenObjects.logo().asItem();
                List<ItemStack> stacks = entries.getDisplayStacks();
-               stacks.removeIf((s) -> s.is(xiamenItem) || s.is(jiaomeiItem) || s.is(lteItem));
+               stacks.removeIf((s) -> s.is(xiamenItem) || s.is(jiaomeiItem));
                stacks.add(0, new ItemStack(jiaomeiItem));
                stacks.add(0, new ItemStack(xiamenItem));
-               stacks.add(0, new ItemStack(lteItem));
             });
          } catch (Throwable var1) {
-            LteLog.LOGGER.warn("[lte] logo blocks: could not add the core tab entries", var1);
+            LteLog.LOGGER.warn("[lte] logo blocks: could not add the creative tab entries", var1);
          }
 
          LteLog.LOGGER.info("[lte] logo blocks: {} / {}", LTE_ID, JIAOMEI_ID);
@@ -127,6 +131,6 @@ public final class LogoObjects {
    }
 
    private static Item registerItem(ResourceLocation id, LogoBlock block) {
-      return (Item)Reg.item(id, new BlockItem(block, new Item.Properties()));
+      return (Item)Reg.item(id, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
    }
 }

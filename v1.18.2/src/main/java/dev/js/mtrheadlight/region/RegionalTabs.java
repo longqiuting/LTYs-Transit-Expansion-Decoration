@@ -20,9 +20,9 @@ import net.minecraft.util.Identifier;
  * {@code ItemGroupEvents.modifyEntriesEvent} 往里加。
  *
  * <h2>顺序</h2>
- * <p>三个页签按用户点名的顺序注册：<b>福州 → 深圳 → 香港</b>。创造菜单里的页签顺序 = 注册顺序，
- * 而 {@code LteServerDecor} 把本模块紧排在「厦门风格物件」之后，所以四条地铁风格页签
- * （厦门 / 福州 / 深圳 / 香港）在创造菜单里是<b>连续</b>的一段。
+ * <p>三个页签按创造菜单里要的顺序注册：<b>深圳 → 福州 → 香港</b>。创造菜单里的页签顺序 = 注册顺序，
+ * 而 {@code Lted1182} 把本模块排在「厦门风格物件 / 通用装饰物件」之后，所以地铁风格页签
+ * （厦门 → 通用装饰 → 深圳 → 福州 → 香港）在创造菜单里是<b>连续</b>的一段。
  *
  * <h2>各页签里放什么</h2>
  * <ul>
@@ -63,12 +63,12 @@ public final class RegionalTabs {
         // 图标物品先注册：页签的 icon supplier 是延迟求值的，但物品必须是已注册的条目。
         TabIcons.register();
 
-        register(FUZHOU_TAB_ID, "itemGroup.mtrlte.fuzhou", TabIcons.fuzhou());
         register(SHENZHEN_TAB_ID, "itemGroup.mtrlte.shenzhen", TabIcons.shenzhen());
+        register(FUZHOU_TAB_ID, "itemGroup.mtrlte.fuzhou", TabIcons.fuzhou());
         register(MTR_HK_TAB_ID, "itemGroup.mtrlte.mtr_hk", TabIcons.mtrHk());
 
         LteLog.LOGGER.info("[lte] regional tabs: {} / {} / {}",
-                FUZHOU_TAB_ID, SHENZHEN_TAB_ID, MTR_HK_TAB_ID);
+                SHENZHEN_TAB_ID, FUZHOU_TAB_ID, MTR_HK_TAB_ID);
     }
 
     private static void register(final Identifier id, final String titleKey,

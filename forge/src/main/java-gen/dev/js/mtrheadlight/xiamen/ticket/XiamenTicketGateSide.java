@@ -9,9 +9,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -25,7 +25,7 @@ public class XiamenTicketGateSide extends Block implements EntityBlock {
    private static final double COLLISION_TOP = 24.0D;
    private final String rawModel;
 
-   public XiamenTicketGateSide(BlockBehaviour.Properties settings, String rawModel) {
+   public XiamenTicketGateSide(Properties settings, String rawModel) {
       super(settings);
       this.rawModel = rawModel;
       this.registerDefaultState((BlockState)((BlockState)this.stateDefinition.any()).setValue(FACING, Direction.NORTH));
@@ -39,7 +39,7 @@ public class XiamenTicketGateSide extends Block implements EntityBlock {
       return sideFacing.getClockWise();
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{FACING});
    }
 

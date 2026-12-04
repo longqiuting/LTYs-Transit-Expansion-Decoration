@@ -8,6 +8,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import dev.js.mtrheadlight.forge.platform.Reg;
@@ -39,15 +40,15 @@ public final class ClockObjects {
       if (!registered) {
          registered = true;
          clock = (ClockBlock)Reg.block(CLOCK_ID, new ClockBlock());
-         clockItem = (Item)Reg.item(CLOCK_ID, new ClockItem(clock, new Item.Properties()));
-         entityType = (BlockEntityType)Reg.blockEntityType(CLOCK_ID, ClockBlockEntity::new, new Block[]{clock});
+         clockItem = (Item)Reg.item(CLOCK_ID, new ClockItem(clock, new Properties()));
+         entityType = (BlockEntityType)Reg.blockEntityType(CLOCK_ID, ClockBlockEntity::new, clock);
          ClockNet.register();
          ClockGlobalNet.register();
 
          try {
-            Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> entries.method_45421(clockItem));
+            Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> entries.method_45421(clockItem));
          } catch (Throwable var1) {
-            LteLog.LOGGER.warn("[lte] clock could not be added to the core tab", var1);
+            LteLog.LOGGER.warn("[lte] clock could not be added to the generic decor tab", var1);
          }
 
          LteLog.LOGGER.info("[lte] clock: {}", CLOCK_ID);

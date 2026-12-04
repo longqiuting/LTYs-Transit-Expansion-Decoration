@@ -5,8 +5,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import mtr.client.ClientCache;
+import java.util.Map.Entry;
 import mtr.client.ClientData;
+import mtr.client.ClientCache.PlatformRouteDetails;
 import mtr.data.RailwayData;
 import mtr.data.Route;
 import net.minecraft.core.BlockPos;
@@ -62,7 +63,7 @@ public final class XiamenDoorLights {
          if (value == null) {
             String lower = number.toLowerCase(Locale.ROOT);
 
-            for(Map.Entry<String, String> entry : map.entrySet()) {
+            for(Entry<String, String> entry : map.entrySet()) {
                String key = entry.getKey() == null ? "" : ((String)entry.getKey()).trim().toLowerCase(Locale.ROOT);
                if (key.equals(lower) || key.equals(lower + "\u53f7\u7ebf")) {
                   value = (String)entry.getValue();
@@ -90,9 +91,9 @@ public final class XiamenDoorLights {
             try {
                long platformId = RailwayData.getClosePlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE, pos);
                if (platformId != 0L) {
-                  List<ClientCache.PlatformRouteDetails> routes = ClientData.DATA_CACHE.requestPlatformIdToRoutes(platformId);
+                  List<PlatformRouteDetails> routes = ClientData.DATA_CACHE.requestPlatformIdToRoutes(platformId);
                   if (routes != null) {
-                     for(ClientCache.PlatformRouteDetails details : routes) {
+                     for(PlatformRouteDetails details : routes) {
                         if (details != null) {
                            Route route = XiamenRouteStyle.findRoute(platformId, details.routeName);
                            number = XiamenRouteStyle.lineNumber(route, details.routeName);

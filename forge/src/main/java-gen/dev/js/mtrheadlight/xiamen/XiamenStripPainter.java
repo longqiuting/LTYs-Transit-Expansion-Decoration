@@ -11,8 +11,7 @@ import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.font.FontRenderContext;
 import java.awt.geom.AffineTransform;
-import java.awt.geom.Path2D;
-import java.awt.geom.RoundRectangle2D;
+import java.awt.geom.RoundRectangle2D.Float;
 import java.awt.image.BufferedImage;
 import java.util.Locale;
 
@@ -51,7 +50,6 @@ public final class XiamenStripPainter {
    public static final float BADGE_TEXT_RATIO = 0.52F;
    public static final float BADGE_MIN_SCALE = 0.55F;
    public static final float BADGE_AVAIL_RATIO = 0.92F;
-   /** 换乘线路牌宽度硬上限 = 图像宽度的 22%（无编号时牌里是线路名，不许拉成长条）。 */
    public static final float BADGE_MAX_W_RATIO = 0.22F;
    public static final float NAME_MAX_RATIO = 0.095F;
    public static final float NAME_AREA_TOP_RATIO = 0.035F;
@@ -191,7 +189,9 @@ public final class XiamenStripPainter {
                lastNameRotationDeg = 0.0F;
                lastNameReserve = 0;
                int count = model.names.length;
-               boolean flip = model.direction != 0;
+               int arrowDir = model.direction & 3;
+               boolean flip = arrowDir != 2;
+               boolean directional = arrowDir == 1 || arrowDir == 2;
                int current = Math.max(0, Math.min(count - 1, model.currentIndex));
                int lineRgb = model.lineRgb & 16777215;
                String[] names = new String[count];
@@ -204,15 +204,15 @@ public final class XiamenStripPainter {
                   names[i] = model.names[d];
                   namesEn[i] = model.namesEn != null && d < model.namesEn.length ? model.namesEn[d] : "";
                   swaps[i] = dataInterchanges(model, d);
-                  passed[i] = d < current;
+                  passed[i] = directional && d < current;
                }
 
                int currentIndex = flip ? count - 1 - current : current;
-               // 吊板（model.transparent）用透明画布：不预填任何颜色 —— 填黑会在抗锯齿边缘留黑边。
                if (!model.transparent) {
                   g.setColor(Color.WHITE);
                   g.fillRect(0, 0, width, height);
                }
+
                int bandH = Math.max(8, Math.round((float)height * 0.6F));
                int bandTop = (height - bandH) / 2;
                int bandBottom = bandTop + bandH;
@@ -278,22 +278,30 @@ public final class XiamenStripPainter {
                   markR[i] = swaps[i] == null && i == currentIndex ? (float)currentDotDiameter(curD) / 2.0F : visR[i];
                }
 
-               int terminalIndex = flip ? 0 : count - 1;
-               int termX = xs[terminalIndex];
-               int tipInset = Math.max(0, Math.round(visR[terminalIndex]) - 2);
-               int tipX = flip ? termX + tipInset : termX - tipInset;
-               int headBaseX = flip ? tipX + termArrowLen : tipX - termArrowLen;
+               boolean arrowLeft = arrowDir == 1 || arrowDir == 3;
+               boolean arrowRight = arrowDir == 2 || arrowDir == 3;
+               int leftTipInset = Math.max(0, Math.round(visR[0]) - 2);
+               int rightTipInset = Math.max(0, Math.round(visR[count - 1]) - 2);
+               int leftTipX = xs[0] + leftTipInset;
+               int leftBaseX = leftTipX + termArrowLen;
+               int rightTipX = xs[count - 1] - rightTipInset;
+               int rightBaseX = rightTipX - termArrowLen;
                int lineStartX = Math.max(0, Math.round((float)xs[0] - markR[0]) + 2);
                int lineEndX = Math.min(width, Math.round((float)xs[count - 1] + markR[count - 1]) - 2);
-               int lineFrom = flip ? headBaseX : lineStartX;
-               int lineTo = flip ? Math.max(headBaseX + 1, lineEndX) : headBaseX;
-               g.setColor(new Color(10987688));
-               g.fillRect(lineFrom, lineY - lineW / 2, Math.max(1, lineTo - lineFrom), lineW);
-               int curX = xs[currentIndex];
-               int futureA = flip ? lineFrom : Math.min(curX, lineTo);
-               int futureB = flip ? Math.max(curX, lineFrom) : lineTo;
+               int lineFrom = arrowLeft ? leftBaseX : lineStartX;
+               int lineTo = arrowRight ? rightBaseX : lineEndX;
                g.setColor(new Color(lineRgb));
-               g.fillRect(futureA, lineY - lineW / 2, Math.max(1, futureB - futureA), lineW);
+               g.fillRect(lineFrom, lineY - lineW / 2, Math.max(1, lineTo - lineFrom), lineW);
+               if (arrowDir == 1 || arrowDir == 2) {
+                  int curX = xs[currentIndex];
+                  int greyFrom = arrowDir == 1 ? Math.min(Math.max(curX, lineFrom), lineTo) : lineFrom;
+                  int greyTo = arrowDir == 1 ? lineTo : Math.min(Math.max(curX, lineFrom), lineTo);
+                  if (greyTo > greyFrom) {
+                     g.setColor(new Color(10987688));
+                     g.fillRect(greyFrom, lineY - lineW / 2, greyTo - greyFrom, lineW);
+                  }
+               }
+
                int marginV = Math.max(0, (height - bandH) / 2);
                int plateFloorY = bandBottom + Math.round((float)marginV * 0.55F) - Math.max(1, Math.round((float)height * 0.01F));
                int swapDrawn = 0;
@@ -328,7 +336,14 @@ public final class XiamenStripPainter {
                lastInterchangeCount = swapDrawn;
                float belowExtra = namesBelow && plateBottomMax > 0 ? Math.max(0.0F, (float)plateBottomMax - ((float)lineY + maxVisR)) : 0.0F;
                float nameSize = drawNames(g, names, namesEn, xs, visR, currentIndex, passed, lineRgb, nameTop, bandBottom, lineY, step, namesBelow, rightEdge, width, padLeft, belowExtra, nameCap);
-               drawTerminalArrow(g, tipX, headBaseX, lineY, termArrowHalf, lineRgb);
+               if (arrowLeft) {
+                  drawTerminalArrow(g, leftTipX, leftBaseX, lineY, termArrowHalf, lineRgb);
+               }
+
+               if (arrowRight) {
+                  drawTerminalArrow(g, rightTipX, rightBaseX, lineY, termArrowHalf, lineRgb);
+               }
+
                lastBandH = bandH;
                lastLineW = lineW;
                lastCircle = Math.round(circle);
@@ -438,7 +453,7 @@ public final class XiamenStripPainter {
 
       int maxByEdge = Math.max(18, 2 * (Math.min(cx, width - cx) - 2));
       int maxByStep = Math.max(18, Math.round(step * 1.5F));
-      int maxW = Math.max(18, Math.min(Math.min(maxByEdge, maxByStep), Math.round((float)width * BADGE_MAX_W_RATIO)));
+      int maxW = Math.max(18, Math.min(Math.min(maxByEdge, maxByStep), Math.round((float)width * 0.22F)));
       String cn = plateCjk(swap);
       String en = plateEn(swap);
       float cjkSize = 0.0F;
@@ -469,7 +484,7 @@ public final class XiamenStripPainter {
          drawSwapBody(g, cx, lineY, ringRgb, swapRgb, ringD, (float)plateTop - 2.0F);
          if (plateW > 0 && plateH > 0) {
             g.setColor(new Color(swapRgb));
-            g.fill(new RoundRectangle2D.Float((float)px, (float)plateTop, (float)plateW, (float)plateH, (float)plateH * 0.34F, (float)plateH * 0.34F));
+            g.fill(new Float((float)px, (float)plateTop, (float)plateW, (float)plateH, (float)plateH * 0.34F, (float)plateH * 0.34F));
             g.setColor(new Color(contrastText(swapRgb), true));
             if (!cn.isEmpty()) {
                Font cjkFont = font().deriveFont(1, cjkSize);
@@ -524,16 +539,21 @@ public final class XiamenStripPainter {
       g.setColor(new Color(ringRgb));
       g.fill(annularSector((float)cx, cy, rOut, rIn, 30.0F, 150.0F));
       arrowHead(g, (float)cx, cy, rOut, rIn, 150.0F, ringRgb);
+      drawSwapTail(g, cx, cy, rOut, ringD, tipY, swapRgb);
+   }
+
+   private static void drawSwapTail(Graphics2D g, int cx, float cy, float rOut, int ringD, float tipY, int rgb) {
+      float thick = (float)ringD * 0.2F;
       float tailW = (float)ringD * 0.24F;
       float shaftTop = cy + rOut - thick * 0.45F;
       float tailHead = Math.min((float)ringD * 0.24F, Math.max(3.0F, (tipY - shaftTop) * 0.42F));
       float headBaseY = tipY - tailHead;
       if (headBaseY > shaftTop + 1.0F) {
-         g.setColor(new Color(swapRgb));
+         g.setColor(new Color(rgb));
          g.fillRect(Math.round((float)cx - tailW / 2.0F), Math.round(shaftTop), Math.max(1, Math.round(tailW)), Math.max(1, Math.round(headBaseY - shaftTop)));
          g.fillPolygon(new int[]{Math.round((float)cx - tailW / 2.0F), Math.round((float)cx + tailW / 2.0F), cx}, new int[]{Math.round(headBaseY), Math.round(headBaseY), Math.round(tipY)}, 3);
       } else if (tipY > shaftTop) {
-         g.setColor(new Color(swapRgb));
+         g.setColor(new Color(rgb));
          g.fillRect(Math.round((float)cx - tailW / 2.0F), Math.round(shaftTop), Math.max(1, Math.round(tailW)), Math.max(1, Math.round(tipY - shaftTop)));
       }
 
@@ -592,7 +612,7 @@ public final class XiamenStripPainter {
             int w = Math.max(4, Math.round(fit.widths[i]));
             int rgb = grey ? 10395294 : swaps[i].rgb & 16777215;
             g.setColor(new Color(rgb));
-            g.fill(new RoundRectangle2D.Float((float)x, (float)top, (float)w, (float)badgeH, (float)badgeH * 0.34F, (float)badgeH * 0.34F));
+            g.fill(new Float((float)x, (float)top, (float)w, (float)badgeH, (float)badgeH * 0.34F, (float)badgeH * 0.34F));
             String label = labels[i];
             if (!label.isEmpty()) {
                int inner = Math.max(2, w - Math.round((float)badgeH * 0.3F * fit.scale * 2.0F));
@@ -647,9 +667,9 @@ public final class XiamenStripPainter {
       }
    }
 
-   private static Path2D.Float annularSector(float cx, float cy, float rOut, float rIn, float a1, float a2) {
+   private static java.awt.geom.Path2D.Float annularSector(float cx, float cy, float rOut, float rIn, float a1, float a2) {
       int steps = 28;
-      Path2D.Float path = new Path2D.Float();
+      java.awt.geom.Path2D.Float path = new java.awt.geom.Path2D.Float();
 
       for(int i = 0; i <= 28; ++i) {
          double a = Math.toRadians((double)(a1 + (a2 - a1) * (float)i / 28.0F));
@@ -962,7 +982,7 @@ public final class XiamenStripPainter {
       f.s = s;
       float clr = Math.max(8.0F, Math.min(12.0F, s * 0.35F));
       f.clr = clr;
-      float runAvailV = c.namesBelow ? Float.MAX_VALUE : (c.lineY - radius - clr - s * 0.2F - c.nameTop) / (float)DIAG;
+      float runAvailV = c.namesBelow ? java.lang.Float.MAX_VALUE : (c.lineY - radius - clr - s * 0.2F - c.nameTop) / (float)DIAG;
       float runAvailH = c.namesBelow ? (float)c.rightEdge - 6.0F - (float)c.firstTextX : ((float)c.rightEdge - 6.0F - (float)c.firstTextX) / (float)DIAG;
       float runAll = Math.min(runAvailV, runAvailH);
       boolean showEn = hasEn;
@@ -1087,12 +1107,6 @@ public final class XiamenStripPainter {
       return new Font("SansSerif", 1, 100);
    }
 
-   /**
-    * 中英同串拆分：{@code 单轨线||Monorail} 与 {@code 单轨线 monorail line} 都要能拆。
-    * 先按 MTR 的 | / || 切；没有竖线时取「最后一个中文字符之后」的英文尾段。
-    *
-    * @return {中文段, 英文段}，缺的那段是空串
-    */
    public static String[] splitBilingual(String raw) {
       String text = raw == null ? "" : raw.trim();
       if (text.isEmpty()) {
@@ -1109,13 +1123,13 @@ public final class XiamenStripPainter {
          }
 
          int lastCjkEnd = -1;
-         int i = 0;
-         while (i < text.length()) {
-            int cp = text.codePointAt(i);
+
+         int cp;
+         for(int i = 0; i < text.length(); i += Character.charCount(cp)) {
+            cp = text.codePointAt(i);
             if (isCjk(cp)) {
                lastCjkEnd = i + Character.charCount(cp);
             }
-            i += Character.charCount(cp);
          }
 
          if (lastCjkEnd > 0 && lastCjkEnd < text.length()) {
@@ -1182,7 +1196,6 @@ public final class XiamenStripPainter {
       public int rgb;
       public String number;
       public String name;
-      /** 换乘线路英文名（没有就是空串，例如「单轨线||Monorail」里的 Monorail）。 */
       public String en;
 
       public Interchange() {
@@ -1200,14 +1213,10 @@ public final class XiamenStripPainter {
          this.en = en == null ? "" : en;
       }
 
-      /**
-       * 从 MTR 的原始线路名建一个换乘：中英同串也拆得开（单轨线||Monorail / 单轨线 monorail line），
-       * 线路号只保留纯数字 —— 否则 K3 / 整串名字会被当成大号数字画成一根长条。
-       */
-      public static Interchange ofLine(int stationIndex, int rgb, String number, String rawName) {
-         String[] parts = splitBilingual(rawName);
+      public static XiamenStripPainter.Interchange ofLine(int stationIndex, int rgb, String number, String rawName) {
+         String[] parts = XiamenStripPainter.splitBilingual(rawName);
          String num = number == null ? "" : number.trim();
-         return new Interchange(stationIndex, rgb, isAllDigits(num) ? num : "", parts[0], parts[1]);
+         return new XiamenStripPainter.Interchange(stationIndex, rgb, XiamenStripPainter.isAllDigits(num) ? num : "", parts[0], parts[1]);
       }
    }
 
@@ -1220,10 +1229,6 @@ public final class XiamenStripPainter {
       public int direction;
       public boolean namesBelow;
       public float aspectRatio;
-      /**
-       * {@code true} = 透明底（吊板：只画线路 / 站名 / 色块，不铺白）；
-       * {@code false} = 整图铺不透明纯白（玻璃）。默认 {@code false} = 旧行为。
-       */
       public boolean transparent;
       public XiamenStripPainter.Interchange[] interchanges;
    }

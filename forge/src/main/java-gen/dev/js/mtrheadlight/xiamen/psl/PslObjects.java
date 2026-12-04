@@ -1,69 +1,133 @@
-// PSL 的注册 + 客户端入口（面板接收器 / cutout / 第三方门补推）。
 package dev.js.mtrheadlight.xiamen.psl;
 
 import dev.js.mtrheadlight.LteLog;
-import dev.js.mtrheadlight.forge.platform.Reg;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
+import java.util.ArrayList;
+import java.util.List;
+import dev.js.mtrheadlight.forge.platform.Net;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.MapColor;
+import dev.js.mtrheadlight.forge.platform.Reg;
+import dev.js.mtrheadlight.forge.platform.Ticks;
 
-/**
- * 厦门地铁屏蔽门 PSL（{@code mtrlte:xiamen_psl}）。
- *
- * <p>mojmap 版（与 Fabric 侧 {@code PslObjects.java} 一一对应）：
- * {@code Registry.register} → {@link Reg#block} / {@link Reg#item} / {@link Reg#blockEntityType}，
- * {@code FabricBlockEntityTypeBuilder.create(...).build()} → {@link Reg#blockEntityType}，
- * {@code ItemGroupEvents} → {@link Reg#tabEntries}；客户端的接收器 / 渲染层 / tick 在
- * {@link PslClient} 里（Fabric 侧的 {@code registerClient}）。
- */
 public final class PslObjects {
+   public static final String NAMESPACE = "mtrlte";
+   public static final ResourceLocation ID = new ResourceLocation("mtrlte", "xiamen_psl");
+   private static boolean registered;
+   private static boolean clientRegistered;
+   private static PslBlock block;
+   private static BlockEntityType<PslBlockEntity> entityType;
+   private static int clientReapply;
 
-    public static final String NAMESPACE = "mtrlte";
-    public static final ResourceLocation ID = new ResourceLocation(NAMESPACE, "xiamen_psl");
+   private PslObjects() {
+   }
 
-    private static boolean registered;
+   public static PslBlock block() {
+      return block;
+   }
 
-    private static PslBlock block;
-    private static Item item;
-    private static BlockEntityType<PslBlockEntity> entityType;
+   public static BlockEntityType<PslBlockEntity> entityType() {
+      return entityType;
+   }
 
-    private PslObjects() {
-    }
+   public static void register() {
+      if (!registered) {
+         registered = true;
+         block = (PslBlock)Reg.block(ID, new PslBlock(Properties.of().mapColor(MapColor.METAL).strength(2.0F, 6.0F).noOcclusion().sound(SoundType.METAL)));
+         Item item = (Item)Reg.item(ID, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
+         entityType = (BlockEntityType)Reg.blockEntityType(ID, PslBlockEntity::new, block);
 
-    public static PslBlock block() {
-        return block;
-    }
+         try {
+            Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> entries.method_45421(item));
+         } catch (Throwable var2) {
+            LteLog.LOGGER.warn("[lte] psl could not be added to the Xiamen tab", var2);
+         }
 
-    public static BlockEntityType<PslBlockEntity> entityType() {
-        return entityType;
-    }
+         PslNet.register();
+         LteLog.LOGGER.info("[lte] xiamen psl: {}", ID);
+      }
+   }
 
-    public static void register() {
-        if (registered) {
-            return;
-        }
-        registered = true;
+   public static void registerClient() {
+      try {
+         Ticks.client((client) -> {
+            if (client.level != null && ++clientReapply % 10 == 0) {
+               PslDoorOverride.entries(client.level).forEach((key, open) -> {
+                  BlockPos pos = BlockPos.of(key);
+                  PslAdapters.apply(client.level, pos, open);
+                  PslAdapters.applyMetropolis(client.level, pos, open);
+               });
+            }
+         });
+      } catch (Throwable var3) {
+         LteLog.LOGGER.warn("[lte] psl client reapply unavailable", var3);
+      }
 
-        block = Reg.block(ID, new PslBlock(Properties.of()
-                .mapColor(MapColor.METAL)
-                .strength(2.0F, 6.0F)
-                .noOcclusion()
-                .sound(SoundType.METAL)));
-        item = Reg.item(ID, new BlockItem(block, new Item.Properties()));
-        entityType = Reg.blockEntityType(ID, PslBlockEntity::new, block);
+      try {
+         Net.registerClient(PslNet.CHANNEL_DOORS, (client, buf) -> {
+            int count = buf.readVarInt();
+            List<BlockPos> positions = new ArrayList();
+            List<Boolean> states = new ArrayList();
 
-        try {
-            Reg.tabEntries(XiamenObjects.CORE_TAB_ID, entries -> entries.method_45421(item));
-        } catch (final Throwable t) {
-            LteLog.LOGGER.warn("[lte] psl could not be added to the Xiamen tab", t);
-        }
+            for(int i = 0; i < count; ++i) {
+               positions.add(buf.readBlockPos());
+               states.add(buf.readBoolean());
+            }
 
-        PslNet.register();
-        LteLog.LOGGER.info("[lte] xiamen psl: {}", ID);
-    }
+            client.execute(() -> {
+               ClientLevel world = Minecraft.getInstance().level;
+               if (world != null) {
+                  PslDoorOverride.clearOverrides(world);
+
+                  for(int i = 0; i < positions.size(); ++i) {
+                     PslDoorOverride.put(world, (BlockPos)positions.get(i), states.get(i));
+                     PslAdapters.apply(world, (BlockPos)positions.get(i), states.get(i));
+                  }
+
+               }
+            });
+         });
+      } catch (Throwable var2) {
+         LteLog.LOGGER.warn("[lte] psl door override channel unavailable", var2);
+      }
+
+      if (!clientRegistered) {
+         clientRegistered = true;
+
+         try {
+            Net.registerClient(PslNet.CHANNEL_OPEN, (client, buf) -> {
+               BlockPos pos = buf.readBlockPos();
+               boolean isolated = buf.readBoolean();
+               long platformId = buf.readLong();
+               boolean desiredOpen = buf.readBoolean();
+               int count = buf.readVarInt();
+               long[] ids = new long[count];
+               String[] names = new String[count];
+
+               for(int i = 0; i < count; ++i) {
+                  ids[i] = buf.readLong();
+                  names[i] = buf.readUtf(96);
+               }
+
+               client.execute(() -> Minecraft.getInstance().setScreen(new PslScreen(pos, isolated, platformId, desiredOpen, ids, names)));
+            });
+         } catch (Throwable var1) {
+            LteLog.LOGGER.warn("[lte] psl panel unavailable on the client", var1);
+         }
+
+      }
+   }
 }

@@ -2,7 +2,6 @@ package dev.js.mtrheadlight.xiamen.pids;
 
 import java.util.List;
 import mtr.block.BlockPoleCheckBase;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -12,9 +11,9 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -23,7 +22,7 @@ public class PidsXiamenPoleBlock extends BlockPoleCheckBase {
    private static final VoxelShape COLLISION = Block.box(7.5D, 0.0D, 7.5D, 8.5D, 16.0D, 8.5D);
    private static final VoxelShape OUTLINE = Block.box(6.0D, 0.0D, 6.0D, 10.0D, 16.0D, 10.0D);
 
-   public PidsXiamenPoleBlock(BlockBehaviour.Properties settings) {
+   public PidsXiamenPoleBlock(Properties settings) {
       super(settings);
    }
 
@@ -44,10 +43,9 @@ public class PidsXiamenPoleBlock extends BlockPoleCheckBase {
    }
 
    public void appendHoverText(ItemStack stack, BlockGetter world, List<Component> tooltip, TooltipFlag context) {
-      // 空实现：挂杆不再显示任何 tooltip（父类那条「只能放在 X 上面」也不成立）。
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{HorizontalDirectionalBlock.FACING});
    }
 

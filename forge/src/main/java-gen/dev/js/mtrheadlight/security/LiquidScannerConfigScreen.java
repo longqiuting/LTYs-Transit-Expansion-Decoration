@@ -9,6 +9,7 @@ import java.util.Set;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Button.OnPress;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
@@ -156,7 +157,7 @@ public final class LiquidScannerConfigScreen extends Screen {
       this.refresh();
    }
 
-   private void addButton(int x, int y, int w, int h, String key, Button.OnPress action) {
+   private void addButton(int x, int y, int w, int h, String key, OnPress action) {
       this.addRenderableWidget(Button.builder(Component.translatable(key), action).bounds(x, y, w, h).build());
    }
 

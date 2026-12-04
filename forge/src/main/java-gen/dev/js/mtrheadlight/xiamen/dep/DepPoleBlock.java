@@ -11,8 +11,8 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -60,29 +60,29 @@ public class DepPoleBlock extends Block implements EntityBlock {
 
    public static int blockRotation(Direction facing) {
       short var10000;
-      switch (facing) {
-         case EAST:
-            var10000 = 90;
-            break;
-         case SOUTH:
-            var10000 = 180;
-            break;
-         case WEST:
-            var10000 = 270;
-            break;
-         case NORTH:
-         case UP:
-         case DOWN:
-            var10000 = 0;
-            break;
-         default:
-            throw new IncompatibleClassChangeError();
+      switch(facing) {
+      case EAST:
+         var10000 = 90;
+         break;
+      case SOUTH:
+         var10000 = 180;
+         break;
+      case WEST:
+         var10000 = 270;
+         break;
+      case NORTH:
+      case UP:
+      case DOWN:
+         var10000 = 0;
+         break;
+      default:
+         throw new IncompatibleClassChangeError();
       }
 
       return var10000;
    }
 
-   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+   protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       builder.add(new Property[]{FACING});
    }
 

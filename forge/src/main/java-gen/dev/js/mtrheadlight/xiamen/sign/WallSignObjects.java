@@ -1,6 +1,7 @@
 package dev.js.mtrheadlight.xiamen.sign;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.region.RegionalTabs;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,29 +49,26 @@ public final class WallSignObjects {
          registered = true;
          WallSignObjects.Entry xiamen = add("wall_sign_xiamen", "xiamen_logo", XiamenObjects.CORE_TAB_ID);
          WallSignObjects.Entry jiaomei = add("wall_sign_jiaomei", "jiaomei_logo", XiamenObjects.CORE_TAB_ID);
-         WallSignObjects.Entry lte = add("wall_sign_lte", "lte_logo", XiamenObjects.CORE_TAB_ID);
-         WallSignObjects.Entry fuzhou = add("wall_sign_fuzhou", "fuzhou_logo", dev.js.mtrheadlight.region.RegionalTabs.FUZHOU_TAB_ID);
-         WallSignObjects.Entry shenzhen = add("wall_sign_shenzhen", "shenzhen_logo", dev.js.mtrheadlight.region.RegionalTabs.SHENZHEN_TAB_ID);
-         WallSignObjects.Entry mtrHk = add("wall_sign_mtr_hk", "mtr_hk_logo", dev.js.mtrheadlight.region.RegionalTabs.MTR_HK_TAB_ID);
-         WallSignObjects.Entry shenzhenNew = add("wall_sign_shenzhen_new", "shenzhen_new_logo", dev.js.mtrheadlight.region.RegionalTabs.SHENZHEN_TAB_ID);
-         WallSignObjects.Entry mtrCorp = add("wall_sign_mtr_corp", "mtr_corp_logo", dev.js.mtrheadlight.region.RegionalTabs.MTR_HK_TAB_ID);
-         WallSignObjects.Entry kcr = add("wall_sign_kcr", "kcr_logo", dev.js.mtrheadlight.region.RegionalTabs.MTR_HK_TAB_ID);
+         WallSignObjects.Entry lte = add("wall_sign_lte", "lte_logo", XiamenObjects.GENERIC_DECOR_TAB_ID);
+         WallSignObjects.Entry fuzhou = add("wall_sign_fuzhou", "fuzhou_logo", RegionalTabs.FUZHOU_TAB_ID);
+         WallSignObjects.Entry shenzhen = add("wall_sign_shenzhen", "shenzhen_logo", RegionalTabs.SHENZHEN_TAB_ID);
+         WallSignObjects.Entry mtrHk = add("wall_sign_mtr_hk", "mtr_hk_logo", RegionalTabs.MTR_HK_TAB_ID);
+         WallSignObjects.Entry shenzhenNew = add("wall_sign_shenzhen_new", "shenzhen_new_logo", RegionalTabs.SHENZHEN_TAB_ID);
+         WallSignObjects.Entry mtrCorp = add("wall_sign_mtr_corp", "mtr_corp_logo", RegionalTabs.MTR_HK_TAB_ID);
+         WallSignObjects.Entry kcr = add("wall_sign_kcr", "kcr_logo", RegionalTabs.MTR_HK_TAB_ID);
 
          try {
-            entityType = (BlockEntityType)Reg.blockEntityType(new ResourceLocation("mtrlte", "wall_sign_xiamen"), WallSignBlockEntity::new,
-               new Block[]{xiamen.block(), jiaomei.block(), lte.block(), fuzhou.block(), shenzhen.block(), mtrHk.block(),
-                  shenzhenNew.block(), mtrCorp.block(), kcr.block()});
-         } catch (Throwable var7) {
-            LteLog.LOGGER.error("[lte] wall sign: could not register the block entity type", var7);
+            entityType = (BlockEntityType)Reg.blockEntityType(new ResourceLocation("mtrlte", "wall_sign_xiamen"), WallSignBlockEntity::new, xiamen.block(), jiaomei.block(), lte.block(), fuzhou.block(), shenzhen.block(), mtrHk.block(), shenzhenNew.block(), mtrCorp.block(), kcr.block());
+         } catch (Throwable var13) {
+            LteLog.LOGGER.error("[lte] wall sign: could not register the block entity type", var13);
          }
 
-         // 按页签分组，一组一个回调（厦门三面进「厦门风格物件」，福州 / 深圳 / 香港各一面进各自的地区页签）。
          for(WallSignObjects.Entry entry : ENTRIES) {
             try {
                ResourceLocation tab = entry.tab();
                Reg.tabEntries(tab, (Reg.TabEntriesConsumer)(entries) -> entries.method_45421(entry.item()));
-            } catch (Throwable var6) {
-               LteLog.LOGGER.warn("[lte] wall sign: could not add the creative tab entry for {}", entry.id(), var6);
+            } catch (Throwable var12) {
+               LteLog.LOGGER.warn("[lte] wall sign: could not add the creative tab entry for {}", entry.id(), var12);
             }
          }
 
@@ -85,7 +83,7 @@ public final class WallSignObjects {
       ResourceLocation identifier = new ResourceLocation("mtrlte", id);
       WallSignBlock block = new WallSignBlock(Properties.of().requiresCorrectToolForDrops().strength(2.0F).noOcclusion(), logo);
       Reg.block(identifier, block);
-      Item item = (Item)Reg.item(identifier, new BlockItem(block, new Item.Properties()));
+      Item item = (Item)Reg.item(identifier, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
       WallSignObjects.Entry entry = new WallSignObjects.Entry(id, logo, tab, block, item);
       ENTRIES.add(entry);
       return entry;
