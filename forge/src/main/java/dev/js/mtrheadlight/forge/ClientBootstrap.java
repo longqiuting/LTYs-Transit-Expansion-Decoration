@@ -61,8 +61,13 @@ final class ClientBootstrap {
     }
 
     private static void onClientSetup(FMLClientSetupEvent event) {
-        // 正常情况下这里已经是 no-op：Forge 1.20.1 的 RegisterRenderers 先到，客户端初始化
-        // 已经在那里跑完（BER 队列随之填满）。保留这条是为了不依赖 Forge 的事件顺序。
-        Renderers.ensureClientInit();
+        event.enqueueWork(() -> {
+            // 正常情况下这里已经是 no-op：Forge 1.20.1 的 RegisterRenderers 先到，客户端初始化
+            // 已经在那里跑完（BER 队列随之填满）。保留这条是为了不依赖 Forge 的事件顺序。
+            Renderers.ensureClientInit();
+            // 染色 provider 可能是在 RegisterColorHandlersEvent.Block 之后才排进 Colors 的，
+            // 这里补挂一次（否则柱子底部 / 马赛克瓷砖不染色）。
+            dev.js.mtrheadlight.forge.platform.Colors.flush();
+        });
     }
 }

@@ -45,12 +45,32 @@ public final class Colors {
 
     /** mod 总线监听器：把攒下的 provider 挂到 Forge 的 BlockColors 上。 */
     public static void onRegisterBlockColours(RegisterColorHandlersEvent.Block event) {
+        apply(event.getBlockColors());
+    }
+
+    /**
+     * 补挂：Forge 的 RegisterColorHandlersEvent.Block 可能早于我们的客户端初始化
+     * （BER/染色 provider 是在 RegisterRenderers 那条链上排的队），事件里回放时队列还是空的。
+     * 客户端初始化完成后调一次，把剩余条目直接挂到已存在的 BlockColors 上。
+     */
+    public static void flush() {
+        net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
+        if (minecraft == null) {
+            return;
+        }
+        apply(minecraft.getBlockColors());
+    }
+
+    private static void apply(net.minecraft.client.color.block.BlockColors colors) {
+        if (colors == null || PENDING.isEmpty()) {
+            return;
+        }
         List<Registration> queued = new ArrayList<>(PENDING);
         PENDING.clear();
         for (Registration registration : queued) {
             for (Block block : registration.blocks) {
                 if (block != null) {
-                    event.getBlockColors().register(registration.provider, block);
+                    colors.register(registration.provider, block);
                 }
             }
         }

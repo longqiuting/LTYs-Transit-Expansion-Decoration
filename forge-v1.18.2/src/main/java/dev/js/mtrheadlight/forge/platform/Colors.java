@@ -44,13 +44,29 @@ public final class Colors {
     }
 
     /** mod 总线监听器：把攒下的 provider 挂到 Forge 的 BlockColors 上。 */
-    public static void onRegisterBlockColours(ColorHandlerEvent.Block event) {
+        public static void onRegisterBlockColours(ColorHandlerEvent.Block event) {
+        apply(event.getBlockColors());
+    }
+
+    /** Forge 的染色事件可能早于我们的客户端初始化，初始化完成后补挂一次。 */
+    public static void flush() {
+        net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
+        if (minecraft == null) {
+            return;
+        }
+        apply(minecraft.getBlockColors());
+    }
+
+    private static void apply(net.minecraft.client.color.block.BlockColors colors) {
+        if (colors == null || PENDING.isEmpty()) {
+            return;
+        }
         List<Registration> queued = new ArrayList<>(PENDING);
         PENDING.clear();
         for (Registration registration : queued) {
             for (Block block : registration.blocks) {
                 if (block != null) {
-                    event.getBlockColors().register(registration.provider, block);
+                    colors.register(registration.provider, block);
                 }
             }
         }

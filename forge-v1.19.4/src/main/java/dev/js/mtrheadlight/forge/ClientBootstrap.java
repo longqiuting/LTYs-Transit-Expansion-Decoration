@@ -59,6 +59,9 @@ final class ClientBootstrap {
     }
 
     private static void onClientSetup(FMLClientSetupEvent event) {
-        Renderers.ensureClientInit();
+        event.enqueueWork(() -> {
+            Renderers.ensureClientInit();
+            dev.js.mtrheadlight.forge.platform.Colors.flush();
+        });
     }
 }
