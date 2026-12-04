@@ -213,8 +213,8 @@ public final class FuzhouMachineRenderer implements BlockEntityRenderer<FuzhouMa
     private static float rotationOf(final net.minecraft.util.math.Direction facing) {
         return switch (facing) {
             case NORTH -> 180.0F;
-            case EAST -> 270.0F;
-            case WEST -> 90.0F;
+            case EAST -> 90.0F;
+            case WEST -> 270.0F;
             default -> 0.0F; // SOUTH：模型原生朝向
         };
     }

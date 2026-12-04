@@ -176,10 +176,10 @@ public final class FuzhouMachineRenderer implements BlockEntityRenderer<FuzhouMa
          var10000 = 180.0F;
          break;
       case EAST:
-         var10000 = 270.0F;
+         var10000 = 90.0F;
          break;
       case WEST:
-         var10000 = 90.0F;
+         var10000 = 270.0F;
          break;
       default:
          var10000 = 0.0F;
