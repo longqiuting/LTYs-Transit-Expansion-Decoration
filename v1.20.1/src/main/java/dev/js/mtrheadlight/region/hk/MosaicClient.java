@@ -5,6 +5,7 @@ import dev.js.mtrheadlight.LteLog;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.math.BlockPos;
 
 /** 马赛克瓷砖的客户端入口（幂等）。 */
 public final class MosaicClient {
@@ -12,6 +13,28 @@ public final class MosaicClient {
     private static boolean initialised;
 
     private MosaicClient() {
+    }
+
+    /**
+     * 颜色变了之后，把这块瓷砖所在的区块段排进重建队列。
+     *
+     * <p>tint 是<b>烘进区块网格</b>的：{@code BlockEntityUpdateS2CPacket} 到客户端只走
+     * {@code BlockEntity#readNbt}，原版不会因此重建网格；服务端那边
+     * {@code updateListeners(pos, state, state, 3)} 发下来的方块更新，客户端
+     * {@code ClientWorld#handleBlockUpdate} → {@code World#setBlockState} 发现 state 是同一个实例，
+     * 直接 early-return，也不重建。于是新颜色要等到隔壁方块变化、整段被顺带重烘才“突然出现”
+     * ——这就是「放个方块激活一下才显示染色」。
+     *
+     * <p>{@code scheduleBlockRerenderIfNeeded} 在这里没用（它靠
+     * {@code BakedModelManager#shouldRerender(old,new)} 判断，old == new 直接返回 false），
+     * 所以用无条件的 {@code scheduleBlockRenders}。
+     */
+    public static void scheduleRerender(final BlockPos pos) {
+        final MinecraftClient client = MinecraftClient.getInstance();
+        if (client.world == null) {
+            return;
+        }
+        client.world.scheduleBlockRenders(pos.getX(), pos.getY(), pos.getZ());
     }
 
     public static void init() {

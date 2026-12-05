@@ -25,7 +25,7 @@ import net.fabricmc.loader.api.FabricLoader;
  *   <li>{@link #arriving} —— 到站前一分钟内写「即将进站」，还是继续写「X 秒 / X 分钟」；</li>
  *   <li>{@link #advertisements} —— 右侧广告区要不要画图（关掉只留空白底图）。
  *       开着时默认只画一张静态海报；勾了多张广告的分类才轮播。</li>
- *   <li>{@link #adOverrideImage()} —— <b>全局广告覆盖</b>：选了一张就所有 PIDS（地铁 + BRT）都只播它，
+ *   <li>（已移除）全局单张覆盖 —— 和「全局广告集」重复，UI 与配置项都已删；
  *       不轮播；空 = 不覆盖，各屏按自己勾的分类播。</li>
  * </ul>
  *
@@ -44,7 +44,7 @@ import net.fabricmc.loader.api.FabricLoader;
  *   { "localTime": true, "arriving": true, "advertisements": true, "lineStrip": true,
  *     "adOverride": "mtrlte:advertisements/scenery1.png" }
  * }</pre>
- * {@code adOverride} 缺省 / 空串 = 不覆盖。存的是<b>图片 id</b>而不是下标：资源包换了、广告表顺序变了
+ * 旧配置里的 {@code adOverride} 现在直接忽略（读盘时不再读它）。
  * 也不会指到另一张图上；那张图不在了就自动退回「不覆盖」（见 {@link PidsXiamenAds#adWithImage}）。
  *
  * <p>读写都吞异常：配置坏了 / 目录只读时退回默认值，绝不因为一个开关让屏幕不画。
@@ -80,12 +80,19 @@ public final class PidsXiamenSettings {
      */
     private static volatile boolean lineStrip = true;
 
-    /**
-     * 全局广告覆盖：选中的那张图的 id（{@code null} = 不覆盖）。
-     *
-     * <p>存图片 id 而不是下标 / 分类 id：广告表是资源包给的，顺序和条数随时会变。
-     */
-    private static volatile String adOverride;
+    /** 全局广告集是否**强制**覆盖单屏自己勾的分类（默认关）。 */
+    private static volatile boolean forceAdSet;
+
+    /** 全局广告集是否**强制**覆盖（无视单屏自己勾的分类）。默认关。 */
+    public static boolean forceAdSet() {
+        load();
+        return forceAdSet;
+    }
+
+    public static void setForceAdSet(final boolean on) {
+        forceAdSet = on;
+        save();
+    }
 
     /** 读过盘没有 —— 只在第一次问开关时碰文件。 */
     private static volatile boolean loaded;
@@ -140,35 +147,6 @@ public final class PidsXiamenSettings {
         save();
     }
 
-    // ------------------------------------------------------------------ 全局广告覆盖
-
-    /**
-     * 全局覆盖选中的图片 id（{@code null} / 空串 = 不覆盖）。
-     *
-     * <p>界面里拿它比对「哪一行是当前选中的」；渲染里不要直接用它，用 {@link #adOverride()}。
-     */
-    public static String adOverrideImage() {
-        load();
-        return adOverride;
-    }
-
-    /** 设定全局覆盖；传 {@code null} / 空串 = 回到「不覆盖」。立刻落盘。 */
-    public static void setAdOverrideImage(final String image) {
-        adOverride = image == null || image.isEmpty() ? null : image;
-        save();
-    }
-
-    /**
-     * 全局覆盖的那张广告（{@code null} = 不覆盖 / 这张图已经不在资源包里）。
-     *
-     * <p>每次现查 {@link PidsXiamenAds#allAds()}（有缓存，代价是一次线性扫），所以换资源包、
-     * 图被删掉都会立刻生效，不会指着一张不存在的贴图。
-     */
-    public static PidsXiamenAds.Ad adOverride() {
-        load();
-        return PidsXiamenAds.adWithImage(adOverride);
-    }
-
     /**
      * 一块屏这一帧实际要播的广告表。三层，前面的盖后面的：
      *
@@ -176,7 +154,7 @@ public final class PidsXiamenSettings {
      *   <li><b>全局广告集</b>（{@link PidsAdSetCache#activeAds()}）：仪表板里「其他 → 全局广告集」
      *       配的那一组有序图片。开着且有至少一张图能解析 → <b>就它</b>，按顺序轮播，
      *       每块屏自己的分类和下面那个单张覆盖全部忽略；</li>
-     *   <li><b>全局单张覆盖</b>（{@link #adOverride()}）：老功能，只返回那一张；</li>
+
      *   <li>这块屏自己的（{@code PidsXiamenBlockEntity#getAds()}）。</li>
      * </ol>
      *
@@ -184,13 +162,14 @@ public final class PidsXiamenSettings {
      * 不需要额外的开关判断 —— 关掉就是 {@code resolve()} 返回 {@code null}。
      */
     public static java.util.List<PidsXiamenAds.Ad> applyAdOverride(
-            final java.util.List<PidsXiamenAds.Ad> own) {
+            final java.util.List<PidsXiamenAds.Ad> own, final boolean perScreen) {
         final java.util.List<PidsXiamenAds.Ad> set = PidsAdSetCache.activeAds();
-        if (set != null && !set.isEmpty()) {
+        final boolean hasSet = set != null && !set.isEmpty();
+        // 全局广告集生效时：没单独配过的屏自然听它；配过的屏只有开了「强制覆盖」才被盖掉。
+        if (hasSet && (!perScreen || forceAdSet())) {
             return set;
         }
-        final PidsXiamenAds.Ad ad = adOverride();
-        return ad == null ? own : java.util.Collections.singletonList(ad);
+        return own;
     }
 
     /** 一次性读盘（第一次问开关时）。 */
@@ -213,11 +192,11 @@ public final class PidsXiamenSettings {
                 arriving = bool(json, "arriving", arriving);
                 advertisements = bool(json, "advertisements", advertisements);
                 lineStrip = bool(json, "lineStrip", lineStrip);
-                adOverride = string(json, "adOverride", adOverride);
+                forceAdSet = bool(json, "forceAdSet", forceAdSet);
             }
-            LteLog.LOGGER.info("[lte] xiamen pids settings: localTime={} arriving={} ads={} lineStrip={} adOverride={}",
+            LteLog.LOGGER.info("[lte] xiamen pids settings: localTime={} arriving={} ads={} lineStrip={}",
                     Boolean.valueOf(localTime), Boolean.valueOf(arriving), Boolean.valueOf(advertisements),
-                    Boolean.valueOf(lineStrip), adOverride == null ? "-" : adOverride);
+                    Boolean.valueOf(lineStrip));
         } catch (Throwable t) {
             // 文件写坏 / 没权限：保持默认值，别把屏幕拖垮。
             LteLog.LOGGER.warn("[lte] xiamen pids settings: could not read {}", FILE_NAME, t);
@@ -261,9 +240,7 @@ public final class PidsXiamenSettings {
             json.addProperty("arriving", arriving);
             json.addProperty("advertisements", advertisements);
             json.addProperty("lineStrip", lineStrip);
-            if (adOverride != null && !adOverride.isBlank()) {
-                json.addProperty("adOverride", adOverride);
-            }
+            json.addProperty("forceAdSet", forceAdSet);
             try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
                 GSON.toJson(json, writer);
             }

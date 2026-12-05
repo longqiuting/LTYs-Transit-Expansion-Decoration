@@ -45,7 +45,7 @@ public final class PidsXiamenAdSetScreen extends Screen {
     private static final int ROW_H = 20;
     private static final int PITCH = 24;
     /** 列表起点：开关（34…54）/ 添加（58…78）/ 张数（80）之后。 */
-    private static final int LIST_TOP = 92;
+    private static final int LIST_TOP = 116;
     private static final int REMOVE_W = 24;
     private static final int PAGER_W = 56;
 
@@ -90,6 +90,15 @@ public final class PidsXiamenAdSetScreen extends Screen {
         // 添加 / 移除（点开另一页，回来时这一页会重排）
         this.addDrawableChild(ButtonWidget.builder(tr("btn.pids_ad_set.add"), b -> openPicker())
                 .dimensions(SIDE, 58, this.listW, ROW_H).build());
+
+        // 强制覆盖：开了才无视「每块屏自己勾的分类」
+        this.addDrawableChild(ButtonWidget.builder(
+                PidsXiamenSettings.forceAdSet() ? tr("opt.pids_ad_set.force_on")
+                        : tr("opt.pids_ad_set.force_off"),
+                b -> {
+                    PidsXiamenSettings.setForceAdSet(!PidsXiamenSettings.forceAdSet());
+                    reinit();
+                }).dimensions(SIDE, 82, this.listW, ROW_H).build());
 
         // 列表：一行一张（文字在 render 里画，行尾只有一个 ✕ 按钮，避免「点一下没反应」的假按钮）
         final int from = this.page * this.rowsPerPage;

@@ -232,7 +232,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         // 标语滚动相位**不**在哈希里：滚动标语走下面那张小贴图，不重画整屏。
         if (!content.hash().equals(texture.hash) && PsdLcdTextures.mayPaint(key, 500L)) {
             final BufferedImage image = PsdLcdPainter.paint(content.content(), PsdLcdAssets.get(),
-                    content.ad(), bitmapW, bitmapH);
+                    null, bitmapW, bitmapH);
             texture.hash = content.hash();
             PsdLcdTextures.upload(texture, image);
             // 换了广告 / 换了标语：滚动小贴图下一帧要重画（它的触发条件是「相位像素变了」）
@@ -274,6 +274,11 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
                 vertex(vc, matrix, normalMatrix, quad[2][0], quad[2][1], quad[2][2], u1, 1.0F, normal);
                 vertex(vc, matrix, normalMatrix, quad[3][0], quad[3][1], quad[3][2], u1, 0.0F, normal);
             }
+            // ---- 广告：单独一层（GIF 换帧只换贴图 id，不重画整屏位图）
+            drawAdvertisement(content.ad(),
+                    Math.max(0L, (world.getTime() - content.adPassStart()) * 50L),
+                    cuts, extent, bitmapW, bitmapH, face,
+                    matrix, normalMatrix, normal, immediate);
             // ---- 滚动标语：压在屏幕面上的一条小贴图（**短句长句都画**，一律滚动）
             drawTicker(content, cuts, extent, bitmapW, bitmapH, key, face,
                     matrix, normalMatrix, normal, immediate);
@@ -463,6 +468,73 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         }
     }
 
+    // ------------------------------------------------------------------ 广告层
+
+    /**
+     * 广告：<b>单独一层 quad</b>（不烘进整屏位图）。
+     *
+     * <h2>为什么单独一层</h2>
+     * <p>GIF 广告要换帧。如果把它烘进位图，每换一帧都要重画整屏 —— 而整屏位图有 500ms 的
+     * 重绘限流（见 {@code mayPaint(key, 500L)}），GIF 帧率会被这条限流压到 2fps。所以广告区在
+     * 位图里<b>留空</b>（{@link PsdLcdPainter#paintInto} 收 {@code ad == null}），渲染器再按
+     * {@link PsdLcdPainter#adRect} 那同一块矩形单独发一层 quad，贴图每帧现取
+     * （{@link AdAnimations#frameOf}）。换帧只是换贴图 id，整屏位图完全不动。
+     *
+     * <h2>几何 / 观感</h2>
+     * <ul>
+     *   <li>矩形 = 位图里的广告区（{@link PsdLcdPainter#adRect}），除以位图宽高得 0…1 分数，
+     *       再用 {@link PsdLcdLayout#bandQuad} 换成世界四点 —— 和整屏四边形 / 滚动标语
+     *       同一份铺开轴算术，所以 1~N 段、四个朝向、剪过的格子都贴得住；</li>
+     *   <li>贴图按广告区<b>非等比拉伸铺满</b>（和以前烘进位图时逐像素一致）；</li>
+     *   <li>渲染层 = {@code getLight(texId, false)}（beacon 层、opaque）：和底图同一档满亮；
+     *       beacon 层不写深度，这一层在整屏四边形之后发，所以永远压在上面；</li>
+     *   <li>跨格（多段屏）时逐格 clamp u，照抄 {@link #drawTicker} 的写法。</li>
+     * </ul>
+     * 没有广告（{@code ad == null}）时什么都不画 —— 位图里那块就是底色，和以前「没广告留空」一致。
+     */
+    private static void drawAdvertisement(final PidsXiamenAds.Ad ad, final long elapsedMs,
+                                          final boolean[] cuts,
+                                          final float extent, final int bitmapW, final int bitmapH,
+                                          final PsdLcdLayout.Face face, final Matrix4f matrix,
+                                          final Matrix3f normalMatrix, final float[] normal,
+                                          final VertexConsumerProvider.Immediate immediate) {
+        if (ad == null || ad.image() == null || bitmapW < 2 || bitmapH < 2) {
+            return;
+        }
+        final float[] rect = PsdLcdPainter.adRect(bitmapW, bitmapH);
+        if (rect[2] < 1.0F || rect[3] < 1.0F) {
+            return;
+        }
+        final float fx0 = rect[0] / bitmapW;
+        final float fx1 = (rect[0] + rect[2]) / bitmapW;
+        final float fy0 = rect[1] / bitmapH;
+        final float fy1 = (rect[1] + rect[3]) / bitmapH;
+        if (fx1 - fx0 < 1.0E-4F || fy1 - fy0 < 1.0E-4F) {
+            return;
+        }
+        final Identifier texture = AdAnimations.frameOf(ad.image(), elapsedMs);
+        final VertexConsumer vc = immediate.getBuffer(MoreRenderLayers.getLight(texture, false));
+        final int segments = Math.max(1, cuts.length);
+        for (int i = 0; i < segments; i++) {
+            final float cell0 = (float) i / segments;
+            final float cell1 = (float) (i + 1) / segments;
+            final float a = Math.max(fx0, cell0);
+            final float b = Math.min(fx1, cell1);
+            if (b - a < 1.0E-5F) {
+                continue;
+            }
+            // lift 与标语同档：共面时和整屏四边形 z-fighting，广告会跟背景蓝透在一起。
+            final float[][] quad = PsdLcdLayout.bandQuad(face, extent, a, b, fy0, fy1,
+                    i < cuts.length && cuts[i], TICKER_LIFT_PX);
+            final float u0 = (a - fx0) / (fx1 - fx0);
+            final float u1 = (b - fx0) / (fx1 - fx0);
+            vertex(vc, matrix, normalMatrix, quad[0][0], quad[0][1], quad[0][2], u0, 0.0F, normal);
+            vertex(vc, matrix, normalMatrix, quad[1][0], quad[1][1], quad[1][2], u0, 1.0F, normal);
+            vertex(vc, matrix, normalMatrix, quad[2][0], quad[2][1], quad[2][2], u1, 1.0F, normal);
+            vertex(vc, matrix, normalMatrix, quad[3][0], quad[3][1], quad[3][2], u1, 0.0F, normal);
+        }
+    }
+
     // ------------------------------------------------------------------ 滚动标语
 
     /**
@@ -542,12 +614,20 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
 
     // ------------------------------------------------------------------ 内容
 
-    /** 一帧的内容 + 用来判断「要不要重画位图」的哈希 + 标语滚动相位。 */
-    private record Content(PsdLcdPainter.Content content, BufferedImage ad, String hash,
-                           float tickerPhase, int tickerSpanTicks, boolean tickerStatic) {
+    /**
+     * 一帧的内容 + 用来判断「要不要重画位图」的哈希 + 标语滚动相位 + 这一轮播的广告。
+     *
+     * <p><b>广告图不在 Content 里</b>：它已经不烘进位图，而是由渲染器单独一层 quad 画
+     * （见 {@link #drawAdvertisement}）。这里只留 {@link PidsXiamenAds.Ad}（图 id 会进哈希，
+     * 保证换广告时整屏位图重绘一次把旧广告擦掉）。
+     */
+    private record Content(PsdLcdPainter.Content content, PidsXiamenAds.Ad ad, String hash,
+                           float tickerPhase, int tickerSpanTicks, boolean tickerStatic,
+                           long adPassStart) {
     }
 
     /** 这一帧播的是哪张广告，以及它这一轮的起点 / 终点（广告轮播与标语滚动共用同一条时间线）。 */
+
     private record AdSlot(PidsXiamenAds.Ad ad, long passStart, long passEnd) {
     }
 
@@ -693,9 +773,8 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         }
 
         // ---- 标语条的文字：**画进位图 + 渲染器每 tick 滚动**（见 drawTicker）。
-        // 广告区画的是同一张广告（有图就铺图，没图就洋红占位块 + 「广告位」）。
+        // 广告区不再烘图：留空，由渲染器单独一层 quad 画（GIF 换帧不重绘整屏，见 drawAdvertisement）。
         final AdSlot slot = adOf(entity, world, bitmapW, bitmapH);
-        final BufferedImage adImage = slot.ad == null ? null : PsdLcdAssets.ad(slot.ad.image());
         final String ticker = slot.ad == null || slot.ad.text() == null ? "" : slot.ad.text().getString();
 
         final PsdLcdPainter.Content content = new PsdLcdPainter.Content(
@@ -740,10 +819,12 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
             // 静态：相位恒 0，drawTicker 走「贴左缘」那条分支
             phase = 0.0F;
         } else if (slot.passEnd > slot.passStart) {
-            // 广告轮播在走：相位就是「这一张已经播了多少」，滚完那一刻正好换图
+            // 广告轮播在走：标语按自己的周期循环（一轮 = spanTicks）。
+            // GIF 比标语长时标语会重复滚/重复停，直到这张广告播完才换图。
             final long now = world.getTime();
-            phase = Math.max(0.0F, Math.min(0.9999F,
-                    (float) ((now - slot.passStart) / (double) (slot.passEnd - slot.passStart))));
+            // 标语按自己的周期循环（广告可能比标语长）
+            final long elapsed = Math.max(0L, now - slot.passStart);
+            phase = (float) (Math.floorMod(elapsed, (long) spanTicks) / (double) spanTicks);
         } else {
             // 没有广告轮播（广告集关着 / 只有一张）：自己按世界时间循环
             final long now = world.getTime();
@@ -754,8 +835,9 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         // 接 / 拆一格以后宽度变了也重画 —— 位图宽度跟着 spanPx 走，不能拿旧宽度的位图拉伸）。
         // **滚动相位不进哈希**：滚动标语是单独一张小贴图，整屏位图不参与。
         final String adKey = slot.ad == null || slot.ad.image() == null ? "-" : slot.ad.image().toString();
-        return new Content(content, adImage,
-                content + "|" + Math.round(spanPx) + "|" + adKey, phase, spanTicks, tickerStatic);
+        return new Content(content, slot.ad,
+                content + "|" + Math.round(spanPx) + "|" + adKey, phase, spanTicks, tickerStatic,
+                slot.passStart);
     }
 
     /**
@@ -783,14 +865,15 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
             if (!PidsXiamenSettings.advertisements()) {
                 return new AdSlot(null, 0L, 0L);
             }
-            final List<PidsXiamenAds.Ad> ads = PidsXiamenSettings.applyAdOverride(entity.getAds());
+            // 刷子单独配过的屏 → ads 就是它自己那组；否则才是全局广告集。后面**只认 ads**，
+            // 不能再回头拿 PidsAdSetCache.activeAds()，否则单屏选择会被全局盖掉。
+            final List<PidsXiamenAds.Ad> ads = PidsXiamenSettings.applyAdOverride(entity.getAds(), entity.hasOwnAdSelection());
             if (ads == null || ads.isEmpty()) {
                 return new AdSlot(null, 0L, 0L);
             }
-            final List<PidsXiamenAds.Ad> set = PidsAdSetCache.activeAds();
-            if (set == null || set.isEmpty()) {
-                // 广告集没生效（关着 / 空 / 图全丢了）：老行为，一张到底，不轮播。
-                final String key = rotationKey(entity, world);
+            final String key = rotationKey(entity, world);
+            if (ads.size() <= 1 || key == null) {
+                // 只有一张 / 找不到链：不轮播，就播这一张
                 if (key != null) {
                     synchronized (ROTATIONS) {
                         ROTATIONS.remove(key);
@@ -799,31 +882,31 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
                 return new AdSlot(ads.get(Math.floorMod(entity.getAdvertisementIndex(), ads.size())),
                         0L, 0L);
             }
-            final String key = rotationKey(entity, world);
-            if (key == null) {
-                return new AdSlot(set.get(Math.floorMod(entity.getAdvertisementIndex(), set.size())),
-                        0L, 0L);
-            }
             final long now = world.getTime();
             synchronized (ROTATIONS) {
                 AdRotation state = ROTATIONS.get(key);
-                if (state == null || state.setRef != set || state.count != set.size()) {
-                    // 第一次见到这块屏 / 广告集换了 / 张数变了：从这块屏自己的起点重新开始。
+                if (state == null || state.setRef == null || !state.setRef.equals(ads)
+                        || state.count != ads.size()) {
                     state = new AdRotation();
-                    state.setRef = set;
-                    state.count = set.size();
+                    state.setRef = new java.util.ArrayList<>(ads);
+                    state.count = ads.size();
                     state.slot = Math.floorMod(entity.getAdvertisementIndex(), state.count);
                     state.passStart = now;
-                    state.passEnd = now + passTicks(set.get(state.slot), bitmapW, bitmapH);
+                    state.passEnd = now + Math.max(1, passTicks(ads.get(state.slot), bitmapW, bitmapH));
                     ROTATIONS.put(key, state);
-                } else if (now >= state.passEnd) {
-                    // 标语滚完一轮 → 下一张。就算中间隔了很久（区块卸载后重进）也只前进一步，
-                    // 不会一次跳过好几张。
-                    state.slot = (state.slot + 1) % state.count;
-                    state.passStart = now;
-                    state.passEnd = now + passTicks(set.get(state.slot), bitmapW, bitmapH);
+                } else {
+                    // **每帧现算**这一张该停多久：GIF 时长可能晚一步才解码出来，存死的 passEnd
+                    // 会一直沿用旧值（旧值只有标语那一段 —— 表现就是「标语滚完就换下一张」）。
+                    state.passEnd = state.passStart
+                            + Math.max(1, passTicks(ads.get(state.slot), bitmapW, bitmapH));
+                    if (now >= state.passEnd) {
+                        state.slot = (state.slot + 1) % state.count;
+                        state.passStart = now;
+                        state.passEnd = now
+                                + Math.max(1, passTicks(ads.get(state.slot), bitmapW, bitmapH));
+                    }
                 }
-                return new AdSlot(set.get(state.slot), state.passStart, state.passEnd);
+                return new AdSlot(ads.get(state.slot), state.passStart, state.passEnd);
             }
         } catch (final Throwable ignored) {
             return new AdSlot(null, 0L, 0L);
@@ -857,6 +940,20 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
      */
     private static int passTicks(final PidsXiamenAds.Ad ad, final int bitmapW, final int bitmapH) {
         try {
+            // 广告独立计时 = max(标语一轮, GIF 完整一遍)
+            final int tickerTicks = tickerTicksOf(ad, bitmapW, bitmapH);
+            final long gifMs = ad == null ? 0L : AdAnimations.durationMs(ad.image());
+            final int gifTicks = gifMs <= 0L ? 0 : (int) ((gifMs + 49L) / 50L);
+            // 动图：一轮 = GIF 完整一遍（标语自己循环）；静态图：一轮 = 标语一轮。
+            return gifTicks > 0 ? gifTicks : tickerTicks;
+        } catch (final Throwable ignored) {
+            return AD_ROTATE_TICKS;
+        }
+    }
+
+    /** 标语自己一轮要多少 tick：短句（装得下）= 停留 5 秒，长句 = 滚完整条。 */
+    private static int tickerTicksOf(final PidsXiamenAds.Ad ad, final int bitmapW, final int bitmapH) {
+        try {
             if (ad == null || ad.text() == null || ad.text().getString().isBlank()) {
                 return AD_ROTATE_TICKS;
             }
@@ -868,6 +965,10 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
             if (textW <= 0.0F) {
                 // 量不出字宽：按固定停留
                 return AD_ROTATE_TICKS;
+            }
+            if (textW <= innerW) {
+                // 短句不滚：一轮就是 5 秒的停留
+                return Math.max(1, Math.round(PidsXiamenTicker.HOLD_SECONDS * 20.0F));
             }
             final float pxPerTick = PidsXiamenTicker.pxPerTick(
                     PsdLcdPainter.tickerFontPx(bitmapW, bitmapH));

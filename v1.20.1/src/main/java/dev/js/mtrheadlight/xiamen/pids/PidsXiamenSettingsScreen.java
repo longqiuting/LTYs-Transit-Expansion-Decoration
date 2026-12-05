@@ -19,13 +19,8 @@ import net.minecraft.util.Identifier;
  *   <tr><td>本地时间</td><td>时钟 / 日期 = 现实时间</td><td>时钟 / 日期 = 世界时间（第 0 天 = 2024-01-01）</td></tr>
  *   <tr><td>即将进站</td><td>到站前一分钟内写「即将进站」</td><td>继续写「X 秒 / X 分钟」</td></tr>
  *   <tr><td>广告</td><td>显示广告图（默认一张静态；勾了多张才轮播）</td><td>只留空白底图</td></tr>
- *   <tr><td>全局广告</td><td>所有屏都只播选中的那一张（不轮播）</td><td>各屏按自己勾的分类播</td></tr>
- * </table>
+  * </table>
  *
- * <h2>第四行怎么用</h2>
- * <p>它是「广告」那一行<b>正下方</b>的一整行按钮（同一列、同一高度，见 {@link #PITCH}）：
- * 点开 {@link PidsXiamenAdPickScreen}，列表第一行是「不覆盖」，往下是广告表里的每一张。
- * 选完自动回到本页、按钮文字跟着变。
  * 排布按「行数 × 行距」整体居中（{@link #init()}），所以行数和文字说明不会撞在一起 ——
  * 之前踩过的坑就是把新控件硬编码在某个 y 上，结果压在标题 / 说明行上。
  *
@@ -89,38 +84,11 @@ public final class PidsXiamenSettingsScreen extends Screen {
                     PidsXiamenSettings.setAdvertisements(!PidsXiamenSettings.advertisements());
                     reinit();
                 });
-        y += PITCH;
-        // 「广告」正下方：全局广告覆盖（点开新的一页选图，选完回到这里）。
-        addButton(y, PidsXiamenSettingsScreen::adOverrideLabel, b -> openAdPicker());
 
         // 返回
         final int fy = this.height - 34;
         this.addDrawableChild(ButtonWidget.builder(tr("btn.back"), b -> back())
                 .dimensions(this.colX, fy, this.colW, ROW_H).build());
-    }
-
-    /**
-     * 全局广告那一行的文字：没选 = 「不覆盖」；选了 = 那张广告的标语（没有标语就印图片名）。
-     */
-    private static Text adOverrideLabel() {
-        final String image = PidsXiamenSettings.adOverrideImage();
-        if (image == null) {
-            return tr("opt.xpids.adOverride.none");
-        }
-        final PidsXiamenAds.Ad ad = PidsXiamenSettings.adOverride();
-        if (ad == null) {
-            // 选了但资源包里已经没有这张图：照样把 id 显示出来，玩家才知道要重选。
-            return tr("opt.xpids.adOverride.missing", image);
-        }
-        final Text caption = ad.text() == null || ad.text().getString().isBlank()
-                ? Text.literal(image) : ad.text();
-        return tr("opt.xpids.adOverride.on", caption);
-    }
-
-    private void openAdPicker() {
-        if (this.client != null) {
-            this.client.setScreen(new PidsXiamenAdPickScreen(this));
-        }
     }
 
     /** 一行开关：标签每次 init 时按当前值重取（{@code label} 是个 supplier）。 */
