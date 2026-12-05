@@ -17,7 +17,7 @@ public final class PidsXiamenAdSetScreen extends Screen {
    private static final int SIDE = 20;
    private static final int ROW_H = 20;
    private static final int PITCH = 24;
-   private static final int LIST_TOP = 92;
+   private static final int LIST_TOP = 116;
    private static final int REMOVE_W = 24;
    private static final int PAGER_W = 56;
    private final Screen parent;
@@ -39,7 +39,7 @@ public final class PidsXiamenAdSetScreen extends Screen {
       int footerY = this.height - 34;
       int pagerY = footerY - 28;
       int listBottom = pagerY - 8;
-      this.rowsPerPage = Math.max(1, (listBottom - 92) / 24);
+      this.rowsPerPage = Math.max(1, (listBottom - 116) / 24);
       PidsAdSet set = PidsAdSetCache.get();
       List<String> images = set.images();
       int pages = Math.max(1, (images.size() + this.rowsPerPage - 1) / this.rowsPerPage);
@@ -51,9 +51,13 @@ public final class PidsXiamenAdSetScreen extends Screen {
          this.reinit();
       }).dimensions(20, 34, this.listW, 20).build());
       this.addRenderableWidget(Buttons.builder(tr("btn.pids_ad_set.add"), (b) -> this.openPicker()).dimensions(20, 58, this.listW, 20).build());
+      this.addRenderableWidget(Buttons.builder(PidsXiamenSettings.forceAdSet() ? tr("opt.pids_ad_set.force_on") : tr("opt.pids_ad_set.force_off"), (b) -> {
+         PidsXiamenSettings.setForceAdSet(!PidsXiamenSettings.forceAdSet());
+         this.reinit();
+      }).dimensions(20, 82, this.listW, 20).build());
       int from = this.page * this.rowsPerPage;
       int to = Math.min(images.size(), from + this.rowsPerPage);
-      int y = 92;
+      int y = 116;
 
       for(int i = from; i < to; ++i) {
          String image = (String)images.get(i);
@@ -144,16 +148,16 @@ public final class PidsXiamenAdSetScreen extends Screen {
       this.centeredShadow(matrices, this.title, this.width / 2, 10, 16777215);
       this.centeredShadow(matrices, tr("gui.mtrlte.pids_ad_set.hint"), this.width / 2, 22, 11579568);
       if (set.size() == 0) {
-         this.centeredShadow(matrices, tr("gui.mtrlte.pids_ad_set.empty"), this.width / 2, 98, 9474192);
+         this.centeredShadow(matrices, tr("gui.mtrlte.pids_ad_set.empty"), this.width / 2, 122, 9474192);
       } else {
-         drawString(matrices, this.font, new TextComponent(count), 20, 80, 10526880);
+         drawString(matrices, this.font, new TextComponent(count), 20, 104, 10526880);
          int from = this.page * this.rowsPerPage;
          int to = Math.min(set.size(), from + this.rowsPerPage);
          int maxW = this.listW - 24 - 12;
 
          for(int i = from; i < to; ++i) {
             String text = this.font.plainSubstrByWidth(rowLabel(i, (String)set.images().get(i)).getString(), maxW);
-            drawString(matrices, this.font, new TextComponent(text), 24, 92 + (i - from) * 24 + 6, 16777215);
+            drawString(matrices, this.font, new TextComponent(text), 24, 116 + (i - from) * 24 + 6, 16777215);
          }
       }
 

@@ -182,9 +182,9 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
         // 到站 / 时钟 / 日期 / 广告：两面共用，一帧只算一次。
         final List<ScheduleEntry> schedules = schedulesFor(entity, pos);
         final long gameTick = (long) MTRClient.getGameTick();
-        // 广告表先问全局覆盖：全局配置 → 其他 →「厦门 PIDS」里选了某一张，就所有屏都只播它
-        // （单张 = 不轮播）；没选则用这块屏自己勾的分类（PidsXiamenBlockEntity#getAds）。
-        final List<PidsXiamenAds.Ad> ads = PidsXiamenSettings.applyAdOverride(entity.getAds());
+        // 广告表先问全局广告集：开着且（这块屏没单独配过 / 开了强制覆盖）就所有屏都播它
+        // （单张 = 不轮播）；否则用这块屏自己勾的分类（PidsXiamenBlockEntity#getAds）。
+        final List<PidsXiamenAds.Ad> ads = PidsXiamenSettings.applyAdOverride(entity.getAds(), entity.hasOwnAdSelection());
         // 编组节数（只有地铁版式有那条编组带；读不到 = 0 → 叠加层整张透明，条区只剩底图的青蓝色）。
         final int cars = kind == PidsXiamenBlock.Kind.METRO
                 ? consistOf(resolveStation(pos), schedules.isEmpty() ? 0L : schedules.get(0).routeId)
@@ -722,7 +722,12 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
         final List<PidsXiamenTicker.Message> caption = captionOf(ad);
         final int ticks = PidsXiamenTicker.scrollSpanTicks(textRenderer,
                 caption == null ? PidsXiamenTicker.messages() : caption, bar, sizeRatio);
-        return ticks > 0 ? ticks : PidsXiamenLayout.AD_ADVANCE_TICKS;
+        // 广告独立计时 = max(标语一轮, GIF 完整一遍)；标语自己循环，GIF 从切图那一刻从头播。
+        final int tickerTicks = ticks > 0 ? ticks : PidsXiamenLayout.AD_ADVANCE_TICKS;
+        final long gifMs = AdAnimations.durationMs(ad.image());
+        final int gifTicks = gifMs <= 0L ? 0 : (int) ((gifMs + 49L) / 50L);
+        // 动图：一轮 = GIF 完整一遍（标语自己循环）；静态图：一轮 = 标语一轮。
+        return gifTicks > 0 ? gifTicks : tickerTicks;
     }
 
     /**
@@ -759,7 +764,9 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
             }
         }
         drawQuad(matrices,
-                vertexConsumers.getBuffer(MoreRenderLayers.getLight(ad.image(), false)),
+                vertexConsumers.getBuffer(MoreRenderLayers.getLight(
+                        // 动画相位从「这张广告开播」算起：一定从头播、一轮结束正好播完
+                        AdAnimations.frameOf(ad.image(), Math.max(0L, slide.tick()) * 50L), false)),
                 box.x0() + (box.w() - width) * 0.5F,
                 box.y0() + (box.h() - height) * 0.5F,
                 width, height);

@@ -197,6 +197,11 @@ public final class PsdLcdPainter {
       return new float[]{(float)Math.round(0.7197F * width), 0.0F, (float)Math.round(width), (float)Math.round(height)};
    }
 
+   public static float[] adRect(float width, float height) {
+      float[] region = adRegion(width, height);
+      return new float[]{region[0], region[1], Math.max(0.0F, region[2] - region[0]), Math.max(0.0F, region[3] - region[1])};
+   }
+
    public static float adLeft() {
       return 0.7197F;
    }
@@ -206,11 +211,11 @@ public final class PsdLcdPainter {
    }
 
    private static void adBlock(Graphics2D g, PsdLcdPainter.Content c, PsdLcdPainter.Assets assets, BufferedImage ad, float width, float height, float h, float offY) {
-      float[] region = adRegion(width, height);
-      float x0 = region[0];
-      float y0 = region[1];
-      float x1 = region[2];
-      float y1 = region[3];
+      float[] rect = adRect(width, height);
+      float x0 = rect[0];
+      float y0 = rect[1];
+      float x1 = rect[0] + rect[2];
+      float y1 = rect[1] + rect[3];
       if (!(x1 - x0 < 1.0F) && !(y1 - y0 < 1.0F)) {
          if (ad != null && ad.getWidth() > 0 && ad.getHeight() > 0) {
             float[] uv = adSourceUv();

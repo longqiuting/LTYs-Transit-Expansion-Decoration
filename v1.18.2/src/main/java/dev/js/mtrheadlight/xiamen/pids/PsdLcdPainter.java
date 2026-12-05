@@ -385,7 +385,7 @@ public final class PsdLcdPainter {
         return paint(c, assets, null, width, height);
     }
 
-    /** 同上，另带一张广告图（广告区铺这张图；{@code null} = 洋红占位块）。 */
+    /** 同上，另带一张广告图（广告区铺这张图；{@code null} = 广告区留空 / 由渲染器单独一层画）。 */
     public static BufferedImage paint(final Content c, final Assets assets, final BufferedImage ad,
                                       final int width, final int height) {
         return paint(c, assets, ad, width, height, null);
@@ -518,6 +518,22 @@ public final class PsdLcdPainter {
                 Math.round(width), Math.round(height)};
     }
 
+    /**
+     * 广告在位图里实际绘制的那块矩形：{@code {x, y, w, h}}（px）。
+     *
+     * <p>就是 {@link #adRegion} 的宽高形式。**渲染器的广告独立图层和 Java2D 的
+     * {@link #adBlock} 用的是同一个函数**，所以「位图里空出来的那块」和「quad 盖上去的那块」
+     * 不可能差一个像素 —— 换广告时看不出接缝，也不会把底下的底色露出一条。
+     *
+     * <p>广告是<b>非等比拉伸铺满</b>这块矩形的（用户定的：允许变形、不允许留边 / 裁剪），
+     * 所以这里没有宽高比适配：w/h 就是区域的宽高。
+     */
+    public static float[] adRect(final float width, final float height) {
+        final float[] region = adRegion(width, height);
+        return new float[]{region[0], region[1],
+                Math.max(0.0F, region[2] - region[0]), Math.max(0.0F, region[3] - region[1])};
+    }
+
     /** 广告区左缘（占整条链宽 = 占位图宽）：{@link #AD_X0} 的只读副本，离线报告换算世界四边形时用。 */
     public static float adLeft() {
         return AD_X0;
@@ -554,11 +570,11 @@ public final class PsdLcdPainter {
     private static void adBlock(final Graphics2D g, final Content c, final Assets assets,
                                 final BufferedImage ad, final float width, final float height,
                                 final float h, final float offY) {
-        final float[] region = adRegion(width, height);
-        final float x0 = region[0];
-        final float y0 = region[1];
-        final float x1 = region[2];
-        final float y1 = region[3];
+        final float[] rect = adRect(width, height);
+        final float x0 = rect[0];
+        final float y0 = rect[1];
+        final float x1 = rect[0] + rect[2];
+        final float y1 = rect[1] + rect[3];
         if (x1 - x0 < 1.0F || y1 - y0 < 1.0F) {
             return;
         }

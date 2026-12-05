@@ -22,11 +22,16 @@ public class MosaicTileBlockEntity extends BlockEntity {
    }
 
    public void apply(int[] indices, int[] rgb) {
+      int[] previous = (int[])this.colors.clone();
       for(int i = 0; i < indices.length && i < rgb.length; ++i) {
          int index = indices[i];
          if (index >= 0 && index < 384) {
             this.colors[index] = rgb[i] & 16777215;
          }
+      }
+
+      if (!Arrays.equals(previous, this.colors) && this.level != null && this.level.isClientSide) {
+         MosaicClient.scheduleRerender(this.getBlockPos());
       }
 
       this.setChanged();

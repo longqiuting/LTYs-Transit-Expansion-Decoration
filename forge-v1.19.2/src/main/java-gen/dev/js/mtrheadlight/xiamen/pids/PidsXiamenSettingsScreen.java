@@ -10,13 +10,19 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 
+/**
+ * LTE 仪表板 →「厦门 PIDS」：三个全局开关（本地时间 / 即将进站 / 广告）。
+ *
+ * <p>全局广告集的「强制覆盖」不在这里，在仪表板 → 全局广告集那一页（{@link PidsXiamenAdSetScreen}）。
+ */
 public final class PidsXiamenSettingsScreen extends Screen {
    private static final ResourceLocation OPTIONS_BACKGROUND = new ResourceLocation("textures/gui/options_background.png");
    private static final int ROW_H = 20;
    private static final int PITCH = 25;
    private static final int GAP = 8;
    private static final int MAX_COLUMN = 320;
-   private static final int ROWS = 4;
+   /** 三行开关（本地时间 / 即将进站 / 广告）。 */
+   private static final int ROWS = 3;
    private final Screen parent;
    private int colX;
    private int colW;
@@ -34,9 +40,10 @@ public final class PidsXiamenSettingsScreen extends Screen {
    protected void init() {
       this.colW = Math.min(320, this.width - 48);
       this.colX = this.width / 2 - this.colW / 2;
-      int block = 95;
-      int centered = (this.height - 95) / 2 - 10;
-      int maxTop = this.height - 34 - 8 - 95;
+      // 三行开关 + 一行说明：按行数整体垂直居中，且不越过底部「返回」。
+      int block = 70;
+      int centered = (this.height - block) / 2 - 10;
+      int maxTop = this.height - 34 - 8 - block;
       this.listTop = Math.max(58, Math.min(centered, maxTop));
       int y = this.listTop;
       this.addButton(y, () -> tr(PidsXiamenSettings.localTime() ? "opt.xpids.localTime.on" : "opt.xpids.localTime.off"), (b) -> {
@@ -53,32 +60,8 @@ public final class PidsXiamenSettingsScreen extends Screen {
          PidsXiamenSettings.setAdvertisements(!PidsXiamenSettings.advertisements());
          this.reinit();
       });
-      y += 25;
-      this.addButton(y, PidsXiamenSettingsScreen::adOverrideLabel, (b) -> this.openAdPicker());
       int fy = this.height - 34;
       this.addRenderableWidget(ButtonWidgetBuilder.create(tr("btn.back"), (b) -> this.back()).dimensions(this.colX, fy, this.colW, 20).build());
-   }
-
-   private static Component adOverrideLabel() {
-      String image = PidsXiamenSettings.adOverrideImage();
-      if (image == null) {
-         return tr("opt.xpids.adOverride.none");
-      } else {
-         PidsXiamenAds.Ad ad = PidsXiamenSettings.adOverride();
-         if (ad == null) {
-            return tr("opt.xpids.adOverride.missing", image);
-         } else {
-            Component caption = (Component)(ad.text() != null && !ad.text().getString().isBlank() ? ad.text() : Component.literal(image));
-            return tr("opt.xpids.adOverride.on", caption);
-         }
-      }
-   }
-
-   private void openAdPicker() {
-      if (this.minecraft != null) {
-         this.minecraft.setScreen(new PidsXiamenAdPickScreen(this));
-      }
-
    }
 
    private void addButton(int y, Supplier<Component> label, OnPress action) {

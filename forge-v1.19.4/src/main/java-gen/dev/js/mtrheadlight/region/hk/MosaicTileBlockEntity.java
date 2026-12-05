@@ -44,8 +44,14 @@ public class MosaicTileBlockEntity extends BlockEntity {
    public void load(CompoundTag nbt) {
       super.load(nbt);
       int[] stored = nbt.getIntArray("Colors");
+      int[] previous = (int[])this.colors.clone();
       Arrays.fill(this.colors, 0);
       System.arraycopy(stored, 0, this.colors, 0, Math.min(stored.length, 384));
+      // tint 烘在区块网格里，而 BE 数据包不会让客户端重烘 —— 颜色真的变了就补一次。
+      if (!Arrays.equals(previous, this.colors) && this.level != null && this.level.isClientSide) {
+         MosaicClient.scheduleRerender(this.getBlockPos());
+      }
+
    }
 
    public void saveAdditional(CompoundTag nbt) {

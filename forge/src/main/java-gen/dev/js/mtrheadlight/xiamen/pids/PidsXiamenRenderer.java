@@ -106,7 +106,7 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
                      boolean partner = world.getBlockState(pos.relative(facingLted)).getBlock() instanceof PidsXiamenBlock;
                      List<ScheduleEntry> schedules = schedulesFor(entity, pos);
                      long gameTick = (long)MTRClient.getGameTick();
-                     List<PidsXiamenAds.Ad> ads = PidsXiamenSettings.applyAdOverride(entity.getAds());
+                     List<PidsXiamenAds.Ad> ads = PidsXiamenSettings.applyAdOverride(entity.getAds(), entity.hasOwnAdSelection());
                      int cars = kind == PidsXiamenBlock.Kind.METRO ? consistOf(resolveStation(pos), schedules.isEmpty() ? 0L : ((ScheduleEntry)schedules.get(0)).routeId) : 0;
                      PidsXiamenRenderer.Screen screen = new PidsXiamenRenderer.Screen(kind, schedules, entity.getDisplayPage(), slideOf(client.font, kind, gameTick, entity.getAdvertisementIndex(), ads), gameTick, formatTime(world), formatIsoDate(world), formatBrtDate(world), cars);
                      countDraw(pos, kind, facingLted, partner);
@@ -372,7 +372,12 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
       } else {
          List<PidsXiamenTicker.Message> caption = captionOf(ad);
          int ticks = PidsXiamenTicker.scrollSpanTicks(textRenderer, caption == null ? PidsXiamenTicker.messages() : caption, bar, sizeRatio);
-         return ticks > 0 ? ticks : 200;
+         // 广告独立计时 = max(标语一轮, GIF 完整一遍)；标语自己循环，GIF 从切图那一刻从头播。
+         int tickerTicks = ticks > 0 ? ticks : 200;
+         long gifMs = ad.image() == null ? 0L : AdAnimations.durationMs(ad.image());
+         int gifTicks = gifMs <= 0L ? 0 : (int)((gifMs + 49L) / 50L);
+         // 动图：一轮 = GIF 完整一遍；静态图：一轮 = 标语一轮。
+         return gifTicks > 0 ? gifTicks : tickerTicks;
       }
    }
 
@@ -382,7 +387,9 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
          PidsXiamenLayout.Rect box = adOf(kind);
          float width = box.w();
          float height = box.h();
-         drawQuad(matrices, vertexConsumers.getBuffer(MoreRenderLayers.getLight(ad.image(), false)), box.x0() + (box.w() - width) * 0.5F, box.y0() + (box.h() - height) * 0.5F, width, height);
+         // 动画相位从「这张广告开播」算起：一定从头播、一轮结束正好播完
+         ResourceLocation frame = AdAnimations.frameOf(ad.image(), Math.max(0L, slide.tick()) * 50L);
+         drawQuad(matrices, vertexConsumers.getBuffer(MoreRenderLayers.getLight(frame == null ? ad.image() : frame, false)), box.x0() + (box.w() - width) * 0.5F, box.y0() + (box.h() - height) * 0.5F, width, height);
          if (AD_LOGGED.add(kind)) {
             LteLog.LOGGER.info("[lte] pids ad: kind={} box=({},{}..{},{}) index={}/{} tick={} tex={}", new Object[]{kind, box.x0(), box.y0(), box.x1(), box.y1(), slide.index(), slide.count(), slide.tick(), ad.image()});
          }

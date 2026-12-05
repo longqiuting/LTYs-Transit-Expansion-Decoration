@@ -218,8 +218,7 @@ public final class MosaicScreen extends Screen {
         for (int i = 0; i < this.cellButtons.size(); i++) {
             final int col = i % GRID;
             final int row = i / GRID;
-            final int index = this.face * GRID * GRID + row * GRID + col;
-            final int rgb = this.colors[index];
+            final int rgb = this.colors[indexOf(col, row)];
             final ButtonWidget cell = this.cellButtons.get(i);
             fill(matrices, cell.x, cell.y, cell.x + cell.getWidth(),
                     cell.y + cell.getHeight(), rgb == 0 ? 0xFFCFCFCF : 0xFF000000 | rgb);
@@ -271,7 +270,21 @@ public final class MosaicScreen extends Screen {
     }
 
     private void paint(final int col, final int row, final int rgb) {
-        this.colors[this.face * GRID * GRID + row * GRID + col] = this.eraser ? 0 : (rgb & 0xFFFFFF);
+        this.colors[indexOf(col, row)] = this.eraser ? 0 : (rgb & 0xFFFFFF);
+    }
+
+    /**
+     * 面板里看到的 (col,row) → 瓷砖颜色数组的下标。
+     *
+     * <p>四个侧面在模型里是「第 0 行贴 y=0」，世界渲染时贴图正着落上去 —— 方块最下面一行
+     * 才是这个面的第 0 行。所以屏幕最下面一行要取第 0 行，否则侧面的预览和世界差一个新旧
+     * （上下颠倒）。上/下两面的 row 走的是 z 轴，不翻。
+     *
+     * <p>画和点都走这一个函数，避免「看到的格子」和「点到的格子」再分家。
+     */
+    private int indexOf(final int col, final int row) {
+        final int modelRow = this.face < 4 ? GRID - 1 - row : row;
+        return this.face * GRID * GRID + modelRow * GRID + col;
     }
 
     /** 油漆桶：有选区填选区，没选区填整个面。 */

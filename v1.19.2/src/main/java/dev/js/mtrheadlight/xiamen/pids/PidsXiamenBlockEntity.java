@@ -36,12 +36,22 @@ public class PidsXiamenBlockEntity extends IPIDS.TileEntityPIDS {
 
     private static final String ADVERTISEMENT_INDEX_TAG = "xiamen_advertisement_index";
     private static final String AD_CATEGORIES_TAG = "xiamen_ad_categories";
+    private static final String AD_IMAGE_TAG = "xiamen_ad_image";
 
     /** 时间轮播的起播偏移（只影响从第几张开始转）。 */
     private int advertisementIndex;
 
     /** 勾选的广告分类 id；{@code null} / 空 = 默认分类。 */
     private long[] adCategories;
+
+    /**
+     * 玩家单独挑的<b>一张</b>广告（{@code PidsXiamenAds.Ad#image()} 的
+     * {@code Identifier#toString()}）；空 = 不指定，按 {@link #adCategories} 播。
+     *
+     * <p>它和 {@link #adCategories} 互斥：勾分类会清掉这张，挑这张会清掉分类 ——
+     * 「分类」是轮播一组，「单张」是只播它，两者不能同时生效。
+     */
+    private String adImage;
 
     /** 这块屏属于哪个版式（地铁 3 行 / BRT 2 行）。 */
     private final PidsXiamenBlock.Kind kind;
@@ -96,8 +106,63 @@ public class PidsXiamenBlockEntity extends IPIDS.TileEntityPIDS {
         return value == null ? new long[0] : value.clone();
     }
 
-    /** 这块屏此刻要播的广告（勾选的分类拼接；没勾就是默认分类）。 */
+    /** 这块屏是否被刷子单独配过广告（{@code false} = 吃默认分类 / 全局覆盖）。 */
+    public boolean hasOwnAdSelection() {
+        final long[] value = this.adCategories;
+        return (value != null && value.length > 0) || hasAdImage();
+    }
+
+    /** 单独挑的那张广告；空串 = 没挑（按分类播）。 */
+    public String getAdImage() {
+        final String value = this.adImage;
+        return value == null ? "" : value;
+    }
+
+    /**
+     * 单独挑一张广告（{@code PidsXiamenAds.Ad#image()} 的字符串）；空 / {@code null} = 取消。
+     *
+     * <p>挑了单张就把分类清空（两者互斥，见 {@link #adImage} 的注释）。
+     */
+    public void setAdImage(final String image) {
+        final String clean = normalizeImage(image);
+        this.adImage = clean;
+        if (clean != null) {
+            this.adCategories = null;
+        }
+        this.markDirty();
+    }
+
+    private boolean hasAdImage() {
+        final String value = this.adImage;
+        return value != null && !value.isEmpty();
+    }
+
+    /** 空 / 全空白 → {@code null}；否则截到 256 字符（和网络包的上限一致）。 */
+    private static String normalizeImage(final String image) {
+        if (image == null) {
+            return null;
+        }
+        final String trimmed = image.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        return trimmed.length() > 256 ? trimmed.substring(0, 256) : trimmed;
+    }
+
+    /**
+     * 这块屏此刻要播的广告。
+     *
+     * <p>先看单张：{@code xiamen_ad_image} 非空且能在广告表里解析到 → 就它（一张 = 不轮播）；
+     * 解析不到（资源包里那张图被换掉了）→ 退回分类，别让屏上一片空白。
+     * 否则按勾选的分类拼接（没勾 = 默认分类）。
+     */
     public java.util.List<PidsXiamenAds.Ad> getAds() {
+        if (hasAdImage()) {
+            final PidsXiamenAds.Ad ad = PidsXiamenAds.adWithImage(this.adImage);
+            if (ad != null) {
+                return java.util.Collections.singletonList(ad);
+            }
+        }
         return PidsXiamenAds.adsFor(this.adCategories);
     }
 
@@ -105,6 +170,7 @@ public class PidsXiamenBlockEntity extends IPIDS.TileEntityPIDS {
      * 勾选的分类；{@code null} / 空数组 = 回到默认分类。
      *
      * <p>顺序保留（玩家勾选的顺序 = 广告拼接顺序），重复的 id 去掉。
+     * 勾分类 = 回到「按分类轮播」，所以会清掉单张（两者互斥）。
      */
     public void setAdCategories(final long[] ids) {
         if (ids == null || ids.length == 0) {
@@ -112,6 +178,9 @@ public class PidsXiamenBlockEntity extends IPIDS.TileEntityPIDS {
         } else {
             final long[] clean = Arrays.stream(ids).distinct().toArray();
             this.adCategories = clean.length == 0 ? null : clean;
+        }
+        if (this.adCategories != null) {
+            this.adImage = null;
         }
         this.markDirty();
     }
@@ -125,6 +194,7 @@ public class PidsXiamenBlockEntity extends IPIDS.TileEntityPIDS {
                 ? nbt.getInt(ADVERTISEMENT_INDEX_TAG) : 0;
         this.adCategories = nbt.contains(AD_CATEGORIES_TAG)
                 ? nbt.getLongArray(AD_CATEGORIES_TAG) : null;
+        this.adImage = nbt.contains(AD_IMAGE_TAG) ? nbt.getString(AD_IMAGE_TAG) : null;
     }
 
     @Override
@@ -133,6 +203,9 @@ public class PidsXiamenBlockEntity extends IPIDS.TileEntityPIDS {
         nbt.putInt(ADVERTISEMENT_INDEX_TAG, this.advertisementIndex);
         if (this.adCategories != null && this.adCategories.length > 0) {
             nbt.putLongArray(AD_CATEGORIES_TAG, this.adCategories);
+        }
+        if (hasAdImage()) {
+            nbt.putString(AD_IMAGE_TAG, this.adImage);
         }
     }
 }

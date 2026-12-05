@@ -2,6 +2,7 @@
 package dev.js.mtrheadlight.xiamen.pids;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -31,6 +32,7 @@ import dev.js.mtrheadlight.LteLog;
  *   0 OPEN       (S2C)  dataPos:BlockPos, partnerPos:BlockPos
  *   1 AD         (C2S)  dataPos:BlockPos, adIndex:varInt
  *   2 CATEGORIES (C2S)  dataPos:BlockPos, count:varInt, id:long × count
+ *   3 AD_IMAGE   (C2S)  dataPos:BlockPos, image:string (<= 256 chars, empty = clear)
  * </pre>
  *
  * <p>收包一律 try/catch：坏包只让这一次交互失效，不能把玩家踢下线。
@@ -43,6 +45,10 @@ public final class PidsXiamenNet {
     private static final byte KIND_OPEN = 0;
     private static final byte KIND_AD = 1;
     private static final byte KIND_CATEGORIES = 2;
+    private static final byte KIND_AD_IMAGE = 3;
+
+    /** 单张广告 id 的字符上限（和 {@link PidsXiamenBlockEntity#setAdImage} 的截断一致）。 */
+    private static final int MAX_AD_IMAGE = 256;
 
     private static boolean registeredServer;
 
@@ -61,10 +67,16 @@ public final class PidsXiamenNet {
             ServerPlayNetworking.registerGlobalReceiver(ID, (server, player, handler, buf, sender) -> {
                 try {
                     final byte kind = buf.readByte();
-                    if (kind != KIND_AD && kind != KIND_CATEGORIES) {
+                    if (kind != KIND_AD && kind != KIND_CATEGORIES && kind != KIND_AD_IMAGE) {
                         return;
                     }
                     final BlockPos pos = buf.readBlockPos();
+                    if (kind == KIND_AD_IMAGE) {
+                        final String image = buf.readString(MAX_AD_IMAGE);
+                        // 网络线程读包、主线程写方块实体。
+                        server.execute(() -> applyAdImage(player, pos, image));
+                        return;
+                    }
                     if (kind == KIND_AD) {
                         final int index = buf.readVarInt();
                         // 网络线程读包、主线程写方块实体。
@@ -116,6 +128,25 @@ public final class PidsXiamenNet {
             pids.syncData();
         } catch (Throwable t) {
             LteLog.LOGGER.debug("[lte] xiamen pids: could not apply the advertisement categories", t);
+        }
+    }
+
+    /**
+     * 写「这块屏单独挑的那一张广告」并同步（空串 = 取消单张，回到按分类播）。
+     *
+     * <p>权限 / 距离 / 坐标校验全在 {@link #reachable} 里，和 {@link #applyCategories} 同一条路；
+     * 写进方块实体时两个字段互斥，{@link PidsXiamenBlockEntity#setAdImage(String)} 会顺手清掉分类。
+     */
+    private static void applyAdImage(final ServerPlayerEntity player, final BlockPos pos, final String image) {
+        final PidsXiamenBlockEntity pids = reachable(player, pos);
+        if (pids == null) {
+            return;
+        }
+        try {
+            pids.setAdImage(image);
+            pids.syncData();
+        } catch (Throwable t) {
+            LteLog.LOGGER.debug("[lte] xiamen pids: could not apply the advertisement image", t);
         }
     }
 
@@ -244,6 +275,32 @@ public final class PidsXiamenNet {
             buf.writeLong(ids[i]);
         }
         return buf;
+    }
+
+    /** 客户端 → 服务端：这块屏单独挑哪一张广告（空串 = 取消单张，回到按分类）。 */
+    public static PacketByteBuf adImage(final BlockPos pos, final String image) {
+        final PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeByte(KIND_AD_IMAGE);
+        buf.writeBlockPos(pos);
+        final String value = image == null ? "" : image;
+        buf.writeString(value.length() > MAX_AD_IMAGE ? value.substring(0, MAX_AD_IMAGE) : value);
+        return buf;
+    }
+
+    /**
+     * 客户端：把「单张广告」发给服务端（服务端写完 {@code markDirty} + {@code syncData()}）。
+     *
+     * <p>和 {@code PidsXiamenAdsScreen} 发分类是同一套：先判通道能不能发，发不出去就只留在
+     * 客户端那份方块实体里（单人世界里服务端和客户端本来就是同一个 JVM）。
+     */
+    public static void sendAdImage(final BlockPos pos, final String image) {
+        try {
+            if (ClientPlayNetworking.canSend(ID)) {
+                ClientPlayNetworking.send(ID, adImage(pos, image));
+            }
+        } catch (Throwable t) {
+            LteLog.LOGGER.warn("[lte] xiamen pids: could not send the advertisement image", t);
+        }
     }
 
     /** 读包类型（客户端先判类型再决定要不要读后面的字段）。 */

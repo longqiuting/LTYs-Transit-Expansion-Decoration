@@ -15,6 +15,13 @@ public final class MosaicClient {
    private MosaicClient() {
    }
 
+   public static void scheduleRerender(BlockPos pos) {
+      Minecraft client = Minecraft.getInstance();
+      if (client.level != null) {
+         client.level.setSectionDirtyWithNeighbors(pos.getX(), pos.getY(), pos.getZ());
+      }
+   }
+
    public static void init() {
       if (!initialised) {
          initialised = true;

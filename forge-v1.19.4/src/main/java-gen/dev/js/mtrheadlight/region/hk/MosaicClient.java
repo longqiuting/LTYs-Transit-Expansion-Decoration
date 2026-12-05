@@ -15,6 +15,27 @@ public final class MosaicClient {
    private MosaicClient() {
    }
 
+   /**
+    * 颜色变了之后，把这块瓷砖所在的区块段排进重建队列。
+    *
+    * <p>tint 是<b>烘进区块网格</b>的：BlockEntityUpdateS2CPacket 到客户端只走
+    * BlockEntity#load，原版不会因此重建网格；服务端那边 sendBlockUpdated(pos, state, state, 3)
+    * 发下来的方块更新，客户端 ClientLevel#setBlocksDirty 发现 state 是同一个实例，
+    * 直接 early-return，也不重建。于是新颜色要等到隔壁方块变化、整段被顺带重烘才“突然出现”
+    * ——这就是「放个方块激活一下才显示染色」。
+    *
+    * <p>scheduleBlockRerenderIfNeeded 在这里没用（它靠 BakedModelManager#shouldRerender(old,new)
+    * 判断，old == new 直接返回 false），所以用无条件的 setSectionDirtyWithNeighbors。
+    */
+   public static void scheduleRerender(BlockPos pos) {
+      Minecraft client = Minecraft.getInstance();
+      if (client.level == null) {
+         return;
+      }
+
+      client.level.setSectionDirtyWithNeighbors(pos.getX() >> 4, pos.getY() >> 4, pos.getZ() >> 4);
+   }
+
    public static void init() {
       if (!initialised) {
          initialised = true;

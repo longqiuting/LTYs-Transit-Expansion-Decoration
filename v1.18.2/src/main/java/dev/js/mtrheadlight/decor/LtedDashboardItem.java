@@ -57,6 +57,9 @@ public final class LtedDashboardItem extends Item {
             Class.forName(SCREEN_CLASS).getMethod("open").invoke(null);
             return true;
         } catch (Throwable t) {
+            // 以前这里静默吞掉：界面打不开时日志里一个字都没有，没法查。
+            dev.js.mtrheadlight.LteLog.LOGGER.warn(
+                    "[lte] lted dashboard item: could not open the dashboard", t);
             return false;
         }
     }

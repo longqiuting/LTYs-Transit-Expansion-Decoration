@@ -10,6 +10,11 @@
                 "image": "mtrlte:advertisements/xiamen_scenery.png",
                 "text": "ticker.mtrlte.ad_welcome",
                 "url": null
+            },
+            {
+                "image": "mtrlte:advertisements/lted_300.gif",
+                "text": "advertisement.mtrlte.lted_300",
+                "url": null
             }
         ]
     },

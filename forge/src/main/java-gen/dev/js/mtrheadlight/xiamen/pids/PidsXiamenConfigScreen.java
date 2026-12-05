@@ -34,11 +34,16 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
    private int displayPage;
    private int initialPage;
    private long[] adCategories = new long[0];
+   /** 单独挑的那张广告（空 = 没挑，按分类播）。 */
+   private String adImage = "";
+   /** 这块屏实际会播几张广告（单张 = 1；按分类 = 勾选分类拼接后的条数）。 */
    private int adCount;
    private WidgetBetterCheckbox selectAll;
    private WidgetBetterCheckbox lineStripBox;
    private Button filterButton;
    private Button adsButton;
+   /** 「单张广告…」：广告分类入口下面一行，打开 {@link PidsXiamenAdImageScreen}。 */
+   private Button adImageButton;
    private WidgetBetterTextField pageInput;
    private boolean hasStation;
    private int colX;
@@ -167,6 +172,10 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
       this.adsButton = Button.builder(this.adsLabel(), (b) -> this.openAds()).bounds(this.colX, y, this.colW, 20).build();
       this.addDrawableChild(this.adsButton);
       y += 30;
+      // 5) 单张广告：和上面一行互斥 —— 挑了单张只播它（不轮播），选「不指定」就回到分类。
+      this.adImageButton = Button.builder(this.adImageLabel(), (b) -> this.openAdImage()).bounds(this.colX, y, this.colW, 20).build();
+      this.addDrawableChild(this.adImageButton);
+      y += 30;
       int fy = this.height - 34;
       this.addDrawableChild(Button.builder(tr("gui.done"), (b) -> this.onClose()).bounds(this.colX, fy, this.colW, 20).build());
    }
@@ -175,12 +184,27 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
       return tr("gui.mtrlte.pids_xiamen.pick_ads_count", this.adCategories.length, this.adCount);
    }
 
+   /** 单张广告按钮的文字：「单张广告…」+ 当前挑的那张（没挑就只留入口文字）。 */
+   private MutableComponent adImageLabel() {
+      MutableComponent base = tr("btn.pids_ad_image");
+      if (this.adImage != null && !this.adImage.isEmpty()) {
+         PidsXiamenAds.Ad ad = PidsXiamenAds.adWithImage(this.adImage);
+         Component name = ad != null && ad.text() != null && !ad.text().getString().isBlank() ? ad.text() : Component.literal(this.adImage);
+         base.append(Component.literal(" \u00b7 ")).append(name);
+      }
+
+      return base;
+   }
+
    private void readAds(PidsXiamenBlockEntity pids) {
       try {
          this.adCategories = pids.getAdCategories();
-         this.adCount = PidsXiamenAds.adsFor(this.adCategories).size();
+         this.adImage = pids.getAdImage();
+         // 单张 = 1 张；按分类 = 拼接后的条数（图不在资源包里时会退回分类，getAds 已经处理好）。
+         this.adCount = pids.getAds().size();
       } catch (Throwable var3) {
          this.adCategories = new long[0];
+         this.adImage = "";
          this.adCount = 0;
       }
 
@@ -196,6 +220,10 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
                this.readAds(pids);
                if (this.adsButton != null) {
                   this.adsButton.setMessage(this.adsLabel());
+               }
+
+               if (this.adImageButton != null) {
+                  this.adImageButton.setMessage(this.adImageLabel());
                }
             }
          }
@@ -222,6 +250,19 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
 
          this.minecraft.setScreen(new PidsXiamenAdsScreen(this.dataPos, this));
       }
+   }
+
+   /**
+    * 打开「选择单张广告」（{@link PidsXiamenAdImageScreen}）。
+    *
+    * <p>那一页挑一张就发 C2S 并关回来；这里回读一次，让按钮文字上的「当前那张」跟上。
+    */
+   private void openAdImage() {
+      if (this.minecraft != null) {
+         this.refreshAds();
+         this.minecraft.setScreen(new PidsXiamenAdImageScreen(this, this.dataPos));
+      }
+
    }
 
    private static String readMessage(PidsXiamenBlockEntity pids, int index) {

@@ -61,8 +61,14 @@ public class MosaicTileBlockEntity extends BlockEntity {
     public void readNbt(final NbtCompound nbt) {
         super.readNbt(nbt);
         final int[] stored = nbt.getIntArray(TAG_COLORS);
+        final int[] previous = this.colors.clone();
         java.util.Arrays.fill(this.colors, 0);
         System.arraycopy(stored, 0, this.colors, 0, Math.min(stored.length, TILES));
+        // tint 烘在区块网格里，而 BE 数据包不会让客户端重烘 —— 颜色真的变了就补一次。
+        if (!java.util.Arrays.equals(previous, this.colors)
+                && this.world != null && this.world.isClient) {
+            MosaicClient.scheduleRerender(this.getPos());
+        }
     }
 
     @Override

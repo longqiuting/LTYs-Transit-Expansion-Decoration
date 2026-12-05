@@ -179,8 +179,7 @@ public final class MosaicScreen extends Screen {
       for(int i = 0; i < this.cellButtons.size(); ++i) {
          int col = i % 8;
          int row = i / 8;
-         int index = this.face * 8 * 8 + row * 8 + col;
-         int rgb = this.colors[index];
+         int rgb = this.colors[this.indexOf(col, row)];
          Button cell = (Button)this.cellButtons.get(i);
          fill(matrices, cell.x, cell.y, cell.x + cell.getWidth(), cell.y + cell.getHeight(), rgb == 0 ? -3158065 : -16777216 | rgb);
          if (this.inSelection(col, row)) {
@@ -227,7 +226,12 @@ public final class MosaicScreen extends Screen {
    }
 
    private void paint(int col, int row, int rgb) {
-      this.colors[this.face * 8 * 8 + row * 8 + col] = this.eraser ? 0 : rgb & 16777215;
+      this.colors[this.indexOf(col, row)] = this.eraser ? 0 : rgb & 16777215;
+   }
+
+   private int indexOf(int col, int row) {
+      int modelRow = this.face < 4 ? 7 - row : row;
+      return this.face * 8 * 8 + modelRow * 8 + col;
    }
 
    private void fill() {

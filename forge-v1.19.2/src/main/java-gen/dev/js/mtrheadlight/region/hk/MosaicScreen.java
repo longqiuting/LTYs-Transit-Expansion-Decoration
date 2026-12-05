@@ -178,8 +178,7 @@ public final class MosaicScreen extends Screen {
       for(int i = 0; i < this.cellButtons.size(); ++i) {
          int col = i % 8;
          int row = i / 8;
-         int index = this.face * 8 * 8 + row * 8 + col;
-         int rgb = this.colors[index];
+         int rgb = this.colors[this.indexOf(col, row)];
          Button cell = (Button)this.cellButtons.get(i);
          fill(matrices, cell.x, cell.y, cell.x + cell.getWidth(), cell.y + cell.getHeight(), rgb == 0 ? -3158065 : -16777216 | rgb);
          if (this.inSelection(col, row)) {
@@ -226,7 +225,19 @@ public final class MosaicScreen extends Screen {
    }
 
    private void paint(int col, int row, int rgb) {
-      this.colors[this.face * 8 * 8 + row * 8 + col] = this.eraser ? 0 : rgb & 16777215;
+      this.colors[this.indexOf(col, row)] = this.eraser ? 0 : rgb & 16777215;
+   }
+
+   /**
+    * 面板里看到的 (col,row) → 瓷砖颜色数组的下标。
+    *
+    * <p>四个侧面在模型里是「第 0 行贴 y=0」，世界渲染时贴图正着落上去 —— 方块最下面一行
+    * 才是这个面的第 0 行。所以屏幕最下面一行要取第 0 行，否则侧面的预览和世界差一个新旧
+    * （上下颠倒）。上/下两面的 row 走的是 z 轴，不翻。
+    */
+   private int indexOf(int col, int row) {
+      int modelRow = this.face < 4 ? 7 - row : row;
+      return this.face * 8 * 8 + modelRow * 8 + col;
    }
 
    private void fill() {

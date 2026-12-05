@@ -20,6 +20,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.TextComponent;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -36,11 +37,13 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
    private int displayPage;
    private int initialPage;
    private long[] adCategories = new long[0];
+   private String adImage = "";
    private int adCount;
    private WidgetBetterCheckbox selectAll;
    private WidgetBetterCheckbox lineStripBox;
    private Button filterButton;
    private Button adsButton;
+   private Button adImageButton;
    private WidgetBetterTextField pageInput;
    private boolean hasStation;
    private int colX;
@@ -169,6 +172,9 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
       this.adsButton = Buttons.builder(this.adsLabel(), (b) -> this.openAds()).dimensions(this.colX, y, this.colW, 20).build();
       this.addDrawableChild(this.adsButton);
       y += 30;
+      this.adImageButton = Buttons.builder(this.adImageLabel(), (b) -> this.openAdImage()).dimensions(this.colX, y, this.colW, 20).build();
+      this.addDrawableChild(this.adImageButton);
+      y += 30;
       int fy = this.height - 34;
       this.addDrawableChild(Buttons.builder(tr("gui.done"), (b) -> this.onClose()).dimensions(this.colX, fy, this.colW, 20).build());
    }
@@ -177,12 +183,25 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
       return tr("gui.mtrlte.pids_xiamen.pick_ads_count", this.adCategories.length, this.adCount);
    }
 
+   private MutableComponent adImageLabel() {
+      MutableComponent base = tr("btn.pids_ad_image");
+      if (this.adImage != null && !this.adImage.isEmpty()) {
+         PidsXiamenAds.Ad ad = PidsXiamenAds.adWithImage(this.adImage);
+         Component name = (Component)(ad != null && ad.text() != null && !ad.text().getString().isBlank() ? ad.text() : new TextComponent(this.adImage));
+         return base.append(new TextComponent(" \u00b7 ")).append(name);
+      } else {
+         return base;
+      }
+   }
+
    private void readAds(PidsXiamenBlockEntity pids) {
       try {
          this.adCategories = pids.getAdCategories();
-         this.adCount = PidsXiamenAds.adsFor(this.adCategories).size();
+         this.adImage = pids.getAdImage();
+         this.adCount = pids.getAds().size();
       } catch (Throwable var3) {
          this.adCategories = new long[0];
+         this.adImage = "";
          this.adCount = 0;
       }
 
@@ -199,12 +218,23 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
                if (this.adsButton != null) {
                   this.adsButton.setMessage(this.adsLabel());
                }
+
+               if (this.adImageButton != null) {
+                  this.adImageButton.setMessage(this.adImageLabel());
+               }
             }
          }
       } catch (Throwable var4) {
          LteLog.LOGGER.debug("[lte] xiamen pids: could not refresh the advertisement state", var4);
       }
 
+   }
+
+   private void openAdImage() {
+      if (this.minecraft != null) {
+         this.refreshAds();
+         this.minecraft.setScreen(new PidsXiamenAdImageScreen(this, this.dataPos));
+      }
    }
 
    private void openAds() {

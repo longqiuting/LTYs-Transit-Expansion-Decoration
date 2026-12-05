@@ -7,7 +7,6 @@ import net.minecraft.client.gui.components.Button.OnPress;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.TextComponent;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.resources.ResourceLocation;
 
@@ -54,32 +53,8 @@ public final class PidsXiamenSettingsScreen extends Screen {
          PidsXiamenSettings.setAdvertisements(!PidsXiamenSettings.advertisements());
          this.reinit();
       });
-      y += 25;
-      this.addButton(y, PidsXiamenSettingsScreen::adOverrideLabel, (b) -> this.openAdPicker());
       int fy = this.height - 34;
       this.addRenderableWidget(Buttons.builder(tr("btn.back"), (b) -> this.back()).dimensions(this.colX, fy, this.colW, 20).build());
-   }
-
-   private static Component adOverrideLabel() {
-      String image = PidsXiamenSettings.adOverrideImage();
-      if (image == null) {
-         return tr("opt.xpids.adOverride.none");
-      } else {
-         PidsXiamenAds.Ad ad = PidsXiamenSettings.adOverride();
-         if (ad == null) {
-            return tr("opt.xpids.adOverride.missing", image);
-         } else {
-            Component caption = (Component)(ad.text() != null && !ad.text().getString().isBlank() ? ad.text() : new TextComponent(image));
-            return tr("opt.xpids.adOverride.on", caption);
-         }
-      }
-   }
-
-   private void openAdPicker() {
-      if (this.minecraft != null) {
-         this.minecraft.setScreen(new PidsXiamenAdPickScreen(this));
-      }
-
    }
 
    private void addButton(int y, Supplier<Component> label, OnPress action) {

@@ -21,7 +21,8 @@ public final class PidsXiamenSettings {
    private static volatile boolean arriving = true;
    private static volatile boolean advertisements = true;
    private static volatile boolean lineStrip = true;
-   private static volatile String adOverride;
+   /** 全局广告集是否**强制**覆盖单屏自己勾的分类（默认关）。 */
+   private static volatile boolean forceAdSet;
    private static volatile boolean loaded;
 
    private PidsXiamenSettings() {
@@ -71,29 +72,31 @@ public final class PidsXiamenSettings {
       save();
    }
 
-   public static String adOverrideImage() {
+   /** 全局广告集是否**强制**覆盖（无视单屏自己勾的分类）。默认关。 */
+   public static boolean forceAdSet() {
       load();
-      return adOverride;
+      return forceAdSet;
    }
 
-   public static void setAdOverrideImage(String image) {
-      adOverride = image != null && !image.isEmpty() ? image : null;
+   public static void setForceAdSet(boolean on) {
+      forceAdSet = on;
       save();
    }
 
-   public static PidsXiamenAds.Ad adOverride() {
-      load();
-      return PidsXiamenAds.adWithImage(adOverride);
-   }
-
-   public static List<PidsXiamenAds.Ad> applyAdOverride(List<PidsXiamenAds.Ad> own) {
+   /**
+    * 一块屏这一帧实际要播的广告表。两层，前面的盖后面的：
+    * <ol>
+    *   <li><b>全局广告集</b>（{@link PidsAdSetCache#activeAds()}）：仪表板里「其他 → 全局广告集」
+    *       配的那一组有序图片。开着且有至少一张图能解析 → 没单独配过的屏直接听它；
+    *       配过的屏（{@code perScreen}）只有开了「强制覆盖」才被盖掉；</li>
+    *   <li>这块屏自己的（{@code PidsXiamenBlockEntity#getAds()}）。</li>
+    * </ol>
+    */
+   public static List<PidsXiamenAds.Ad> applyAdOverride(List<PidsXiamenAds.Ad> own, boolean perScreen) {
       List<PidsXiamenAds.Ad> set = PidsAdSetCache.activeAds();
-      if (set != null && !set.isEmpty()) {
-         return set;
-      } else {
-         PidsXiamenAds.Ad ad = adOverride();
-         return ad == null ? own : Collections.singletonList(ad);
-      }
+      boolean hasSet = set != null && !set.isEmpty();
+      // 全局广告集生效时：没单独配过的屏自然听它；配过的屏只有开了「强制覆盖」才被盖掉。
+      return hasSet && (!perScreen || forceAdSet) ? set : own;
    }
 
    private static void load() {
@@ -116,7 +119,7 @@ public final class PidsXiamenSettings {
                      arriving = bool(json, "arriving", arriving);
                      advertisements = bool(json, "advertisements", advertisements);
                      lineStrip = bool(json, "lineStrip", lineStrip);
-                     adOverride = string(json, "adOverride", adOverride);
+                     forceAdSet = bool(json, "forceAdSet", forceAdSet);
                   } catch (Throwable var5) {
                      if (reader != null) {
                         try {
@@ -133,7 +136,7 @@ public final class PidsXiamenSettings {
                      reader.close();
                   }
 
-                  LteLog.LOGGER.info("[lte] xiamen pids settings: localTime={} arriving={} ads={} lineStrip={} adOverride={}", new Object[]{localTime, arriving, advertisements, lineStrip, adOverride == null ? "-" : adOverride});
+                  LteLog.LOGGER.info("[lte] xiamen pids settings: localTime={} arriving={} ads={} lineStrip={}", new Object[]{localTime, arriving, advertisements, lineStrip});
                   return;
                }
 
@@ -182,9 +185,7 @@ public final class PidsXiamenSettings {
          json.addProperty("arriving", arriving);
          json.addProperty("advertisements", advertisements);
          json.addProperty("lineStrip", lineStrip);
-         if (adOverride != null && !adOverride.isBlank()) {
-            json.addProperty("adOverride", adOverride);
-         }
+         json.addProperty("forceAdSet", forceAdSet);
 
          Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8);
 

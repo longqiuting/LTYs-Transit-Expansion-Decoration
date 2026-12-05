@@ -121,6 +121,14 @@ public final class PidsXiamenClient implements ClientInit {
             LteLog.LOGGER.warn("[lte] xiamen pids consist: could not invalidate the overlay", var6);
          }
 
+         try {
+            // GIF 广告帧贴图是按图片 id 缓存的：换包 / F3+T 之后要全部注销重新解码，
+            // 否则会继续用旧帧（而且旧贴图的 GL id 可能已经失效）。
+            AdAnimations.clear();
+         } catch (Throwable var5) {
+            LteLog.LOGGER.warn("[lte] ad gif: could not clear the frame cache", var5);
+         }
+
          return CompletableFuture.completedFuture((Void)null);
       }
    }

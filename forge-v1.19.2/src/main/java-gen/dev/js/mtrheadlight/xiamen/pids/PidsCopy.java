@@ -31,6 +31,8 @@ import net.minecraft.world.phys.HitResult.Type;
 public final class PidsCopy {
    public static final ResourceLocation CHANNEL_COPY = new ResourceLocation("mtrlte", "pids_copy");
    public static final String TAG_CATEGORIES = "PidsAdCategories";
+   /** 物品 NBT 里存「单张广告」图片 id 的键（和分类互斥）。 */
+   public static final String TAG_AD_IMAGE = "PidsAdImage";
    private static boolean registered;
 
    private PidsCopy() {
@@ -75,7 +77,15 @@ public final class PidsCopy {
             }
 
             CompoundTag nbt = stack.getOrCreateTag();
-            nbt.putLongArray("PidsAdCategories", pids.getAdCategories());
+            String image = pids.getAdImage();
+            if (image != null && !image.isBlank()) {
+               // 单张配置：只带图片，不带分类（两者互斥）
+               nbt.putString("PidsAdImage", image);
+               nbt.remove("PidsAdCategories");
+            } else {
+               nbt.remove("PidsAdImage");
+               nbt.putLongArray("PidsAdCategories", pids.getAdCategories());
+            }
             player.displayClientMessage(Component.translatable("message.mtrlte.pids.copied"), true);
             return;
          }
@@ -100,14 +110,19 @@ public final class PidsCopy {
 
    public static void applyOnPlace(Level world, BlockPos pos, ItemStack stack) {
       CompoundTag nbt = stack.getTag();
-      if (nbt != null && nbt.contains("PidsAdCategories")) {
+      if (nbt != null && (nbt.contains("PidsAdCategories") || nbt.contains("PidsAdImage"))) {
          long[] ids = nbt.getLongArray("PidsAdCategories");
+         String image = nbt.contains("PidsAdImage") ? nbt.getString("PidsAdImage") : "";
 
          for(BlockPos candidate : candidates(world, pos)) {
             BlockEntity t = world.getBlockEntity(candidate);
             if (t instanceof PidsXiamenBlockEntity) {
                PidsXiamenBlockEntity pids = (PidsXiamenBlockEntity)t;
-               pids.setAdCategories(ids);
+               if (image != null && !image.isBlank()) {
+                  pids.setAdImage(image);
+               } else {
+                  pids.setAdCategories(ids);
+               }
 
                try {
                   pids.syncData();

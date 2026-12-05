@@ -68,7 +68,9 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
     private int initialPage;
     /** 勾选的广告分类（打开时拍一份，只用来显示「已选 N 个」）。 */
     private long[] adCategories = new long[0];
-    /** 这块屏实际会播几张广告（勾选的分类拼接后的条数）。 */
+    /** 单独挑的那张广告（空 = 没挑，按分类播）。 */
+    private String adImage = "";
+    /** 这块屏实际会播几张广告（单张 = 1；按分类 = 勾选分类拼接后的条数）。 */
     private int adCount;
 
     private WidgetBetterCheckbox selectAll;
@@ -76,6 +78,8 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
     private WidgetBetterCheckbox lineStripBox;
     private ButtonWidget filterButton;
     private ButtonWidget adsButton;
+    /** 「单张广告…」：广告分类入口下面一行，打开 {@link PidsXiamenAdImageScreen}。 */
+    private ButtonWidget adImageButton;
     private WidgetBetterTextField pageInput;
     /** 这个位置附近有没有车站（没有的话「选择站台」按钮置灰）。 */
     private boolean hasStation;
@@ -240,6 +244,13 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
         this.addDrawableChild(this.adsButton);
         y += 30;
 
+        // 5) 单张广告：和上面一行互斥 —— 挑了单张只播它（不轮播），选「不指定」就回到分类。
+        //    文字里直接带上当前挑的那张，省掉一行标签。
+        this.adImageButton = ButtonWidgetBuilder.create(adImageLabel(), b -> openAdImage())
+                .dimensions(this.colX, y, this.colW, ROW_H).build();
+        this.addDrawableChild(this.adImageButton);
+        y += 30;
+
         // 底部：完成（close() 里统一发配置，别在这里再发一次）
         final int fy = this.height - FOOTER_H;
         this.addDrawableChild(ButtonWidgetBuilder.create(tr("gui.done"), b -> close())
@@ -251,15 +262,30 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
         return tr("gui.mtrlte.pids_xiamen.pick_ads_count", this.adCategories.length, this.adCount);
     }
 
+    /** 单张广告按钮的文字：「单张广告…」+ 当前挑的那张（没挑就只留入口文字）。 */
+    private MutableText adImageLabel() {
+        final MutableText base = tr("btn.pids_ad_image");
+        if (this.adImage == null || this.adImage.isEmpty()) {
+            return base;
+        }
+        final PidsXiamenAds.Ad ad = PidsXiamenAds.adWithImage(this.adImage);
+        final Text name = ad != null && ad.text() != null && !ad.text().getString().isBlank()
+                ? ad.text() : Text.literal(this.adImage);
+        return base.append(Text.literal(" · ")).append(name);
+    }
+
     // ------------------------------------------------------------------ 广告
 
-    /** 广告分类 + 实际张数（只刷新这两样，不动站台 / 页码的初值快照）。 */
+    /** 广告分类 + 单张 + 实际张数（只刷新这几样，不动站台 / 页码的初值快照）。 */
     private void readAds(final PidsXiamenBlockEntity pids) {
         try {
             this.adCategories = pids.getAdCategories();
-            this.adCount = PidsXiamenAds.adsFor(this.adCategories).size();
+            this.adImage = pids.getAdImage();
+            // 单张 = 1 张；按分类 = 拼接后的条数（图不在资源包里时会退回分类，getAds 已经处理好）。
+            this.adCount = pids.getAds().size();
         } catch (Throwable t) {
             this.adCategories = new long[0];
+            this.adImage = "";
             this.adCount = 0;
         }
     }
@@ -273,6 +299,9 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
                 readAds(pids);
                 if (this.adsButton != null) {
                     this.adsButton.setMessage(adsLabel());
+                }
+                if (this.adImageButton != null) {
+                    this.adImageButton.setMessage(adImageLabel());
                 }
             }
         } catch (Throwable t) {
@@ -300,6 +329,20 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
             LteLog.LOGGER.debug("[lte] xiamen pids: could not refresh the advertisement state", t);
         }
         this.client.setScreen(new PidsXiamenAdsScreen(this.dataPos, this));
+    }
+
+    /**
+     * 打开「选择单张广告」（{@link PidsXiamenAdImageScreen}）。
+     *
+     * <p>那一页挑一张就发 C2S 并关回来；这里回读一次，让按钮文字上的「当前那张」跟上
+     * （方块实体同步到客户端可能晚一两 tick，所以回到本界面时 {@code init()} 还会再 {@link #refreshAds()}）。
+     */
+    private void openAdImage() {
+        if (this.client == null) {
+            return;
+        }
+        refreshAds();
+        this.client.setScreen(new PidsXiamenAdImageScreen(this, this.dataPos));
     }
 
     // ------------------------------------------------------------------ 存

@@ -201,6 +201,12 @@ public final class PsdLcdPainter {
       return new float[]{(float)Math.round(0.7197F * width), 0.0F, (float)Math.round(width), (float)Math.round(height)};
    }
 
+   /** 广告区的像素矩形 {@code {x, y, w, h}}（独立那一层 quad 用；和位图里画的是同一块）。 */
+   public static float[] adRect(float width, float height) {
+      float[] region = adRegion(width, height);
+      return new float[]{region[0], region[1], Math.max(0.0F, region[2] - region[0]), Math.max(0.0F, region[3] - region[1])};
+   }
+
    public static float adLeft() {
       return 0.7197F;
    }

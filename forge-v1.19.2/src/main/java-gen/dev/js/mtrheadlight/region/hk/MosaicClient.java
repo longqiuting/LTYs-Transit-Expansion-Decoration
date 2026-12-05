@@ -15,6 +15,20 @@ public final class MosaicClient {
    private MosaicClient() {
    }
 
+   /**
+    * 颜色变了之后，把这块瓷砖所在的区块段排进重建队列。
+    *
+    * <p>tint 是烘进区块网格的：BE 数据包到客户端只走 load()，原版不会因此重建网格；
+    * 服务端那边 sendBlockUpdated(pos, state, state, 3) 发下来的方块更新，客户端发现 state
+    * 是同一个实例会 early-return，也不重建。所以这里无条件把这一段标脏。
+    */
+   public static void scheduleRerender(BlockPos pos) {
+      Minecraft client = Minecraft.getInstance();
+      if (client != null && client.level != null) {
+         client.level.setSectionDirtyWithNeighbors(pos.getX() >> 4, pos.getY() >> 4, pos.getZ() >> 4);
+      }
+   }
+
    public static void init() {
       if (!initialised) {
          initialised = true;

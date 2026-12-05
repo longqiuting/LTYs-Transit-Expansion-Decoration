@@ -121,6 +121,12 @@ public final class PidsXiamenClient implements ClientInit {
             LteLog.LOGGER.warn("[lte] xiamen pids consist: could not invalidate the overlay", var6);
          }
 
+         try {
+            AdAnimations.clear();
+         } catch (Throwable var6) {
+            LteLog.LOGGER.warn("[lte] ad gif: could not clear the frame cache", var6);
+         }
+
          return CompletableFuture.completedFuture((Void)null);
       }
    }

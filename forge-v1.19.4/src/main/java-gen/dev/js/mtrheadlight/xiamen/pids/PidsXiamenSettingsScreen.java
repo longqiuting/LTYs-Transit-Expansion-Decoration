@@ -15,7 +15,7 @@ public final class PidsXiamenSettingsScreen extends Screen {
    private static final int PITCH = 25;
    private static final int GAP = 8;
    private static final int MAX_COLUMN = 320;
-   private static final int ROWS = 4;
+   private static final int ROWS = 3;
    private final Screen parent;
    private int colX;
    private int colW;
@@ -33,9 +33,9 @@ public final class PidsXiamenSettingsScreen extends Screen {
    protected void init() {
       this.colW = Math.min(320, this.width - 48);
       this.colX = this.width / 2 - this.colW / 2;
-      int block = 95;
-      int centered = (this.height - 95) / 2 - 10;
-      int maxTop = this.height - 34 - 8 - 95;
+      int block = ROWS * 25 - 5;
+      int centered = (this.height - block) / 2 - 10;
+      int maxTop = this.height - 34 - 8 - block;
       this.listTop = Math.max(58, Math.min(centered, maxTop));
       int y = this.listTop;
       this.addButton(y, () -> tr(PidsXiamenSettings.localTime() ? "opt.xpids.localTime.on" : "opt.xpids.localTime.off"), (b) -> {
@@ -52,34 +52,11 @@ public final class PidsXiamenSettingsScreen extends Screen {
          PidsXiamenSettings.setAdvertisements(!PidsXiamenSettings.advertisements());
          this.reinit();
       });
-      y += 25;
-      this.addButton(y, PidsXiamenSettingsScreen::adOverrideLabel, (b) -> this.openAdPicker());
       int fy = this.height - 34;
       this.addRenderableWidget(Button.builder(tr("btn.back"), (b) -> this.back()).bounds(this.colX, fy, this.colW, 20).build());
    }
 
-   private static Component adOverrideLabel() {
-      String image = PidsXiamenSettings.adOverrideImage();
-      if (image == null) {
-         return tr("opt.xpids.adOverride.none");
-      } else {
-         PidsXiamenAds.Ad ad = PidsXiamenSettings.adOverride();
-         if (ad == null) {
-            return tr("opt.xpids.adOverride.missing", image);
-         } else {
-            Component caption = (Component)(ad.text() != null && !ad.text().getString().isBlank() ? ad.text() : Component.literal(image));
-            return tr("opt.xpids.adOverride.on", caption);
-         }
-      }
-   }
-
-   private void openAdPicker() {
-      if (this.minecraft != null) {
-         this.minecraft.setScreen(new PidsXiamenAdPickScreen(this));
-      }
-
-   }
-
+   /** 一行开关：标签每次 init 时按当前值重取（label 是个 supplier）。 */
    private void addButton(int y, Supplier<Component> label, OnPress action) {
       this.addRenderableWidget(Button.builder((Component)label.get(), action).bounds(this.colX, y, this.colW, 20).build());
    }

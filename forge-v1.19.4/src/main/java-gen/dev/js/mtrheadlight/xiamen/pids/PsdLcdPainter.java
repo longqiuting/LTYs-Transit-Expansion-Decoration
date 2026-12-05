@@ -201,16 +201,31 @@ public final class PsdLcdPainter {
       return 0.7197F;
    }
 
+   /**
+    * 广告在位图里实际绘制的那块矩形：{x, y, w, h}（px）。
+    *
+    * <p>就是 {@link #adRegion} 的宽高形式。**渲染器的广告独立图层和 Java2D 的
+    * adBlock 用的是同一个函数**，所以「位图里空出来的那块」和「quad 盖上去的那块」
+    * 不可能差一个像素 —— 换广告时看不出接缝，也不会把底下的底色露出一条。
+    *
+    * <p>广告是<b>非等比拉伸铺满</b>这块矩形的（允许变形、不允许留边 / 裁剪），
+    * 所以这里没有宽高比适配：w/h 就是区域的宽高。
+    */
+   public static float[] adRect(float width, float height) {
+      float[] region = adRegion(width, height);
+      return new float[]{region[0], region[1], Math.max(0.0F, region[2] - region[0]), Math.max(0.0F, region[3] - region[1])};
+   }
+
    public static float[] adSourceUv() {
       return new float[]{clamp01(0.0F), clamp01(0.0F), clamp01(1.0F), clamp01(1.0F)};
    }
 
    private static void adBlock(Graphics2D g, PsdLcdPainter.Content c, PsdLcdPainter.Assets assets, BufferedImage ad, float width, float height, float h, float offY) {
-      float[] region = adRegion(width, height);
-      float x0 = region[0];
-      float y0 = region[1];
-      float x1 = region[2];
-      float y1 = region[3];
+      float[] rect = adRect(width, height);
+      float x0 = rect[0];
+      float y0 = rect[1];
+      float x1 = rect[0] + rect[2];
+      float y1 = rect[1] + rect[3];
       if (!(x1 - x0 < 1.0F) && !(y1 - y0 < 1.0F)) {
          if (ad != null && ad.getWidth() > 0 && ad.getHeight() > 0) {
             float[] uv = adSourceUv();

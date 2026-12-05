@@ -1,6 +1,7 @@
 package dev.js.mtrheadlight.xiamen.pids;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import mtr.data.IPIDS.TileEntityPIDS;
 import net.minecraft.core.BlockPos;
@@ -12,8 +13,10 @@ import net.minecraft.world.level.block.state.BlockState;
 public class PidsXiamenBlockEntity extends TileEntityPIDS {
    private static final String ADVERTISEMENT_INDEX_TAG = "xiamen_advertisement_index";
    private static final String AD_CATEGORIES_TAG = "xiamen_ad_categories";
+   private static final String AD_IMAGE_TAG = "xiamen_ad_image";
    private int advertisementIndex;
    private long[] adCategories;
+   private String adImage;
    private final PidsXiamenBlock.Kind kind;
 
    public PidsXiamenBlockEntity(BlockPos pos, BlockState state) {
@@ -60,7 +63,52 @@ public class PidsXiamenBlockEntity extends TileEntityPIDS {
    }
 
    public List<PidsXiamenAds.Ad> getAds() {
+      if (this.hasAdImage()) {
+         PidsXiamenAds.Ad ad = PidsXiamenAds.adWithImage(this.adImage);
+         if (ad != null) {
+            return Collections.singletonList(ad);
+         }
+      }
+
       return PidsXiamenAds.adsFor(this.adCategories);
+   }
+
+   public boolean hasOwnAdSelection() {
+      long[] value = this.adCategories;
+      return value != null && value.length > 0 || this.hasAdImage();
+   }
+
+   public String getAdImage() {
+      String value = this.adImage;
+      return value == null ? "" : value;
+   }
+
+   public void setAdImage(String image) {
+      String clean = normalizeImage(image);
+      this.adImage = clean;
+      if (clean != null) {
+         this.adCategories = null;
+      }
+
+      this.setChanged();
+   }
+
+   private boolean hasAdImage() {
+      String value = this.adImage;
+      return value != null && !value.isEmpty();
+   }
+
+   private static String normalizeImage(String image) {
+      if (image == null) {
+         return null;
+      } else {
+         String trimmed = image.trim();
+         if (trimmed.isEmpty()) {
+            return null;
+         } else {
+            return trimmed.length() > 256 ? trimmed.substring(0, 256) : trimmed;
+         }
+      }
    }
 
    public void setAdCategories(long[] ids) {
@@ -71,6 +119,10 @@ public class PidsXiamenBlockEntity extends TileEntityPIDS {
          this.adCategories = null;
       }
 
+      if (this.adCategories != null) {
+         this.adImage = null;
+      }
+
       this.setChanged();
    }
 
@@ -78,6 +130,7 @@ public class PidsXiamenBlockEntity extends TileEntityPIDS {
       super.readCompoundTag(nbt);
       this.advertisementIndex = nbt.contains("xiamen_advertisement_index") ? nbt.getInt("xiamen_advertisement_index") : 0;
       this.adCategories = nbt.contains("xiamen_ad_categories") ? nbt.getLongArray("xiamen_ad_categories") : null;
+      this.adImage = nbt.contains("xiamen_ad_image") ? nbt.getString("xiamen_ad_image") : null;
    }
 
    public void writeCompoundTag(CompoundTag nbt) {
@@ -85,6 +138,10 @@ public class PidsXiamenBlockEntity extends TileEntityPIDS {
       nbt.putInt("xiamen_advertisement_index", this.advertisementIndex);
       if (this.adCategories != null && this.adCategories.length > 0) {
          nbt.putLongArray("xiamen_ad_categories", this.adCategories);
+      }
+
+      if (this.hasAdImage()) {
+         nbt.putString("xiamen_ad_image", this.adImage);
       }
 
    }

@@ -10,7 +10,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.util.Collections;
 import java.util.List;
 import dev.js.mtrheadlight.forge.platform.Env;
 
@@ -21,7 +20,8 @@ public final class PidsXiamenSettings {
    private static volatile boolean arriving = true;
    private static volatile boolean advertisements = true;
    private static volatile boolean lineStrip = true;
-   private static volatile String adOverride;
+   /** 全局广告集是否<b>强制</b>覆盖单屏自己勾的分类（默认关）。 */
+   private static volatile boolean forceAdSet;
    private static volatile boolean loaded;
 
    private PidsXiamenSettings() {
@@ -71,28 +71,37 @@ public final class PidsXiamenSettings {
       save();
    }
 
-   public static String adOverrideImage() {
+   /** 全局广告集是否**强制**覆盖（无视单屏自己勾的分类）。默认关。 */
+   public static boolean forceAdSet() {
       load();
-      return adOverride;
+      return forceAdSet;
    }
 
-   public static void setAdOverrideImage(String image) {
-      adOverride = image != null && !image.isEmpty() ? image : null;
+   public static void setForceAdSet(boolean on) {
+      forceAdSet = on;
       save();
    }
 
-   public static PidsXiamenAds.Ad adOverride() {
-      load();
-      return PidsXiamenAds.adWithImage(adOverride);
-   }
-
-   public static List<PidsXiamenAds.Ad> applyAdOverride(List<PidsXiamenAds.Ad> own) {
+   /**
+    * 一块屏这一帧实际要播的广告表。三层，前面的盖后面的：
+    *
+    * <ol>
+    *   <li><b>全局广告集</b>（{@link PidsAdSetCache#activeAds()}）：仪表板里「其他 → 全局广告集」
+    *       配的那一组有序图片。开着且有至少一张图能解析 → 就它，按顺序轮播；</li>
+    *   <li>这块屏自己的（{@code PidsXiamenBlockEntity#getAds()}）。</li>
+    * </ol>
+    *
+    * <p>{@code perScreen} = 这块屏自己配过广告。配过的屏只有开了「强制覆盖」才被全局盖掉；
+    * 没配过的屏自然听全局。
+    */
+   public static List<PidsXiamenAds.Ad> applyAdOverride(List<PidsXiamenAds.Ad> own, boolean perScreen) {
       List<PidsXiamenAds.Ad> set = PidsAdSetCache.activeAds();
-      if (set != null && !set.isEmpty()) {
+      boolean hasSet = set != null && !set.isEmpty();
+      // 全局广告集生效时：没单独配过的屏自然听它；配过的屏只有开了「强制覆盖」才被盖掉。
+      if (hasSet && (!perScreen || forceAdSet())) {
          return set;
       } else {
-         PidsXiamenAds.Ad ad = adOverride();
-         return ad == null ? own : Collections.singletonList(ad);
+         return own;
       }
    }
 
@@ -116,7 +125,7 @@ public final class PidsXiamenSettings {
                      arriving = bool(json, "arriving", arriving);
                      advertisements = bool(json, "advertisements", advertisements);
                      lineStrip = bool(json, "lineStrip", lineStrip);
-                     adOverride = string(json, "adOverride", adOverride);
+                     forceAdSet = bool(json, "forceAdSet", forceAdSet);
                   } catch (Throwable var5) {
                      if (reader != null) {
                         try {
@@ -133,7 +142,7 @@ public final class PidsXiamenSettings {
                      reader.close();
                   }
 
-                  LteLog.LOGGER.info("[lte] xiamen pids settings: localTime={} arriving={} ads={} lineStrip={} adOverride={}", new Object[]{localTime, arriving, advertisements, lineStrip, adOverride == null ? "-" : adOverride});
+                  LteLog.LOGGER.info("[lte] xiamen pids settings: localTime={} arriving={} ads={} lineStrip={} forceAdSet={}", new Object[]{localTime, arriving, advertisements, lineStrip, forceAdSet});
                   return;
                }
 
@@ -156,19 +165,6 @@ public final class PidsXiamenSettings {
       }
    }
 
-   private static String string(JsonObject json, String key, String fallback) {
-      try {
-         if (json.has(key) && !json.get(key).isJsonNull()) {
-            String value = json.get(key).getAsString();
-            return value != null && !value.isBlank() ? value : fallback;
-         } else {
-            return fallback;
-         }
-      } catch (Throwable var4) {
-         return fallback;
-      }
-   }
-
    public static void save() {
       try {
          Path path = file();
@@ -182,9 +178,7 @@ public final class PidsXiamenSettings {
          json.addProperty("arriving", arriving);
          json.addProperty("advertisements", advertisements);
          json.addProperty("lineStrip", lineStrip);
-         if (adOverride != null && !adOverride.isBlank()) {
-            json.addProperty("adOverride", adOverride);
-         }
+         json.addProperty("forceAdSet", forceAdSet);
 
          Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8);
 

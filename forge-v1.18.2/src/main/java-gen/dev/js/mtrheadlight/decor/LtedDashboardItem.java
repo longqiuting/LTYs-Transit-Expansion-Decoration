@@ -1,5 +1,6 @@
 package dev.js.mtrheadlight.decor;
 
+import dev.js.mtrheadlight.LteLog;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -35,6 +36,7 @@ public final class LtedDashboardItem extends Item {
          Class.forName("dev.js.mtrheadlight.decor.LtedDashboardScreen").getMethod("open").invoke((Object)null);
          return true;
       } catch (Throwable var1) {
+         LteLog.LOGGER.warn("[lte] lted dashboard item: could not open the dashboard", var1);
          return false;
       }
    }
