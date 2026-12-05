@@ -307,7 +307,7 @@ public final class PsdLcdLayout {
      * 位图相对面板像素的倍率：Java2D 在位图空间画，贴图按 2 倍出（227.5px 高的屏上用
      * 33px 的中文字，缩到面板尺寸后边缘才不糊）。
      */
-    public static final float BITMAP_SCALE = 2.0F;
+    public static final float BITMAP_SCALE = 1.0F;
 
     /** 这块屏的宽度（px，世界单位）。 */
     public static float widthPx(final int segments) {

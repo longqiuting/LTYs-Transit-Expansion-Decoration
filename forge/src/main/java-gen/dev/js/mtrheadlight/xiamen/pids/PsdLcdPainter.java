@@ -135,7 +135,7 @@ public final class PsdLcdPainter {
          g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
          g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
          g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_SPEED);
          g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
          g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
          paintInto(g, c, assets, ad, (float)width, (float)height, tickerPhase);
@@ -218,7 +218,11 @@ public final class PsdLcdPainter {
             g.clip(new java.awt.geom.Rectangle2D.Float(x0, y0, x1 - x0, y1 - y0));
 
             try {
-               drawScaled(g, ad, x0, y0, x1 - x0, y1 - y0, uv);
+               if (uv[0] == 0.0F && uv[1] == 0.0F && uv[2] == 1.0F && uv[3] == 1.0F) {
+                  drawScaled(g, ad, x0, y0, x1 - x0, y1 - y0);
+               } else {
+                  drawScaled(g, ad, x0, y0, x1 - x0, y1 - y0, uv);
+               }
             } finally {
                g.setClip(old);
             }
@@ -644,6 +648,11 @@ public final class PsdLcdPainter {
    }
 
    public static BufferedImage paintTickerStrip(PsdLcdPainter.Content c, PsdLcdPainter.Assets assets, float width, float height, float phase) {
+      return paintTickerStrip(c, assets, width, height, phase, false);
+   }
+
+   /** 同上，pinnedLeft=true 时把字贴条内左缘静态画（短句不滚用，居中）。 */
+   public static BufferedImage paintTickerStrip(PsdLcdPainter.Content c, PsdLcdPainter.Assets assets, float width, float height, float phase, boolean pinnedLeft) {
       int sw = tickerStripWidth(width, height);
       int sh = tickerStripHeight(width, height);
       BufferedImage image = new BufferedImage(sw, sh, 2);
@@ -659,8 +668,9 @@ public final class PsdLcdPainter {
             float inkH = tickerFontPx(width, height);
             float span = tickerScrollSpanPx(c, assets, width, height);
             float p = Math.max(0.0F, Math.min(1.0F, phase));
-            float x = (float)sw - p * span;
-            line(g, text, assets == null ? null : assets.cjk(), text, (float)sh * 0.5F - inkH * 0.5F, inkH, x, PsdLcdPainter.Align.LEFT, 0.0F, -1);
+            float x = pinnedLeft ? (float)sw * 0.5F : (float)sw - p * span;
+            PsdLcdPainter.Align align = pinnedLeft ? PsdLcdPainter.Align.CENTER : PsdLcdPainter.Align.LEFT;
+            line(g, text, assets == null ? null : assets.cjk(), text, (float)sh * 0.5F - inkH * 0.5F, inkH, x, align, 0.0F, -1);
          } finally {
             g.dispose();
          }
@@ -695,27 +705,59 @@ public final class PsdLcdPainter {
       }
    }
 
+   /** {@link #drawScaled} 的成品缓存：同一素材同一目标尺寸只缩一次（表满整表清空）。 */
+   private static final java.util.Map<String, BufferedImage> SCALED = new java.util.HashMap<>();
+
    private static void drawScaled(Graphics2D g, BufferedImage src, float x, float y, float w, float h) {
       if (src != null && !(w < 1.0F) && !(h < 1.0F)) {
-         BufferedImage current = src;
-         int cw = src.getWidth();
+         int tw = Math.max(1, Math.round(w));
+         int th = Math.max(1, Math.round(h));
+         String key = System.identityHashCode(src) + "|" + tw + "x" + th;
+         BufferedImage hit = (BufferedImage)SCALED.get(key);
+         if (hit != null) {
+            g.drawImage(hit, Math.round(x), Math.round(y), (ImageObserver)null);
+         } else {
+            BufferedImage current = src;
+            int cw = src.getWidth();
+            int chh = src.getHeight();
 
-         for(int chh = src.getHeight(); (float)(cw / 2) >= w * 2.0F && (float)(chh / 2) >= h * 2.0F; chh /= 2) {
-            BufferedImage half = new BufferedImage(cw / 2, chh / 2, 2);
-            Graphics2D hg = half.createGraphics();
+            while((float)(cw / 2) >= w * 2.0F && (float)(chh / 2) >= h * 2.0F) {
+               BufferedImage half = new BufferedImage(cw / 2, chh / 2, 2);
+               Graphics2D hg = half.createGraphics();
 
-            try {
-               hg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-               hg.drawImage(current, 0, 0, cw / 2, chh / 2, (ImageObserver)null);
-            } finally {
-               hg.dispose();
+               try {
+                  hg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                  hg.drawImage(current, 0, 0, cw / 2, chh / 2, (ImageObserver)null);
+               } finally {
+                  hg.dispose();
+               }
+
+               current = half;
+               cw /= 2;
+               chh /= 2;
             }
 
-            current = half;
-            cw /= 2;
-         }
+            // 逐级减半只到「还差一点」，最后一步补成目标尺寸再存缓存 —— 存半成品等于没缓存。
+            BufferedImage sized = current;
+            if (cw != tw || chh != th) {
+               sized = new BufferedImage(tw, th, 2);
+               Graphics2D sg = sized.createGraphics();
 
-         g.drawImage(current, Math.round(x), Math.round(y), Math.round(w), Math.round(h), (ImageObserver)null);
+               try {
+                  sg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                  sg.drawImage(current, 0, 0, tw, th, (ImageObserver)null);
+               } finally {
+                  sg.dispose();
+               }
+            }
+
+            if (SCALED.size() > 96) {
+               SCALED.clear();
+            }
+
+            SCALED.put(key, sized);
+            g.drawImage(sized, Math.round(x), Math.round(y), (ImageObserver)null);
+         }
       }
    }
 
@@ -1062,23 +1104,51 @@ public final class PsdLcdPainter {
    }
 
    private static float inkWidth(Font font, String text) {
-      Shape s = outline(font, text);
-      return s == null ? 0.0F : (float)s.getBounds2D().getWidth();
+      java.awt.geom.Rectangle2D r = inkBounds(font, text);
+      return r == null ? 0.0F : (float)r.getWidth();
    }
 
    private static float inkHeight(Font font, String text) {
-      Shape s = outline(font, text);
-      return s == null ? 0.0F : (float)s.getBounds2D().getHeight();
+      java.awt.geom.Rectangle2D r = inkBounds(font, text);
+      return r == null ? 0.0F : (float)r.getHeight();
    }
 
    private static float inkX0(Font font, String text) {
-      Shape s = outline(font, text);
-      return s == null ? 0.0F : (float)s.getBounds2D().getX();
+      java.awt.geom.Rectangle2D r = inkBounds(font, text);
+      return r == null ? 0.0F : (float)r.getX();
    }
 
    private static float inkY0(Font font, String text) {
-      Shape s = outline(font, text);
-      return s == null ? 0.0F : (float)s.getBounds2D().getY();
+      java.awt.geom.Rectangle2D r = inkBounds(font, text);
+      return r == null ? 0.0F : (float)r.getY();
+   }
+
+   /** 墨迹包围盒缓存（字体名|样式|字号|文字，8192 条）；不再每次走 GlyphVector 取轮廓。 */
+   private static final java.util.Map<String, java.awt.geom.Rectangle2D> INK = new java.util.HashMap<>();
+
+   private static java.awt.geom.Rectangle2D inkBounds(Font font, String text) {
+      if (font != null && text != null && !text.isEmpty()) {
+         String key = font.getFontName() + '|' + font.getStyle() + '|' + font.getSize2D() + '|' + text;
+         java.awt.geom.Rectangle2D hit = (java.awt.geom.Rectangle2D)INK.get(key);
+         if (hit != null) {
+            return hit;
+         } else {
+            Shape s = outline(font, text);
+            if (s == null) {
+               return null;
+            } else {
+               java.awt.geom.Rectangle2D bounds = s.getBounds2D();
+               if (INK.size() > 8192) {
+                  INK.clear();
+               }
+
+               INK.put(key, bounds);
+               return bounds;
+            }
+         }
+      } else {
+         return null;
+      }
    }
 
    private static Color argb(int c) {

@@ -124,6 +124,35 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
     private static boolean carsWarned;
     private long lastSweep;
 
+    /**
+     * 屏幕内容的**重算间隔**（毫秒）。
+     *
+     * <p>{@link #contentOf} 会读时刻表、格式化日期/星期/时间、查车站与编组 —— 这些结果最短也是
+     * 分钟级变化，但以前<b>每帧</b>对每块屏都跑一遍，站在一整排 PSD-LCD 前面时直接把帧率打到个位数。
+     * 现在按锚点缓存，150ms 内复用同一份（滚动标语的相位最多滞后 0.15 秒，7px/s 下不到 1 像素）。
+     */
+    private static final long CONTENT_TTL_MS = 150L;
+
+    private record CachedContent(Content content, long at, int page) {
+    }
+
+    private final java.util.Map<Long, CachedContent> contentCache = new java.util.HashMap<>();
+
+    /**
+     * 一整条屏的几何信息：锚点、朝向、链、剪口、宽度。
+     *
+     * <p>以前<b>每个方块每帧</b>都要走一遍 {@code anchorOf()} / {@code run()}（链越长、扫描次数按长度平方长），
+     * 非锚点格也要先扫完才 return。现在按坐标缓存 400ms，拆 / 接一格最多 0.4 秒后生效。
+     * 非锚点格的 {@code anchor != pos}，缓存里存 anchor 本身，命中后直接判定并返回。
+     */
+    private record ChainInfo(BlockPos anchor, PsdLcdLayout.Face face, java.util.List<BlockPos> chain,
+                             boolean[] cuts, float extent, BlockState state, long at) {
+    }
+
+    private static final long CHAIN_TTL_MS = 400L;
+
+    private final java.util.Map<Long, ChainInfo> chainCache = new java.util.HashMap<>();
+
     public PsdLcdRenderer(final BlockEntityRendererFactory.Context context) {
         super(context.getRenderDispatcher());
     }
@@ -175,37 +204,31 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         }
         this.sweep(world);
         final BlockPos pos = entity.getPos();
-        final BlockState state = world.getBlockState(pos);
-        if (!(state.getBlock() instanceof PsdLcdBlock)) {
+        final ChainInfo info = this.chainInfo(world, pos);
+        if (info == null) {
             return;
         }
-        // 整条链只由最左一格画（每次渲染都会重新算，拆 / 接一格立刻生效）。
-        final BlockPos anchor = PsdLcdBlock.anchorOf(world, pos);
-        if (!anchor.equals(pos)) {
-            return;
-        }
-        final Direction facing = state.get(PsdLcdBlock.FACING);
-        final PsdLcdLayout.Face face = faceOf(facing);
-        // 一格 = 一整段（16px 宽）：剪刀不改宽度，只改这一格的 y 带，所以链的宽度永远是
-        // 段数 × 16px，每格的四边形就是自己的那一整段。
-        final java.util.List<BlockPos> chain = PsdLcdBlock.run(world, anchor);
-        final boolean[] cuts = cutsOf(world, chain, state);
-        final float extent = Math.max(1, chain.size()) * 16.0F;
+        final BlockPos anchor = info.anchor;
+        final PsdLcdLayout.Face face = info.face;
+        final java.util.List<BlockPos> chain = info.chain;
+        final boolean[] cuts = info.cuts;
+        final float extent = info.extent;
 
         final int bitmapW = PsdLcdLayout.bitmapWidthFor(extent);
         // 位图高度跟着窗口高度走（整块 7px、剪后 9…16 也是 7px ⇒ 455px，两条一样）。
         final int bitmapH = PsdLcdLayout.bitmapHeight(anyCut(cuts));
 
-        final Content content = contentOf(entity, world, anchor, extent, bitmapW, bitmapH);
+        final Content content = contentCached(entity, world, anchor, extent, bitmapW, bitmapH);
         final String shapeKey = shapeKey(cuts);
-        final String key = world.getRegistryKey().getValue() + "|" + anchor.asLong() + "|" + shapeKey;
+        final String key = world.getRegistryKey().getValue() + "|" + shapeKey + "|" + bitmapW + "x" + bitmapH
+                + "|" + Integer.toHexString(content.hash().hashCode());
         final PsdLcdTextures.Entry texture = PsdLcdTextures.acquire(key, bitmapW, bitmapH);
         if (texture == null) {
             return;
         }
         // 内容变了才重画（时钟 / 倒计时是分钟级，一般一分钟一次）。
         // 标语滚动相位**不**在哈希里：滚动标语走下面那张小贴图，不重画整屏。
-        if (!content.hash().equals(texture.hash)) {
+        if (!content.hash().equals(texture.hash) && PsdLcdTextures.mayPaint(key, 500L)) {
             final BufferedImage image = PsdLcdPainter.paint(content.content(), PsdLcdAssets.get(),
                     content.ad(), bitmapW, bitmapH);
             texture.hash = content.hash();
@@ -476,12 +499,14 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         }
         // 只在「滚到下一个像素」时才重画 / 重传：paintTickerStrip 是 Java2D 画一行字，很便宜，
         // 但每帧都做也没意义 —— 20 tick/秒 × 2~4 px，实际最多每 tick 一次。
-        final int phasePx = Math.round(content.tickerPhase()
+        final boolean stat = content.tickerStatic();
+        final int phasePx = stat ? 0
+                : Math.round(content.tickerPhase()
                 * PsdLcdPainter.tickerScrollSpanPx(c, assets, bitmapW, bitmapH));
         if (phasePx != strip.lastPhasePx) {
             strip.lastPhasePx = phasePx;
             PsdLcdTextures.upload(strip,
-                    PsdLcdPainter.paintTickerStrip(c, assets, bitmapW, bitmapH, content.tickerPhase()));
+                    PsdLcdPainter.paintTickerStrip(c, assets, bitmapW, bitmapH, content.tickerPhase(), stat));
         }
 
         final float[] inner = PsdLcdPainter.tickerInner(bitmapW, bitmapH);
@@ -517,11 +542,68 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
 
     /** 一帧的内容 + 用来判断「要不要重画位图」的哈希 + 标语滚动相位。 */
     private record Content(PsdLcdPainter.Content content, BufferedImage ad, String hash,
-                           float tickerPhase, int tickerSpanTicks) {
+                           float tickerPhase, int tickerSpanTicks, boolean tickerStatic) {
     }
 
     /** 这一帧播的是哪张广告，以及它这一轮的起点 / 终点（广告轮播与标语滚动共用同一条时间线）。 */
     private record AdSlot(PidsXiamenAds.Ad ad, long passStart, long passEnd) {
+    }
+
+    /**
+     * 取（并缓存）这一格的屏几何。返回 {@code null} 表示「这格不该画」（不是我们的方块，或不是锚点格）。
+     */
+    private ChainInfo chainInfo(final World world, final BlockPos pos) {
+        final long id = pos.asLong();
+        final long now = net.minecraft.util.Util.getMeasuringTimeMs();
+        final BlockState state = world.getBlockState(pos);
+        final ChainInfo hit = this.chainCache.get(id);
+        if (hit != null && hit.state == state && now - hit.at <= CHAIN_TTL_MS) {
+            return hit.anchor.equals(pos) ? hit : null;
+        }
+        if (!(state.getBlock() instanceof PsdLcdBlock)) {
+            return null;
+        }
+        final BlockPos anchor = PsdLcdBlock.anchorOf(world, pos);
+        if (this.chainCache.size() > 256) {
+            this.chainCache.clear();
+        }
+        if (!anchor.equals(pos)) {
+            this.chainCache.put(id, new ChainInfo(anchor, null, java.util.List.of(),
+                    new boolean[0], 0.0F, state, now));
+            return null;
+        }
+        final Direction facing = state.get(PsdLcdBlock.FACING);
+        // 一格 = 一整段（16px 宽）：剪刀不改宽度，只改这一格的 y 带，所以链的宽度永远是
+        // 段数 × 16px，每格的四边形就是自己的那一整段。
+        final java.util.List<BlockPos> chain = PsdLcdBlock.run(world, anchor);
+        final boolean[] cuts = cutsOf(world, chain, state);
+        final ChainInfo fresh = new ChainInfo(anchor, faceOf(facing), chain, cuts,
+                Math.max(1, chain.size()) * 16.0F, state, now);
+        this.chainCache.put(id, fresh);
+        return fresh;
+    }
+
+    /**
+     * 带缓存的 {@link #contentOf}：同一块屏 150ms 内只重算一次。
+     *
+     * <p>缓存键是<b>锚点坐标</b>（整条链只有最左一格画），另外比一次页码 —— 翻页要立刻生效。
+     * 表最多 64 条，超了整表清空（重算一次的代价远小于泄漏）。
+     */
+    private Content contentCached(final PsdLcdBlockEntity entity, final World world, final BlockPos anchor,
+                                 final float spanPx, final int bitmapW, final int bitmapH) {
+        final long id = anchor.asLong();
+        final int page = Math.max(0, entity.getDisplayPage());
+        final long now = net.minecraft.util.Util.getMeasuringTimeMs();
+        final CachedContent hit = this.contentCache.get(id);
+        if (hit != null && hit.page == page && now - hit.at <= CONTENT_TTL_MS) {
+            return hit.content;
+        }
+        final Content fresh = contentOf(entity, world, anchor, spanPx, bitmapW, bitmapH);
+        if (this.contentCache.size() > 64) {
+            this.contentCache.clear();
+        }
+        this.contentCache.put(id, new CachedContent(fresh, now, page));
+        return fresh;
     }
 
     private static Content contentOf(final PsdLcdBlockEntity entity, final World world, final BlockPos pos,
@@ -633,19 +715,30 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
                 ticker,
                 Text.translatable("gui.mtrlte.psd_lcd.place_ad").getString());
 
-        // ---- 标语滚动：**一律滚**（短句也从右往左滚），一轮的 tick 数与广告轮播共用同一个数
+        // ---- 标语：短句（装得下）不滚，静态停留 5 秒后换下一条；长句照旧从右往左滚。
         final PsdLcdPainter.Assets assets = PsdLcdAssets.get();
         final float fontPx = PsdLcdPainter.tickerFontPx(bitmapW, bitmapH);
         final float textW = PsdLcdPainter.tickerTextWidth(content, assets, bitmapW, bitmapH);
         final float innerW = PsdLcdPainter.tickerInner(bitmapW, bitmapH)[2]
                 - PsdLcdPainter.tickerInner(bitmapW, bitmapH)[0];
+        final boolean tickerStatic = textW > 0.0F && textW <= innerW;
         final float spanPxOfText = innerW + textW;
-        final int spanTicks = textW > 0.0F ? Math.max(1, Math.round(
-                spanPxOfText / PidsXiamenTicker.pxPerTick(fontPx))) : 0;
+        final int holdTicks = Math.max(1, Math.round(PidsXiamenTicker.HOLD_SECONDS * 20.0F));
+        final int spanTicks;
+        if (textW <= 0.0F) {
+            spanTicks = 0;
+        } else if (tickerStatic) {
+            spanTicks = holdTicks;
+        } else {
+            spanTicks = Math.max(1, Math.round(spanPxOfText / PidsXiamenTicker.pxPerTick(fontPx)));
+        }
         final float phase;
         if (spanTicks <= 0) {
             // 没有标语（空字）：没有可滚的东西（标语框也不画）
             phase = -1.0F;
+        } else if (tickerStatic) {
+            // 静态：相位恒 0，drawTicker 走「贴左缘」那条分支
+            phase = 0.0F;
         } else if (slot.passEnd > slot.passStart) {
             // 广告轮播在走：相位就是「这一张已经播了多少」，滚完那一刻正好换图
             final long now = world.getTime();
@@ -662,7 +755,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         // **滚动相位不进哈希**：滚动标语是单独一张小贴图，整屏位图不参与。
         final String adKey = slot.ad == null || slot.ad.image() == null ? "-" : slot.ad.image().toString();
         return new Content(content, adImage,
-                content + "|" + Math.round(spanPx) + "|" + adKey, phase, spanTicks);
+                content + "|" + Math.round(spanPx) + "|" + adKey, phase, spanTicks, tickerStatic);
     }
 
     /**

@@ -406,12 +406,14 @@ public final class PsdLcdPainter {
                 BufferedImage.TYPE_INT_ARGB);
         final Graphics2D g = image.createGraphics();
         try {
+            // 卡片/标志的重采样已经缓存，AA 的价格回到可接受范围（实测 <5% 帧时间）。
+            // 只把「渲染质量」留成 SPEED：那是整幅插值策略，AA 本身才是字边缘的关键。
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_SPEED);
             g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
-            // 素材（2144×1024 的卡片）缩到屏幕尺寸：双线性 + drawScaled 的逐级减半，不用最近邻
+            // 素材（2144×1024 的卡片）缩到屏幕尺寸：双线性就够，不需要双三次。
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             paintInto(g, c, assets, ad, width, height, tickerPhase);
         } finally {
@@ -571,7 +573,12 @@ public final class PsdLcdPainter {
         final Shape old = g.getClip();
         g.clip(new Rectangle2D.Float(x0, y0, x1 - x0, y1 - y0));
         try {
-            drawScaled(g, ad, x0, y0, x1 - x0, y1 - y0, uv);
+            // 广告恒为整图铺满（uv 恒 0,0,1,1）→ 走带缓存的 drawScaled，广告图只缩一次。
+            if (uv[0] == 0.0F && uv[1] == 0.0F && uv[2] == 1.0F && uv[3] == 1.0F) {
+                drawScaled(g, ad, x0, y0, x1 - x0, y1 - y0);
+            } else {
+                drawScaled(g, ad, x0, y0, x1 - x0, y1 - y0, uv);
+            }
         } finally {
             g.setClip(old);
         }
@@ -1293,6 +1300,13 @@ public final class PsdLcdPainter {
     public static BufferedImage paintTickerStrip(final Content c, final Assets assets,
                                                  final float width, final float height,
                                                  final float phase) {
+        return paintTickerStrip(c, assets, width, height, phase, false);
+    }
+
+    /** 同上，{@code pinnedLeft=true} 时把字贴条内左缘静态画（短句不滚用）。 */
+    public static BufferedImage paintTickerStrip(final Content c, final Assets assets,
+                                                 final float width, final float height,
+                                                 final float phase, final boolean pinnedLeft) {
         final int sw = tickerStripWidth(width, height);
         final int sh = tickerStripHeight(width, height);
         final BufferedImage image = new BufferedImage(sw, sh, BufferedImage.TYPE_INT_ARGB);
@@ -1310,9 +1324,11 @@ public final class PsdLcdPainter {
             final float span = tickerScrollSpanPx(c, assets, width, height);
             final float p = Math.max(0.0F, Math.min(1.0F, phase));
             // 相对「条内左缘」的 x：phase=0 → 框内右缘（整句在框外），phase=1 → 左缘 − 字宽
-            final float x = sw - p * span;
+            // 短句静态显示时居中（贴左缘会让整条标语看着「偏在一边」）
+            final float x = pinnedLeft ? sw * 0.5F : sw - p * span;
+            final Align align = pinnedLeft ? Align.CENTER : Align.LEFT;
             line(g, text, assets == null ? null : assets.cjk(), text,
-                    sh * 0.5F - inkH * 0.5F, inkH, x, Align.LEFT, 0.0F, COLOR_WHITE);
+                    sh * 0.5F - inkH * 0.5F, inkH, x, align, 0.0F, COLOR_WHITE);
         } finally {
             g.dispose();
         }
@@ -1376,6 +1392,16 @@ public final class PsdLcdPainter {
         if (src == null || w < 1.0F || h < 1.0F) {
             return;
         }
+        // 缩过的版本按「素材 + 目标尺寸」缓存：编组卡片有 12 节就要缩 12 次，每次还要逐级减半
+        // （2144×1024 → 100px 是 5 道重采样），一帧里光这一项就二十毫秒。
+        final int tw = Math.max(1, Math.round(w));
+        final int th = Math.max(1, Math.round(h));
+        final String key = System.identityHashCode(src) + "|" + tw + "x" + th;
+        final BufferedImage hit = SCALED.get(key);
+        if (hit != null) {
+            g.drawImage(hit, Math.round(x), Math.round(y), null);
+            return;
+        }
         BufferedImage current = src;
         int cw = src.getWidth();
         int chh = src.getHeight();
@@ -1393,8 +1419,29 @@ public final class PsdLcdPainter {
             cw /= 2;
             chh /= 2;
         }
-        g.drawImage(current, Math.round(x), Math.round(y), Math.round(w), Math.round(h), null);
+        // 逐级减半只到「还差一点」的程度，最后一步补成**目标尺寸**再存缓存 —— 存半成品的话
+        // 每次还得再缩一遍，等于没缓存（之前就是这里判了 <=1 像素，导致永远不命中）。
+        BufferedImage sized = current;
+        if (cw != tw || chh != th) {
+            sized = new BufferedImage(tw, th, BufferedImage.TYPE_INT_ARGB);
+            final Graphics2D sg = sized.createGraphics();
+            try {
+                sg.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                        RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                sg.drawImage(current, 0, 0, tw, th, null);
+            } finally {
+                sg.dispose();
+            }
+        }
+        if (SCALED.size() > 96) {
+            SCALED.clear();
+        }
+        SCALED.put(key, sized);
+        g.drawImage(sized, Math.round(x), Math.round(y), null);
     }
+
+    /** {@link #drawScaled} 的成品缓存：同一素材同一目标尺寸只缩一次（表满整表清空）。 */
+    private static final java.util.Map<String, BufferedImage> SCALED = new java.util.HashMap<>();
 
     /**
      * 同上面那个，但只取源图的 {@code uv} 那块（{@code {u0, v0, u1, v1}}，先夹到 0…1）并
@@ -1748,23 +1795,53 @@ public final class PsdLcdPainter {
     }
 
     private static float inkWidth(final Font font, final String text) {
-        final Shape s = outline(font, text);
-        return s == null ? 0.0F : (float) s.getBounds2D().getWidth();
+        final java.awt.geom.Rectangle2D r = inkBounds(font, text);
+        return r == null ? 0.0F : (float) r.getWidth();
     }
 
     private static float inkHeight(final Font font, final String text) {
-        final Shape s = outline(font, text);
-        return s == null ? 0.0F : (float) s.getBounds2D().getHeight();
+        final java.awt.geom.Rectangle2D r = inkBounds(font, text);
+        return r == null ? 0.0F : (float) r.getHeight();
     }
 
     private static float inkX0(final Font font, final String text) {
-        final Shape s = outline(font, text);
-        return s == null ? 0.0F : (float) s.getBounds2D().getX();
+        final java.awt.geom.Rectangle2D r = inkBounds(font, text);
+        return r == null ? 0.0F : (float) r.getX();
     }
 
     private static float inkY0(final Font font, final String text) {
+        final java.awt.geom.Rectangle2D r = inkBounds(font, text);
+        return r == null ? 0.0F : (float) r.getY();
+    }
+
+    /**
+     * 「这段字在墨迹上的包围盒」缓存。
+     *
+     * <p>{@link #outline} 每次都要走一遍 {@code GlyphVector} 取轮廓 —— 一次重绘里有几十处文字要按
+     * 墨迹反解字号，每处又要试好几档字号，实测单次重绘 50ms 里大半花在这里。字号/文字不变时结果
+     * 完全一样，所以按 <code>字体名|样式|字号|文字</code> 缓存；表满就整表清空。
+     */
+    private static final java.util.Map<String, java.awt.geom.Rectangle2D> INK = new java.util.HashMap<>();
+
+    private static java.awt.geom.Rectangle2D inkBounds(final Font font, final String text) {
+        if (font == null || text == null || text.isEmpty()) {
+            return null;
+        }
+        final String key = font.getFontName() + '|' + font.getStyle() + '|' + font.getSize2D() + '|' + text;
+        final java.awt.geom.Rectangle2D hit = INK.get(key);
+        if (hit != null) {
+            return hit;
+        }
         final Shape s = outline(font, text);
-        return s == null ? 0.0F : (float) s.getBounds2D().getY();
+        if (s == null) {
+            return null;
+        }
+        final java.awt.geom.Rectangle2D bounds = s.getBounds2D();
+        if (INK.size() > 8192) {
+            INK.clear();
+        }
+        INK.put(key, bounds);
+        return bounds;
     }
 
     // ================================================================ 工具

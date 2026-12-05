@@ -25,6 +25,10 @@ public final class PidsXiamenTicker {
    public static final float DEFAULT_SPEED = 40.0F;
    public static final float DEFAULT_GAP = 48.0F;
    public static final float REF_FONT_PX = 14.56F;
+
+   /** 短句不滚时的停留时间（秒）：够读完一句，又不至于让人等太久。 */
+   public static final float HOLD_SECONDS = 5.0F;
+
    private static volatile List<PidsXiamenTicker.Message> cache;
    private static volatile float speed = 40.0F;
    private static volatile float gap = 48.0F;
@@ -96,6 +100,12 @@ public final class PidsXiamenTicker {
 
                for(int i = 0; i < count; ++i) {
                   if (t < (double)timing.scroll()[i]) {
+                     if (timing.width()[i] <= innerWidth) {
+                        // 短句：不滚，居中静态显示，停留 HOLD_SECONDS 后换下一条
+                        PidsXiamenText.drawRun(matrices, textRenderer, immediate, new PidsXiamenText.Segment[]{new PidsXiamenText.Segment(((PidsXiamenTicker.Message)list.get(i)).text(), sizePx, ((PidsXiamenTicker.Message)list.get(i)).color())}, (innerLeft + innerRight) * 0.5F, boxTop, sizePx, PidsXiamenLayout.HAlign.CENTER, 0.0F, innerLeft, innerRight);
+                        return;
+                     }
+
                      float progress = (float)(t / (double)timing.scroll()[i]);
                      float x = innerRight - progress * (innerWidth + timing.width()[i]);
                      PidsXiamenText.drawRun(matrices, textRenderer, immediate, new PidsXiamenText.Segment[]{new PidsXiamenText.Segment(((PidsXiamenTicker.Message)list.get(i)).text(), sizePx, ((PidsXiamenTicker.Message)list.get(i)).color())}, x, boxTop, sizePx, PidsXiamenLayout.HAlign.LEFT, 0.0F, innerLeft, innerRight);
@@ -128,8 +138,10 @@ public final class PidsXiamenTicker {
          float natural = Math.max(1.0F, PidsXiamenText.width(textRenderer, message.text(), sizePx));
          width[i] = natural;
          float rate = pxPerSecond(message.speed() > 0.0F ? message.speed() : speed, sizePx);
-         scroll[i] = (innerWidth + width[i]) / rate;
-         idle[i] = Math.max(0.0F, gap) / rate;
+         // 装得下 → 不滚：静态停留 HOLD_SECONDS，然后直接换下一条（不留 gap）
+         boolean fits = natural <= innerWidth;
+         scroll[i] = fits ? HOLD_SECONDS : (innerWidth + width[i]) / rate;
+         idle[i] = fits ? 0.0F : Math.max(0.0F, gap) / rate;
          cycle += (double)(scroll[i] + idle[i]);
          span += (double)scroll[i] + (i < count - 1 ? (double)idle[i] : 0.0D);
       }

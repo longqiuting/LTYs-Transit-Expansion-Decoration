@@ -1028,12 +1028,27 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
         }
     }
 
+    /** 时刻表查询缓存：同一格 500ms 内只算一次（PIDS 每帧都问，PSD-LCD 每 150ms 问一次）。 */
+    private record SchedulesCache(long at, List<ScheduleEntry> list) {
+    }
+
+    private static final Map<Long, SchedulesCache> SCHEDULES = new HashMap<>();
+
     static List<ScheduleEntry> schedulesFor(final PidsXiamenBlockEntity entity, final BlockPos pos) {
-        final Station station = resolveStation(pos);
-        if (station == null) {
-            return Collections.emptyList();
+        final long now = System.currentTimeMillis();
+        final long id = pos.asLong();
+        final SchedulesCache hit = SCHEDULES.get(id);
+        if (hit != null && now - hit.at <= 500L) {
+            return hit.list;
         }
-        return getSchedules(entity, station, pos, new HashMap<>());
+        final Station station = resolveStation(pos);
+        final List<ScheduleEntry> list = station == null ? Collections.emptyList()
+                : getSchedules(entity, station, pos, new HashMap<>());
+        if (SCHEDULES.size() > 256) {
+            SCHEDULES.clear();
+        }
+        SCHEDULES.put(id, new SchedulesCache(now, list));
+        return list;
     }
 
     /** 「拿不到编组」的告警只打一次（这条路径每帧都走，不能刷屏）。 */

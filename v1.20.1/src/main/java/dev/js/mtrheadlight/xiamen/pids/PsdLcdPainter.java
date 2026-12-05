@@ -406,14 +406,13 @@ public final class PsdLcdPainter {
                 BufferedImage.TYPE_INT_ARGB);
         final Graphics2D g = image.createGraphics();
         try {
-            // 这块屏最后是按方块大小贴在墙上的（12 格 = 192 游戏像素），Java2D 的 LCD 次像素抗锯齿
-            // 在这里既看不出来、又是 Windows 上最贵的一条路径（实测单次重绘 50ms，帧率个位数）。
-            // 关掉 AA / 分数度量 / 高质量重采样，画面几乎无差，速度快一个数量级。
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
-            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_DEFAULT);
+            // 卡片/标志的重采样已经缓存，AA 的价格回到可接受范围（实测 <5% 帧时间）。
+            // 只把「渲染质量」留成 SPEED：那是整幅插值策略，AA 本身才是字边缘的关键。
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
             g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_SPEED);
-            g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_OFF);
+            g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
             // 素材（2144×1024 的卡片）缩到屏幕尺寸：双线性就够，不需要双三次。
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             paintInto(g, c, assets, ad, width, height, tickerPhase);
@@ -453,57 +452,36 @@ public final class PsdLcdPainter {
         g.fill(new Rectangle2D.Float(0.0F, 0.0F, width, height));
 
         // ---- 广告区：**整屏高**独立一块（不受上下留边影响，量的是位图高度）
-        final long __ta = System.nanoTime();
         adBlock(g, c, assets, ad, width, height, h, offY);
-        PHASE[6] += System.nanoTime() - __ta;
 
         final java.awt.geom.AffineTransform savedTransform = g.getTransform();
         if (offY > 0.01F) {
             g.translate(0.0D, offY);
         }
         try {
-            long __t = System.nanoTime();
             card(g, width, h);
-            PHASE[0] += System.nanoTime() - __t;
-            __t = System.nanoTime();
             logo(g, assets, width, h);
-            PHASE[1] += System.nanoTime() - __t;
-            __t = System.nanoTime();
             cardTexts(g, c, assets, width, h);
-            PHASE[2] += System.nanoTime() - __t;
 
             // ---- 两行到站（列几何一次解出：标签列宽 = 四条标签实测最宽值，两行共用）
-            __t = System.nanoTime();
             final ArrivalColumns arrivalCols = arrivalColumns(c.boundLabel(), c.boundSub(),
                     c.nextLabel(), c.nextSub(), assets, width, h);
             row(g, c, assets, width, h, ROW1_CY, arrivalCols, c.boundLabel(), c.boundSub(),
                     c.dest1(), c.dest1En(), c.count1(), c.unitZh(), c.unitEn());
             row(g, c, assets, width, h, ROW1_CY + ROW_DY, arrivalCols, c.nextLabel(), c.nextSub(),
                     c.dest2(), c.dest2En(), c.count2(), c.unitZh2(), c.unitEn2());
-            PHASE[3] += System.nanoTime() - __t;
 
             // ---- 右侧一组
-            __t = System.nanoTime();
             badge(g, c, assets, width, h);
             station(g, c, assets, width, h);
             cars(g, c, assets, width, h);
-            PHASE[4] += System.nanoTime() - __t;
 
             // ---- 标语条：框只要有字就画；字一律由渲染器滚动（预览时按 tickerPhase 烘进来）
-            __t = System.nanoTime();
             paintTicker(g, c, assets, width, height, tickerPhase);
-            PHASE[5] += System.nanoTime() - __t;
         } finally {
             g.setTransform(savedTransform);
         }
     }
-
-    /**
-     * 分段耗时探针（纳秒）：0=card 1=logo 2=cardTexts 3=arrival 4=badge/station/cars 5=ticker。
-     *
-     * <p>只用于定位「整屏重绘 39ms 花在哪一段」，定位完连调用点一起删。
-     */
-    public static final long[] PHASE = new long[7];
 
     /**
      * 内容盒高（px）：{@code min(屏高, 屏宽 / }
@@ -594,7 +572,12 @@ public final class PsdLcdPainter {
         final Shape old = g.getClip();
         g.clip(new Rectangle2D.Float(x0, y0, x1 - x0, y1 - y0));
         try {
-            drawScaled(g, ad, x0, y0, x1 - x0, y1 - y0, uv);
+            // 广告恒为整图铺满（uv 恒 0,0,1,1）→ 走带缓存的 drawScaled，广告图只缩一次。
+            if (uv[0] == 0.0F && uv[1] == 0.0F && uv[2] == 1.0F && uv[3] == 1.0F) {
+                drawScaled(g, ad, x0, y0, x1 - x0, y1 - y0);
+            } else {
+                drawScaled(g, ad, x0, y0, x1 - x0, y1 - y0, uv);
+            }
         } finally {
             g.setClip(old);
         }
@@ -1316,6 +1299,13 @@ public final class PsdLcdPainter {
     public static BufferedImage paintTickerStrip(final Content c, final Assets assets,
                                                  final float width, final float height,
                                                  final float phase) {
+        return paintTickerStrip(c, assets, width, height, phase, false);
+    }
+
+    /** 同上，{@code pinnedLeft=true} 时把字贴条内左缘静态画（短句不滚用）。 */
+    public static BufferedImage paintTickerStrip(final Content c, final Assets assets,
+                                                 final float width, final float height,
+                                                 final float phase, final boolean pinnedLeft) {
         final int sw = tickerStripWidth(width, height);
         final int sh = tickerStripHeight(width, height);
         final BufferedImage image = new BufferedImage(sw, sh, BufferedImage.TYPE_INT_ARGB);
@@ -1333,9 +1323,11 @@ public final class PsdLcdPainter {
             final float span = tickerScrollSpanPx(c, assets, width, height);
             final float p = Math.max(0.0F, Math.min(1.0F, phase));
             // 相对「条内左缘」的 x：phase=0 → 框内右缘（整句在框外），phase=1 → 左缘 − 字宽
-            final float x = sw - p * span;
+            // 短句静态显示时居中（贴左缘会让整条标语看着「偏在一边」）
+            final float x = pinnedLeft ? sw * 0.5F : sw - p * span;
+            final Align align = pinnedLeft ? Align.CENTER : Align.LEFT;
             line(g, text, assets == null ? null : assets.cjk(), text,
-                    sh * 0.5F - inkH * 0.5F, inkH, x, Align.LEFT, 0.0F, COLOR_WHITE);
+                    sh * 0.5F - inkH * 0.5F, inkH, x, align, 0.0F, COLOR_WHITE);
         } finally {
             g.dispose();
         }

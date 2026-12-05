@@ -27,6 +27,23 @@ public final class PsdLcdTextures {
 
     private static boolean warned;
 
+    /** 每个键上一次重绘的时间（毫秒）—— 与 Entry 解耦，贴图被重建也不会丢。 */
+    private static final Map<String, Long> PAINT_AT = new HashMap<>();
+
+    /** 这个键是否到了可以重绘的时间（护栏：内容再抖也不会每帧重画整屏）。 */
+    static boolean mayPaint(final String key, final long intervalMs) {
+        final long now = System.currentTimeMillis();
+        final Long last = PAINT_AT.get(key);
+        if (last != null && now - last < intervalMs) {
+            return false;
+        }
+        if (PAINT_AT.size() > 256) {
+            PAINT_AT.clear();
+        }
+        PAINT_AT.put(key, now);
+        return true;
+    }
+
     private PsdLcdTextures() {
     }
 
@@ -38,6 +55,8 @@ public final class PsdLcdTextures {
         int height;
         String hash = "";
         BufferedImage last;
+        /** 上一帧的 ARGB 像素（脏矩形比较用；不再对 BufferedImage 反复 getRGB）。 */
+        int[] lastPixels;
         /** 滚动标语那张小贴图上一帧画到第几像素（用它决定「这一帧要不要重画 / 重传」）。 */
         int lastPhasePx = Integer.MIN_VALUE;
         long lastUse;
@@ -97,21 +116,50 @@ public final class PsdLcdTextures {
         final int w = image.getWidth();
         final int h = image.getHeight();
         final int[] pixels = image.getRGB(0, 0, w, h, null, 0, w);
-        final BufferedImage previous = entry.last;
-        final boolean full = previous == null || previous.getWidth() != w || previous.getHeight() != h;
-        final int[] old = full ? null : previous.getRGB(0, 0, w, h, null, 0, w);
-        for (int y = 0; y < h; y++) {
-            final int row = y * w;
-            for (int x = 0; x < w; x++) {
-                final int argb = pixels[row + x];
-                if (!full && old[row + x] == argb) {
-                    continue;
+        final int[] old = entry.lastPixels;
+        // 脏矩形：只把变化的像素写进贴图。以前是全图两次 getRGB + 最多上百万次 setColor，
+        // 一次上传 50ms 左右，站在屏前面每帧一次就把帧率打到个位数。
+        int minX = w;
+        int minY = h;
+        int maxX = -1;
+        int maxY = -1;
+        if (old == null || old.length != pixels.length) {
+            minX = 0;
+            minY = 0;
+            maxX = w - 1;
+            maxY = h - 1;
+        } else {
+            for (int y = 0; y < h; y++) {
+                final int row = y * w;
+                for (int x = 0; x < w; x++) {
+                    if (pixels[row + x] == old[row + x]) {
+                        continue;
+                    }
+                    if (x < minX) {
+                        minX = x;
+                    }
+                    if (x > maxX) {
+                        maxX = x;
+                    }
+                    if (y < minY) {
+                        minY = y;
+                    }
+                    maxY = y;
                 }
-                // NativeImage 的 RGBA 是字节序 R,G,B,A → 小端整数正好是 ABGR
-                target.setColor(x, y, ((argb & 0xFF00FF00)) | ((argb & 0xFF) << 16) | ((argb >> 16) & 0xFF));
             }
         }
-        entry.texture.upload();
+        if (maxX >= minX) {
+            for (int y = minY; y <= maxY; y++) {
+                final int row = y * w;
+                for (int x = minX; x <= maxX; x++) {
+                    final int argb = pixels[row + x];
+                    // NativeImage 的 RGBA 是字节序 R,G,B,A → 小端整数正好是 ABGR
+                    target.setColor(x, y, ((argb & 0xFF00FF00)) | ((argb & 0xFF) << 16) | ((argb >> 16) & 0xFF));
+                }
+            }
+            entry.texture.upload();
+        }
+        entry.lastPixels = pixels;
         entry.last = image;
     }
 

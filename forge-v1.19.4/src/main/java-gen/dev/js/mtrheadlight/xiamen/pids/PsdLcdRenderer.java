@@ -48,6 +48,35 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
    private static boolean carsWarned;
    private long lastSweep;
 
+   /**
+    * 屏幕内容的**重算间隔**（毫秒）。
+    *
+    * <p>{@link #contentOf} 会读时刻表、格式化日期/星期/时间、查车站与编组 —— 这些结果最短也是
+    * 分钟级变化，但以前<b>每帧</b>对每块屏都跑一遍，站在一整排 PSD-LCD 前面时直接把帧率打到个位数。
+    * 现在按锚点缓存，150ms 内复用同一份（滚动标语的相位最多滞后 0.15 秒，7px/s 下不到 1 像素）。
+    */
+   private static final long CONTENT_TTL_MS = 150L;
+
+   private static record CachedContent(PsdLcdRenderer.Content content, long at, int page) {
+   }
+
+   private final Map<Long, PsdLcdRenderer.CachedContent> contentCache = new HashMap();
+
+   /**
+    * 一整条屏的几何信息：锚点、朝向、链、剪口、宽度。
+    *
+    * <p>以前<b>每个方块每帧</b>都要走一遍 {@code anchorOf()} / {@code run()}（链越长、扫描次数按长度平方长），
+    * 非锚点格也要先扫完才 return。现在按坐标缓存 400ms，拆 / 接一格最多 0.4 秒后生效。
+    * 非锚点格的 {@code anchor != pos}，缓存里存 anchor 本身，命中后直接判定并返回。
+    */
+   private static record ChainInfo(BlockPos anchor, PsdLcdLayout.Face face, List<BlockPos> chain,
+                                   boolean[] cuts, float extent, BlockState state, long at) {
+   }
+
+   private static final long CHAIN_TTL_MS = 400L;
+
+   private final Map<Long, PsdLcdRenderer.ChainInfo> chainCache = new HashMap();
+
    public PsdLcdRenderer(Context context) {
       super(context.getBlockEntityRenderDispatcher());
    }
@@ -81,78 +110,133 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
       if (world != null) {
          this.sweep(world);
          BlockPos pos = entity.getBlockPos();
-         BlockState state = world.getBlockState(pos);
-         if (state.getBlock() instanceof PsdLcdBlock) {
-            BlockPos anchor = PsdLcdBlock.anchorOf(world, pos);
-            if (anchor.equals(pos)) {
-               Direction facing = (Direction)state.getValue(PsdLcdBlock.FACING);
-               PsdLcdLayout.Face face = faceOf(facing);
-               List<BlockPos> chain = PsdLcdBlock.run(world, anchor);
-               boolean[] cuts = cutsOf(world, chain, state);
-               float extent = (float)Math.max(1, chain.size()) * 16.0F;
-               int bitmapW = PsdLcdLayout.bitmapWidthFor(extent);
-               int bitmapH = PsdLcdLayout.bitmapHeight(anyCut(cuts));
-               PsdLcdRenderer.Content content = contentOf(entity, world, anchor, extent, bitmapW, bitmapH);
-               String shapeKey = shapeKey(cuts);
-               String key = String.valueOf(world.dimension().location()) + "|" + anchor.asLong() + "|" + shapeKey;
-               PsdLcdTextures.Entry texture = PsdLcdTextures.acquire(key, bitmapW, bitmapH);
-               if (texture != null) {
-                  if (!content.hash().equals(texture.hash)) {
-                     BufferedImage image = PsdLcdPainter.paint(content.content(), PsdLcdAssets.get(), content.ad(), bitmapW, bitmapH);
-                     texture.hash = content.hash();
-                     PsdLcdTextures.upload(texture, image);
-                     PsdLcdTextures.invalidateTicker(key);
+         PsdLcdRenderer.ChainInfo info = this.chainInfo(world, pos);
+         if (info != null) {
+            BlockPos anchor = info.anchor();
+            PsdLcdLayout.Face face = info.face();
+            List<BlockPos> chain = info.chain();
+            boolean[] cuts = info.cuts();
+            float extent = info.extent();
+            int bitmapW = PsdLcdLayout.bitmapWidthFor(extent);
+            int bitmapH = PsdLcdLayout.bitmapHeight(anyCut(cuts));
+            PsdLcdRenderer.Content content = contentCached(entity, world, anchor, extent, bitmapW, bitmapH);
+            String shapeKey = shapeKey(cuts);
+            String key = String.valueOf(world.dimension().location()) + "|" + shapeKey + "|" + bitmapW + "x" + bitmapH + "|" + Integer.toHexString(content.hash().hashCode());
+            PsdLcdTextures.Entry texture = PsdLcdTextures.acquire(key, bitmapW, bitmapH);
+            if (texture != null) {
+               // 内容变了才重画（时钟 / 倒计时是分钟级，一般一分钟一次）。
+               // 标语滚动相位**不**在哈希里：滚动标语走下面那张小贴图，不重画整屏。
+               if (!content.hash().equals(texture.hash) && PsdLcdTextures.mayPaint(key, 500L)) {
+                  BufferedImage image = PsdLcdPainter.paint(content.content(), PsdLcdAssets.get(), content.ad(), bitmapW, bitmapH);
+                  texture.hash = content.hash();
+                  PsdLcdTextures.upload(texture, image);
+                  PsdLcdTextures.invalidateTicker(key);
+               }
+
+               float[] normal = PsdLcdLayout.screenNormal(face);
+               Matrix4f matrix = matrices.last().pose();
+               Matrix3f normalMatrix = matrices.last().normal();
+               BufferSource immediate;
+               boolean flush;
+               if (vertexConsumers instanceof BufferSource) {
+                  BufferSource direct = (BufferSource)vertexConsumers;
+                  immediate = direct;
+                  flush = false;
+               } else {
+                  immediate = Minecraft.getInstance().renderBuffers().bufferSource();
+                  flush = true;
+               }
+
+               matrices.pushPose();
+               RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+               RenderSystem.disableCull();
+
+               try {
+                  VertexConsumer vc = immediate.getBuffer(MoreRenderLayers.getLight(texture.id, false));
+
+                  for(int i = 0; i < cuts.length; ++i) {
+                     float start = (float)i * 16.0F;
+                     float end = start + 16.0F;
+                     float[][] quad = PsdLcdLayout.windowQuad(face, start, end, cuts[i]);
+                     float u0 = start / extent;
+                     float u1 = end / extent;
+                     vertex(vc, matrix, normalMatrix, quad[0][0], quad[0][1], quad[0][2], u0, 0.0F, normal);
+                     vertex(vc, matrix, normalMatrix, quad[1][0], quad[1][1], quad[1][2], u0, 1.0F, normal);
+                     vertex(vc, matrix, normalMatrix, quad[2][0], quad[2][1], quad[2][2], u1, 1.0F, normal);
+                     vertex(vc, matrix, normalMatrix, quad[3][0], quad[3][1], quad[3][2], u1, 0.0F, normal);
                   }
 
-                  float[] normal = PsdLcdLayout.screenNormal(face);
-                  Matrix4f matrix = matrices.last().pose();
-                  Matrix3f normalMatrix = matrices.last().normal();
-                  BufferSource immediate;
-                  boolean flush;
-                  if (vertexConsumers instanceof BufferSource) {
-                     BufferSource direct = (BufferSource)vertexConsumers;
-                     immediate = direct;
-                     flush = false;
-                  } else {
-                     immediate = Minecraft.getInstance().renderBuffers().bufferSource();
-                     flush = true;
+                  drawTicker(content, cuts, extent, bitmapW, bitmapH, key, face, matrix, normalMatrix, normal, immediate);
+                  if (PidsXiamenSettings.lineStrip()) {
+                     drawStrip(entity, world, matrix, normalMatrix, normal, face, cuts, chain, immediate);
                   }
-
-                  matrices.pushPose();
-                  RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-                  RenderSystem.disableCull();
-
-                  try {
-                     VertexConsumer vc = immediate.getBuffer(MoreRenderLayers.getLight(texture.id, false));
-
-                     for(int i = 0; i < cuts.length; ++i) {
-                        float start = (float)i * 16.0F;
-                        float end = start + 16.0F;
-                        float[][] quad = PsdLcdLayout.windowQuad(face, start, end, cuts[i]);
-                        float u0 = start / extent;
-                        float u1 = end / extent;
-                        vertex(vc, matrix, normalMatrix, quad[0][0], quad[0][1], quad[0][2], u0, 0.0F, normal);
-                        vertex(vc, matrix, normalMatrix, quad[1][0], quad[1][1], quad[1][2], u0, 1.0F, normal);
-                        vertex(vc, matrix, normalMatrix, quad[2][0], quad[2][1], quad[2][2], u1, 1.0F, normal);
-                        vertex(vc, matrix, normalMatrix, quad[3][0], quad[3][1], quad[3][2], u1, 0.0F, normal);
-                     }
-
-                     drawTicker(content, cuts, extent, bitmapW, bitmapH, key, face, matrix, normalMatrix, normal, immediate);
-                     if (PidsXiamenSettings.lineStrip()) {
-                        drawStrip(entity, world, matrix, normalMatrix, normal, face, cuts, chain, immediate);
-                     }
-                  } finally {
-                     RenderSystem.enableCull();
-                     matrices.popPose();
-                     if (flush) {
-                        immediate.endBatch();
-                     }
-
+               } finally {
+                  RenderSystem.enableCull();
+                  matrices.popPose();
+                  if (flush) {
+                     immediate.endBatch();
                   }
 
                }
+
             }
          }
+      }
+   }
+
+   /**
+    * 取（并缓存）这一格的屏几何。返回 {@code null} 表示「这格不该画」（不是我们的方块，或不是锚点格）。
+    */
+   private PsdLcdRenderer.ChainInfo chainInfo(Level world, BlockPos pos) {
+      long id = pos.asLong();
+      long now = net.minecraft.Util.getMillis();
+      BlockState state = world.getBlockState(pos);
+      PsdLcdRenderer.ChainInfo hit = (PsdLcdRenderer.ChainInfo)this.chainCache.get(id);
+      if (hit != null && hit.state() == state && now - hit.at() <= CHAIN_TTL_MS) {
+         return hit.anchor().equals(pos) ? hit : null;
+      } else if (!(state.getBlock() instanceof PsdLcdBlock)) {
+         return null;
+      } else {
+         BlockPos anchor = PsdLcdBlock.anchorOf(world, pos);
+         if (this.chainCache.size() > 256) {
+            this.chainCache.clear();
+         }
+
+         if (!anchor.equals(pos)) {
+            this.chainCache.put(id, new PsdLcdRenderer.ChainInfo(anchor, (PsdLcdLayout.Face)null, java.util.Collections.emptyList(), new boolean[0], 0.0F, state, now));
+            return null;
+         } else {
+            Direction facing = (Direction)state.getValue(PsdLcdBlock.FACING);
+            List<BlockPos> chain = PsdLcdBlock.run(world, anchor);
+            boolean[] cuts = cutsOf(world, chain, state);
+            PsdLcdRenderer.ChainInfo fresh = new PsdLcdRenderer.ChainInfo(anchor, faceOf(facing), chain, cuts, (float)Math.max(1, chain.size()) * 16.0F, state, now);
+            this.chainCache.put(id, fresh);
+            return fresh;
+         }
+      }
+   }
+
+   /**
+    * 带缓存的 {@link #contentOf}：同一块屏 150ms 内只重算一次。
+    *
+    * <p>缓存键是<b>锚点坐标</b>（整条链只有最左一格画），另外比一次页码 —— 翻页要立刻生效。
+    * 表最多 64 条，超了整表清空（重算一次的代价远小于泄漏）。
+    */
+   private PsdLcdRenderer.Content contentCached(PsdLcdBlockEntity entity, Level world, BlockPos anchor, float spanPx, int bitmapW, int bitmapH) {
+      long id = anchor.asLong();
+      int page = Math.max(0, entity.getDisplayPage());
+      long now = net.minecraft.Util.getMillis();
+      PsdLcdRenderer.CachedContent hit = (PsdLcdRenderer.CachedContent)this.contentCache.get(id);
+      if (hit != null && hit.page() == page && now - hit.at() <= CONTENT_TTL_MS) {
+         return hit.content();
+      } else {
+         PsdLcdRenderer.Content fresh = contentOf(entity, world, anchor, spanPx, bitmapW, bitmapH);
+         if (this.contentCache.size() > 64) {
+            this.contentCache.clear();
+         }
+
+         this.contentCache.put(id, new PsdLcdRenderer.CachedContent(fresh, now, page));
+         return fresh;
       }
    }
 
@@ -281,10 +365,11 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
          if (sw >= 4 && sh >= 4) {
             PsdLcdTextures.Entry strip = PsdLcdTextures.acquire(key + "|ticker", sw, sh);
             if (strip != null) {
-               int phasePx = Math.round(content.tickerPhase() * PsdLcdPainter.tickerScrollSpanPx(c, assets, (float)bitmapW, (float)bitmapH));
+               boolean stat = content.tickerStatic();
+               int phasePx = stat ? 0 : Math.round(content.tickerPhase() * PsdLcdPainter.tickerScrollSpanPx(c, assets, (float)bitmapW, (float)bitmapH));
                if (phasePx != strip.lastPhasePx) {
                   strip.lastPhasePx = phasePx;
-                  PsdLcdTextures.upload(strip, PsdLcdPainter.paintTickerStrip(c, assets, (float)bitmapW, (float)bitmapH, content.tickerPhase()));
+                  PsdLcdTextures.upload(strip, PsdLcdPainter.paintTickerStrip(c, assets, (float)bitmapW, (float)bitmapH, content.tickerPhase(), stat));
                }
 
                float[] inner = PsdLcdPainter.tickerInner((float)bitmapW, (float)bitmapH);
@@ -388,11 +473,25 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
       float fontPx = PsdLcdPainter.tickerFontPx((float)bitmapW, (float)bitmapH);
       float textW = PsdLcdPainter.tickerTextWidth(content, assets, (float)bitmapW, (float)bitmapH);
       float innerW = PsdLcdPainter.tickerInner((float)bitmapW, (float)bitmapH)[2] - PsdLcdPainter.tickerInner((float)bitmapW, (float)bitmapH)[0];
+      // 标语：短句（装得下）不滚，静态停留 5 秒后换下一条；长句照旧从右往左滚。
+      boolean tickerStatic = textW > 0.0F && textW <= innerW;
       float spanPxOfText = innerW + textW;
-      int spanTicks = textW > 0.0F ? Math.max(1, Math.round(spanPxOfText / PidsXiamenTicker.pxPerTick(fontPx))) : 0;
+      int holdTicks = Math.max(1, Math.round(PidsXiamenTicker.HOLD_SECONDS * 20.0F));
+      int spanTicks;
+      if (textW <= 0.0F) {
+         spanTicks = 0;
+      } else if (tickerStatic) {
+         spanTicks = holdTicks;
+      } else {
+         spanTicks = Math.max(1, Math.round(spanPxOfText / PidsXiamenTicker.pxPerTick(fontPx)));
+      }
+
       float phase;
       if (spanTicks <= 0) {
          phase = -1.0F;
+      } else if (tickerStatic) {
+         // 静态：相位恒 0，drawTicker 走「居中静态」那条分支
+         phase = 0.0F;
       } else if (slot.passEnd > slot.passStart) {
          long now = world.getGameTime();
          phase = Math.max(0.0F, Math.min(0.9999F, (float)((double)(now - slot.passStart) / (double)(slot.passEnd - slot.passStart))));
@@ -402,7 +501,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
       }
 
       String adKey = slot.ad != null && slot.ad.image() != null ? slot.ad.image().toString() : "-";
-      return new PsdLcdRenderer.Content(content, adImage, String.valueOf(content) + "|" + Math.round(spanPx) + "|" + adKey, phase, spanTicks);
+      return new PsdLcdRenderer.Content(content, adImage, String.valueOf(content) + "|" + Math.round(spanPx) + "|" + adKey, phase, spanTicks, tickerStatic);
    }
 
    private static PsdLcdRenderer.AdSlot adOf(PsdLcdBlockEntity entity, Level world, int bitmapW, int bitmapH) {
@@ -581,6 +680,6 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
    private static record AdSlot(PidsXiamenAds.Ad ad, long passStart, long passEnd) {
    }
 
-   private static record Content(PsdLcdPainter.Content content, BufferedImage ad, String hash, float tickerPhase, int tickerSpanTicks) {
+   private static record Content(PsdLcdPainter.Content content, BufferedImage ad, String hash, float tickerPhase, int tickerSpanTicks, boolean tickerStatic) {
    }
 }

@@ -29,7 +29,7 @@ public final class PsdLcdLayout {
    public static final float CUT_STRIP_Y1_PX = 9.0F;
    public static final float STRIP_HEIGHT_PX = 0.5F;
    public static final float STRIP_DEPTH_BLOCKS = 0.624F;
-   public static final float BITMAP_SCALE = 2.0F;
+   public static final float BITMAP_SCALE = 1.0F;
 
    private PsdLcdLayout() {
    }
@@ -68,17 +68,17 @@ public final class PsdLcdLayout {
    }
 
    public static int bitmapWidth(int segments) {
-      return Math.max(1, Math.round(widthPx(segments) * 2.0F));
+      return Math.max(1, Math.round(widthPx(segments) * BITMAP_SCALE));
    }
 
    public static int bitmapWidthFor(float spanPx) {
-      return Math.max(1, Math.round(Math.max(1.0F, spanPx) / 16.0F * 520.0F * 2.0F));
+      return Math.max(1, Math.round(Math.max(1.0F, spanPx) / 16.0F * 520.0F * BITMAP_SCALE));
    }
 
    public static int bitmapHeight(boolean cut) {
       float[] band = windowBandPx(cut);
       float blocks = (band[1] - band[0]) / 16.0F;
-      return Math.max(1, Math.round(blocks * 520.0F * 2.0F));
+      return Math.max(1, Math.round(blocks * 520.0F * BITMAP_SCALE));
    }
 
    public static int bitmapHeight() {

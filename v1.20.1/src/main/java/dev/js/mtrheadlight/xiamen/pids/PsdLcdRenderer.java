@@ -155,16 +155,6 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
 
     private final java.util.Map<Long, ChainInfo> chainCache = new java.util.HashMap<>();
 
-    // ---- 临时性能探针（每 5 秒一行，确认瓶颈用，验证完删掉）
-    private static long perfChain;
-    private static long perfContent;
-    private static long perfPaint;
-    private static long perfDraw;
-    private static int perfCalls;
-    private static int perfDrawn;
-    private static int perfPaints;
-    private static long perfAt;
-
     public PsdLcdRenderer(final BlockEntityRendererFactory.Context context) {
         super(context.getRenderDispatcher());
     }
@@ -198,7 +188,6 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
     @Override
     public void render(final PsdLcdBlockEntity entity, final float tickDelta, final MatrixStack matrices,
                        final VertexConsumerProvider vertexConsumers, final int light, final int overlay) {
-        final long t0 = System.nanoTime();
         try {
             renderSafe(entity, matrices, vertexConsumers);
         } catch (final Throwable t) {
@@ -206,48 +195,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
                 this.warned = true;
                 LteLog.LOGGER.error("[lte] psd lcd render failed", t);
             }
-        } finally {
-            perfCalls++;
-            perfDraw += System.nanoTime() - t0;
-            perfHeartbeat();
         }
-    }
-
-    /** 每 5 秒一行：把这几段各自花了多少毫秒摊开，用来定位真正的瓶颈。 */
-    private static void perfHeartbeat() {
-        final long now = System.currentTimeMillis();
-        if (perfAt == 0L) {
-            perfAt = now;
-            return;
-        }
-        if (now - perfAt < 5_000L) {
-            return;
-        }
-        final double ms = 1.0E6D;
-        LteLog.LOGGER.info("[lte] psd lcd perf: calls={} drawn={} reuse={} recreate={} chain={}ms content={}ms paint={}ms upload={}ms paints={} total={}ms avg={}ms",
-                Integer.valueOf(perfCalls), Integer.valueOf(perfDrawn),
-                Integer.valueOf(PsdLcdTextures.reuses), Integer.valueOf(PsdLcdTextures.recreates),
-                Double.valueOf(perfChain / ms), Double.valueOf(perfContent / ms),
-                Double.valueOf(perfPaint / ms), Double.valueOf(PsdLcdTextures.Entry.uploadNs / ms), Integer.valueOf(perfPaints),
-                Double.valueOf(perfDraw / ms),
-                Double.valueOf(perfCalls == 0 ? 0.0D : perfDraw / ms / perfCalls));
-        LteLog.LOGGER.info("[lte] psd lcd phase: ad={} card={} logo={} texts={} arrival={} right={} ticker={} (ms, 5s)",
-                Double.valueOf(PsdLcdPainter.PHASE[6] / ms), Double.valueOf(PsdLcdPainter.PHASE[0] / ms),
-                Double.valueOf(PsdLcdPainter.PHASE[1] / ms), Double.valueOf(PsdLcdPainter.PHASE[2] / ms),
-                Double.valueOf(PsdLcdPainter.PHASE[3] / ms), Double.valueOf(PsdLcdPainter.PHASE[4] / ms),
-                Double.valueOf(PsdLcdPainter.PHASE[5] / ms));
-        java.util.Arrays.fill(PsdLcdPainter.PHASE, 0L);
-        perfChain = 0L;
-        perfContent = 0L;
-        perfPaint = 0L;
-        perfDraw = 0L;
-        perfCalls = 0;
-        perfDrawn = 0;
-        perfPaints = 0;
-        perfAt = now;
-        PsdLcdTextures.reuses = 0;
-        PsdLcdTextures.recreates = 0;
-        PsdLcdTextures.Entry.uploadNs = 0L;
     }
 
     private void renderSafe(final PsdLcdBlockEntity entity, final MatrixStack matrices,
@@ -258,13 +206,10 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         }
         this.sweep(world);
         final BlockPos pos = entity.getPos();
-        final long tChain0 = System.nanoTime();
         final ChainInfo info = this.chainInfo(world, pos);
         if (info == null) {
             return;
         }
-        perfChain += System.nanoTime() - tChain0;
-        final long tContent0 = System.nanoTime();
         final BlockPos anchor = info.anchor;
         final PsdLcdLayout.Face face = info.face;
         final java.util.List<BlockPos> chain = info.chain;
@@ -277,26 +222,22 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
 
         final Content content = contentCached(entity, world, anchor, extent, bitmapW, bitmapH);
         final String shapeKey = shapeKey(cuts);
-        final String key = world.getRegistryKey().getValue() + "|" + anchor.asLong() + "|" + shapeKey;
+        final String key = world.getRegistryKey().getValue() + "|" + shapeKey + "|" + bitmapW + "x" + bitmapH
+                + "|" + Integer.toHexString(content.hash().hashCode());
         final PsdLcdTextures.Entry texture = PsdLcdTextures.acquire(key, bitmapW, bitmapH);
-        perfContent += System.nanoTime() - tContent0;
         if (texture == null) {
             return;
         }
         // 内容变了才重画（时钟 / 倒计时是分钟级，一般一分钟一次）。
         // 标语滚动相位**不**在哈希里：滚动标语走下面那张小贴图，不重画整屏。
         if (!content.hash().equals(texture.hash) && PsdLcdTextures.mayPaint(key, 500L)) {
-            final long tPaint = System.nanoTime();
-            perfPaints++;
             final BufferedImage image = PsdLcdPainter.paint(content.content(), PsdLcdAssets.get(),
                     content.ad(), bitmapW, bitmapH);
             texture.hash = content.hash();
             PsdLcdTextures.upload(texture, image);
             // 换了广告 / 换了标语：滚动小贴图下一帧要重画（它的触发条件是「相位像素变了」）
             PsdLcdTextures.invalidateTicker(key);
-            perfPaint += System.nanoTime() - tPaint;
         }
-        perfDrawn++;
 
         final float[] normal = PsdLcdLayout.screenNormal(face);
         final Matrix4f matrix = matrices.peek().getPositionMatrix();
@@ -560,12 +501,14 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         }
         // 只在「滚到下一个像素」时才重画 / 重传：paintTickerStrip 是 Java2D 画一行字，很便宜，
         // 但每帧都做也没意义 —— 20 tick/秒 × 2~4 px，实际最多每 tick 一次。
-        final int phasePx = Math.round(content.tickerPhase()
+        final boolean stat = content.tickerStatic();
+        final int phasePx = stat ? 0
+                : Math.round(content.tickerPhase()
                 * PsdLcdPainter.tickerScrollSpanPx(c, assets, bitmapW, bitmapH));
         if (phasePx != strip.lastPhasePx) {
             strip.lastPhasePx = phasePx;
             PsdLcdTextures.upload(strip,
-                    PsdLcdPainter.paintTickerStrip(c, assets, bitmapW, bitmapH, content.tickerPhase()));
+                    PsdLcdPainter.paintTickerStrip(c, assets, bitmapW, bitmapH, content.tickerPhase(), stat));
         }
 
         final float[] inner = PsdLcdPainter.tickerInner(bitmapW, bitmapH);
@@ -601,7 +544,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
 
     /** 一帧的内容 + 用来判断「要不要重画位图」的哈希 + 标语滚动相位。 */
     private record Content(PsdLcdPainter.Content content, BufferedImage ad, String hash,
-                           float tickerPhase, int tickerSpanTicks) {
+                           float tickerPhase, int tickerSpanTicks, boolean tickerStatic) {
     }
 
     /** 这一帧播的是哪张广告，以及它这一轮的起点 / 终点（广告轮播与标语滚动共用同一条时间线）。 */
@@ -772,19 +715,30 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
                 ticker,
                 Text.translatable("gui.mtrlte.psd_lcd.place_ad").getString());
 
-        // ---- 标语滚动：**一律滚**（短句也从右往左滚），一轮的 tick 数与广告轮播共用同一个数
+        // ---- 标语：短句（装得下）不滚，静态停留 5 秒后换下一条；长句照旧从右往左滚。
         final PsdLcdPainter.Assets assets = PsdLcdAssets.get();
         final float fontPx = PsdLcdPainter.tickerFontPx(bitmapW, bitmapH);
         final float textW = PsdLcdPainter.tickerTextWidth(content, assets, bitmapW, bitmapH);
         final float innerW = PsdLcdPainter.tickerInner(bitmapW, bitmapH)[2]
                 - PsdLcdPainter.tickerInner(bitmapW, bitmapH)[0];
+        final boolean tickerStatic = textW > 0.0F && textW <= innerW;
         final float spanPxOfText = innerW + textW;
-        final int spanTicks = textW > 0.0F ? Math.max(1, Math.round(
-                spanPxOfText / PidsXiamenTicker.pxPerTick(fontPx))) : 0;
+        final int holdTicks = Math.max(1, Math.round(PidsXiamenTicker.HOLD_SECONDS * 20.0F));
+        final int spanTicks;
+        if (textW <= 0.0F) {
+            spanTicks = 0;
+        } else if (tickerStatic) {
+            spanTicks = holdTicks;
+        } else {
+            spanTicks = Math.max(1, Math.round(spanPxOfText / PidsXiamenTicker.pxPerTick(fontPx)));
+        }
         final float phase;
         if (spanTicks <= 0) {
             // 没有标语（空字）：没有可滚的东西（标语框也不画）
             phase = -1.0F;
+        } else if (tickerStatic) {
+            // 静态：相位恒 0，drawTicker 走「贴左缘」那条分支
+            phase = 0.0F;
         } else if (slot.passEnd > slot.passStart) {
             // 广告轮播在走：相位就是「这一张已经播了多少」，滚完那一刻正好换图
             final long now = world.getTime();
@@ -801,7 +755,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         // **滚动相位不进哈希**：滚动标语是单独一张小贴图，整屏位图不参与。
         final String adKey = slot.ad == null || slot.ad.image() == null ? "-" : slot.ad.image().toString();
         return new Content(content, adImage,
-                content + "|" + Math.round(spanPx) + "|" + adKey, phase, spanTicks);
+                content + "|" + Math.round(spanPx) + "|" + adKey, phase, spanTicks, tickerStatic);
     }
 
     /**

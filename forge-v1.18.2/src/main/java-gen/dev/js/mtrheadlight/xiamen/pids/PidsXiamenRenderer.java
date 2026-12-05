@@ -565,9 +565,27 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
       }
    }
 
+   /** 时刻表查询缓存：同一格 500ms 内只算一次（PIDS 每帧都问，PSD-LCD 每 150ms 问一次）。 */
+   private static record SchedulesCache(long at, List<ScheduleEntry> list) {
+   }
+
+   private static final Map<Long, PidsXiamenRenderer.SchedulesCache> SCHEDULES = new HashMap();
+
    static List<ScheduleEntry> schedulesFor(PidsXiamenBlockEntity entity, BlockPos pos) {
+      long now = System.currentTimeMillis();
+      long id = pos.asLong();
+      PidsXiamenRenderer.SchedulesCache hit = (PidsXiamenRenderer.SchedulesCache)SCHEDULES.get(id);
+      if (hit != null && now - hit.at() <= 500L) {
+         return hit.list();
+      }
       Station station = resolveStation(pos);
-      return station == null ? Collections.emptyList() : getSchedules(entity, station, pos, new HashMap());
+      List<ScheduleEntry> list = station == null ? Collections.emptyList() : getSchedules(entity, station, pos, new HashMap());
+      if (SCHEDULES.size() > 256) {
+         SCHEDULES.clear();
+      }
+
+      SCHEDULES.put(id, new PidsXiamenRenderer.SchedulesCache(now, list));
+      return list;
    }
 
    private static int consistOf(Station station, long routeId) {

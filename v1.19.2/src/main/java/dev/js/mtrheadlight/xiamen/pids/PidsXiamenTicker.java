@@ -73,6 +73,9 @@ public final class PidsXiamenTicker {
     /** 默认两条标语之间的空隙（像素）。 */
     public static final float DEFAULT_GAP = 48.0F;
 
+    /** 短句不滚时的停留时间（秒）：够读完一句，又不至于让人等太久。 */
+    public static final float HOLD_SECONDS = 5.0F;
+
     /**
      * 滚速的**基准字高**（px）：厦门地铁 PIDS 的标语框 28px 高 × {@code sizeRatio 0.52}。
      *
@@ -225,6 +228,16 @@ public final class PidsXiamenTicker {
         double t = (gameTick / 20.0D) % timing.cycle();
         for (int i = 0; i < count; i++) {
             if (t < timing.scroll()[i]) {
+                if (timing.width()[i] <= innerWidth) {
+                    // 短句：不滚，居中静态显示，停留 HOLD_SECONDS 后换下一条
+                    PidsXiamenText.drawRun(matrices, textRenderer, immediate,
+                            new PidsXiamenText.Segment[]{
+                                    new PidsXiamenText.Segment(list.get(i).text(), sizePx, list.get(i).color())
+                            },
+                            (innerLeft + innerRight) * 0.5F, boxTop, sizePx,
+                            PidsXiamenLayout.HAlign.CENTER, 0.0F, innerLeft, innerRight);
+                    return;
+                }
                 final float progress = (float) (t / timing.scroll()[i]);
                 final float x = innerRight - progress * (innerWidth + timing.width()[i]);
                 PidsXiamenText.drawRun(matrices, textRenderer, immediate,
@@ -272,9 +285,11 @@ public final class PidsXiamenTicker {
             width[i] = natural;
             // 这条自己的 speed 也按同一档字高换算（{@link #pxPerSecond}），与 PSD-LCD 共用同一份速度
             final float rate = pxPerSecond(message.speed() > 0.0F ? message.speed() : speed, sizePx);
+            // 装得下 → 不滚：静态停留 HOLD_SECONDS，然后直接换下一条（不留 gap）
+            final boolean fits = natural <= innerWidth;
             // 从右边缘滑到「整条出左边缘」= 条宽 + 字宽
-            scroll[i] = (innerWidth + width[i]) / rate;
-            idle[i] = Math.max(0.0F, gap) / rate;
+            scroll[i] = fits ? HOLD_SECONDS : (innerWidth + width[i]) / rate;
+            idle[i] = fits ? 0.0F : Math.max(0.0F, gap) / rate;
             cycle += scroll[i] + idle[i];
             span += scroll[i] + (i < count - 1 ? idle[i] : 0.0D);
         }

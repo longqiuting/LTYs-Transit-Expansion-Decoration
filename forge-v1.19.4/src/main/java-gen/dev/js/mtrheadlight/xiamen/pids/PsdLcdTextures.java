@@ -53,6 +53,27 @@ public final class PsdLcdTextures {
       }
    }
 
+   /**
+    * 每个键上一次重绘的时间（毫秒）—— 与 Entry 解耦，贴图被重建也不会丢。
+    */
+   private static final Map<String, Long> PAINT_AT = new HashMap();
+
+   /** 这个键是否到了可以重绘的时间（护栏：内容再抖也不会每帧重画整屏）。 */
+   static boolean mayPaint(String key, long intervalMs) {
+      long now = System.currentTimeMillis();
+      Long last = (Long)PAINT_AT.get(key);
+      if (last != null && now - last < intervalMs) {
+         return false;
+      } else {
+         if (PAINT_AT.size() > 256) {
+            PAINT_AT.clear();
+         }
+
+         PAINT_AT.put(key, now);
+         return true;
+      }
+   }
+
    static void upload(PsdLcdTextures.Entry entry, BufferedImage image) {
       if (entry != null && image != null && entry.texture != null) {
          NativeImage target = entry.texture.getPixels();
@@ -60,22 +81,58 @@ public final class PsdLcdTextures {
             int w = image.getWidth();
             int h = image.getHeight();
             int[] pixels = image.getRGB(0, 0, w, h, (int[])null, 0, w);
-            BufferedImage previous = entry.last;
-            boolean full = previous == null || previous.getWidth() != w || previous.getHeight() != h;
-            int[] old = full ? null : previous.getRGB(0, 0, w, h, (int[])null, 0, w);
+            int[] old = entry.lastPixels;
+            // 脏矩形：只把变化的像素写进贴图。以前是全图两次 getRGB + 最多 29 万次 setPixelRGBA，
+            // 一次上传 50ms 左右，站在屏前面每帧一次就把帧率打到个位数。
+            int minX = w;
+            int minY = h;
+            int maxX = -1;
+            int maxY = -1;
+            if (old == null || old.length != pixels.length) {
+               minX = 0;
+               minY = 0;
+               maxX = w - 1;
+               maxY = h - 1;
+            } else {
+               for(int y = 0; y < h; ++y) {
+                  int row = y * w;
 
-            for(int y = 0; y < h; ++y) {
-               int row = y * w;
+                  for(int x = 0; x < w; ++x) {
+                     if (pixels[row + x] == old[row + x]) {
+                        continue;
+                     }
 
-               for(int x = 0; x < w; ++x) {
-                  int argb = pixels[row + x];
-                  if (full || old[row + x] != argb) {
-                     target.setPixelRGBA(x, y, argb & -16711936 | (argb & 255) << 16 | argb >> 16 & 255);
+                     if (x < minX) {
+                        minX = x;
+                     }
+
+                     if (x > maxX) {
+                        maxX = x;
+                     }
+
+                     if (y < minY) {
+                        minY = y;
+                     }
+
+                     maxY = y;
                   }
                }
             }
 
-            entry.texture.upload();
+            if (maxX >= minX) {
+               for(int y = minY; y <= maxY; ++y) {
+                  int row = y * w;
+
+                  for(int x = minX; x <= maxX; ++x) {
+                     int argb = pixels[row + x];
+                     target.setPixelRGBA(x, y, argb & -16711936 | (argb & 255) << 16 | argb >> 16 & 255);
+                  }
+               }
+
+               entry.texture.upload();
+            }
+
+            entry.lastPixels = pixels;
             entry.last = image;
          }
       }
@@ -147,6 +204,8 @@ public final class PsdLcdTextures {
       int height;
       String hash = "";
       BufferedImage last;
+      /** 上一帧的 ARGB 像素（脏矩形比较用；不再对 BufferedImage 反复 getRGB）。 */
+      int[] lastPixels;
       int lastPhasePx = Integer.MIN_VALUE;
       long lastUse;
    }

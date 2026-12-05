@@ -41,19 +41,11 @@ public final class PsdLcdTextures {
         BufferedImage last;
         /** 上一帧的 ARGB 像素（脏矩形比较用；不再对 BufferedImage 反复 getRGB）。 */
         int[] lastPixels;
-        /** 探针：upload 累计耗时（纳秒）。 */
-        static long uploadNs;
         /** 滚动标语那张小贴图上一帧画到第几像素（用它决定「这一帧要不要重画 / 重传」）。 */
         int lastPhasePx = Integer.MIN_VALUE;
         long lastUse;
     }
 
-    /**
-     * 取（或新建）这个键对应的动态贴图。尺寸变了就重建。
-     *
-     * @return null = 这次拿不到（不在客户端线程 / GL 没就绪），调用方直接跳过绘制
-     */
-    /** 探针：每重建一次贴图 +1（稳态下应为 0）。 */
     /** 每个键上一次重绘的时间（毫秒）—— 与 Entry 解耦，贴图被重建也不会丢。 */
     private static final java.util.Map<String, Long> PAINT_AT = new java.util.HashMap<>();
 
@@ -71,20 +63,20 @@ public final class PsdLcdTextures {
         return true;
     }
 
-    static int recreates;
-    static int reuses;
-
+    /**
+     * 取（或新建）这个键对应的动态贴图。尺寸变了就重建。
+     *
+     * @return null = 这次拿不到（不在客户端线程 / GL 没就绪），调用方直接跳过绘制
+     */
     static Entry acquire(final String key, final int width, final int height) {
         final long now = System.currentTimeMillis();
         final Entry existing = ENTRIES.get(key);
         if (existing != null && existing.width == width && existing.height == height
                 && stillRegistered(existing)) {
             existing.lastUse = now;
-            reuses++;
             return existing;
         }
         if (existing != null) {
-            recreates++;
             release(key);
         }
         try {
@@ -122,7 +114,6 @@ public final class PsdLcdTextures {
                 || target.getHeight() != image.getHeight()) {
             return;
         }
-        final long t0 = System.nanoTime();
         final int w = image.getWidth();
         final int h = image.getHeight();
         final int[] pixels = image.getRGB(0, 0, w, h, null, 0, w);
@@ -171,7 +162,6 @@ public final class PsdLcdTextures {
         }
         entry.lastPixels = pixels;
         entry.last = image;
-        Entry.uploadNs += System.nanoTime() - t0;
     }
 
     /**

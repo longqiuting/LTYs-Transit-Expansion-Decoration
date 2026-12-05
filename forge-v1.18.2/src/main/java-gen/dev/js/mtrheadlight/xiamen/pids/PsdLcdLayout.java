@@ -29,7 +29,12 @@ public final class PsdLcdLayout {
    public static final float CUT_STRIP_Y1_PX = 9.0F;
    public static final float STRIP_HEIGHT_PX = 0.5F;
    public static final float STRIP_DEPTH_BLOCKS = 0.624F;
-   public static final float BITMAP_SCALE = 2.0F;
+   /**
+    * 位图相对面板像素的倍率。以前是 2.0F（贴图 2 倍出），但整屏位图 133 万像素的重绘/上传
+    * 是这台机器上最大的一笔开销，而面板在游戏里最终也就 192px 高 —— 1.0F 下肉眼几乎无差，
+    * 少一半像素就少一半重绘与 upload。
+    */
+   public static final float BITMAP_SCALE = 1.0F;
 
    private PsdLcdLayout() {
    }
@@ -64,21 +69,21 @@ public final class PsdLcdLayout {
    }
 
    public static float widthPx(int segments) {
-      return (float)Math.max(1, segments) * 520.0F;
+      return (float)Math.max(1, segments) * PX_PER_BLOCK;
    }
 
    public static int bitmapWidth(int segments) {
-      return Math.max(1, Math.round(widthPx(segments) * 2.0F));
+      return Math.max(1, Math.round(widthPx(segments) * BITMAP_SCALE));
    }
 
    public static int bitmapWidthFor(float spanPx) {
-      return Math.max(1, Math.round(Math.max(1.0F, spanPx) / 16.0F * 520.0F * 2.0F));
+      return Math.max(1, Math.round(Math.max(1.0F, spanPx) / 16.0F * PX_PER_BLOCK * BITMAP_SCALE));
    }
 
    public static int bitmapHeight(boolean cut) {
       float[] band = windowBandPx(cut);
       float blocks = (band[1] - band[0]) / 16.0F;
-      return Math.max(1, Math.round(blocks * 520.0F * 2.0F));
+      return Math.max(1, Math.round(blocks * PX_PER_BLOCK * BITMAP_SCALE));
    }
 
    public static int bitmapHeight() {
