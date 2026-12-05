@@ -637,7 +637,7 @@
   "screen.mtrlte.ticket_machine": "Xiamen Metro Ticket Machine",
   "screen.mtrlte.ticket_machine_mtr": "MTR Ticket Machine",
   "ticker.mtrlte.ad_welcome": "Welcome aboard Xiamen Metro",
-  "advertisement.mtrlte.lted_300": "TED (LTY's Transit Expansion Decoration) is a transit add-on for MTR 3.x. Starting with the upcoming 3.0 release it supports both Fabric and Forge, covering 1.18.2, 1.19.2, 1.19.4 and 1.20.1. The new version is in closed beta — join the pinned community group for the latest news or early access!",
+  "advertisement.mtrlte.lted_300": "LTED (LTY's Transit Expansion Decoration) is a transit add-on for MTR 3.x. Starting with the upcoming 3.0 release it supports both Fabric and Forge, covering 1.18.2, 1.19.2, 1.19.4 and 1.20.1. The new version is in closed beta — join the pinned community group for the latest news or early access!",
   "ticker.mtrlte.mind_gap": "Please wait behind the yellow line and let passengers off first",
   "ticker.mtrlte.welcome": "Welcome aboard Xiamen Metro. Please do not lean on the doors",
   "tooltip.mtrlte.amtr_pole.custom": "Custom colour: %s",

@@ -637,7 +637,7 @@
   "screen.mtrlte.ticket_machine": "厦门地铁售票机",
   "screen.mtrlte.ticket_machine_mtr": "港铁售票机",
   "ticker.mtrlte.ad_welcome": "欢迎乘坐厦门地铁",
-  "advertisement.mtrlte.lted_300": "TED（LTY's transit expansion decoration） 是 MTR 3.x 的交通拓展模组。从即将发布的3.0版本起，Fabric与Forge均可用，覆盖 1.18.2、1.19.2、1.19.4、1.20.1 四个版本。新版本正在内测中，欢迎加入置顶动态交流群获取最新动态或抢先体验！",
+  "advertisement.mtrlte.lted_300": "LTED（LTY's transit expansion decoration） 是 MTR 3.x 的交通拓展模组。从即将发布的3.0版本起，Fabric与Forge均可用，覆盖 1.18.2、1.19.2、1.19.4、1.20.1 四个版本。新版本正在内测中，欢迎加入置顶动态交流群获取最新动态或抢先体验！",
   "ticker.mtrlte.mind_gap": "请站在黄线以内候车，先下后上",
   "ticker.mtrlte.welcome": "欢迎乘坐厦门地铁，请勿倚靠车门",
   "tooltip.mtrlte.amtr_pole.custom": "自定义颜色：%s",
