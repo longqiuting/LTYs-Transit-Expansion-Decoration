@@ -548,10 +548,15 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
             final String destination = destinations(route, entry)[0];
             final String routeName = firstPart(route.name);
             final Countdown countdown = countdown(entry);
+            // 「开往 X 站」结尾那个「站」是 <b>BRT 竖排框模板</b>自己拼的（不是 MTR 站名自带的），
+            // 所以全局开关只<b>换模板</b>（「开往%s」），站名本身一个字都不裁。
+            final String boundFor = Text.translatable(PidsXiamenSettings.hideStationSuffix()
+                            ? "gui.mtrlte.pids.bound_for_station_plain"
+                            : "gui.mtrlte.pids.bound_for_station",
+                    destination).getString();
 
             drawFlow(matrices, textRenderer, immediate, card, row.padRatio(), row.gapRatio(),
-                    fittedLine(row.dest(), card, Text.translatable(
-                            "gui.mtrlte.pids.bound_for_station", destination).getString(), textRenderer),
+                    fittedLine(row.dest(), card, boundFor, textRenderer),
                     routeLine(row, card, route, routeName, countdown));
         }
     }

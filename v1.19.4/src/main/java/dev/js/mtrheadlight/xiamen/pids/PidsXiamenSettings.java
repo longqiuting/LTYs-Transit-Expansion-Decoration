@@ -83,6 +83,19 @@ public final class PidsXiamenSettings {
     /** 全局广告集是否**强制**覆盖单屏自己勾的分类（默认关）。 */
     private static volatile boolean forceAdSet;
 
+    /**
+     * BRT 竖排框「开往 X 站」里的那个「站」显不显示（默认 {@code false} = 显示）。
+     *
+     * <p><b>这不是裁站名</b>：MTR 给的站名本来就不带「站」，屏上的「站」是 BRT 竖排框模板
+     * 自己拼出来的（语言键 {@code gui.mtrlte.pids.bound_for_station} =「开往%s站」）。
+     * 打开 = 换成不带后缀的模板（{@code gui.mtrlte.pids.bound_for_station_plain} =「开往%s」），
+     * 站名文本一个字都不改；Metro 行 / PSD-LCD 也不受影响（它们本来就没有这个后缀）。</p>
+     *
+     * <p>只作用于 PIDS 方块（{@code pids_xiamen_metro} / {@code pids_xiamen_brt}），
+     * 而且是<b>全局</b>：一份配置对所有这类屏同时生效。</p>
+     */
+    private static volatile boolean hideStationSuffix;
+
     /** 全局广告集是否**强制**覆盖（无视单屏自己勾的分类）。默认关。 */
     public static boolean forceAdSet() {
         load();
@@ -91,6 +104,17 @@ public final class PidsXiamenSettings {
 
     public static void setForceAdSet(final boolean on) {
         forceAdSet = on;
+        save();
+    }
+
+    /** PIDS 站名结尾的「站」/ {@code Station} 隐不隐藏（默认 {@code false} = 显示）。 */
+    public static boolean hideStationSuffix() {
+        load();
+        return hideStationSuffix;
+    }
+
+    public static void setHideStationSuffix(final boolean on) {
+        hideStationSuffix = on;
         save();
     }
 
@@ -192,11 +216,12 @@ public final class PidsXiamenSettings {
                 arriving = bool(json, "arriving", arriving);
                 advertisements = bool(json, "advertisements", advertisements);
                 lineStrip = bool(json, "lineStrip", lineStrip);
+                hideStationSuffix = bool(json, "hideStationSuffix", hideStationSuffix);
                 forceAdSet = bool(json, "forceAdSet", forceAdSet);
             }
-            LteLog.LOGGER.info("[lte] xiamen pids settings: localTime={} arriving={} ads={} lineStrip={}",
+            LteLog.LOGGER.info("[lte] xiamen pids settings: localTime={} arriving={} ads={} lineStrip={} hideStationSuffix={}",
                     Boolean.valueOf(localTime), Boolean.valueOf(arriving), Boolean.valueOf(advertisements),
-                    Boolean.valueOf(lineStrip));
+                    Boolean.valueOf(lineStrip), Boolean.valueOf(hideStationSuffix));
         } catch (Throwable t) {
             // 文件写坏 / 没权限：保持默认值，别把屏幕拖垮。
             LteLog.LOGGER.warn("[lte] xiamen pids settings: could not read {}", FILE_NAME, t);
@@ -240,6 +265,7 @@ public final class PidsXiamenSettings {
             json.addProperty("arriving", arriving);
             json.addProperty("advertisements", advertisements);
             json.addProperty("lineStrip", lineStrip);
+            json.addProperty("hideStationSuffix", hideStationSuffix);
             json.addProperty("forceAdSet", forceAdSet);
             try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
                 GSON.toJson(json, writer);

@@ -580,3 +580,13 @@ if (changed.length === 0) {
   console.log(`${DRY ? '[dry-run] 将修改' : '已修改'} ${changed.length} 处：`);
   for (const c of changed) console.log('  - ' + c);
 }
+
+/* ---------------- 2026-12 三批同步（深圳徽标 / BRT「站」开关 / 半高玻璃正反面） ----------------
+   AWT 自绘与渲染器改动同样属于「重跑管线会丢」的那一类，统一走 tools/sync-batch-3.js（幂等）。 */
+try {
+  const r = require('./sync-batch-3.js')(GEN, { dryRun: DRY });
+  for (const c of r.changed) console.log(`  ★ ${c}`);
+  for (const s of r.skipped) console.log(`  ★ skipped: ${s}`);
+} catch (e) {
+  console.error('[sync-batch-3] ' + (e && e.message ? e.message : e));
+}

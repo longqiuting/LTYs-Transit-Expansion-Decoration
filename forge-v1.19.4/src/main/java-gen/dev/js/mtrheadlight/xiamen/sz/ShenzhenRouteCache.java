@@ -7,6 +7,10 @@ import dev.js.mtrheadlight.xiamen.ShenzhenDirectionArrow;
 import dev.js.mtrheadlight.xiamen.ShenzhenDirectionPanel;
 import dev.js.mtrheadlight.xiamen.ShenzhenRouteMap;
 import dev.js.mtrheadlight.xiamen.XiamenDirectionArrow;
+import mtr.data.Station;
+import mtr.client.ClientData;
+import dev.js.mtrheadlight.xiamen.XiamenStripPainter;
+import dev.js.mtrheadlight.xiamen.XiamenDirectionPanel;
 import java.awt.image.BufferedImage;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -28,6 +32,8 @@ public final class ShenzhenRouteCache {
    private static final char KIND_TOP = 't';
    private static final char KIND_GLASS = 'g';
    private static final char KIND_DIRECTION = 'd';
+   /** 部件：站名板（不依赖线路数据，只读本站站名）。 */
+   private static final char KIND_NAME = 'n';
    private static final Map<String, ShenzhenRouteCache.Entry> ENTRIES = new ConcurrentHashMap();
    private static volatile boolean warned;
    private static boolean eventsRegistered;
@@ -36,23 +42,40 @@ public final class ShenzhenRouteCache {
    }
 
    public static ResourceLocation stationPanel(long platformId, int direction, float aspectRatio, boolean transparent) {
-      return get(BRAND_SHENZHEN, 't', platformId, direction, aspectRatio, transparent, (data, dir, aspect, clear) -> ShenzhenDirectionPanel.paint(data.currentCjk, data.currentEn, data.prevCjk, data.prevEn, data.nextCjk, data.nextEn, data.lineRgb, dir, aspect, clear));
+      return get(BRAND_SHENZHEN, 't', platformId, direction, aspectRatio, transparent, true, (data, dir, aspect, clear) -> ShenzhenDirectionPanel.paint(data.currentCjk, data.currentEn, data.prevCjk, data.prevEn, data.nextCjk, data.nextEn, data.lineRgb, dir, aspect, clear));
    }
 
    public static ResourceLocation routeMap(long platformId, int direction, float aspectRatio, boolean transparent) {
-      return get(BRAND_SHENZHEN, 'g', platformId, direction, aspectRatio, transparent, (data, dir, aspect, clear) -> ShenzhenRouteMap.paint(data.names, data.namesEn, data.currentIndex, data.lineRgb, data.interchanges, dir, aspect, clear));
+      return get(BRAND_SHENZHEN, 'g', platformId, direction, aspectRatio, transparent, true, (data, dir, aspect, clear) -> ShenzhenRouteMap.paint(data.names, data.namesEn, data.currentIndex, data.lineRgb, data.interchanges, dir, aspect, clear));
    }
 
    public static ResourceLocation directionArrow(long platformId, int direction, float aspectRatio, boolean transparent) {
-      return get(BRAND_SHENZHEN, 'd', platformId, direction, aspectRatio, transparent, (data, dir, aspect, clear) -> ShenzhenDirectionArrow.paint(data.terminalCjk, data.terminalEn, data.lineRgb, data.lineNumber, dir, aspect, clear));
+      return get(BRAND_SHENZHEN, 'd', platformId, direction, aspectRatio, transparent, true, (data, dir, aspect, clear) -> ShenzhenDirectionArrow.paint(data.terminalCjk, data.terminalEn, data.lineRgb, data.lineNumber, dir, aspect, clear));
    }
 
    /** 厦门款「往 XX 方向」段：缓存键带品牌 xm，和深圳那张分开存（同站台同方向也不会互相顶）。 */
    public static ResourceLocation xiamenDirectionArrow(long platformId, int direction, float aspectRatio, boolean transparent) {
-      return get(BRAND_XIAMEN, 'd', platformId, direction, aspectRatio, transparent, (data, dir, aspect, clear) -> XiamenDirectionArrow.paint(data.terminalCjk, data.terminalEn, data.nextCjk, data.nextEn, data.lineRgb, dir, aspect, clear));
+      return get(BRAND_XIAMEN, 'd', platformId, direction, aspectRatio, transparent, true, (data, dir, aspect, clear) -> XiamenDirectionArrow.paint(data.terminalCjk, data.terminalEn, data.nextCjk, data.nextEn, data.lineRgb, dir, aspect, clear));
    }
 
-   private static ResourceLocation get(String brand, char kind, long platformId, int direction, float aspectRatio, boolean transparent, ShenzhenRouteCache.Painter painter) {
+   /** 厦门款「本站站名」段：白底 + 中文大 + 英文小（XiamenDirectionPanel#paint），缓存键带品牌 xm。 */
+   public static ResourceLocation xiamenStationPanel(long platformId, int direction, float aspectRatio, boolean transparent) {
+      return get(BRAND_XIAMEN, 't', platformId, direction, aspectRatio, transparent, true, (data, dir, aspect, clear) -> XiamenDirectionPanel.paint(data.currentCjk, data.currentEn, aspect));
+   }
+
+   /** 厦门款站名板（不依赖线路数据）：只要站台能对应到车站就一定有图；玻璃正面 / 背面共用。 */
+   public static ResourceLocation xiamenStationName(long platformId, float aspectRatio, boolean transparent) {
+      return get(BRAND_XIAMEN, 'n', platformId, 0, aspectRatio, transparent, false, (data, dir, aspect, clear) -> {
+         Station station = (Station)ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+         if (station == null || station.name == null || station.name.isEmpty()) {
+            return null;
+         } else {
+            return XiamenDirectionPanel.paint(XiamenStripPainter.cjkPart(station.name), XiamenStripPainter.enPart(station.name), aspect);
+         }
+      });
+   }
+
+   private static ResourceLocation get(String brand, char kind, long platformId, int direction, float aspectRatio, boolean transparent, boolean needsRouteData, ShenzhenRouteCache.Painter painter) {
       if (platformId != 0L && aspectRatio > 0.05F) {
          Minecraft client = Minecraft.getInstance();
          if (client != null && client.isSameThread()) {
@@ -70,12 +93,21 @@ public final class ShenzhenRouteCache {
             }
 
             try {
-               ShenzhenRouteData data = ShenzhenRouteData.load(platformId);
-               if (data == null) {
-                  return null;
-               } else if (kind != 't' && !data.hasRoute()) {
-                  return null;
+               ShenzhenRouteData data;
+               if (needsRouteData) {
+                  data = ShenzhenRouteData.load(platformId);
+                  if (data == null) {
+                     return null;
+                  }
+
+                  if (kind != 't' && !data.hasRoute()) {
+                     return null;
+                  }
                } else {
+                  data = null;
+               }
+
+               {
                   BufferedImage image = painter.paint(data, dir, aspectRatio, transparent);
                   if (image == null) {
                      return null;

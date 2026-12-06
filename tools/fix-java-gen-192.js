@@ -528,3 +528,12 @@ for (const file of walk(GEN)) {
 
 console.log(`${DRY ? '[dry-run] ' : ''}${changed.length} file(s) rewritten`);
 for (const rel of changed) console.log(`  ${rel}`);
+
+/* 2026-12 三批同步（深圳徽标 / BRT「站」开关 / 半高玻璃正反面）：见 tools/sync-batch-3.js */
+try {
+  const r = require('./sync-batch-3.js')(GEN, { dryRun: DRY });
+  for (const c of r.changed) console.log(`  ★ ${c}`);
+  for (const s of r.skipped) console.log(`  ★ skipped: ${s}`);
+} catch (e) {
+  console.error('[sync-batch-3] ' + (e && e.message ? e.message : e));
+}

@@ -520,6 +520,8 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
                     line(row.labelSub(), card, Text.translatable(labelSubKey(i)).getString(),
                             cols.labelX(), cols.labelW()));
 
+            // 站名<b>原样</b>用 MTR 的数据（Metro 各行不裁后缀）：这个模组只处理
+            // BRT 模板自己拼出来的那个「站」（见 {@link #renderBrtRows}）。
             final String[] destination = destinations(route, entry);
             final Countdown countdown = countdown(entry);
 
@@ -550,10 +552,17 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
             final String destination = destinations(route, entry)[0];
             final String routeName = firstPart(route.name);
             final Countdown countdown = countdown(entry);
+            // 「开往 X 站」结尾那个「站」是 <b>BRT 竖排框模板</b>自己拼的
+            // （语言键 {@code gui.mtrlte.pids.bound_for_station} =「开往%s站」），
+            // 不是 MTR 站名自带的 —— 所以全局开关只<b>换模板</b>（「开往%s」），
+            // 站名本身一个字都不裁（MTR 的 dest 里本来也没有「站」）。
+            final String boundFor = Text.translatable(PidsXiamenSettings.hideStationSuffix()
+                            ? "gui.mtrlte.pids.bound_for_station_plain"
+                            : "gui.mtrlte.pids.bound_for_station",
+                    destination).getString();
 
             drawFlow(matrices, textRenderer, immediate, card, row.padRatio(), row.gapRatio(),
-                    fittedLine(row.dest(), card, Text.translatable(
-                            "gui.mtrlte.pids.bound_for_station", destination).getString(), textRenderer),
+                    fittedLine(row.dest(), card, boundFor, textRenderer),
                     routeLine(row, card, route, routeName, countdown));
         }
     }

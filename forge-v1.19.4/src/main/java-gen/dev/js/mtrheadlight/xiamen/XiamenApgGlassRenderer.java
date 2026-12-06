@@ -117,6 +117,9 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
                      this.drawPanel(storedMatrixTransformations, texture, leftBlocks, rightBlocks, facing, color, light, width);
                   }
 
+                  // 背面（玻璃另一侧）：每一格都画厦门款站名板，与正面是什么段无关。
+                  this.drawBackStationName(storedMatrixTransformations, platformId, aspect, leftBlocks, rightBlocks, facing, color, light, width);
+
                   this.renderColorStrip(storedMatrixTransformations, platformId, state, facing, color, light);
                   return;
                }
@@ -155,15 +158,38 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
                this.drawPanel(stored, texture, leftBlocks, rightBlocks, facing, color, light, width);
             }
 
+            // 背面（玻璃另一侧）：每一格都画厦门款站名板。
+            this.drawBackStationName(stored, platformId, aspect, leftBlocks, rightBlocks, facing, color, light, width);
+
             this.renderColorStrip(stored, platformId, state, facing, color, light);
          }
       }
    }
 
+   /** 玻璃背面那一层：每一格都画厦门款站名板（z = 0.125，左右切片与 u 一起对调 → 字是正的）。 */
+   private void drawBackStationName(StoredMatrixTransformations stored, long platformId, float aspect, int leftBlocks, int rightBlocks, Direction facing, int color, int light, float width) {
+      ResourceLocation back = ShenzhenRouteCache.xiamenStationPanel(platformId, 0, aspect, false);
+      if (back != null) {
+         this.drawPanel(stored, back, leftBlocks, rightBlocks, facing, color, light, width, true);
+      }
+
+   }
+
    private void drawPanel(StoredMatrixTransformations stored, ResourceLocation texture, int leftBlocks, int rightBlocks, Direction facing, int color, int light, float width) {
+      this.drawPanel(stored, texture, leftBlocks, rightBlocks, facing, color, light, width, false);
+   }
+
+   /** 画一层面板：正面（z = 0）或背面（z = 0.125，左右切片与 u 一起对调）。 */
+   private void drawPanel(StoredMatrixTransformations stored, ResourceLocation texture, int leftBlocks, int rightBlocks, Direction facing, int color, int light, float width, boolean back) {
+      float z = back ? 0.125F : 0.0F;
       RenderTrains.scheduleRender(texture, false, QueuedRenderLayer.EXTERIOR, (matrices, vertexConsumer) -> {
          stored.transform(matrices);
-         IDrawing.drawTexture(matrices, vertexConsumer, leftBlocks == 0 ? this.sidePadding : 0.0F, this.topPadding, 0.0F, 1.0F - (rightBlocks == 0 ? this.sidePadding : 0.0F), 1.0F - this.bottomPadding, 0.0F, ((float)leftBlocks - (leftBlocks == 0 ? 0.0F : this.sidePadding)) / width, 0.0F, (width - (float)rightBlocks + (rightBlocks == 0 ? 0.0F : this.sidePadding)) / width, 1.0F, facing, color, light);
+         if (back) {
+            IDrawing.drawTexture(matrices, vertexConsumer, 1.0F - (rightBlocks == 0 ? this.sidePadding : 0.0F), this.topPadding, z, leftBlocks == 0 ? this.sidePadding : 0.0F, 1.0F - this.bottomPadding, z, ((float)rightBlocks - (rightBlocks == 0 ? 0.0F : this.sidePadding)) / width, 0.0F, (width - (float)leftBlocks + (leftBlocks == 0 ? 0.0F : this.sidePadding)) / width, 1.0F, facing, color, light);
+         } else {
+            IDrawing.drawTexture(matrices, vertexConsumer, leftBlocks == 0 ? this.sidePadding : 0.0F, this.topPadding, z, 1.0F - (rightBlocks == 0 ? this.sidePadding : 0.0F), 1.0F - this.bottomPadding, z, ((float)leftBlocks - (leftBlocks == 0 ? 0.0F : this.sidePadding)) / width, 0.0F, (width - (float)rightBlocks + (rightBlocks == 0 ? 0.0F : this.sidePadding)) / width, 1.0F, facing, color, light);
+         }
+
          matrices.popPose();
       });
    }

@@ -32,6 +32,18 @@ public final class PslClient implements ClientInit {
 
     private static int clientReapply;
 
+    /**
+     * 静态入口，给双端代码（{@code PslObjects#registerClient}）留一行 {@code invokestatic}。
+     *
+     * <p>为什么必须是静态方法而不是让调用方 {@code new PslClient()}：{@code new} 在字节码里
+     * 会带上 {@code PslClient} 的类型常量，专用服务端加载调用方类时可能被
+     * {@code RuntimeDistCleaner} 提前解析。{@code invokestatic} 的目标类解析是惰性的，
+     * 服务端永远走不到这里，也就永远不会加载本类。
+     */
+    public static void install() {
+        new PslClient().onInitializeClient();
+    }
+
     @Override
     public void onInitializeClient() {
         try {

@@ -92,6 +92,13 @@ final class PidsXiamenText {
         return text.copy().styled(style -> style.withFont(HEITI));
     }
 
+    // ================================================================== （站名后缀）
+    //
+    // 这里<b>没有</b>「裁掉站名结尾的「站」/「 Station」」这种东西，以后也别加：
+    // MTR 给的站名本来就不带「站」，屏上那个「站」是 <b>BRT 竖排框模板</b>自己拼的
+    // （语言键 {@code gui.mtrlte.pids.bound_for_station} =「开往%s站」）。
+    // 全局开关只<b>换模板</b>（见 PidsXiamenRenderer#renderBrtRows），站名文本一律原样使用。
+
     /** 一段文字（自带字号与颜色）。 */
     record Segment(String text, float size, int color) {
     }

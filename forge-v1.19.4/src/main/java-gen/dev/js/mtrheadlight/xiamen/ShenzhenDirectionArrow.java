@@ -1,3 +1,18 @@
+// 深圳地铁版「往 XX 方向」段：中文「往X」+ 英文「To X」+ 线路色大圆角标（线路号 / 号线 / Line N）
+// + 黑色「粗箭杆 + 粗 V 形 chevron」箭头（与厦门款、线路图、门上面板同一个形状，见 ChevronArrow）。
+// 纯 AWT（不引用 MC / MTR 类型，可离线预览），与 ShenzhenRouteMap /
+// ShenzhenDirectionPanel 是三套独立版式：线路图是站序条带，站名面板是本站/上下站，
+// 这一张是“往终点站方向”。
+//
+// 版式（按用户给的版式图，比例全部以面板高 h 为基准）：
+//   [往沙田]        [ 14 |号线 ]   ➜
+//   [To ShaTian]    [    |Line 14]
+//    · 中文 0.40h 粗体黑；英文 0.28×中文，墨迹紧贴中文下沿、整块居中
+//    · 线路色圆角矩形高 0.55h、大圆角；号码 0.62×矩形高，右侧上下两行小字
+//      「号线」0.32×矩形高、「Line N」0.20×矩形高（中文明显大于英文），按墨迹整体垂直居中
+//    · 箭头：细杆 + 45° 方头 V（臂粗 = 杆粗），按实拍比例：总高 ≈ 0.9×字号、杆粗 ≈ 0.16×总高、
+//      水平长 ≈ 1.10×总高 —— 比“往X”文字略矮、又细又长的一支
+//    · 全体垂直居中（箭头对准文字块中线）；左边距 ≥0.06h，箭头尖端离右边 0.05h
 package dev.js.mtrheadlight.xiamen;
 
 import java.awt.Color;
@@ -5,208 +20,371 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.geom.RoundRectangle2D.Float;
+import java.awt.font.FontRenderContext;
+import java.awt.geom.Rectangle2D;
+import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 
+/**
+ * 「往 &lt;终点站&gt; 方向」段（深圳款式）。
+ *
+ * <p>版式（右行 / 0 / 2 / 3）：{@code 往沙田 / To ShaTian   14号线 Line 14  ➜}</p>
+ * <p>版式（左行 / 1）：整块左右镜像 —— 箭头在最左朝左，色标紧随其后，文字块在最右。</p>
+ *
+ * <p>方向档位（MTR {@code ARROW_DIRECTION}）：0 = 不画箭头；1 = 左侧朝左（整版镜像）；
+ * 2 = 右侧朝右；3 = 两端各一个。</p>
+ *
+ * @see ShenzhenRouteMap 线路图
+ * @see ShenzhenDirectionPanel 门上方站名面板
+ * @see XiamenDirectionArrow 厦门款（下一站 + 方向）
+ */
 public final class ShenzhenDirectionArrow {
-   public static final int IMG_HEIGHT = 256;
-   public static final int MAX_WIDTH = 8192;
-   private static final int TEXT_DARK = 1118481;
-   private static final int TEXT_GRAY = 3815994;
-   public static final float MARGIN_LEFT = 0.06F;
-   public static final float MARGIN_RIGHT = 0.05F;
-   public static final float CJK_RATIO = 0.4F;
-   public static final float EN_RATIO = 0.28F;
-   public static final float BADGE_RATIO = 0.55F;
-   public static final float BADGE_NUMBER_RATIO = 0.62F;
-   public static final float BADGE_SIDE_RATIO = 0.23F;
-   public static final float ARROW_HEIGHT_RATIO = 0.9F;
-   public static final float ARROW_THICK_RATIO = 0.16F;
-   public static final float ARROW_LEN_RATIO = 1.1F;
 
-   private ShenzhenDirectionArrow() {
-   }
+    public static final int IMG_HEIGHT = 256;
 
-   public static float arrowLength(float textSize) {
-      return textSize * 0.9F * 1.1F;
-   }
+    public static final int MAX_WIDTH = 8192;
 
-   public static BufferedImage paint(String terminalCjk, String terminalEn, int lineRgb, String lineNumber, int direction, float aspectRatio) {
-      return paint(terminalCjk, terminalEn, lineRgb, lineNumber, direction, aspectRatio, false);
-   }
+    private static final int TEXT_DARK = 0x111111;
 
-   public static BufferedImage paint(String terminalCjk, String terminalEn, int lineRgb, String lineNumber, int direction, float aspectRatio, boolean transparent) {
-      if (!(aspectRatio > 0.05F)) {
-         return null;
-      } else {
-         int height = 256;
-         int width = Math.max(height, Math.round((float)height * aspectRatio));
-         if (width > 8192) {
-            height = Math.max(48, Math.round((float)height * 8192.0F / (float)width));
-            width = 8192;
-         }
+    private static final int TEXT_GRAY = 0x3A3A3A;
 
-         BufferedImage image = new BufferedImage(width, height, 2);
-         Graphics2D g = image.createGraphics();
+    /** 左边距 / 右边距（箭头尖端离边缘）。 */
+    public static final float MARGIN_LEFT = 0.06f;
+    public static final float MARGIN_RIGHT = 0.05f;
 
-         try {
+    /** 中文「往X」字号 ÷ h。 */
+    public static final float CJK_RATIO = 0.40f;
+
+    /**
+     * 英文「To X」字号 ÷ 中文字号。
+     *
+     * <p><b>0.28</b>：实机 / 版式图看就是中文的 <b>约 1/4 强</b>——中文是主文案，英文是下面
+     * 一行注脚，但不能小到看不出来。（上一轮一版把它压到 0.20 是想解决「英文抢视线」，
+     * 但用户要的是<b>线路号徽标</b>里中英的大小差，不是主文案；主文案已恢复 0.28。）</p>
+     */
+    public static final float EN_RATIO = 0.28f;
+
+    /** 线路色圆角标高度 ÷ h。 */
+    public static final float BADGE_RATIO = 0.55f;
+
+    /** 圆角标里号码字号 ÷ 标高。 */
+    public static final float BADGE_NUMBER_RATIO = 0.62f;
+
+    /**
+     * 圆角标里「号线」字号 ÷ 标高。
+     *
+     * <p>和 {@link #BADGE_EN_RATIO} 是一对：<b>中文要明显大于英文</b>（1.6 倍），
+     * 以前两行共用一个 0.23，屏上看着「号线」和 {@code Line 14} 一样大，中文没有主次。</p>
+     */
+    public static final float BADGE_CJK_RATIO = 0.32f;
+
+    /** 圆角标里 {@code Line N} 字号 ÷ 标高（= 中文的 0.625 倍，也就是 0.50 / 0.80）。 */
+    public static final float BADGE_EN_RATIO = 0.20f;
+
+    /** 箭头垂直总高 ÷ 中文字号（实拍：比“往XX”文字略矮一点）。 */
+    public static final float ARROW_HEIGHT_RATIO = 0.90f;
+
+    /** 箭杆 / V 臂粗细 ÷ 箭头总高（细杆：0.16×总高，实机看不再糊成一块黑）。 */
+    public static final float ARROW_THICK_RATIO = 0.16f;
+
+    /** 箭头水平长度 ÷ 箭头总高（1.10×总高：细而长的一支「➜」，箭杆一直拉到尾端）。 */
+    public static final float ARROW_LEN_RATIO = 1.10f;
+
+    private ShenzhenDirectionArrow() {
+    }
+
+    /** 箭头水平长度（按中文字号换算）：字号 × {@link #ARROW_HEIGHT_RATIO} × {@link #ARROW_LEN_RATIO}。 */
+    public static float arrowLength(final float textSize) {
+        return textSize * ARROW_HEIGHT_RATIO * ARROW_LEN_RATIO;
+    }
+
+    /**
+     * 画一张「往 XX 方向」。
+     *
+     * @param terminalCjk 终点站中文（MTR 的 destination = 线路终点站）
+     * @param terminalEn  终点站英文
+     * @param lineRgb     线路色 {@code 0xRRGGBB}
+     * @param lineNumber  线路号（{@code 14}；空串时不画圆角标，只留文字 + 箭头）
+     * @param direction   MTR 的 {@code ARROW_DIRECTION} 原值：0 = 不画箭头；1 = 左侧朝左（整版镜像）；
+     *                    2 = 右侧朝右；3 = 两端各一个
+     * @param aspectRatio 面板的 宽/高
+     */
+    public static BufferedImage paint(final String terminalCjk, final String terminalEn,
+                                      final int lineRgb, final String lineNumber,
+                                      final int direction, final float aspectRatio) {
+        // 旧签名 = 白底（玻璃 / 离线预览）。
+        return paint(terminalCjk, terminalEn, lineRgb, lineNumber, direction, aspectRatio, false);
+    }
+
+    /**
+     * @param transparent {@code true} = 不铺白底（吊板：透明底）；{@code false} = 整图铺不透明纯白（玻璃）
+     */
+    public static BufferedImage paint(final String terminalCjk, final String terminalEn,
+                                      final int lineRgb, final String lineNumber,
+                                      final int direction, final float aspectRatio,
+                                      final boolean transparent) {
+        if (!(aspectRatio > 0.05f)) {
+            return null;
+        }
+        int height = IMG_HEIGHT;
+        int width = Math.max(height, Math.round(height * aspectRatio));
+        if (width > MAX_WIDTH) {
+            height = Math.max(48, Math.round(height * (float) MAX_WIDTH / width));
+            width = MAX_WIDTH;
+        }
+
+        final BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        final Graphics2D g = image.createGraphics();
+        try {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                    RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,
+                    RenderingHints.VALUE_STROKE_PURE);
+            // 吊板用透明画布：不预填任何颜色（尤其不能填黑 —— 抗锯齿会沿边缘发黑边）。
             if (!transparent) {
-               g.setColor(Color.WHITE);
-               g.fillRect(0, 0, width, height);
+                g.setColor(Color.WHITE);
+                g.fillRect(0, 0, width, height);
             }
 
-            Color lineColor = new Color(lineRgb >> 16 & 255, lineRgb >> 8 & 255, lineRgb & 255);
-            int dir = direction & 3;
-            boolean arrowLeft = dir == 1 || dir == 3;
-            boolean arrowRight = dir == 2 || dir == 3;
-            boolean mirrored = dir == 1;
-            float h = (float)height;
-            float ml = h * 0.06F;
-            float mr = h * 0.05F;
-            float gapText = h * 0.045F;
-            float gapBadge = h * 0.05F;
-            String number = lineNumber == null ? "" : lineNumber.trim();
-            String cjk = terminalCjk == null ? "" : terminalCjk.trim();
-            String en = terminalEn == null ? "" : terminalEn.trim();
-            String line1 = cjk.isEmpty() ? "\u5f80 \u7ec8\u70b9\u7ad9" : "\u5f80" + cjk;
-            String line2 = en.isEmpty() ? "" : "To " + en;
-            Font cjkBase = XiamenStripPainter.font().deriveFont(1, 100.0F);
-            Font enBase = XiamenStripPainter.font().deriveFont(0, 100.0F);
-            boolean groupArrow = mirrored ? arrowLeft : arrowRight;
-            boolean fixedLeftArrow = arrowLeft && !mirrored;
-            float cjkSize = h * 0.4F;
-            float badgeH = h * 0.55F;
+            final Color lineColor = new Color((lineRgb >> 16) & 0xFF, (lineRgb >> 8) & 0xFF,
+                    lineRgb & 0xFF);
+
+            final int dir = direction & 0x3;
+            final boolean arrowLeft = dir == 1 || dir == 3;
+            final boolean arrowRight = dir == 2 || dir == 3;
+            // 1（向左）时整块布局镜像：箭头在左、色标紧随、文字块在最右。
+            final boolean mirrored = dir == 1;
+
+            final float h = height;
+            final float ml = h * MARGIN_LEFT;
+            final float mr = h * MARGIN_RIGHT;
+            final float gapText = h * 0.045f;   // 文字块 → 色标
+            final float gapBadge = h * 0.05f;   // 色标 → 箭头
+
+            final String number = lineNumber == null ? "" : lineNumber.trim();
+            final String cjk = terminalCjk == null ? "" : terminalCjk.trim();
+            final String en = terminalEn == null ? "" : terminalEn.trim();
+            final String line1 = cjk.isEmpty() ? "往 终点站" : "往" + cjk;
+            final String line2 = en.isEmpty() ? "" : "To " + en;
+
+            final Font cjkBase = XiamenStripPainter.font().deriveFont(Font.BOLD, 100f);
+            final Font enBase = XiamenStripPainter.font().deriveFont(Font.PLAIN, 100f);
+
+            // ---- 尺寸：先按版式比例，宽度放不下时整体等比缩（最多迭代 4 次）----
+            // 方向 3 的两端箭头都跟着整组走：左箭头紧贴文字块左侧、右箭头紧贴色标右侧 ——
+            // 不再把左箭头钉死在面板左边距上（实机看就是「左箭头不跟文字块对齐」）。
+            final boolean groupArrow = mirrored ? arrowLeft : arrowRight;
+            final boolean fixedLeftArrow = arrowLeft && !mirrored;
+            float cjkSize = h * CJK_RATIO;
+            float badgeH = h * BADGE_RATIO;
+            // 箭头尺寸跟中文字号走：总高 0.90×字号、杆粗 0.22×总高、水平长 0.55×总高。
             float arrowLen = arrowLength(cjkSize);
-            float avail = Math.max(16.0F, (float)width - ml - mr);
-            float textW = 0.0F;
-            float badgeW = 0.0F;
-            float lead = 0.0F;
-            float groupW = 0.0F;
-
-            for(int iter = 0; iter < 4; ++iter) {
-               Font cjkFont = cjkBase.deriveFont(cjkSize);
-               Font enFont = enBase.deriveFont(cjkSize * 0.28F);
-               float cjkW = textWidth(g, cjkFont, line1);
-               float enW = line2.isEmpty() ? 0.0F : textWidth(g, enFont, line2);
-               textW = Math.max(cjkW, enW);
-               badgeW = number.isEmpty() ? 0.0F : badgeWidth(g, badgeH, number);
-               arrowLen = arrowLength(cjkSize);
-               lead = fixedLeftArrow ? arrowLen + gapBadge : 0.0F;
-               groupW = lead + textW + (badgeW > 0.0F ? gapText + badgeW : 0.0F) + (groupArrow ? gapBadge + arrowLen : 0.0F);
-               if (groupW <= avail) {
-                  break;
-               }
-
-               float k = avail / groupW;
-               cjkSize = Math.max(6.0F, cjkSize * k);
-               badgeH = Math.max(8.0F, badgeH * k);
+            final float avail = Math.max(16f, width - ml - mr);
+            float textW = 0f;
+            float badgeW = 0f;
+            float lead = 0f;
+            float groupW = 0f;
+            for (int iter = 0; iter < 4; iter++) {
+                final Font cjkFont = cjkBase.deriveFont(cjkSize);
+                final Font enFont = enBase.deriveFont(cjkSize * EN_RATIO);
+                final float cjkW = textWidth(g, cjkFont, line1);
+                final float enW = line2.isEmpty() ? 0f : textWidth(g, enFont, line2);
+                textW = Math.max(cjkW, enW);
+                badgeW = number.isEmpty() ? 0f : badgeWidth(g, badgeH, number);
+                arrowLen = arrowLength(cjkSize);
+                lead = fixedLeftArrow ? arrowLen + gapBadge : 0f;
+                groupW = lead + textW
+                        + (badgeW > 0f ? gapText + badgeW : 0f)
+                        + (groupArrow ? gapBadge + arrowLen : 0f);
+                if (groupW <= avail) {
+                    break;
+                }
+                final float k = avail / groupW;
+                cjkSize = Math.max(6f, cjkSize * k);
+                badgeH = Math.max(8f, badgeH * k);
             }
 
-            Font cjkFont = cjkBase.deriveFont(cjkSize);
-            Font enFont = enBase.deriveFont(cjkSize * 0.28F);
-            FontMetrics cjkFm = g.getFontMetrics(cjkFont);
-            FontMetrics enFm = g.getFontMetrics(enFont);
-            textW = (float)Math.max(cjkFm.stringWidth(line1), line2.isEmpty() ? 0 : enFm.stringWidth(line2));
-            float groupX = ml + Math.max(0.0F, (avail - groupW) * 0.42F);
-            float cy = h * 0.5F;
-            float totalTextH = (float)cjkFm.getHeight() + (float)enFm.getHeight() * 0.92F;
-            float textTop = cy - totalTextH / 2.0F;
-            float line1Baseline = textTop + (float)cjkFm.getAscent();
-            float line2Baseline = textTop + (float)cjkFm.getHeight() * 0.92F + (float)enFm.getAscent();
-            float inkBottom = line2.isEmpty() ? line1Baseline + (float)cjkFm.getDescent() : line2Baseline + (float)enFm.getDescent();
-            float textCenterY = (line1Baseline - (float)cjkFm.getAscent() + inkBottom) / 2.0F;
+            final Font cjkFont = cjkBase.deriveFont(cjkSize);
+            final Font enFont = enBase.deriveFont(cjkSize * EN_RATIO);
+            final FontMetrics cjkFm = g.getFontMetrics(cjkFont);
+            final FontMetrics enFm = g.getFontMetrics(enFont);
+            textW = Math.max(cjkFm.stringWidth(line1),
+                    line2.isEmpty() ? 0 : enFm.stringWidth(line2));
+
+            // 整组在内容区里居中偏左（0.42），最小值同时满足左边距 0.06h。
+            final float groupX = ml + Math.max(0f, (avail - groupW) * 0.42f);
+
+            final float cy = h * 0.5f;
+
+            // 文字块两行基线与真实墨迹上下界；箭头按这个中线垂直居中。
+            //
+            // 英文比中文小一截（{@link #EN_RATIO}），<b>不能拿 enFm.getHeight() 顶行距</b>：那一截是
+            // 英文字号自己的整行高，中英字号一差，中间就会空出半行，英文看着像浮在中间。
+            // 这里按 GlyphVector 的 visualBounds（= 真实墨迹）堆叠：
+            //   英文墨迹上沿 = 中文墨迹下沿 + 0.10×中文字号   ← 行距只跟中文字号走
+            //   整块（中文墨迹上沿 → 英文墨迹下沿）按墨迹垂直居中于 cy
+            final FontRenderContext frc = g.getFontRenderContext();
+            final Rectangle2D cjkInk = cjkFont.createGlyphVector(frc, line1).getVisualBounds();
+            final Rectangle2D enInk = line2.isEmpty() ? null
+                    : enFont.createGlyphVector(frc, line2).getVisualBounds();
+            final float inkGap = cjkSize * 0.10f;
+            final float enInkTop = enInk == null ? 0f : (float) -enInk.getMinY();
+            // 基线以上 / 以下各多高（相对 line1Baseline 的墨迹范围）
+            final float inkAbove = (float) -cjkInk.getMinY();
+            final float inkBelow = (float) cjkInk.getMaxY() + (enInk == null
+                    ? 0f : inkGap + enInkTop + (float) enInk.getMaxY());
+            final float line1Baseline = cy + (inkAbove - inkBelow) / 2f;
+            final float line2Baseline = line1Baseline + (float) cjkInk.getMaxY()
+                    + inkGap + enInkTop;
+            final float textCenterY = cy;
+
+            // ---- 元素坐标 ----
             float textLeft;
             float textRight;
             float badgeX;
             float arrowX;
             if (mirrored) {
-               arrowX = groupX;
-               badgeX = groupX + arrowLen + gapBadge;
-               textRight = groupX + groupW;
-               textLeft = textRight - textW;
+                // [←][色标][文字（右对齐）]
+                arrowX = groupX;
+                badgeX = groupX + arrowLen + gapBadge;
+                textRight = groupX + groupW;
+                textLeft = textRight - textW;
             } else {
-               textLeft = groupX + lead;
-               textRight = textLeft + textW;
-               badgeX = badgeW > 0.0F ? textRight + gapText : textRight;
-               arrowX = badgeX + badgeW + (groupArrow ? gapBadge : 0.0F);
+                // [←][文字][色标][→] —— 方向 3 时左箭头就在文字块左边，和右箭头一起夹住整块内容
+                textLeft = groupX + lead;
+                textRight = textLeft + textW;
+                badgeX = badgeW > 0f ? textRight + gapText : textRight;
+                arrowX = badgeX + badgeW + (groupArrow ? gapBadge : 0f);
             }
 
+            // ---- 方向箭头（细杆 + 45° 方头 V，垂直居中于文字块）----
             if (fixedLeftArrow) {
-               drawArrow(g, Color.BLACK, groupX, textCenterY, cjkSize, false);
+                drawArrow(g, Color.BLACK, groupX, textCenterY, cjkSize, false);
             }
-
             if (arrowRight && !mirrored) {
-               drawArrow(g, Color.BLACK, arrowX, textCenterY, cjkSize, true);
+                drawArrow(g, Color.BLACK, arrowX, textCenterY, cjkSize, true);
             }
-
             if (mirrored && arrowLeft) {
-               drawArrow(g, Color.BLACK, arrowX, textCenterY, cjkSize, false);
+                drawArrow(g, Color.BLACK, arrowX, textCenterY, cjkSize, false);
             }
 
-            float cjkW = (float)cjkFm.stringWidth(line1);
-            float cjkX = mirrored ? textRight - cjkW : textLeft;
-            g.setColor(new Color(1118481));
+            // ---- 文字块：中文一行 + 英文一行（英文居中对齐中文块）----
+            final float cjkW = cjkFm.stringWidth(line1);
+            final float cjkX = mirrored ? textRight - cjkW : textLeft;
+            g.setColor(new Color(TEXT_DARK));
             g.setFont(cjkFont);
             g.drawString(line1, cjkX, line1Baseline);
             if (!line2.isEmpty()) {
-               g.setColor(new Color(3815994));
-               g.setFont(enFont);
-               float enW = (float)enFm.stringWidth(line2);
-               g.drawString(line2, cjkX + (cjkW - enW) / 2.0F, line2Baseline);
+                g.setColor(new Color(TEXT_GRAY));
+                g.setFont(enFont);
+                final float enW = enFm.stringWidth(line2);
+                g.drawString(line2, cjkX + (cjkW - enW) / 2f, line2Baseline);
             }
 
-            if (badgeW > 0.0F) {
-               drawBadge(g, lineColor, badgeX, cy - badgeH / 2.0F, badgeH, number);
+            // ---- 线路色圆角标：号码 + 号线 / Line N ----
+            if (badgeW > 0f) {
+                drawBadge(g, lineColor, badgeX, cy - badgeH / 2f, badgeH, number);
             }
-         } finally {
+        } finally {
             g.dispose();
-         }
+        }
+        return image;
+    }
 
-         return image;
-      }
-   }
+    /** 线路色圆角标的宽度（大圆角、左右内边距 0.16×标高）。 */
+    private static float badgeWidth(final Graphics2D g, final float badgeH, final String number) {
+        final Font numFont = XiamenStripPainter.font().deriveFont(Font.BOLD,
+                badgeH * BADGE_NUMBER_RATIO);
+        final Font cjkFont = XiamenStripPainter.font().deriveFont(Font.BOLD,
+                badgeH * BADGE_CJK_RATIO);
+        final Font enFont = XiamenStripPainter.font().deriveFont(Font.PLAIN,
+                badgeH * BADGE_EN_RATIO);
+        final float numW = textWidth(g, numFont, number);
+        final float sideW = Math.max(textWidth(g, cjkFont, BADGE_CJK_TEXT),
+                textWidth(g, enFont, BADGE_EN_PREFIX + number));
+        final float pad = badgeH * 0.16f;
+        final float inner = badgeH * 0.12f;
+        return pad + numW + inner + sideW + pad;
+    }
 
-   private static float badgeWidth(Graphics2D g, float badgeH, String number) {
-      Font numFont = XiamenStripPainter.font().deriveFont(1, badgeH * 0.62F);
-      Font sideFont = XiamenStripPainter.font().deriveFont(0, badgeH * 0.23F);
-      float numW = textWidth(g, numFont, number);
-      float sideW = Math.max(textWidth(g, sideFont, "\u53f7\u7ebf"), textWidth(g, sideFont, "Line " + number));
-      float pad = badgeH * 0.16F;
-      float inner = badgeH * 0.12F;
-      return pad + numW + inner + sideW + pad;
-   }
+    /** 圆角标右侧第一行小字（中文，字号 {@link #BADGE_CJK_RATIO}）。 */
+    private static final String BADGE_CJK_TEXT = "号线";
 
-   private static void drawBadge(Graphics2D g, Color lineColor, float x, float y, float badgeH, String number) {
-      float radius = badgeH * 0.3F;
-      g.setColor(lineColor);
-      g.fill(new Float(x, y, badgeWidth(g, badgeH, number), badgeH, radius, radius));
-      Font numFont = XiamenStripPainter.font().deriveFont(1, badgeH * 0.62F);
-      Font sideFont = XiamenStripPainter.font().deriveFont(0, badgeH * 0.23F);
-      FontMetrics numFm = g.getFontMetrics(numFont);
-      FontMetrics sideFm = g.getFontMetrics(sideFont);
-      float pad = badgeH * 0.16F;
-      float numW = (float)numFm.stringWidth(number);
-      float sideX = x + pad + numW + badgeH * 0.12F;
-      g.setColor(Color.WHITE);
-      g.setFont(numFont);
-      g.drawString(number, x + pad, y + (badgeH + (float)numFm.getAscent() - (float)numFm.getDescent()) / 2.0F);
-      g.setFont(sideFont);
-      float half = badgeH * 0.5F;
-      g.drawString("\u53f7\u7ebf", sideX, y + half * 0.6F + (float)(sideFm.getAscent() - sideFm.getDescent()) / 2.0F);
-      g.drawString("Line " + number, sideX, y + half * 1.4F + (float)(sideFm.getAscent() - sideFm.getDescent()) / 2.0F);
-   }
+    /** 圆角标右侧第二行小字的前缀（后面接线路号，字号 {@link #BADGE_EN_RATIO}）。 */
+    private static final String BADGE_EN_PREFIX = "Line ";
 
-   private static float textWidth(Graphics2D g, Font font, String text) {
-      return text != null && !text.isEmpty() ? (float)g.getFontMetrics(font).stringWidth(text) : 0.0F;
-   }
+    /**
+     * 圆角标：左号码（白色粗体）+ 右侧上下两行小字（号线 / Line N）。
+     *
+     * <p>两行<b>各自一个字号</b>（中文 0.32×标高、英文 0.20×标高），按 {@code GlyphVector}
+     * 的真实墨迹堆叠、整组垂直居中 —— 行距只跟标高走，所以中文放大之后
+     * {@code Line N} 不会贴到下边、也不会被挤出圆角。</p>
+     */
+    private static void drawBadge(final Graphics2D g, final Color lineColor,
+                                  final float x, final float y, final float badgeH,
+                                  final String number) {
+        final float radius = badgeH * 0.30f;
+        g.setColor(lineColor);
+        g.fill(new RoundRectangle2D.Float(x, y, badgeWidth(g, badgeH, number), badgeH,
+                radius, radius));
 
-   static void drawArrow(Graphics2D g, Color color, float x, float cy, float textSize, boolean rightward) {
-      float len = arrowLength(textSize);
-      float arrowH = textSize * 0.9F;
-      float tipX = rightward ? x + len : x;
-      ChevronArrow.paintStandalone(g, color, tipX, cy, arrowH, 0.16F, 1.1F, rightward);
-   }
+        final Font numFont = XiamenStripPainter.font().deriveFont(Font.BOLD,
+                badgeH * BADGE_NUMBER_RATIO);
+        final Font cjkFont = XiamenStripPainter.font().deriveFont(Font.BOLD,
+                badgeH * BADGE_CJK_RATIO);
+        final Font enFont = XiamenStripPainter.font().deriveFont(Font.PLAIN,
+                badgeH * BADGE_EN_RATIO);
+        final FontMetrics numFm = g.getFontMetrics(numFont);
+        final float pad = badgeH * 0.16f;
+        final float numW = numFm.stringWidth(number);
+        final float sideX = x + pad + numW + badgeH * 0.12f;
+
+        g.setColor(Color.WHITE);
+        g.setFont(numFont);
+        g.drawString(number, x + pad,
+                y + (badgeH + numFm.getAscent() - numFm.getDescent()) / 2f);
+
+        // 右侧两行：按墨迹（visualBounds）堆叠，整块在标高里垂直居中。
+        final FontRenderContext frc = g.getFontRenderContext();
+        final String enText = BADGE_EN_PREFIX + number;
+        final Rectangle2D cjkInk = cjkFont.createGlyphVector(frc, BADGE_CJK_TEXT)
+                .getVisualBounds();
+        final Rectangle2D enInk = enFont.createGlyphVector(frc, enText).getVisualBounds();
+        final float gap = badgeH * 0.05f;
+        final float total = (float) cjkInk.getHeight() + gap + (float) enInk.getHeight();
+        final float inkTop = y + (badgeH - total) / 2f;
+        // visualBounds 的 y 是相对基线的：基线 = 墨迹上沿 - minY。
+        final float cjkBaseline = inkTop - (float) cjkInk.getMinY();
+        final float enBaseline = inkTop + (float) cjkInk.getHeight() + gap
+                - (float) enInk.getMinY();
+
+        g.setFont(cjkFont);
+        g.drawString(BADGE_CJK_TEXT, sideX, cjkBaseline);
+        g.setFont(enFont);
+        g.drawString(enText, sideX, enBaseline);
+    }
+
+    private static float textWidth(final Graphics2D g, final Font font, final String text) {
+        return text == null || text.isEmpty() ? 0f : g.getFontMetrics(font).stringWidth(text);
+    }
+
+    /**
+     * 独立方向箭头（细杆 + 45° 方头 V，{@code rightward = false} 时整支左右镜像）。
+     *
+     * <p>形状由 {@link ChevronArrow#paintStandalone} 给出，尺寸按<b>文字高度</b>而不是面板高换算：
+     * 垂直总高 0.90×字号、杆粗 / 臂粗 0.16×总高、水平长 1.10×总高 —— 比“往XX”文字略矮、又细又长的一支。</p>
+     *
+     * @param x        占位区左边缘（右行时箭尖在 {@code x + 长度}，左行时箭尖在 {@code x}）
+     * @param cy       箭头垂直中心（调用方传文字块中线，保证居中）
+     * @param textSize 中文字号（决定箭头尺寸）
+     */
+    static void drawArrow(final Graphics2D g, final Color color, final float x, final float cy,
+                          final float textSize, final boolean rightward) {
+        final float len = arrowLength(textSize);
+        final float arrowH = textSize * ARROW_HEIGHT_RATIO;
+        final float tipX = rightward ? x + len : x;
+        ChevronArrow.paintStandalone(g, color, tipX, cy, arrowH,
+                ARROW_THICK_RATIO, ARROW_LEN_RATIO, rightward);
+    }
 }

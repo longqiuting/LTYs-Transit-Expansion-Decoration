@@ -159,6 +159,9 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
                 drawPanel(storedMatrixTransformations, texture, leftBlocks, rightBlocks,
                         facing, color, light, width);
             }
+            // 背面：每一格都画厦门款站名板，与正面是哪个段无关（也不调 MTR 的 super）。
+            drawBackStationName(storedMatrixTransformations, platformId, aspect, leftBlocks, rightBlocks,
+                    facing, color, light, width);
             renderColorStrip(storedMatrixTransformations, platformId, state, facing, color, light);
         } finally {
             SEGMENT.remove();
@@ -204,25 +207,81 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
         if (texture != null) {
             drawPanel(stored, texture, leftBlocks, rightBlocks, facing, color, light, width);
         }
+        // 背面：每一格都画厦门款站名板（与正面是什么段无关）。
+        drawBackStationName(stored, platformId, aspect, leftBlocks, rightBlocks,
+                facing, color, light, width);
         renderColorStrip(stored, platformId, state, facing, color, light);
+    }
+
+    /**
+     * 玻璃<b>背面</b>那一层：每一格都画厦门款站名板（{@link XiamenPanelCache#stationPlate}，
+     * 白底 + 中文大 + 英文小）。
+     *
+     * <p>不看正面是什么段；取不到图就跳过（绝不退到 MTR 的单行站名）。
+     * z = 0.125，左右切片与 u 一起对调 → 从背面看字是正的。</p>
+     */
+    private void drawBackStationName(final StoredMatrixTransformations stored, final long platformId,
+                                     final float aspect, final int leftBlocks, final int rightBlocks,
+                                     final Direction facing, final int color, final int light,
+                                     final float width) {
+        if (platformId == 0L) {
+            return;
+        }
+        Identifier back = XiamenPanelCache.stationPlate(platformId, aspect, false);
+        if (back == null) {
+            back = XiamenPanelCache.stationName(platformId, aspect);
+        }
+        if (back == null) {
+            return;
+        }
+        drawPanel(stored, back, leftBlocks, rightBlocks, facing, color, light, width, true);
     }
 
     /** 把一张面板贴图铺在 MTR 原本放 route map 的那块面上（z = 0）。 */
     private void drawPanel(final StoredMatrixTransformations stored, final Identifier texture,
                            final int leftBlocks, final int rightBlocks, final Direction facing,
                            final int color, final int light, final float width) {
+        drawPanel(stored, texture, leftBlocks, rightBlocks, facing, color, light, width, false);
+    }
+
+    /**
+     * 画一层面板：正面（{@code z = 0}）或背面（{@code z = 0.125}）。
+     *
+     * <p>背面照抄 MTR 的 {@code RenderAPGGlass#renderAdditional}：z 从 0 变 0.125、左右切片对调、
+     * u 也跟着对调，facing 参数不变 —— x 与 u 一起反过来 ⇒ 从背面看字是正的（不是镜像）。</p>
+     */
+    private void drawPanel(final StoredMatrixTransformations stored, final Identifier texture,
+                           final int leftBlocks, final int rightBlocks, final Direction facing,
+                           final int color, final int light, final float width,
+                           final boolean back) {
+        final float z = back ? 0.125f : 0.0f;
         RenderTrains.scheduleRender(texture, false, RenderTrains.QueuedRenderLayer.EXTERIOR,
                 (matrices, vertexConsumer) -> {
                     stored.transform(matrices);
-                    IDrawing.drawTexture(matrices, vertexConsumer,
-                            leftBlocks == 0 ? this.sidePadding : 0.0f, this.topPadding, 0.0f,
-                            1.0f - (rightBlocks == 0 ? this.sidePadding : 0.0f),
-                            1.0f - this.bottomPadding, 0.0f,
-                            ((float) leftBlocks - (leftBlocks == 0 ? 0.0f : this.sidePadding)) / width, 0.0f,
-                            (width - (float) rightBlocks
-                                    + (rightBlocks == 0 ? 0.0f : this.sidePadding)) / width,
-                            1.0f,
-                            facing, color, light);
+                    if (back) {
+                        IDrawing.drawTexture(matrices, vertexConsumer,
+                                1.0f - (rightBlocks == 0 ? this.sidePadding : 0.0f),
+                                this.topPadding, z,
+                                leftBlocks == 0 ? this.sidePadding : 0.0f,
+                                1.0f - this.bottomPadding, z,
+                                ((float) rightBlocks - (rightBlocks == 0 ? 0.0f : this.sidePadding))
+                                        / width, 0.0f,
+                                (width - (float) leftBlocks
+                                        + (leftBlocks == 0 ? 0.0f : this.sidePadding)) / width,
+                                1.0f,
+                                facing, color, light);
+                    } else {
+                        IDrawing.drawTexture(matrices, vertexConsumer,
+                                leftBlocks == 0 ? this.sidePadding : 0.0f, this.topPadding, z,
+                                1.0f - (rightBlocks == 0 ? this.sidePadding : 0.0f),
+                                1.0f - this.bottomPadding, z,
+                                ((float) leftBlocks - (leftBlocks == 0 ? 0.0f : this.sidePadding))
+                                        / width, 0.0f,
+                                (width - (float) rightBlocks
+                                        + (rightBlocks == 0 ? 0.0f : this.sidePadding)) / width,
+                                1.0f,
+                                facing, color, light);
+                    }
                     matrices.pop();
                 });
     }

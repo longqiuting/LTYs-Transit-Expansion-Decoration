@@ -287,7 +287,8 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
             String destination = destinations(route, entry)[0];
             String routeName = firstPart(route.name);
             PidsXiamenRenderer.Countdown countdown = countdown(entry);
-            this.drawFlow(matrices, textRenderer, immediate, card, row.padRatio(), row.gapRatio(), fittedLine(row.dest(), card, (new TranslatableComponent("gui.mtrlte.pids.bound_for_station", new Object[]{destination})).getString(), textRenderer), this.routeLine(row, card, route, routeName, countdown));
+            String boundFor = new TranslatableComponent(PidsXiamenSettings.hideStationSuffix() ? "gui.mtrlte.pids.bound_for_station_plain" : "gui.mtrlte.pids.bound_for_station", new Object[]{destination}).getString();
+            this.drawFlow(matrices, textRenderer, immediate, card, row.padRatio(), row.gapRatio(), fittedLine(row.dest(), card, boundFor, textRenderer), this.routeLine(row, card, route, routeName, countdown));
          }
       }
 

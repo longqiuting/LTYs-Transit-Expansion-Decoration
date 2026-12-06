@@ -25,6 +25,7 @@ import net.fabricmc.loader.api.FabricLoader;
  *   <li>{@link #arriving} —— 到站前一分钟内写「即将进站」，还是继续写「X 秒 / X 分钟」；</li>
  *   <li>{@link #advertisements} —— 右侧广告区要不要画图（关掉只留空白底图）。
  *       开着时默认只画一张静态海报；勾了多张广告的分类才轮播。</li>
+ *   <li>{@link #hideStationSuffix} —— BRT 竖排框「开往 X 站」结尾那个「站」显不显示（只换模板，不裁站名）。</li>
  *   <li>（已移除）全局单张覆盖 —— 和「全局广告集」重复，UI 与配置项都已删；
  *       不轮播；空 = 不覆盖，各屏按自己勾的分类播。</li>
  * </ul>
@@ -42,7 +43,7 @@ import net.fabricmc.loader.api.FabricLoader;
  * <pre>{@code
  *   config/lte_xiamen_pids.json
  *   { "localTime": true, "arriving": true, "advertisements": true, "lineStrip": true,
- *     "adOverride": "mtrlte:advertisements/scenery1.png" }
+ *     "hideStationSuffix": false, "adOverride": "mtrlte:advertisements/scenery1.png" }
  * }</pre>
  * 旧配置里的 {@code adOverride} 现在直接忽略（读盘时不再读它）。
  * 也不会指到另一张图上；那张图不在了就自动退回「不覆盖」（见 {@link PidsXiamenAds#adWithImage}）。
@@ -82,6 +83,19 @@ public final class PidsXiamenSettings {
 
     /** 全局广告集是否**强制**覆盖单屏自己勾的分类（默认关）。 */
     private static volatile boolean forceAdSet;
+
+    /**
+     * BRT 竖排框「开往 X 站」里的那个「站」显不显示（默认 {@code false} = 显示）。
+     *
+     * <p><b>这不是裁站名</b>：MTR 给的站名本来就不带「站」，屏上的「站」是 BRT 竖排框模板
+     * 自己拼出来的（语言键 {@code gui.mtrlte.pids.bound_for_station} =「开往%s站」）。
+     * 打开 = 换成不带后缀的模板（{@code gui.mtrlte.pids.bound_for_station_plain} =「开往%s」），
+     * 站名文本一个字都不改；Metro 行 / PSD-LCD 也不受影响（它们本来就没有这个后缀）。</p>
+     *
+     * <p>只作用于 PIDS 方块（{@code pids_xiamen_metro} / {@code pids_xiamen_brt}），
+     * 而且是<b>全局</b>：一份配置对所有这类屏同时生效。</p>
+     */
+    private static volatile boolean hideStationSuffix;
 
     /** 全局广告集是否**强制**覆盖（无视单屏自己勾的分类）。默认关。 */
     public static boolean forceAdSet() {
@@ -147,6 +161,17 @@ public final class PidsXiamenSettings {
         save();
     }
 
+    /** PIDS 站名结尾的「站」/ {@code Station} 隐不隐藏（默认 {@code false} = 显示）。 */
+    public static boolean hideStationSuffix() {
+        load();
+        return hideStationSuffix;
+    }
+
+    public static void setHideStationSuffix(final boolean on) {
+        hideStationSuffix = on;
+        save();
+    }
+
     /**
      * 一块屏这一帧实际要播的广告表。三层，前面的盖后面的：
      *
@@ -192,11 +217,12 @@ public final class PidsXiamenSettings {
                 arriving = bool(json, "arriving", arriving);
                 advertisements = bool(json, "advertisements", advertisements);
                 lineStrip = bool(json, "lineStrip", lineStrip);
+                hideStationSuffix = bool(json, "hideStationSuffix", hideStationSuffix);
                 forceAdSet = bool(json, "forceAdSet", forceAdSet);
             }
-            LteLog.LOGGER.info("[lte] xiamen pids settings: localTime={} arriving={} ads={} lineStrip={}",
+            LteLog.LOGGER.info("[lte] xiamen pids settings: localTime={} arriving={} ads={} lineStrip={} hideStationSuffix={}",
                     Boolean.valueOf(localTime), Boolean.valueOf(arriving), Boolean.valueOf(advertisements),
-                    Boolean.valueOf(lineStrip));
+                    Boolean.valueOf(lineStrip), Boolean.valueOf(hideStationSuffix));
         } catch (Throwable t) {
             // 文件写坏 / 没权限：保持默认值，别把屏幕拖垮。
             LteLog.LOGGER.warn("[lte] xiamen pids settings: could not read {}", FILE_NAME, t);
@@ -240,6 +266,7 @@ public final class PidsXiamenSettings {
             json.addProperty("arriving", arriving);
             json.addProperty("advertisements", advertisements);
             json.addProperty("lineStrip", lineStrip);
+            json.addProperty("hideStationSuffix", hideStationSuffix);
             json.addProperty("forceAdSet", forceAdSet);
             try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
                 GSON.toJson(json, writer);

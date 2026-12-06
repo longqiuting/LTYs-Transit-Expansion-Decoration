@@ -26,6 +26,10 @@ import dev.js.mtrheadlight.xiamen.ShenzhenDirectionArrow;
 import dev.js.mtrheadlight.xiamen.ShenzhenDirectionPanel;
 import dev.js.mtrheadlight.xiamen.ShenzhenRouteMap;
 import dev.js.mtrheadlight.xiamen.XiamenDirectionArrow;
+import dev.js.mtrheadlight.xiamen.XiamenDirectionPanel;
+import dev.js.mtrheadlight.xiamen.XiamenStripPainter;
+import mtr.client.ClientData;
+import mtr.data.Station;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -80,6 +84,9 @@ public final class ShenzhenRouteCache {
     /** 部件：「往 XX 方向」段（与线路图按位置交替）。 */
     private static final char KIND_DIRECTION = 'd';
 
+    /** 部件：站名板（玻璃正面 / 背面那一张，<b>不需要线路数据</b>，只读本站站名）。 */
+    private static final char KIND_NAME = 'n';
+
     private static final Map<String, Entry> ENTRIES = new ConcurrentHashMap<>();
 
     private static volatile boolean warned;
@@ -130,6 +137,38 @@ public final class ShenzhenRouteCache {
      *
      * @return 可直接交给 {@code RenderTrains.scheduleRender} 的 Identifier；{@code null} = 这一帧不画
      */
+    /** 厦门款「本站站名」段：白底 + 中文大 + 英文小（XiamenDirectionPanel#paint），缓存键带品牌 xm。 */
+    public static Identifier xiamenStationPanel(final long platformId, final int direction,
+                                                final float aspectRatio, final boolean transparent) {
+        return get(BRAND_XIAMEN, KIND_TOP, platformId, direction, aspectRatio, transparent,
+                (data, dir, aspect, clear) -> dev.js.mtrheadlight.xiamen.XiamenDirectionPanel.paint(
+                        data.currentCjk, data.currentEn, aspect));
+    }
+
+    /**
+     * 厦门款站名板（<b>不依赖线路数据</b>）：白底 + 中文大 + 英文小，只读本站站名
+     * （{@code ClientData.DATA_CACHE.platformIdToStation}）。
+     *
+     * <p>和 {@link #xiamenStationPanel} 的区别：后者走 {@link ShenzhenRouteData#load}，
+     * 要求该站台有 ≥2 站的线路数据、且玩家没关「厦门线路条带」配置；这里只要站台能对应到车站
+     * 就一定有图。玻璃正面 / 背面都用这一张，所以它必须够稳。</p>
+     *
+     * @return 可直接交给 {@code RenderTrains.scheduleRender} 的 Identifier；{@code null} = 这一帧不画
+     */
+    public static Identifier xiamenStationName(final long platformId, final float aspectRatio,
+                                               final boolean transparent) {
+        return get(BRAND_XIAMEN, KIND_NAME, platformId, 0, aspectRatio, transparent, false,
+                (data, dir, aspect, clear) -> {
+                    final Station station = ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+                    if (station == null || station.name == null || station.name.isEmpty()) {
+                        return null;
+                    }
+                    return XiamenDirectionPanel.paint(
+                            XiamenStripPainter.cjkPart(station.name),
+                            XiamenStripPainter.enPart(station.name), aspect);
+                });
+    }
+
     public static Identifier routeMap(final long platformId, final int direction, final float aspectRatio,
                                       final boolean transparent) {
         return get(BRAND_SHENZHEN, KIND_GLASS, platformId, direction, aspectRatio, transparent,
@@ -177,6 +216,17 @@ public final class ShenzhenRouteCache {
     private static Identifier get(final String brand, final char kind, final long platformId,
                                   final int direction, final float aspectRatio, final boolean transparent,
                                   final Painter painter) {
+        return get(brand, kind, platformId, direction, aspectRatio, transparent, true, painter);
+    }
+
+    /**
+     * @param needsRouteData {@code false} = 这一张图不需要线路数据（站名板），
+     *                       画家拿到 {@code null} 也能画；{@code true} = 先用
+     *                       {@link ShenzhenRouteData#load} 取数据，取不到就不画
+     */
+    private static Identifier get(final String brand, final char kind, final long platformId,
+                                  final int direction, final float aspectRatio, final boolean transparent,
+                                  final boolean needsRouteData, final Painter painter) {
         if (platformId == 0L || !(aspectRatio > 0.05f)) {
             return null;
         }
@@ -201,12 +251,17 @@ public final class ShenzhenRouteCache {
         }
 
         try {
-            final ShenzhenRouteData data = ShenzhenRouteData.load(platformId);
-            if (data == null) {
-                return null;
-            }
-            if (kind != KIND_TOP && !data.hasRoute()) {
-                return null;
+            final ShenzhenRouteData data;
+            if (needsRouteData) {
+                data = ShenzhenRouteData.load(platformId);
+                if (data == null) {
+                    return null;
+                }
+                if (kind != KIND_TOP && !data.hasRoute()) {
+                    return null;
+                }
+            } else {
+                data = null;
             }
             final BufferedImage image = painter.paint(data, dir, aspectRatio, transparent);
             if (image == null) {

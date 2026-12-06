@@ -1,14 +1,26 @@
-// 半高 APG 玻璃渲染器：MTR 的 RenderAPGGlass，但“哪一段画什么”由 SegmentPlanner 按方块位置决定。
+// 半高 APG 玻璃渲染器：MTR 的 RenderAPGGlass 子类，但“哪一段画什么”由本模组自己决定。
 //
-// 与吊板同一套思路（见 XiamenPsdTopRenderer 的类注释）：
-//   · 厦门方块：线路图把分段映射成 MTR 的 RenderType.ROUTE 直接返回，画面由 MTR 画；
-//     站名段（白底黑字）/ 方向段由本类自己 scheduleRender（见 renderStationNamePanel / renderOwnPanel）；
-//   · 深圳方块：getRenderType 仍返回 NONE（绕开 MTR 的 route map / direction arrow），
-//     在 renderAdditional 里用 ShenzhenRouteCache 的 Identifier 自己 scheduleRender。
+// 两条路，互不影响：
 //
-// 玻璃的分段是 12 格三循环（两条轴同时取模，与吊板同一套“站台沿线位置”）：
-// Math.floorMod(x + z, 12) < 4 → ROUTE，< 8 → STATION，否则 DIRECTION。
-// 内容只落在**上半格**（见 isContentHalf）；下半格不画，避免整块面板被拉长一倍。
+//   · 厦门（本模组的半高玻璃）
+//       正面：按 SegmentPlanner 的 12 格三循环分段（floorMod(x + z, 12) → 线路图 / 站名 / 方向）：
+//           线路图段 → 仍交给 MTR 的 render() 画，但 getRenderType 里 push 了 XiamenRouteScope
+//                      （brand=xiamen / kind=glass），MTR 那张 route map 会被 XiamenRouteStrip
+//                      换成厦门款；
+//           站名段   → 本类自绘厦门款站名板（白底 + 中文大 + 英文小）；
+//           方向段   → 本类自绘厦门款「往 XX 方向」（xm_d… 缓存键）。
+//       背面：每一格（上半格）都画厦门款站名板（ShenzhenRouteCache#xiamenStationPanel），
+//             <b>与正面是什么段完全无关</b>。
+//       绝不调 super.renderAdditional —— MTR 会在 z = 0.125 再画一张它自己的单行站名，
+//       正好盖在我们的背面站名板上。
+//
+//   · 深圳（品牌 shenzhen）
+//       getRenderType 仍返回 NONE（绕开 MTR 的 route map / direction arrow），
+//       分段（线路图 / 站名 / 往XX方向）按 SegmentPlanner 的 12 格三循环由本类自己 scheduleRender，
+//       贴图全部来自 ShenzhenRouteCache；背面同样补一层厦门款站名板。
+//
+// 内容只落在**上半格**（见 isContentHalf）：APG 玻璃两格高，MTR 的 topPadding / bottomPadding /
+// 色带坐标都是以上半格为原点算的；下半格再画一遍，同一块面板会从 y=0 铺到 y=2，看上去被拉长一倍。
 package dev.js.mtrheadlight.xiamen;
 
 import dev.js.mtrheadlight.xiamen.sz.ShenzhenRouteCache;
@@ -31,29 +43,32 @@ import net.minecraft.world.BlockView;
  * 半高 APG 玻璃的渲染器。
  *
  * <ul>
- *   <li><b>厦门</b>：线路图返回 MTR 的 {@link RenderRouteBase.RenderType}，画面由 MTR 自己画，
- *       只多一层 {@link XiamenRouteScope} 作用域标记；<b>「本站站名」段（白底黑字）与「往 XX 方向」段
- *       改为本模组自绘</b>（{@link #renderStationNamePanel} / {@link XiamenDirectionArrow}，
- *       前者取 MTR 的 {@code getSingleRowStationName}，后者缓存键带 {@code xm}）；</li>
- *   <li><b>深圳</b>：线路图 / 「往 XX 方向」两段按 MTR 的 8 格公式自动交替，
- *       贴图全部来自 {@link ShenzhenRouteCache}，完全不碰 MTR 的 route map。</li>
+ *   <li><b>厦门</b>：正面按 {@link SegmentPlanner} 分段 —— 线路图段由 MTR 画（经
+ *       {@link XiamenRouteScope} 换成厦门款）、站名段 / 方向段由本类自绘；
+ *       背面<b>每一格</b>都画厦门款站名板（{@link ShenzhenRouteCache#xiamenStationPanel}），
+ *       不看分段、不调 super。</li>
+ *   <li><b>深圳</b>：线路图 / 站名 / 「往 XX 方向」三档全部自绘，贴图来自
+ *       {@link ShenzhenRouteCache}，完全不碰 MTR 的 route map。</li>
  * </ul>
  */
 public class XiamenApgGlassRenderer extends RenderAPGGlass {
 
-    /** 这一格玻璃属于哪一段：{@code getRenderType} 记下、{@code renderAdditional} 取用。 */
+    /** 深圳玻璃的分段：{@code getRenderType} 记下、{@code renderAdditional} 取用。 */
     private static final ThreadLocal<SegmentPlanner.Segment> SZ_SEGMENT = new ThreadLocal<>();
 
     /** 厦门方向段：{@code getRenderType} 判定为 DIRECTION 时记下，{@code renderAdditional} 取用。 */
     private static final ThreadLocal<SegmentPlanner.Segment> XM_DIRECTION = new ThreadLocal<>();
 
-    /**
-     * 厦门「本站站名」段：{@code getRenderType} 判定为 STATION 时记下，{@code renderAdditional} 取用。
-     *
-     * <p>这一段<b>不再交给 MTR 的 {@code RenderType.STATION_NAME}</b>，原因见
-     * {@link #renderStationNamePanel} 的类注释（MTR 那张站名图是透明底 + 白字）。</p>
-     */
+    /** 厦门站名段：{@code getRenderType} 判定为 STATION 时记下，{@code renderAdditional} 取用。 */
     private static final ThreadLocal<Boolean> XM_STATION = new ThreadLocal<>();
+
+    /**
+     * 这一次渲染有没有 push {@link XiamenRouteScope}（线路图段）。
+     *
+     * <p>原来 push 之后靠 {@code super.renderAdditional} 的 finally 里 pop；现在不调 super 了，
+     * 所以单独记一个标记，在 {@link #renderAdditional} 的 finally 里严格配对 pop。</p>
+     */
+    private static final ThreadLocal<Boolean> XM_SCOPE = new ThreadLocal<>();
 
     public XiamenApgGlassRenderer(final BlockEntityRenderDispatcher dispatcher) {
         super(dispatcher);
@@ -67,9 +82,7 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
     /**
      * 这一格是不是「无线路图」的纯玻璃（深圳半高玻璃 plain 版）。
      *
-     * <p>它和深圳普通玻璃是同一套方块类、同一套属性 / 模型，唯一区别就是这个实例上的
-     * {@link XiamenPsdBlocks.ApgGlass#isPlain()} 标记。命中时
-     * {@link #getRenderType} 返回 {@code NONE}、{@link #renderAdditional} 直接 return ——
+     * <p>命中时 {@link #getRenderType} 返回 {@code NONE}、{@link #renderAdditional} 直接 return ——
      * 线路图 / 站名 / 方向箭头 / 色带一样都不画，画面只剩 blockstate 里的透明玻璃模型。
      */
     private static boolean isPlainGlass(final BlockState state) {
@@ -81,25 +94,15 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
     /**
      * 内容画在哪一半：<b>上半格</b>。
      *
-     * <p>这不是照抄 MTR 的 {@code HALF == LOWER → NONE}，而是先定下<b>我们自己的</b>几何：
-     * APG 玻璃两格高，MTR 的线路图 / 色带 / 站名全部按「上半格」那 16px 的局部坐标画
-     * （{@code RenderAPGGlass} 的 {@code topPadding = 8/16}、{@code bottomPadding = 4/16}、
-     * 色带在 {@code y = 0.75~0.78125}，都是以上半格为原点）——所以内容属于上半格。
-     * 下半格如果再画一遍，同一块面板会从 y=0 铺到 y=2，看上去“被拉长一倍”。
-     *
-     * <p>分段（线路图 / 站名 / 往XX方向）照样按坐标算，<b>与上下半无关</b>：
-     * 只是“这一格要不要落笔”由这里决定。</p>
+     * <p>APG 玻璃两格高，MTR 的线路图 / 色带 / 站名全部按「上半格」那 16px 的局部坐标画
+     * （{@code topPadding = 8/16}、{@code bottomPadding = 4/16}、色带在 {@code y = 0.75~0.78125}），
+     * 所以内容属于上半格；下半格再画一遍会让面板被拉长一倍。</p>
      */
     private static boolean isContentHalf(final BlockState state) {
         return IBlock.getStatePropertySafe(state, HALF) == DoubleBlockHalf.UPPER;
     }
 
-    /**
-     * 分段 → MTR 的 RenderType（厦门那条路：让 MTR 自己画）。
-     *
-     * <p>现在只有线路图还走这里：站名段（白底黑字）与方向段都由本类自己画，在
-     * {@link #getRenderType} 里已经提前返回 {@code NONE}，不会落到这个 switch 上。</p>
-     */
+    /** 分段 → MTR 的 RenderType。厦门只有线路图段还走 MTR；站名段 / 方向段已提前返回 NONE。 */
     private static RenderRouteBase.RenderType mtrType(final SegmentPlanner.Segment segment) {
         if (segment == null) {
             return RenderRouteBase.RenderType.NONE;
@@ -108,9 +111,17 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
             case ROUTE:
                 return RenderRouteBase.RenderType.ROUTE;
             case STATION:
+            case DIRECTION:
             default:
                 return RenderRouteBase.RenderType.NONE;
         }
+    }
+
+    /** 清掉三个厦门 ThreadLocal（不动已经 push 的作用域，作用域只在 ROUTE 那条路上）。 */
+    private static void clearXiamenState() {
+        XM_DIRECTION.remove();
+        XM_STATION.remove();
+        XM_SCOPE.remove();
     }
 
     @Override
@@ -120,56 +131,45 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
         // 注意 pos 是 MTR 传进来的「整段最左/最前一格」——整段共用一张图，段内每一格同值。
         final SegmentPlanner.Segment segment = SegmentPlanner.forGlass(pos.getX(), pos.getZ());
         final SegmentPlanner.Segment drawSegment = isContentHalf(state) ? segment : null;
-        // ★ 深圳纯玻璃：什么都不画（MTR 的 route map / 站名 / 方向箭头 / 色带全部跳过）。
+
         if (isPlainGlass(state)) {
-            XM_DIRECTION.remove();
-            XM_STATION.remove();
+            clearXiamenState();
             SZ_SEGMENT.remove();
             return RenderRouteBase.RenderType.NONE;
         }
-        // ★ 深圳：直接 NONE —— 不请求 MTR 的 route map / direction arrow。
+        // ★ 深圳：直接 NONE —— 不请求 MTR 的 route map / direction arrow，分段自己记下来。
         if (isShenzhen(state)) {
-            XM_DIRECTION.remove();
-            XM_STATION.remove();
+            clearXiamenState();
             SZ_SEGMENT.set(drawSegment);
             return RenderRouteBase.RenderType.NONE;
         }
-        // ★ 厦门：方向段也自己画（下一站 + 方向 + 箭头），不再走 MTR 的 RenderType.ARROW。
+        SZ_SEGMENT.remove();
+
+        // ★ 厦门方向段：自己画（下一站 + 方向 + 箭头），不走 MTR 的 RenderType.ARROW。
         if (drawSegment == SegmentPlanner.Segment.DIRECTION) {
             XM_STATION.remove();
+            XM_SCOPE.remove();
             XM_DIRECTION.set(drawSegment);
             return RenderRouteBase.RenderType.NONE;
         }
-        // ★ 厦门：站名段自己画白底黑字那一张（MTR 的 STATION_NAME 是透明底白字，白底会丢）。
+        // ★ 厦门站名段：自己画厦门款站名板，不走 MTR 的 STATION_NAME（透明底白字）。
         if (drawSegment == SegmentPlanner.Segment.STATION) {
             XM_DIRECTION.remove();
+            XM_SCOPE.remove();
             XM_STATION.set(Boolean.TRUE);
             return RenderRouteBase.RenderType.NONE;
         }
+
+        // ★ 厦门线路图段（以及下半格 / 单格的兜底）：只把作用域压上，让 MTR 的 route map
+        //   走 XiamenRouteStrip 的厦门款。下半格 drawSegment 为 null，mtrType 返回 NONE，不画。
         XM_DIRECTION.remove();
         XM_STATION.remove();
         XiamenRouteScope.push(true);
         XiamenRouteScope.brand(XiamenObjects.lineOf(state.getBlock()).brand);
         XiamenRouteScope.kind("glass");
-        // v7：同吊板 —— 记下这一格的方向（玻璃的 ARROW_DIRECTION 在 BlockAPGGlass 上）。
         XiamenRouteScope.arrow(XiamenRouteScope.arrowOf(state));
-        // 厦门：剩下的两段仍由 MTR 自己画，画面一点没改。
+        XM_SCOPE.set(Boolean.TRUE);
         return mtrType(drawSegment);
-    }
-
-    /**
-     * 玻璃上「站名」那一段画什么。
-     *
-     * <p>MTR 的 {@code RenderAPGGlass} 没重写这个方法（基类返回 {@code null}），
-     * {@code RenderRouteBase#render} 拿不到站名时<b>退化成方向箭头</b> ——
-     * 结果玻璃上的三档循环在画面上只剩两档（线路图 / 箭头）。这里补上站名，
-     * 和吊板（{@code RenderPSDTop} 的同名方法）走同一份数据：站台 id → 车站名。</p>
-     */
-    @Override
-    protected String getStationNameForRendering(final long platformId) {
-        final mtr.data.Station station =
-                mtr.client.ClientData.DATA_CACHE.platformIdToStation.get(platformId);
-        return station == null ? null : station.name;
     }
 
     @Override
@@ -179,42 +179,52 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
                                     final Direction facing, final int color, final int light) {
         // 深圳纯玻璃：不画内容（也不画色带）。
         if (isPlainGlass(state)) {
-            XM_DIRECTION.remove();
-            XM_STATION.remove();
+            clearXiamenState();
             SZ_SEGMENT.remove();
             return;
         }
         if (isShenzhen(state)) {
-            renderOwnPanel(storedMatrixTransformations, platformId, state, SZ_SEGMENT.get(),
+            final SegmentPlanner.Segment segment = SZ_SEGMENT.get();
+            SZ_SEGMENT.remove();
+            renderOwnPanel(storedMatrixTransformations, platformId, state, segment,
                     true, leftBlocks, rightBlocks, facing, color, light);
             return;
         }
-        final SegmentPlanner.Segment xiamenDirection = XM_DIRECTION.get();
-        if (xiamenDirection != null) {
-            // 厦门方向段：用自己的贴图；没有 push 作用域，所以不走 pop。
-            XM_DIRECTION.remove();
-            renderOwnPanel(storedMatrixTransformations, platformId, state, xiamenDirection,
-                    false, leftBlocks, rightBlocks, facing, color, light);
-            return;
-        }
-        if (Boolean.TRUE.equals(XM_STATION.get())) {
-            // 厦门站名段：白底黑字（底烘在贴图里），同样没有 push 作用域，不走 pop。
-            XM_STATION.remove();
-            renderStationNamePanel(storedMatrixTransformations, platformId, state,
-                    leftBlocks, rightBlocks, facing, color, light);
-            return;
-        }
+
+        final SegmentPlanner.Segment xmDirection = XM_DIRECTION.get();
+        final boolean xmStation = Boolean.TRUE.equals(XM_STATION.get());
+        final boolean scoped = Boolean.TRUE.equals(XM_SCOPE.get());
+        XM_DIRECTION.remove();
+        XM_STATION.remove();
+        XM_SCOPE.remove();
         try {
-            super.renderAdditional(storedMatrixTransformations, platformId, state,
-                    leftBlocks, rightBlocks, facing, color, light);
+            if (xmDirection != null) {
+                renderOwnPanel(storedMatrixTransformations, platformId, state, xmDirection,
+                        false, leftBlocks, rightBlocks, facing, color, light);
+                return;
+            }
+            if (xmStation) {
+                renderStationNamePanel(storedMatrixTransformations, platformId, state,
+                        leftBlocks, rightBlocks, facing, color, light);
+                return;
+            }
+            // ★ 厦门线路图段：正面已由 MTR 的 render() 用厦门款 route map 画在 z = 0 上了。
+            //   这里只补背面的厦门款站名板 + 下沿色带 —— 不调 super，MTR 的单行站名不会出现。
+            if (isContentHalf(state)) {
+                renderBackStationNameAndStrip(storedMatrixTransformations, platformId, state,
+                        leftBlocks, rightBlocks, facing, color, light);
+            }
         } finally {
-            XiamenRouteScope.pop();
+            if (scoped) {
+                XiamenRouteScope.pop();
+            }
         }
     }
 
     /**
-     * 本模组自己画的段：按 {@link SegmentPlanner} 选的段取一张自己的贴图，画在 MTR 原本放 route map 的
-     * 那块面上（z = 0），几何 / UV 与 {@code RenderRouteBase#render} 完全一致。
+     * 本模组自己画的段（深圳三档 / 厦门方向段）：按 {@link SegmentPlanner} 选的段取一张自己的贴图，
+     * 画在 MTR 原本放 route map 的那块面上（z = 0），几何 / UV 与 {@code RenderRouteBase#render} 一致；
+     * 随后<b>无条件</b>补一层背面厦门款站名板（与正面是什么段无关）。
      *
      * @param shenzhen {@code true} = 深圳品牌（走 sz 缓存键），{@code false} = 厦门品牌（走 xm 缓存键）
      */
@@ -244,8 +254,10 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
                         : ShenzhenRouteCache.xiamenDirectionArrow(platformId, arrowDirection, aspect, false);
                 break;
             case STATION:
-                // 玻璃：白底。
-                texture = ShenzhenRouteCache.stationPanel(platformId, arrowDirection, aspect, false);
+                // 玻璃：白底；深圳用深圳款，厦门用厦门款站名板。
+                texture = shenzhen
+                        ? ShenzhenRouteCache.stationPanel(platformId, arrowDirection, aspect, false)
+                        : xiamenStationBoard(platformId, aspect);
                 break;
             case ROUTE:
             default:
@@ -256,32 +268,19 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
         if (texture != null) {
             drawPanel(stored, texture, leftBlocks, rightBlocks, facing, color, light, width);
         }
+        // 背面（玻璃另一侧）：每一格都画厦门款站名板，与正面是什么段无关。
+        drawBackStationName(stored, platformId, aspect, leftBlocks, rightBlocks, facing, color, light, width);
 
-        // 玻璃下沿那条细色带：与 MTR 的 RenderAPGGlass#renderAdditional 同一位置、同一画法
-        // （它只画色带 + 单行站名；单行站名会盖住我们的画面，所以那一步不再调用）。
+        // 玻璃下沿那条细色带：与 MTR 的 RenderAPGGlass#renderAdditional 同一位置、同一画法。
         renderColorStrip(stored, platformId, state, facing, color, light);
     }
 
     /**
-     * 厦门「本站站名」段：<b>白底黑字</b>的站名条。
+     * 厦门「本站站名」段：正面画厦门款站名板（白底 + 中文大 + 英文小），背面再补一层同样的站名板。
      *
-     * <h2>为什么不能交给 MTR 的 {@code RenderType.STATION_NAME}</h2>
-     * <p>那条路取的是 {@code RouteMapGenerator#generateStationName} 的位图，而它
-     * <b>第一笔就是 {@code fillRect(0, 0, width, height, 0)}——整张图铺透明</b>，再用
-     * {@code textColor = -1}（白）写字；{@code RenderRouteBase#render} 随后把这张图用
-     * {@code -16777216}（黑，alpha=255）着色，于是玻璃上只剩「黑字」，<b>底是空的</b>。</p>
-     *
-     * <p>MTR 自己的 APG 玻璃永远不返回 {@code STATION_NAME}（只返回 ROUTE / ARROW），
-     * 所以这个透明底在 MTR 那边从来没暴露过；是厦门分段引入这条分支后才显形的。
-     * 另外 {@code RenderAPGGlass#renderAdditional} 里那张 {@code getSingleRowStationName}
-     * （真的是白底黑字）是<b>反向 UV 画在玻璃另一侧</b>的，站台这一侧看不到。</p>
-     *
-     * <h2>这里怎么画</h2>
-     * <p>直接取 MTR 的 {@code getSingleRowStationName(platformId, aspect)}：它
-     * {@code fillRect(..., -1)} —— <b>整张图铺不透明纯白</b>，再写 {@code -16777216} 黑字。
-     * 白底是<b>烘进贴图</b>的，不经过任何 transparent 分支，也不依赖
-     * {@code RenderRouteBase.transparentWhite} 字段。几何 / UV 与
-     * {@link #renderOwnPanel} 完全一致（同一个面板面、同一套 leftBlocks / rightBlocks 切片）。</p>
+     * <p>不交给 MTR 的 {@code RenderType.STATION_NAME}：那条路取的是
+     * {@code RouteMapGenerator#generateStationName}，整张图先铺透明再用白字写，最后被
+     * {@code RenderRouteBase#render} 用黑色着色 —— 玻璃上只剩黑字、底是空的。</p>
      */
     private void renderStationNamePanel(final StoredMatrixTransformations stored, final long platformId,
                                         final BlockState state, final int leftBlocks, final int rightBlocks,
@@ -290,8 +289,7 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
         if (IBlock.getStatePropertySafe(state, SIDE_EXTENDED) == IBlock.EnumSide.SINGLE) {
             return;
         }
-        // 站台没对应车站（数据还没同步）：不画，免得留一块没字的白板。
-        if (ClientData.DATA_CACHE.platformIdToStation.get(platformId) == null) {
+        if (platformId == 0L) {
             return;
         }
         final float width = (float) (leftBlocks + rightBlocks + 1) - this.sidePadding * 2.0f;
@@ -299,33 +297,122 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
         if (!(width > 0.0f) || !(height > 0.0f)) {
             return;
         }
-        final Identifier texture = ClientData.DATA_CACHE
-                .getSingleRowStationName(platformId, width / height).resourceLocation;
-        if (texture != null) {
-            drawPanel(stored, texture, leftBlocks, rightBlocks, facing, color, light, width);
+        final float aspect = width / height;
+        final Identifier panel = xiamenStationBoard(platformId, aspect);
+        if (panel != null) {
+            // 正面：MTR 放 route map 的那块面。
+            drawPanel(stored, panel, leftBlocks, rightBlocks, facing, color, light, width, false);
         }
+        // 背面：玻璃另一侧，每一格都有字（与正面是否画得出来无关，取不到图就跳过）。
+        drawBackStationName(stored, platformId, aspect, leftBlocks, rightBlocks, facing, color, light, width);
+        // 下沿色带（正面 + 背面两层，与 MTR 同位置）。
+        renderColorStrip(stored, platformId, state, facing, color, light);
+    }
+
+    /** 厦门款站名板：先线路数据版，再「只读站名」版，取不到就返回 null（宁可不画，也不调 super）。 */
+    private static Identifier xiamenStationBoard(final long platformId, final float aspect) {
+        // 玻璃上不区分方向（四个 ARROW_DIRECTION 画出来完全一样），一律用 0，缓存只存一张。
+        final Identifier panel = ShenzhenRouteCache.xiamenStationPanel(platformId, 0, aspect, false);
+        if (panel != null) {
+            return panel;
+        }
+        return ShenzhenRouteCache.xiamenStationName(platformId, aspect, false);
+    }
+
+    /**
+     * 线路图段的背面：MTR 的 render() 只画正面（z = 0），背面这块由我们补。
+     *
+     * <p>每一格都画厦门款站名板 + 下沿色带；单格不画（与 MTR 一致）。<b>不调 super</b>。</p>
+     */
+    private void renderBackStationNameAndStrip(final StoredMatrixTransformations stored, final long platformId,
+                                               final BlockState state, final int leftBlocks, final int rightBlocks,
+                                               final Direction facing, final int color, final int light) {
+        if (IBlock.getStatePropertySafe(state, SIDE_EXTENDED) == IBlock.EnumSide.SINGLE) {
+            return;
+        }
+        final float width = (float) (leftBlocks + rightBlocks + 1) - this.sidePadding * 2.0f;
+        final float height = 1.0f - this.topPadding - this.bottomPadding;
+        if (!(width > 0.0f) || !(height > 0.0f)) {
+            return;
+        }
+        drawBackStationName(stored, platformId, width / height, leftBlocks, rightBlocks,
+                facing, color, light, width);
         renderColorStrip(stored, platformId, state, facing, color, light);
     }
 
     /**
+     * 玻璃<b>背面</b>那一层：每一格都画厦门款站名板（{@code xiamenStationPanel}，白底 + 中文大 + 英文小）。
+     *
+     * <p>不看正面是什么段；取不到图就跳过（绝不退到 MTR 的单行站名）。
+     * z = 0.125，左右切片与 u 一起对调 → 从背面看字是正的。</p>
+     */
+    private void drawBackStationName(final StoredMatrixTransformations stored, final long platformId,
+                                     final float aspect, final int leftBlocks, final int rightBlocks,
+                                     final Direction facing, final int color, final int light,
+                                     final float width) {
+        final Identifier back = ShenzhenRouteCache.xiamenStationPanel(platformId, 0, aspect, false);
+        if (back == null) {
+            return;
+        }
+        drawPanel(stored, back, leftBlocks, rightBlocks, facing, color, light, width, true);
+    }
+
+    /**
      * 把一张面板贴图铺在 MTR 原本放 route map 的那块面上（z = 0），几何 / UV 与
-     * {@code RenderRouteBase#render} 完全一致 —— 自己画的三种段（线路图 / 站名 / 方向）共用。
+     * {@code RenderRouteBase#render} 完全一致 —— 自己画的这些段共用。
      */
     private void drawPanel(final StoredMatrixTransformations stored, final Identifier texture,
                            final int leftBlocks, final int rightBlocks, final Direction facing,
                            final int color, final int light, final float width) {
+        drawPanel(stored, texture, leftBlocks, rightBlocks, facing, color, light, width, false);
+    }
+
+    /**
+     * 画一层面板：正面（{@code z = 0}）或背面（{@code z = 0.125}）。
+     *
+     * <h2>背面怎么画（照抄 MTR 的 {@code RenderAPGGlass#renderAdditional}）</h2>
+     * <ul>
+     *   <li><b>z 从 0 变成 0.125</b>（玻璃另一面，1/8 格）；</li>
+     *   <li><b>左右切片对调</b>：{@code x1 = 1 - (rightBlocks == 0 ? sidePadding : 0)}、
+     *       {@code x2 = leftBlocks == 0 ? sidePadding : 0}；</li>
+     *   <li><b>u 也跟着对调</b>：{@code u1 = (rightBlocks - pad) / width}、
+     *       {@code u2 = (width - leftBlocks + pad) / width}；</li>
+     *   <li>facing 参数<b>不变</b>（还是基类传进来的 {@code facing.getOpposite()}）。</li>
+     * </ul>
+     * <p>x 与 u 一起反过来 ⇒ 从背面看字是<b>正的</b>（不是镜像）。</p>
+     */
+    private void drawPanel(final StoredMatrixTransformations stored, final Identifier texture,
+                           final int leftBlocks, final int rightBlocks, final Direction facing,
+                           final int color, final int light, final float width,
+                           final boolean back) {
+        final float z = back ? 0.125f : 0.0f;
         RenderTrains.scheduleRender(texture, false, RenderTrains.QueuedRenderLayer.EXTERIOR,
                 (matrices, vertexConsumer) -> {
                     stored.transform(matrices);
-                    IDrawing.drawTexture(matrices, vertexConsumer,
-                            leftBlocks == 0 ? this.sidePadding : 0.0f, this.topPadding, 0.0f,
-                            1.0f - (rightBlocks == 0 ? this.sidePadding : 0.0f),
-                            1.0f - this.bottomPadding, 0.0f,
-                            ((float) leftBlocks - (leftBlocks == 0 ? 0.0f : this.sidePadding)) / width, 0.0f,
-                            (width - (float) rightBlocks
-                                    + (rightBlocks == 0 ? 0.0f : this.sidePadding)) / width,
-                            1.0f,
-                            facing, color, light);
+                    if (back) {
+                        IDrawing.drawTexture(matrices, vertexConsumer,
+                                1.0f - (rightBlocks == 0 ? this.sidePadding : 0.0f),
+                                this.topPadding, z,
+                                leftBlocks == 0 ? this.sidePadding : 0.0f,
+                                1.0f - this.bottomPadding, z,
+                                ((float) rightBlocks - (rightBlocks == 0 ? 0.0f : this.sidePadding))
+                                        / width, 0.0f,
+                                (width - (float) leftBlocks
+                                        + (leftBlocks == 0 ? 0.0f : this.sidePadding)) / width,
+                                1.0f,
+                                facing, color, light);
+                    } else {
+                        IDrawing.drawTexture(matrices, vertexConsumer,
+                                leftBlocks == 0 ? this.sidePadding : 0.0f, this.topPadding, z,
+                                1.0f - (rightBlocks == 0 ? this.sidePadding : 0.0f),
+                                1.0f - this.bottomPadding, z,
+                                ((float) leftBlocks - (leftBlocks == 0 ? 0.0f : this.sidePadding))
+                                        / width, 0.0f,
+                                (width - (float) rightBlocks
+                                        + (rightBlocks == 0 ? 0.0f : this.sidePadding)) / width,
+                                1.0f,
+                                facing, color, light);
+                    }
                     matrices.pop();
                 });
     }
@@ -352,12 +439,7 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
                         matrices.pop();
                     });
         } catch (final Throwable ignored) {
-            // 色带画不出来不影响线路图。
+            // 色带画不出来不影响面板。
         }
-    }
-
-    /** 箭头朝左？{@code ARROW_DIRECTION} 的 bit0 = 左、bit1 = 右；都为 0 时按行进方向默认朝右。 */
-    private static boolean leftward(final int arrowDirection) {
-        return (arrowDirection & 1) != 0 && (arrowDirection & 2) == 0;
     }
 }

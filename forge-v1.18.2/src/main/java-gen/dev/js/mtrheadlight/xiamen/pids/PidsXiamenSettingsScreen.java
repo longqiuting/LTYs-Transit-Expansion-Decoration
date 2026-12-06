@@ -53,6 +53,12 @@ public final class PidsXiamenSettingsScreen extends Screen {
          PidsXiamenSettings.setAdvertisements(!PidsXiamenSettings.advertisements());
          this.reinit();
       });
+      y += 25;
+      // 标签写的是「现在是什么」：开关开（true）= 隐藏「站」，所以跟别的行反过来取键。
+      this.addButton(y, () -> tr(PidsXiamenSettings.hideStationSuffix() ? "opt.xpids.stationSuffix.off" : "opt.xpids.stationSuffix.on"), (b) -> {
+         PidsXiamenSettings.setHideStationSuffix(!PidsXiamenSettings.hideStationSuffix());
+         this.reinit();
+      });
       int fy = this.height - 34;
       this.addRenderableWidget(Buttons.builder(tr("btn.back"), (b) -> this.back()).dimensions(this.colX, fy, this.colW, 20).build());
    }

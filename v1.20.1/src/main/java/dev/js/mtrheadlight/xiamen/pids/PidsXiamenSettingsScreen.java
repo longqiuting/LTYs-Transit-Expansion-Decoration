@@ -1,4 +1,4 @@
-// LTE 仪表板 →「厦门 PIDS」：四个全局开关（本地时间 / 即将进站 / 广告 / 全局广告覆盖）。
+// LTE 仪表板 →「厦门 PIDS」：四个全局开关（本地时间 / 即将进站 / 广告 / 站名后缀）。
 package dev.js.mtrheadlight.xiamen.pids;
 
 import net.minecraft.client.gui.DrawContext;
@@ -19,6 +19,7 @@ import net.minecraft.util.Identifier;
  *   <tr><td>本地时间</td><td>时钟 / 日期 = 现实时间</td><td>时钟 / 日期 = 世界时间（第 0 天 = 2024-01-01）</td></tr>
  *   <tr><td>即将进站</td><td>到站前一分钟内写「即将进站」</td><td>继续写「X 秒 / X 分钟」</td></tr>
  *   <tr><td>广告</td><td>显示广告图（默认一张静态；勾了多张才轮播）</td><td>只留空白底图</td></tr>
+ *   <tr><td>站名后缀</td><td>显示「…站」/ {@code … Station}（MTR 原名）</td><td>只写「第一码头」/ {@code First Wharf}（只影响 PIDS 屏）</td></tr>
   * </table>
  *
  * 排布按「行数 × 行距」整体居中（{@link #init()}），所以行数和文字说明不会撞在一起 ——
@@ -37,7 +38,7 @@ public final class PidsXiamenSettingsScreen extends Screen {
     private static final int GAP = 8;
     private static final int MAX_COLUMN = 320;
 
-    /** 四行开关（本地时间 / 即将进站 / 广告 / 全局广告覆盖）。 */
+    /** 四行开关（本地时间 / 即将进站 / 广告 / 站名后缀）。 */
     private static final int ROWS = 4;
 
     private final Screen parent;
@@ -82,6 +83,16 @@ public final class PidsXiamenSettingsScreen extends Screen {
                         ? "opt.xpids.ads.on" : "opt.xpids.ads.off"),
                 b -> {
                     PidsXiamenSettings.setAdvertisements(!PidsXiamenSettings.advertisements());
+                    reinit();
+                });
+
+        y += PITCH;
+        // 标签写的是「现在是什么」：开关开（true）= 隐藏「站」，所以这里跟别的行反过来取键。
+        // 只影响 BRT 竖排框模板（「开往 X 站」→「开往 X」），站名文本不裁。
+        addButton(y, () -> tr(PidsXiamenSettings.hideStationSuffix()
+                        ? "opt.xpids.stationSuffix.off" : "opt.xpids.stationSuffix.on"),
+                b -> {
+                    PidsXiamenSettings.setHideStationSuffix(!PidsXiamenSettings.hideStationSuffix());
                     reinit();
                 });
 

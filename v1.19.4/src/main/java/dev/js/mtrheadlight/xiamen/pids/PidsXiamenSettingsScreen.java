@@ -1,4 +1,4 @@
-// LTE 仪表板 →「厦门 PIDS」：四个全局开关（本地时间 / 即将进站 / 广告 / 全局广告覆盖）。
+// LTE 仪表板 →「厦门 PIDS」：四个全局开关（本地时间 / 即将进站 / 广告 / 站名后缀）。
 package dev.js.mtrheadlight.xiamen.pids;
 
 import net.minecraft.client.util.math.MatrixStack;
@@ -37,7 +37,7 @@ public final class PidsXiamenSettingsScreen extends Screen {
     private static final int GAP = 8;
     private static final int MAX_COLUMN = 320;
 
-    /** 四行开关（本地时间 / 即将进站 / 广告 / 全局广告覆盖）。 */
+    /** 四行开关（本地时间 / 即将进站 / 广告 / 站名后缀）。 */
     private static final int ROWS = 4;
 
     private final Screen parent;
@@ -82,6 +82,16 @@ public final class PidsXiamenSettingsScreen extends Screen {
                         ? "opt.xpids.ads.on" : "opt.xpids.ads.off"),
                 b -> {
                     PidsXiamenSettings.setAdvertisements(!PidsXiamenSettings.advertisements());
+                    reinit();
+                });
+
+        y += PITCH;
+        // 标签写的是「现在是什么」：开关开（true）= 隐藏「站」，所以这里跟别的行反过来取键。
+        // 只影响 BRT 竖排框模板（「开往 X 站」→「开往 X」），站名文本不裁。
+        addButton(y, () -> tr(PidsXiamenSettings.hideStationSuffix()
+                        ? "opt.xpids.stationSuffix.off" : "opt.xpids.stationSuffix.on"),
+                b -> {
+                    PidsXiamenSettings.setHideStationSuffix(!PidsXiamenSettings.hideStationSuffix());
                     reinit();
                 });
 

@@ -23,6 +23,8 @@ public final class PidsXiamenSettings {
    private static volatile boolean lineStrip = true;
    /** 全局广告集是否**强制**覆盖单屏自己勾的分类（默认关）。 */
    private static volatile boolean forceAdSet;
+   /** BRT 竖排框「开往 X 站」里的「站」显不显示（默认 false = 显示）。只换模板，不裁站名。 */
+   private static volatile boolean hideStationSuffix;
    private static volatile boolean loaded;
 
    private PidsXiamenSettings() {
@@ -69,6 +71,17 @@ public final class PidsXiamenSettings {
 
    public static void setLineStrip(boolean on) {
       lineStrip = on;
+      save();
+   }
+
+   /** PIDS 站名结尾的「站」/ Station 隐不隐藏（默认 false = 显示）。 */
+   public static boolean hideStationSuffix() {
+      load();
+      return hideStationSuffix;
+   }
+
+   public static void setHideStationSuffix(boolean on) {
+      hideStationSuffix = on;
       save();
    }
 
@@ -119,6 +132,7 @@ public final class PidsXiamenSettings {
                      arriving = bool(json, "arriving", arriving);
                      advertisements = bool(json, "advertisements", advertisements);
                      lineStrip = bool(json, "lineStrip", lineStrip);
+                     hideStationSuffix = bool(json, "hideStationSuffix", hideStationSuffix);
                      forceAdSet = bool(json, "forceAdSet", forceAdSet);
                   } catch (Throwable var5) {
                      if (reader != null) {
@@ -185,6 +199,7 @@ public final class PidsXiamenSettings {
          json.addProperty("arriving", arriving);
          json.addProperty("advertisements", advertisements);
          json.addProperty("lineStrip", lineStrip);
+         json.addProperty("hideStationSuffix", hideStationSuffix);
          json.addProperty("forceAdSet", forceAdSet);
 
          Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8);

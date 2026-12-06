@@ -3,33 +3,31 @@ package dev.js.mtrheadlight.xiamen.psl;
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.compat.ItemGroupEvents;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
-import java.util.ArrayList;
-import java.util.List;
-import dev.js.mtrheadlight.forge.platform.Net;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Registry;
+import dev.js.mtrheadlight.forge.platform.Reg;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.Material;
 import net.minecraft.world.level.material.MaterialColor;
-import dev.js.mtrheadlight.forge.platform.Reg;
-import dev.js.mtrheadlight.forge.platform.Ticks;
 
+/**
+ * PSL 方块/物品/方块实体类型注册（<b>双端</b>）。
+ *
+ * <p>客户端逻辑在 {@link PslClient}。本类<b>不允许</b>出现任何 {@code net.minecraft.client.*}
+ * 的局部变量/字段访问：Forge 专用服务端加载本类时（{@code PslObjects::register} 方法引用），
+ * {@code RuntimeDistCleaner} 会校验全部方法，命中客户端类就崩服
+ * （{@code Attempted to load class net/minecraft/client/multiplayer/ClientLevel
+ * for invalid dist DEDICATED_SERVER}）。
+ */
 public final class PslObjects {
    public static final String NAMESPACE = "mtrlte";
    public static final ResourceLocation ID = new ResourceLocation("mtrlte", "xiamen_psl");
    private static boolean registered;
-   private static boolean clientRegistered;
    private static PslBlock block;
    private static BlockEntityType<PslBlockEntity> entityType;
-   private static int clientReapply;
 
    private PslObjects() {
    }
@@ -60,73 +58,8 @@ public final class PslObjects {
       }
    }
 
+   /** 客户端注册：实现在 {@link PslClient}（{@code invokestatic} 目标类惰性解析，服务端不会加载）。 */
    public static void registerClient() {
-      try {
-         Ticks.client((client) -> {
-            if (client.level != null && ++clientReapply % 10 == 0) {
-               PslDoorOverride.entries(client.level).forEach((key, open) -> {
-                  BlockPos pos = BlockPos.of(key);
-                  PslAdapters.apply(client.level, pos, open);
-                  PslAdapters.applyMetropolis(client.level, pos, open);
-               });
-            }
-         });
-      } catch (Throwable var3) {
-         LteLog.LOGGER.warn("[lte] psl client reapply unavailable", var3);
-      }
-
-      try {
-         Net.registerClient(PslNet.CHANNEL_DOORS, (client, buf) -> {
-            int count = buf.readVarInt();
-            List<BlockPos> positions = new ArrayList();
-            List<Boolean> states = new ArrayList();
-
-            for(int i = 0; i < count; ++i) {
-               positions.add(buf.readBlockPos());
-               states.add(buf.readBoolean());
-            }
-
-            client.execute(() -> {
-               ClientLevel world = Minecraft.getInstance().level;
-               if (world != null) {
-                  PslDoorOverride.clearOverrides(world);
-
-                  for(int i = 0; i < positions.size(); ++i) {
-                     PslDoorOverride.put(world, (BlockPos)positions.get(i), states.get(i));
-                     PslAdapters.apply(world, (BlockPos)positions.get(i), states.get(i));
-                  }
-
-               }
-            });
-         });
-      } catch (Throwable var2) {
-         LteLog.LOGGER.warn("[lte] psl door override channel unavailable", var2);
-      }
-
-      if (!clientRegistered) {
-         clientRegistered = true;
-
-         try {
-            Net.registerClient(PslNet.CHANNEL_OPEN, (client, buf) -> {
-               BlockPos pos = buf.readBlockPos();
-               boolean isolated = buf.readBoolean();
-               long platformId = buf.readLong();
-               boolean desiredOpen = buf.readBoolean();
-               int count = buf.readVarInt();
-               long[] ids = new long[count];
-               String[] names = new String[count];
-
-               for(int i = 0; i < count; ++i) {
-                  ids[i] = buf.readLong();
-                  names[i] = buf.readUtf(96);
-               }
-
-               client.execute(() -> Minecraft.getInstance().setScreen(new PslScreen(pos, isolated, platformId, desiredOpen, ids, names)));
-            });
-         } catch (Throwable var1) {
-            LteLog.LOGGER.warn("[lte] psl panel unavailable on the client", var1);
-         }
-
-      }
+      PslClient.registerClient();
    }
 }
