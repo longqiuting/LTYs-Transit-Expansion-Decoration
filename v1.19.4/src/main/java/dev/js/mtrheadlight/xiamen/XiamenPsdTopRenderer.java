@@ -8,7 +8,9 @@
 //   · 1.20.1 的 MTR 3.6.4.2 有 RenderType.STATION_NAME，站名段直接交回 MTR；
 //   · 旧版 MTR 3.2.2 的 RenderRouteBase.RenderType 只有 ARROW / ROUTE / NONE（javap 核对过），
 //     没有 STATION_NAME，所以三档内容仍由本模组自绘：
-//       站名段 → MTR 自己的单行站名贴图（ClientCache#getSingleRowStationName，与半高玻璃同一张）；
+//       站名段 → XiamenPanelCache.stationPlate(transparent=true)：自绘「透明底 + 黑字」两行站名
+//                （与 1.20.1 的 RouteMapGenerator#generateStationName 同观感；3.2.2 的白底单行图
+//                贴在吊板上就是一块大白板，不再使用）；
 //       线路图 → XiamenPanelCache.topPanel（XiamenRouteStrip，和 1.20.1 的 ROUTE 位图同源）；
 //       方向段 → XiamenDirectionArrow（缓存键带 xm，和深圳那张分开，不与 1.20.1 基线打架）。
 //
@@ -211,7 +213,7 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
     /**
      * 厦门吊板：按 {@link SegmentPlanner} 选的段取一张贴图，按 MTR 的 route map 同一套几何铺满面板。
      * <ul>
-     *   <li><b>STATION</b>：MTR 自己的单行站名贴图（3.2.2 没有 STATION_NAME，用同一个生成器）；</li>
+     *   <li><b>STATION</b>：{@link XiamenPanelCache#stationPlate}（自绘，透明底 + 黑字两行站名）；</li>
      *   <li><b>DIRECTION</b>：{@link dev.js.mtrheadlight.xiamen.XiamenDirectionArrow}（xm 缓存键）；</li>
      *   <li><b>ROUTE</b>：{@link XiamenPanelCache#topPanel}（与 1.20.1 的 ROUTE 位图同源）。</li>
      * </ul>
@@ -235,7 +237,7 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
         Identifier texture;
         switch (segment) {
             case STATION:
-                texture = XiamenPanelCache.stationName(platformId, aspect);
+                texture = XiamenPanelCache.stationPlate(platformId, aspect, true);
                 break;
             case DIRECTION:
                 texture = ShenzhenRouteCache.xiamenDirectionArrow(platformId, arrowDirection, aspect, true);

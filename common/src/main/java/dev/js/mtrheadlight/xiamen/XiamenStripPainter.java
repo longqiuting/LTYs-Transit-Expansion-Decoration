@@ -16,6 +16,7 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
+import java.io.InputStream;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -352,6 +353,17 @@ public final class XiamenStripPainter {
     public static final int CURRENT_FILL = 0xE60012;
 
     private static volatile Font cjkFont;
+
+    /** 自带字体找过一次（成功或失败）就不再重复 IO。 */
+    private static volatile boolean bundledTried;
+
+    /**
+     * 模组自带黑体的 classpath 位置（= {@code assets/mtrlte/font/lted_heiti.ttf}，
+     * Noto Sans SC Bold，SIL OFL 1.1）。Java2D 这条路直接
+     * {@link Font#createFont(int, InputStream)} 读它 —— 和 PIDS 那边 {@code mtrlte:heiti}
+     * 的 ttf provider 是<b>同一个文件</b>，两条渲染路径因此是同一支字。
+     */
+    public static final String BUNDLED_FONT_PATH = "/assets/mtrlte/font/lted_heiti.ttf";
 
     private XiamenStripPainter() {
     }
@@ -1886,8 +1898,10 @@ public final class XiamenStripPainter {
     // ------------------------------------------------------------------------------------------
 
     /**
-     * 黑体：<b>SimHei / 微软雅黑</b> 优先（实拍是笔画较粗的黑体，Noto Sans CJK Regular 太细）。
-     * 逐个候选检查能不能显示 {@code 厦 / 线}，找不到再退回系统里任意能显示中文的字体。
+     * 黑体：<b>模组自带</b>的 Noto Sans SC Bold（{@link #BUNDLED_FONT_PATH}）优先 —— 所有机器上
+     * （含没装黑体的英文 Windows / Linux / 离线预览）画出来都是同一支字，不看系统里恰好有什么字体。
+     * 资源不在 / 读不出来 / 缺字时才退回原来的系统链：SimHei → 微软雅黑 → Noto Sans SC → 任意能显示
+     * 中文的字体 → 逻辑字体 SANS_SERIF。
      */
     public static Font font() {
         Font font = cjkFont;
@@ -1904,7 +1918,45 @@ public final class XiamenStripPainter {
         return font;
     }
 
+    /**
+     * 先试模组自带的 TTF（{@link #BUNDLED_FONT_PATH}）。
+     *
+     * <p>用 {@code getResourceAsStream} 读 classpath：开发环境里是 {@code build/resources/main}，
+     * 进游戏后是 jar 内的同一个条目 —— 内容和 PIDS 的 {@code mtrlte:heiti} 是同一份字节。
+     * <b>任何一步失败（资源缺失 / 格式不认识 / 缺「厦」「线」）都返回 {@code null}</b>，
+     * 由 {@link #resolveFont()} 继续走原来的系统字体链，绝不让画条带的线程抛出去。</p>
+     */
+    private static Font loadBundledFont() {
+        if (bundledTried) {
+            return null;
+        }
+        synchronized (XiamenStripPainter.class) {
+            if (bundledTried) {
+                return null;
+            }
+            bundledTried = true;
+            try (InputStream in = XiamenStripPainter.class.getResourceAsStream(BUNDLED_FONT_PATH)) {
+                if (in == null) {
+                    return null;
+                }
+                final Font base = Font.createFont(Font.TRUETYPE_FONT, in);
+                if (base == null || !base.canDisplay('厦') || !base.canDisplay('线')) {
+                    return null;
+                }
+                lastFontName = base.getPSName() + "/bundled";
+                return base.deriveFont(Font.BOLD, 100f);
+            } catch (Throwable t) {
+                // 资源损坏 / 不支持的字体格式：静默退回系统链（日志由调用方决定要不要打）。
+                return null;
+            }
+        }
+    }
+
     private static Font resolveFont() {
+        final Font bundled = loadBundledFont();
+        if (bundled != null) {
+            return bundled;
+        }
         try {
             final GraphicsEnvironment env = GraphicsEnvironment.getLocalGraphicsEnvironment();
             Font best = null;

@@ -300,6 +300,82 @@ public final class XiamenRouteStrip {
         }
     }
 
+    /**
+     * <b>本站站名板</b>：门洞正上方那一格的站名段。
+     *
+     * <p>与 MTR 3.6（1.20.1）的 {@code RouteMapGenerator#generateStationName} 观感一致：
+     * 画布高 {@link XiamenDirectionPanel#IMG_HEIGHT}、宽 = 高 × 面板宽高比，<b>背景不铺</b>
+     * （{@code transparent} 时才全透明），黑字居中，中文大字在上、英文小字在下。
+     * 旧版 MTR 3.2.2 只有 {@code generateSingleRowStationName}（白底 + 单行、字偏在一边），
+     * 所以吊板站名段不能再用 MTR 那张图。</p>
+     *
+     * @param platformId  面板所属站台（{@code TileEntityRouteBase#getPlatformId}）
+     * @param aspectRatio 面板 宽/高
+     * @param transparent {@code true} = 透明底（吊板，白板来自方块模型）；{@code false} = 白底（半高玻璃）
+     * @return {@code null} = 这一帧不画（拿不到站名 / 宽高比非法 / 任何异常）
+     */
+    public static NativeImage stationPlate(final long platformId, final float aspectRatio,
+                                            final boolean transparent) {
+        try {
+            if (!(aspectRatio > 0.05f)) {
+                return null;
+            }
+            final String raw = stationNameOf(platformId);
+            if (raw == null || raw.trim().isEmpty()) {
+                return null;
+            }
+            final BufferedImage image = XiamenDirectionPanel.stationPlate(
+                    XiamenStripPainter.cjkPart(raw), XiamenStripPainter.enPart(raw), aspectRatio, transparent);
+            return image == null ? null : toNativeImage(image);
+        } catch (Throwable t) {
+            LteLog.LOGGER.warn("[lte] station plate: skipped this frame", t);
+            return null;
+        }
+    }
+
+    /**
+     * 站台所属车站的名字（MTR 的存储格式 {@code 中文|English}）。
+     *
+     * <p>MTR 3.2.2 的 {@code RouteMapGenerator#getStationName(long)} 是 <b>private</b>
+     * （{@code javap -p} 核对过，2026-12-06），所以走同一个来源的公开入口：
+     * 先 {@code ClientData.DATA_CACHE.platformIdToStation}（站台 → 车站，直接、不依赖线路数据是否下发），
+     * 再退回线路数据里的「当前站」站名（与「往 XX 方向」段同一来源）。</p>
+     */
+    private static String stationNameOf(final long platformId) {
+        try {
+            final mtr.data.Station station =
+                    ClientData.DATA_CACHE.platformIdToStation.get(Long.valueOf(platformId));
+            if (station != null && station.name != null && !station.name.trim().isEmpty()) {
+                return station.name;
+            }
+        } catch (Throwable ignored) {
+            // 映射表还没建好：走下面的兜底。
+        }
+        try {
+            final List<ClientCache.PlatformRouteDetails> all =
+                    ClientData.DATA_CACHE.requestPlatformIdToRoutes(platformId);
+            if (all != null) {
+                for (final ClientCache.PlatformRouteDetails details : all) {
+                    if (details == null || details.stationDetails == null
+                            || details.stationDetails.isEmpty()) {
+                        continue;
+                    }
+                    final int index = Math.max(0, Math.min(details.stationDetails.size() - 1,
+                            details.currentStationIndex));
+                    final ClientCache.PlatformRouteDetails.StationDetails station =
+                            details.stationDetails.get(index);
+                    final String name = station == null ? null : station.stationName;
+                    if (name != null && !name.trim().isEmpty()) {
+                        return name;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // 没有线路数据：这一帧不画站名。
+        }
+        return null;
+    }
+
     /** ARGB → {@code NativeImage#setColor} 要的 ABGR 字节序。 */
     private static int abgr(final int argb) {
         return (argb & 0xFF00FF00)
