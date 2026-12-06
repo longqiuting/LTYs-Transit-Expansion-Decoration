@@ -96,7 +96,10 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
                   ResourceLocation texture;
                   switch(segment) {
                   case STATION:
-                     texture = XiamenPanelCache.stationName(platformId, aspect);
+                     texture = XiamenPanelCache.stationPlate(platformId, aspect, false);
+                     if (texture == null) {
+                        texture = XiamenPanelCache.stationName(platformId, aspect);
+                     }
                      break;
                   case DIRECTION:
                      texture = XiamenPanelCache.directionPanel(platformId, arrowDirection, aspect);

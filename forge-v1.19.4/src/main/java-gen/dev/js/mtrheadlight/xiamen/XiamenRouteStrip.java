@@ -245,6 +245,54 @@ public final class XiamenRouteStrip {
       }
    }
 
+   public static NativeImage stationPlate(long platformId, float aspectRatio, boolean transparent) {
+      try {
+         if (!(aspectRatio > 0.05F)) {
+            return null;
+         }
+         String raw = stationNameOf(platformId);
+         if (raw == null || raw.trim().isEmpty()) {
+            return null;
+         }
+         BufferedImage image = XiamenDirectionPanel.stationPlate(XiamenStripPainter.cjkPart(raw), XiamenStripPainter.enPart(raw), aspectRatio, transparent);
+         return image == null ? null : toNativeImage(image);
+      } catch (Throwable var7) {
+         LteLog.LOGGER.warn("[lte] station plate: skipped this frame", var7);
+         return null;
+      }
+   }
+
+   private static String stationNameOf(long platformId) {
+      try {
+         Station station = (Station)ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+         if (station != null && station.name != null && !station.name.trim().isEmpty()) {
+            return station.name;
+         }
+      } catch (Throwable var9) {
+      }
+
+      try {
+         List<PlatformRouteDetails> all = ClientData.DATA_CACHE.requestPlatformIdToRoutes(platformId);
+         if (all != null) {
+            for(PlatformRouteDetails details : all) {
+               if (details == null || details.stationDetails == null || details.stationDetails.isEmpty()) {
+                  continue;
+               }
+
+               int index = Math.max(0, Math.min(details.stationDetails.size() - 1, details.currentStationIndex));
+               StationDetails station = (StationDetails)details.stationDetails.get(index);
+               String name = station == null ? null : station.stationName;
+               if (name != null && !name.trim().isEmpty()) {
+                  return name;
+               }
+            }
+         }
+      } catch (Throwable var10) {
+      }
+
+      return null;
+   }
+
    private static int abgr(int argb) {
       return argb & -16711936 | (argb & 16711680) >>> 16 | (argb & 255) << 16;
    }

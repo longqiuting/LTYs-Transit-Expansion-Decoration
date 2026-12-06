@@ -85,6 +85,140 @@ const TABLE = [
   // --- yarn 名残留：这些类的 createBlockEntity 要保留（MTR 的抽象方法），另补 newBlockEntity 桥 ---
 ];
 
+/* ---------------- 1b. 内置黑体（提交 892f3ae 的 Forge 侧移植） ----------------
+   PIDS 文字统一套上模组自带的 mtrlte:heiti（assets/mtrlte/font/lted_heiti.ttf，Noto Sans SC Bold）；
+   Java2D 那边的 XiamenStripPainter.font() 也先试同一支 TTF，失败再走原来的系统字体链。
+   两处都写成「标记已存在就跳过」的结构性修复 —— remap-to-mojmap.sh 覆盖 java-gen 后重跑本脚本
+   仍能得到同样的结果（幂等）。 */
+function insertAfter(s, anchor, add) {
+  const i = s.indexOf(anchor);
+  return i < 0 ? null : s.slice(0, i + anchor.length) + add + s.slice(i + anchor.length);
+}
+function insertBefore(s, anchor, add) {
+  const i = s.indexOf(anchor);
+  return i < 0 ? null : s.slice(0, i) + add + s.slice(i);
+}
+
+function applyHeitiPort() {
+  // ---- PIDS：Identifier/Text → mojmap 的 ResourceLocation/Component ----
+  const pidsRel = 'dev/js/mtrheadlight/xiamen/pids/PidsXiamenText.java';
+  let s = read(pidsRel);
+  if (s && !s.includes('HEITI')) {
+    const eol = s.indexOf(String.fromCharCode(13)) >= 0 ? String.fromCharCode(13, 10) : String.fromCharCode(10);
+    const fields = [
+      '',
+      '',
+      '   /** 模组自带的黑体：assets/mtrlte/font/heiti.json -> lted_heiti.ttf（Noto Sans SC Bold，SIL OFL 1.1）。 */',
+      '   static final ResourceLocation HEITI = new ResourceLocation("mtrlte", "heiti");',
+      '',
+      '   /** PIDS 文字统一使用的样式：只换字体，颜色 / 字号仍由各调用点给。 */',
+      '   static final Style FONT = Style.EMPTY.withFont(HEITI);',
+      '',
+      '   /** 自带黑体的样式。 */',
+      '   static Style font() {',
+      '      return FONT;',
+      '   }',
+      '',
+      '   /** 一条字符串 -> 套上自带黑体的 Component。 */',
+      '   static Component styled(String text) {',
+      '      return Component.literal(text == null ? "" : text).setStyle(FONT);',
+      '   }',
+      '',
+      '   /** 已有的 Component -> 只把 font 这一项换成自带黑体。 */',
+      '   static Component styled(Component text) {',
+      '      return text == null ? Component.empty().setStyle(FONT) : text.copy().withStyle((style) -> style.withFont(HEITI));',
+      '   }',
+    ].join(eol);
+    let t = insertAfter(s, '   private PidsXiamenText() {' + eol + '   }', fields);
+    t = t && insertBefore(t, 'import org.joml.Matrix4f;',
+      'import net.minecraft.network.chat.Component;' + eol
+      + 'import net.minecraft.network.chat.Style;' + eol
+      + 'import net.minecraft.resources.ResourceLocation;' + eol);
+    if (t) {
+      // 量文字与落笔都必须用同一支字，否则居中 / 缩字 / 滚动速度和墨迹错位。
+      t = t.split('(float)textRenderer.width(segment.text()) * scale')
+        .join('(float)textRenderer.width(styled(segment.text())) * scale');
+      t = t.split('(float)textRenderer.width(text) * (size / 8.0F)')
+        .join('(float)textRenderer.width(styled(text)) * (size / 8.0F)');
+      t = t.split('textRenderer.drawInBatch(text,')
+        .join('textRenderer.drawInBatch(styled(text),');
+      write(pidsRel, t, '内置黑体：mtrlte:heiti（ResourceLocation + Style + styled()）');
+    }
+  }
+
+  // ---- Java2D 条带 / PSD-LCD：先读模组自带 TTF，失败再走系统字体链 ----
+  const stripRel = 'dev/js/mtrheadlight/xiamen/XiamenStripPainter.java';
+  s = read(stripRel);
+  if (s && !s.includes('bundledTried')) {
+    const eol = s.indexOf(String.fromCharCode(13)) >= 0 ? String.fromCharCode(13, 10) : String.fromCharCode(10);
+    let t = insertAfter(s, 'import java.awt.image.BufferedImage;' + eol,
+      'import java.io.InputStream;' + eol);
+    t = t && insertAfter(t, '   private static volatile Font cjkFont;' + eol, [
+      '',
+      '   /** 自带字体找过一次（成功或失败）就不再重复 IO。 */',
+      '   private static volatile boolean bundledTried;',
+      '',
+      '   /**',
+      '    * 模组自带黑体的 classpath 位置（= assets/mtrlte/font/lted_heiti.ttf，Noto Sans SC Bold，SIL OFL 1.1）。',
+      '    * Java2D 这条路直接 Font.createFont 读它 —— 和 PIDS 那边 mtrlte:heiti 的 ttf provider 是同一个文件。',
+      '    */',
+      '   public static final String BUNDLED_FONT_PATH = "/assets/mtrlte/font/lted_heiti.ttf";',
+      '',
+    ].join(eol));
+    if (t) {
+      const loader = [
+        '   /**',
+        '    * 先试模组自带的 TTF（BUNDLED_FONT_PATH）。',
+        '    * 用 getResourceAsStream 读 classpath：开发环境是 build/resources/main，进游戏后是 jar 内同一个条目。',
+        '    * 任何一步失败（资源缺失 / 格式不认识 / 缺「厦」「线」）都返回 null，由 resolveFont 继续走系统字体链。',
+        '    */',
+        '   private static Font loadBundledFont() {',
+        '      if (bundledTried) {',
+        '         return null;',
+        '      }',
+        '',
+        '      synchronized (XiamenStripPainter.class) {',
+        '         if (bundledTried) {',
+        '            return null;',
+        '         }',
+        '',
+        '         bundledTried = true;',
+        '',
+        '         try (InputStream in = XiamenStripPainter.class.getResourceAsStream(BUNDLED_FONT_PATH)) {',
+        '            if (in == null) {',
+        '               return null;',
+        '            }',
+        '',
+        '            Font base = Font.createFont(0, in);',
+        "            if (base == null || !base.canDisplay('\\u53a6') || !base.canDisplay('\\u7ebf')) {",
+        '               return null;',
+        '            }',
+        '',
+        '            lastFontName = base.getPSName() + "/bundled";',
+        '            return base.deriveFont(1, 100.0F);',
+        '         } catch (Throwable var6) {',
+        '            return null;',
+        '         }',
+        '      }',
+        '   }',
+        '',
+      ].join(eol);
+      t = insertBefore(t, '   private static Font resolveFont() {' + eol, loader + eol);
+      t = t && insertAfter(t, '   private static Font resolveFont() {' + eol, [
+        '      Font bundled = loadBundledFont();',
+        '      if (bundled != null) {',
+        '         return bundled;',
+        '      }',
+        '',
+        '',
+      ].join(eol));
+    }
+    if (t) {
+      write(stripRel, t, '内置黑体：Java2D 先试 assets/mtrlte/font/lted_heiti.ttf');
+    }
+  }
+}
+
 /* decompiler 把 super(...) 塞进 label 块，导致「super 必须是构造器第一条语句」。
    改成先 super、再用静态辅助方法算 kind —— 与原逻辑等价（原有 label 块只是三元式的变形）。 */
 const PIDS_BE_OLD = /   public PidsXiamenBlockEntity\(BlockPos pos, BlockState state\) \{\r?\n[\s\S]*?\r?\n      this\.kind = var10001;\r?\n   \}/;
@@ -118,6 +252,8 @@ function applyTable() {
       if (s !== before) write(e.rel, s, e.why);
     }
   }
+  // 内置黑体（PIDS 的 mtrlte:heiti + Java2D 条带先试同一支 TTF）
+  applyHeitiPort();
   // 构造器 label 块
   const rel = 'dev/js/mtrheadlight/xiamen/pids/PidsXiamenBlockEntity.java';
   let s = read(rel);

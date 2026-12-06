@@ -96,7 +96,12 @@ public class XiamenApgGlassRenderer extends RenderAPGGlass {
                   ResourceLocation texture;
                   switch(segment) {
                   case STATION:
-                     texture = XiamenPanelCache.stationName(platformId, aspect);
+                     // 自绘「白底 + 黑字」两行站名（与 1.20.1 的 generateStationName 同版式）；
+                     // 拿不到站名时退回 MTR 那张白底单行图。
+                     texture = XiamenPanelCache.stationPlate(platformId, aspect, false);
+                     if (texture == null) {
+                        texture = XiamenPanelCache.stationName(platformId, aspect);
+                     }
                      break;
                   case DIRECTION:
                      texture = XiamenPanelCache.directionPanel(platformId, arrowDirection, aspect);

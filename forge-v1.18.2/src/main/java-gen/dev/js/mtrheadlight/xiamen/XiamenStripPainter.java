@@ -13,6 +13,7 @@ import java.awt.font.FontRenderContext;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.RoundRectangle2D.Float;
 import java.awt.image.BufferedImage;
+import java.io.InputStream;
 import java.util.Locale;
 
 public final class XiamenStripPainter {
@@ -91,6 +92,17 @@ public final class XiamenStripPainter {
    public static final int PASSED_NAME_GREY = 10395294;
    public static final int CURRENT_FILL = 15073298;
    private static volatile Font cjkFont;
+
+   /** 自带字体找过一次（成功或失败）就不再重复 IO。 */
+   private static volatile boolean bundledTried;
+
+   /**
+    * 模组自带黑体的 classpath 位置（= {@code assets/mtrlte/font/lted_heiti.ttf}，
+    * Noto Sans SC Bold，SIL OFL 1.1）。Java2D 这条路直接
+    * {@link Font#createFont(int, InputStream)} 读它 —— 和 PIDS 那边 {@code mtrlte:heiti}
+    * 的 ttf provider 是<b>同一个文件</b>，两条渲染路径因此是同一支字。
+    */
+   public static final String BUNDLED_FONT_PATH = "/assets/mtrlte/font/lted_heiti.ttf";
 
    private XiamenStripPainter() {
    }
@@ -1065,7 +1077,51 @@ public final class XiamenStripPainter {
       }
    }
 
+   /**
+    * 先试模组自带的 TTF（{@link #BUNDLED_FONT_PATH}）。
+    *
+    * <p>用 {@code getResourceAsStream} 读 classpath：开发环境里是 {@code build/resources/main}，
+    * 进游戏后是 jar 内的同一个条目 —— 内容和 PIDS 的 {@code mtrlte:heiti} 是同一份字节。
+    * <b>任何一步失败（资源缺失 / 格式不认识 / 缺「厦」「线」）都返回 {@code null}</b>，
+    * 由 {@link #resolveFont()} 继续走原来的系统字体链，绝不让画条带的线程抛出去。</p>
+    */
+   private static Font loadBundledFont() {
+      if (bundledTried) {
+         return null;
+      } else {
+         synchronized(XiamenStripPainter.class) {
+            if (bundledTried) {
+               return null;
+            } else {
+               bundledTried = true;
+
+               try (InputStream in = XiamenStripPainter.class.getResourceAsStream(BUNDLED_FONT_PATH)) {
+                  if (in == null) {
+                     return null;
+                  } else {
+                     Font base = Font.createFont(0, in);
+                     if (base != null && base.canDisplay('\u53a6') && base.canDisplay('\u7ebf')) {
+                        lastFontName = base.getPSName() + "/bundled";
+                        return base.deriveFont(1, 100.0F);
+                     } else {
+                        return null;
+                     }
+                  }
+               } catch (Throwable var5) {
+                  // 资源损坏 / 不支持的字体格式：静默退回系统链（日志由调用方决定要不要打）。
+                  return null;
+               }
+            }
+         }
+      }
+   }
+
    private static Font resolveFont() {
+      Font bundled = loadBundledFont();
+      if (bundled != null) {
+         return bundled;
+      }
+
       try {
          GraphicsEnvironment env = GraphicsEnvironment.getLocalGraphicsEnvironment();
          Font best = null;

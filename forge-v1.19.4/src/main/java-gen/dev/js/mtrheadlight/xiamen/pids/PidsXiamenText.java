@@ -7,11 +7,29 @@ import net.minecraft.client.gui.Font.DisplayMode;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 final class PidsXiamenText {
+   static final ResourceLocation HEITI = new ResourceLocation("mtrlte", "heiti");
+   static final Style FONT = Style.EMPTY.withFont(HEITI);
+
    private PidsXiamenText() {
+   }
+
+   static Style font() {
+      return FONT;
+   }
+
+   static Component styled(String text) {
+      return Component.literal(text == null ? "" : text).setStyle(FONT);
+   }
+
+   static Component styled(Component text) {
+      return text == null ? Component.empty().setStyle(FONT) : text.copy().setStyle(text.getStyle().withFont(HEITI));
    }
 
    static void drawRun(PoseStack matrices, Font textRenderer, BufferSource immediate, PidsXiamenText.Segment[] segments, float x, float boxTop, float boxHeight, PidsXiamenLayout.HAlign align, float maxWidth, float clipLeft, float clipRight) {
@@ -55,7 +73,7 @@ final class PidsXiamenText {
                float size = Math.max(1.0F, segment.size() * shrink);
                float scale = size / 8.0F;
                blit(textRenderer, provider, segment.text(), cursor, bottom - size, scale, segment.color(), clip ? new PoseStack() : matrices);
-               cursor += (float)textRenderer.width(segment.text()) * scale;
+               cursor += (float)textRenderer.width(styled(segment.text())) * scale;
             }
          }
 
@@ -63,7 +81,7 @@ final class PidsXiamenText {
    }
 
    static float width(Font textRenderer, String text, float size) {
-      return text != null && !text.isEmpty() ? (float)textRenderer.width(text) * (size / 8.0F) : 0.0F;
+      return text != null && !text.isEmpty() ? (float)textRenderer.width(styled(text)) * (size / 8.0F) : 0.0F;
    }
 
    private static void blit(Font textRenderer, MultiBufferSource provider, String text, float x, float yTop, float scale, int color, PoseStack stack) {
@@ -72,7 +90,7 @@ final class PidsXiamenText {
       try {
          stack.translate(x, yTop, 0.0F);
          stack.scale(scale, scale, 1.0F);
-         textRenderer.drawInBatch(text, 0.0F, 0.0F, color, false, stack.last().pose(), provider, DisplayMode.NORMAL, 0, 15728880);
+         textRenderer.drawInBatch(styled(text), 0.0F, 0.0F, color, false, stack.last().pose(), provider, DisplayMode.NORMAL, 0, 15728880);
       } finally {
          stack.popPose();
       }

@@ -21,6 +21,7 @@ public final class XiamenPanelCache {
    private static final char KIND_TOP = 't';
    private static final char KIND_GLASS = 'g';
    private static final char KIND_DIRECTION = 'd';
+   private static final char KIND_STATION = 's';
    private static final Map<String, XiamenPanelCache.Entry> ENTRIES = new ConcurrentHashMap();
    private static volatile boolean warned;
    private static boolean eventsRegistered;
@@ -39,6 +40,10 @@ public final class XiamenPanelCache {
    public static ResourceLocation directionPanel(long platformId, int direction, float aspectRatio) {
       int dir = direction & 3;
       return get('d', platformId, dir, aspectRatio, false, () -> XiamenRouteStrip.directionArrow(platformId, (dir & 1) != 0, (dir & 2) != 0, true, aspectRatio));
+   }
+
+   public static ResourceLocation stationPlate(long platformId, float aspectRatio, boolean transparent) {
+      return get('s', platformId, 0, aspectRatio, transparent, () -> XiamenRouteStrip.stationPlate(platformId, aspectRatio, transparent));
    }
 
    public static ResourceLocation stationName(long platformId, float aspectRatio) {

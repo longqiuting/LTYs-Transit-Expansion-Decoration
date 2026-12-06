@@ -8,9 +8,37 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
 
 final class PidsXiamenText {
    private PidsXiamenText() {
+   }
+
+   // ================================================================== 字体
+
+   /**
+    * 模组自带的黑体：{@code assets/mtrlte/font/heiti.json} → {@code lted_heiti.ttf}
+    * （Noto Sans SC Bold，SIL OFL 1.1）；与 PSD-LCD / 线路条带用的是同一个 TTF。
+    */
+   static final ResourceLocation HEITI = new ResourceLocation("mtrlte", "heiti");
+
+   /** PIDS 文字统一使用的样式：只换字体，颜色 / 字号仍由各调用点给。 */
+   static final Style FONT = Style.EMPTY.withFont(HEITI);
+
+   static Style font() {
+      return FONT;
+   }
+
+   /** 一条字符串 → 套上自带黑体的 {@code Component}。 */
+   static Component styled(String text) {
+      return Component.literal(text == null ? "" : text).setStyle(FONT);
+   }
+
+   /** 已有的 {@code Component} → 只把 font 这一项换成自带黑体。 */
+   static Component styled(Component text) {
+      return text == null ? Component.empty().setStyle(FONT) : text.copy().withStyle((style) -> style.withFont(HEITI));
    }
 
    static void drawRun(PoseStack matrices, Font textRenderer, BufferSource immediate, PidsXiamenText.Segment[] segments, float x, float boxTop, float boxHeight, PidsXiamenLayout.HAlign align, float maxWidth, float clipLeft, float clipRight) {
@@ -54,7 +82,7 @@ final class PidsXiamenText {
                float size = Math.max(1.0F, segment.size() * shrink);
                float scale = size / 8.0F;
                blit(textRenderer, provider, segment.text(), cursor, bottom - size, scale, segment.color(), clip ? new PoseStack() : matrices);
-               cursor += (float)textRenderer.width(segment.text()) * scale;
+               cursor += (float)textRenderer.width(styled(segment.text())) * scale;
             }
          }
 
@@ -62,7 +90,7 @@ final class PidsXiamenText {
    }
 
    static float width(Font textRenderer, String text, float size) {
-      return text != null && !text.isEmpty() ? (float)textRenderer.width(text) * (size / 8.0F) : 0.0F;
+      return text != null && !text.isEmpty() ? (float)textRenderer.width(styled(text)) * (size / 8.0F) : 0.0F;
    }
 
    private static void blit(Font textRenderer, MultiBufferSource provider, String text, float x, float yTop, float scale, int color, PoseStack stack) {
@@ -71,7 +99,7 @@ final class PidsXiamenText {
       try {
          stack.translate((double)x, (double)yTop, 0.0D);
          stack.scale(scale, scale, 1.0F);
-         textRenderer.drawInBatch(text, 0.0F, 0.0F, color, false, stack.last().pose(), provider, false, 0, 15728880);
+         textRenderer.drawInBatch(styled(text), 0.0F, 0.0F, color, false, stack.last().pose(), provider, false, 0, 15728880);
       } finally {
          stack.popPose();
       }

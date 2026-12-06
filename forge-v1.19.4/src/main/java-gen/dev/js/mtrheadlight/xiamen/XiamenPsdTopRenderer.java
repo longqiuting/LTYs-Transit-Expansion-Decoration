@@ -149,7 +149,7 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
             ResourceLocation texture;
             switch(segment) {
             case STATION:
-               texture = XiamenPanelCache.stationName(platformId, aspect);
+               texture = XiamenPanelCache.stationPlate(platformId, aspect, true);
                break;
             case DIRECTION:
                texture = ShenzhenRouteCache.xiamenDirectionArrow(platformId, arrowDirection, aspect, true);

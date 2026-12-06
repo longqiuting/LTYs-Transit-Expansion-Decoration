@@ -21,6 +21,8 @@ public final class XiamenPanelCache {
    private static final char KIND_TOP = 't';
    private static final char KIND_GLASS = 'g';
    private static final char KIND_DIRECTION = 'd';
+   /** 站名板（门洞正上方那一格）：透明底 = 吊板，白底 = 半高玻璃。 */
+   private static final char KIND_STATION = 's';
    private static final Map<String, XiamenPanelCache.Entry> ENTRIES = new ConcurrentHashMap();
    private static volatile boolean warned;
    private static boolean eventsRegistered;
@@ -39,6 +41,17 @@ public final class XiamenPanelCache {
    public static ResourceLocation directionPanel(long platformId, int direction, float aspectRatio) {
       int dir = direction & 3;
       return get('d', platformId, dir, aspectRatio, false, () -> XiamenRouteStrip.directionArrow(platformId, (dir & 1) != 0, (dir & 2) != 0, true, aspectRatio));
+   }
+
+   /**
+    * 站名板（门洞正上方那一格）：自绘「透明底 + 黑字」（吊板）或「白底 + 黑字」（半高玻璃），
+    * 中文大字在上、英文小字在下、水平居中 —— 与 1.20.1 的 {@code RouteMapGenerator#generateStationName}
+    * 观感一致。旧版 MTR 3.2.2 只有白底单行的 {@code getSingleRowStationName}，贴在吊板上就是一块大白板。
+    *
+    * @param transparent {@code true} = 透明底（吊板，白板来自方块模型）；{@code false} = 白底（半高玻璃）
+    */
+   public static ResourceLocation stationPlate(long platformId, float aspectRatio, boolean transparent) {
+      return get(KIND_STATION, platformId, 0, aspectRatio, transparent, () -> XiamenRouteStrip.stationPlate(platformId, aspectRatio, transparent));
    }
 
    public static ResourceLocation stationName(long platformId, float aspectRatio) {

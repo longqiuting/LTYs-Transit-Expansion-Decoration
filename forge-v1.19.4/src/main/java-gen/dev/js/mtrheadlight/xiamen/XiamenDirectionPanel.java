@@ -29,7 +29,15 @@ public final class XiamenDirectionPanel {
       return paint(cjk, en, aspectRatio, false, false);
    }
 
+   public static BufferedImage stationPlate(String cjk, String en, float aspectRatio, boolean transparent) {
+      return paint(cjk, en, aspectRatio, false, false, transparent);
+   }
+
    public static BufferedImage paint(String cjk, String en, float aspectRatio, boolean hasLeft, boolean hasRight) {
+      return paint(cjk, en, aspectRatio, hasLeft, hasRight, false);
+   }
+
+   private static BufferedImage paint(String cjk, String en, float aspectRatio, boolean hasLeft, boolean hasRight, boolean transparent) {
       if (!(aspectRatio > 0.05F)) {
          return null;
       } else {
@@ -49,8 +57,11 @@ public final class XiamenDirectionPanel {
                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-               g.setColor(Color.WHITE);
-               g.fillRect(0, 0, width, height);
+               if (!transparent) {
+                  g.setColor(Color.WHITE);
+                  g.fillRect(0, 0, width, height);
+               }
+
                int pad = Math.max(2, Math.round((float)height * 0.055F));
                String line = cjk == null ? "" : cjk.trim();
                String enText = en == null ? "" : en.trim();

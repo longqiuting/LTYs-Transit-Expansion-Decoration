@@ -245,6 +245,68 @@ public final class XiamenRouteStrip {
       }
    }
 
+   /**
+    * 本站站名板（门洞正上方那一格的站名段）：与 MTR 3.6（1.20.1）的
+    * {@code RouteMapGenerator#generateStationName} 观感一致 —— 画布高
+    * {@link XiamenDirectionPanel#IMG_HEIGHT}、宽 = 高 × 宽高比，中文大字在上、英文小字在下，
+    * 黑字居中。旧版 MTR 3.2.2 只有白底单行的 {@code getSingleRowStationName}，贴在吊板上就是一块大白板。
+    *
+    * @param transparent {@code true} = 透明底（吊板，白板来自方块模型）；{@code false} = 白底（半高玻璃）
+    * @return {@code null} = 这一帧不画（拿不到站名 / 宽高比非法 / 任何异常）
+    */
+   public static NativeImage stationPlate(long platformId, float aspectRatio, boolean transparent) {
+      try {
+         if (!(aspectRatio > 0.05F)) {
+            return null;
+         }
+
+         String raw = stationNameOf(platformId);
+         if (raw == null || raw.trim().isEmpty()) {
+            return null;
+         }
+
+         BufferedImage image = XiamenDirectionPanel.stationPlate(XiamenStripPainter.cjkPart(raw), XiamenStripPainter.enPart(raw), aspectRatio, transparent);
+         return image == null ? null : toNativeImage(image);
+      } catch (Throwable var6) {
+         LteLog.LOGGER.warn("[lte] station plate: skipped this frame", var6);
+         return null;
+      }
+   }
+
+   /**
+    * 站台所属车站的名字（MTR 存储格式 {@code 中文|English}）。
+    * MTR 3.2.2 的 {@code RouteMapGenerator#getStationName(long)} 是 private，所以走同一来源的公开入口：
+    * 先 {@code ClientData.DATA_CACHE.platformIdToStation}（站台 → 车站），再退回线路数据里的当前站站名。
+    */
+   private static String stationNameOf(long platformId) {
+      try {
+         Station station = (Station)ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+         if (station != null && station.name != null && !station.name.trim().isEmpty()) {
+            return station.name;
+         }
+      } catch (Throwable var8) {
+      }
+
+      try {
+         List<PlatformRouteDetails> all = ClientData.DATA_CACHE.requestPlatformIdToRoutes(platformId);
+         if (all != null) {
+            for(PlatformRouteDetails details : all) {
+               if (details != null && details.stationDetails != null && !details.stationDetails.isEmpty()) {
+                  int index = Math.max(0, Math.min(details.stationDetails.size() - 1, details.currentStationIndex));
+                  StationDetails station = (StationDetails)details.stationDetails.get(index);
+                  String name = station == null ? null : station.stationName;
+                  if (name != null && !name.trim().isEmpty()) {
+                     return name;
+                  }
+               }
+            }
+         }
+      } catch (Throwable var7) {
+      }
+
+      return null;
+   }
+
    private static int abgr(int argb) {
       return argb & -16711936 | (argb & 16711680) >>> 16 | (argb & 255) << 16;
    }

@@ -149,7 +149,9 @@ public class XiamenPsdTopRenderer extends RenderPSDTop {
             ResourceLocation texture;
             switch(segment) {
             case STATION:
-               texture = XiamenPanelCache.stationName(platformId, aspect);
+               // 自绘「透明底 + 黑字」两行站名（与 1.20.1 的 RouteMapGenerator#generateStationName 同版式）；
+               // MTR 3.2.2 的白底单行图贴在吊板上就是一块大白板，不再使用。
+               texture = XiamenPanelCache.stationPlate(platformId, aspect, true);
                break;
             case DIRECTION:
                texture = ShenzhenRouteCache.xiamenDirectionArrow(platformId, arrowDirection, aspect, true);

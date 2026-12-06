@@ -28,10 +28,12 @@ public final class XiamenPanelCache {
 
     private static final String NAMESPACE = "mtrlte";
 
-    /** 部件字符：吊板线路图 / 玻璃线路图 / 方向面板。 */
+    /** 部件字符：吊板线路图 / 玻璃线路图 / 方向面板 / 站名板。 */
     private static final char KIND_TOP = 't';
     private static final char KIND_GLASS = 'g';
     private static final char KIND_DIRECTION = 'd';
+    /** 站名板（门洞正上方那一格）：透明底 = 吊板，白底 = 半高玻璃。 */
+    private static final char KIND_STATION = 's';
 
     private static final Map<String, Entry> ENTRIES = new ConcurrentHashMap<>();
 
@@ -82,8 +84,22 @@ public final class XiamenPanelCache {
     }
 
     /**
-     * 玻璃上的「本站站名」段：直接用 MTR 已经缓存好的白底黑字贴图（{@code getSingleRowStationName}）。
-     * 这张图不归我们注册，所以不走本类缓存表。
+     * 站名板（门洞正上方那一格）：自绘「透明底 + 黑字」（吊板）或「白底 + 黑字」（半高玻璃），
+     * 中文大字在上、英文小字在下、水平居中 —— 与 1.20.1 的 {@code RouteMapGenerator#generateStationName}
+     * 观感一致。旧版 MTR 3.2.2 只有白底单行的 {@code getSingleRowStationName}，贴在吊板上就是一块大白板。
+     *
+     * @param transparent {@code true} = 透明底（吊板，白板来自方块模型）；{@code false} = 白底（半高玻璃）
+     */
+    public static Identifier stationPlate(final long platformId, final float aspectRatio,
+                                          final boolean transparent) {
+        return get(KIND_STATION, platformId, 0, aspectRatio, transparent,
+                () -> XiamenRouteStrip.stationPlate(platformId, aspectRatio, transparent));
+    }
+
+    /**
+     * 玻璃上的「本站站名」段：直接用 MTR 已经缓存好的白底黑字贴图（{@code getSingleRowStationName}），
+     * 白底 + 单行。现在只作 {@link #stationPlate} 失败时的兜底；这张图不归我们注册，
+     * 所以不走本类缓存表。
      */
     public static Identifier stationName(final long platformId, final float aspectRatio) {
         try {

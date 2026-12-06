@@ -30,6 +30,31 @@ public final class XiamenDirectionPanel {
    }
 
    public static BufferedImage paint(String cjk, String en, float aspectRatio, boolean hasLeft, boolean hasRight) {
+      return paint(cjk, en, aspectRatio, hasLeft, hasRight, false);
+   }
+
+   /**
+    * <b>本站站名板</b>（门洞正上方那一格）：中文大字在上、英文小字在下，整块水平 / 垂直居中。
+    *
+    * <p>版式与 {@link #paint(String, String, float, boolean, boolean)} 完全一致，只多一个底色开关：</p>
+    * <ul>
+    *   <li>{@code transparent = true} —— <b>透明底 + 黑字</b>：吊板（全高 PSD top）用，
+    *       白板来自方块模型本身，贴图只叠文字，与 MTR 3.6 的
+    *       {@code RouteMapGenerator#generateStationName}（背景填 0、渲染时 tint 黑）同观感；</li>
+    *   <li>{@code transparent = false} —— 白底 + 黑字：半高玻璃（APG glass）用。</li>
+    * </ul>
+    *
+    * <p>MTR 3.2.2（旧版）只有 {@code generateSingleRowStationName}：白底 + 单行、字偏在一边，
+    * 直接贴到吊板上就是一块大白板 —— 所以站名段改由这里自绘。</p>
+    */
+   public static BufferedImage stationPlate(String cjk, String en, float aspectRatio, boolean transparent) {
+      return paint(cjk, en, aspectRatio, false, false, transparent);
+   }
+
+   /**
+    * 统一实现：{@code transparent = true} 不铺底色（吊板站名板），{@code false} 铺不透明纯白（旧行为 / 玻璃）。
+    */
+   private static BufferedImage paint(String cjk, String en, float aspectRatio, boolean hasLeft, boolean hasRight, boolean transparent) {
       if (!(aspectRatio > 0.05F)) {
          return null;
       } else {
@@ -49,8 +74,11 @@ public final class XiamenDirectionPanel {
                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-               g.setColor(Color.WHITE);
-               g.fillRect(0, 0, width, height);
+               // 底色：玻璃 = 不透明纯白；吊板 = 透明（白板由方块模型出，贴图只叠文字）。
+               if (!transparent) {
+                  g.setColor(Color.WHITE);
+                  g.fillRect(0, 0, width, height);
+               }
                int pad = Math.max(2, Math.round((float)height * 0.055F));
                String line = cjk == null ? "" : cjk.trim();
                String enText = en == null ? "" : en.trim();

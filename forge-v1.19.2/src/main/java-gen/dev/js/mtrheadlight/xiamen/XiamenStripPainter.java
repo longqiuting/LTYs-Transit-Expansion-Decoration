@@ -63,6 +63,9 @@ public final class XiamenStripPainter {
    public static final float NAME_ROTATION_DEG = 45.0F;
    private static final float NAME_GAP = 0.92F;
    public static volatile String lastFontName = "?";
+   private static volatile boolean bundledTried;
+   /** 模组自带黑体的 classpath 位置。 */
+   public static final String BUNDLED_FONT_PATH = "/assets/mtrlte/font/lted_heiti.ttf";
    public static volatile int lastBandH;
    public static volatile int lastLineW;
    public static volatile int lastCircle;
@@ -1062,6 +1065,31 @@ public final class XiamenStripPainter {
 
             return font;
          }
+      }
+   }
+
+   private static Font loadBundledFont() {
+      if (bundledTried) {
+         return null;
+      }
+      synchronized (XiamenStripPainter.class) {
+         if (bundledTried) {
+            return null;
+         }
+         bundledTried = true;
+         try (java.io.InputStream in = XiamenStripPainter.class.getResourceAsStream(BUNDLED_FONT_PATH)) {
+            if (in == null) {
+               return null;
+            }
+            Font base = Font.createFont(Font.TRUETYPE_FONT, in);
+            if (base != null && base.canDisplay('厦') && base.canDisplay('线')) {
+               lastFontName = base.getPSName() + "/bundled";
+               return base.deriveFont(Font.BOLD, 100.0F);
+            }
+         } catch (Throwable ignored) {
+            // 资源损坏 / 不支持的字体格式：静默退回系统链
+         }
+         return null;
       }
    }
 

@@ -9,6 +9,10 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.text.LiteralText;
+import net.minecraft.text.Style;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 /**
  * 厦门 PIDS 的文字基元。
@@ -54,6 +58,39 @@ import net.minecraft.client.util.math.MatrixStack;
 final class PidsXiamenText {
 
     private PidsXiamenText() {
+    }
+
+    // ================================================================== 字体
+
+    /**
+     * 模组自带的黑体：{@code assets/mtrlte/font/heiti.json} → {@code lted_heiti.ttf}
+     * （Noto Sans SC Bold，SIL OFL 1.1）。
+     *
+     * <p>和 PSD-LCD / 线路条带用的是<b>同一个 TTF</b>（Java2D 那边走
+     * {@code XiamenStripPainter#font()} 的 {@code Font.createFont}）。以前 PIDS 用 MC 默认字体
+     * （unifont，没有中文黑体字形），PSD 用系统 SimHei —— 同一块屏两种字。现在两条路都指向这一支。</p>
+     */
+    static final Identifier HEITI = new Identifier("mtrlte", "heiti");
+
+    /** PIDS 文字统一使用的样式：<b>只换字体</b>，颜色 / 字重 / 字号仍由各调用点给。 */
+    static final Style FONT = Style.EMPTY.withFont(HEITI);
+
+    /** 自带黑体的样式（给需要自己拼 {@code Text} 的调用点用）。 */
+    static Style font() {
+        return FONT;
+    }
+
+    /** 一条字符串 → 套上自带黑体的 {@code Text}（1.18.2 没有 {@code Text.literal}，用 {@link LiteralText}）。 */
+    static Text styled(final String text) {
+        return new LiteralText(text == null ? "" : text).setStyle(FONT);
+    }
+
+    /** 已有的 {@code Text}（可能带颜色 / 翻译）→ 只把 font 这一项换成自带黑体。 */
+    static Text styled(final Text text) {
+        if (text == null) {
+            return new LiteralText("").setStyle(FONT);
+        }
+        return text.copy().styled(style -> style.withFont(HEITI));
     }
 
     /** 一段文字（自带字号与颜色）。 */
@@ -121,16 +158,21 @@ final class PidsXiamenText {
             final float scale = size / PidsXiamenLayout.FONT_UNIT_PX;
             blit(textRenderer, provider, segment.text(), cursor, bottom - size, scale,
                     segment.color(), clip ? new MatrixStack() : matrices);
-            cursor += textRenderer.getWidth(segment.text()) * scale;
+            cursor += textRenderer.getWidth(styled(segment.text())) * scale;
         }
     }
 
-    /** 一段文字的像素宽度（缩放前）。 */
+    /**
+     * 一段文字的像素宽度（缩放前）。
+     *
+     * <p>用 {@link #styled(String)} 量，<b>和真正画出来的是同一支字</b> —— 自带黑体的前进宽
+     * 和 MC 默认字体不同，否则「先量再摆」的居中 / 缩字 / 滚动速度都会和实际墨迹错位。</p>
+     */
     static float width(final TextRenderer textRenderer, final String text, final float size) {
         if (text == null || text.isEmpty()) {
             return 0.0F;
         }
-        return textRenderer.getWidth(text) * (size / PidsXiamenLayout.FONT_UNIT_PX);
+        return textRenderer.getWidth(styled(text)) * (size / PidsXiamenLayout.FONT_UNIT_PX);
     }
 
     /**
@@ -147,7 +189,7 @@ final class PidsXiamenText {
             stack.translate(x, yTop, 0.0F);
             stack.scale(scale, scale, 1.0F);
             // 1.18.2 的 draw 没有 TextLayerType 参数：倒数第三个是 boolean seeThrough（NORMAL = false）。
-            textRenderer.draw(text, 0.0F, 0.0F, color, false,
+            textRenderer.draw(styled(text), 0.0F, 0.0F, color, false,
                     stack.peek().getPositionMatrix(), provider,
                     false, 0,
                     PidsXiamenLayout.FULL_LIGHT);
