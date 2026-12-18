@@ -14,7 +14,7 @@ PIDS / PSD-LCD 显示屏、发车倒数器、站外标志、时钟、售票机 /
 - 问题反馈：<https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/issues>
 - 协议：MIT（屏蔽门部分移植自 MTR，同样 MIT）
 
-使用文档：[docs/USAGE.md](docs/USAGE.md)
+使用文档：[网页版](https://longqiuting.github.io/LTYs-Transit-Expansion-Decoration/) · [docs/USAGE.md](docs/USAGE.md)
 
 ---
 

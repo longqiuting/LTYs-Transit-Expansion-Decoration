@@ -1,5 +1,7 @@
 # LTED 使用文档
 
+> 网页版（推荐）：<https://longqiuting.github.io/LTYs-Transit-Expansion-Decoration/>
+
 > 适用于 **Minecraft 1.20.1** 的 Fabric / Forge 版本。需要安装 **MTR 3.x**；Fabric 还需要 Fabric API。
 > 模组 ID 为 `mtrlte`，本文档中的「刷子」指 MTR / 本模组使用的刷子物品。
 
