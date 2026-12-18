@@ -103,6 +103,6 @@
 
 ## 反馈
 
-问题反馈：<https://github.com/longqiuting/mtr-external-lights/issues>
+问题反馈：<https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/issues>
 
 项目协议：MIT（屏蔽门部分移植自 MTR，同样 MIT）。

@@ -1,0 +1,14 @@
+- [首页](/)
+- **开始使用**
+  - [安装](/guide/install)
+  - [快捷键与指令](/guide/keys)
+- **LTED 仪表板**
+  - [仪表板与页签](/guide/dashboard)
+  - [全局覆盖：关 / 开 / 强制](/guide/override)
+- **车站设备**
+  - [售票机](/guide/ticket-machine)
+  - [显示屏与广告](/guide/pids)
+  - [发车倒数器 / 屏蔽门 / 站台设备](/guide/station)
+- **权限与支持**
+  - [操作权限](/guide/permissions)
+  - [已知限制与反馈](/guide/faq)
