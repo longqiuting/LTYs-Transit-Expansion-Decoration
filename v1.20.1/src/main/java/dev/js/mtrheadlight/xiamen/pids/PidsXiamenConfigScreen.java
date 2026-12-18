@@ -52,8 +52,8 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
             new Identifier("textures/gui/options_background.png");
 
     private static final int ROW_H = 20;
-    /** 最宽 360，窄窗口时留 24px 边。 */
-    private static final int MAX_COLUMN = 360;
+    /** 最宽 260，窄窗口时留 24px 边。 */
+    private static final int MAX_COLUMN = 260;
     private static final int FOOTER_H = 34;
 
     private final BlockPos dataPos;
@@ -183,7 +183,7 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
 
         // 每一行：标签 12px + 控件 20px + 8px 余量 = 30。标签单独占一行，
         // 不再「上一行的控件 + 下一行的标签」挤在同一段 y 上（用户报的「按钮与文字重叠」）。
-        int y = 66;
+        int y = 46;
 
         // 0) 显示线路色带（PSD-LCD 挂板下沿那条 0.5px 的带子）。开关类一律排在最上面。
         //    写的是全局设置（PidsXiamenSettings），对所有挂板同时生效，所以关界面不用发任何包。
@@ -250,9 +250,29 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
         this.addDrawableChild(this.adImageButton);
         y += 30;
 
-        // 底部：完成（close() 里统一发配置，别在这里再发一次）
+        // 全局广告集已经覆盖这块屏时：广告相关按钮锁死，光标移上去显示红字提示。
+        boolean adsLocked = false;
+        try {
+            final var client = net.minecraft.client.MinecraftClient.getInstance();
+            if (client != null && client.world != null
+                    && client.world.getBlockEntity(this.dataPos) instanceof PidsXiamenBlockEntity pids) {
+                adsLocked = PidsXiamenSettings.isAdOverridden(pids.hasOwnAdSelection());
+            }
+        } catch (Throwable ignored) {
+            adsLocked = false;
+        }
+        if (adsLocked) {
+            final Text tip = Text.translatable("screen.mtrlte.locked.tooltip")
+                    .formatted(net.minecraft.util.Formatting.RED);
+            for (final ButtonWidget button : new ButtonWidget[]{this.adsButton, this.adImageButton}) {
+                button.active = false;
+                button.setTooltip(net.minecraft.client.gui.tooltip.Tooltip.of(tip));
+            }
+        }
+
+        // 底部：只保留「取消」（不保存直接关）；ESC 走 close() = 原「完成」保存并关。
         final int fy = this.height - FOOTER_H;
-        this.addDrawableChild(ButtonWidget.builder(tr("gui.done"), b -> close())
+        this.addDrawableChild(ButtonWidget.builder(tr("btn.cancel"), b -> this.cancelAndClose())
                 .dimensions(this.colX, fy, this.colW, ROW_H).build());
     }
 
@@ -411,14 +431,13 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
 
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
-        context.drawTexture(OPTIONS_BACKGROUND, 0, 0, 0, 0, this.width, this.height, 32, 32);
-        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xD0101010);
+        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xC0101010);
 
         // 标签按 init() 记下的控件位置画，一律在控件<b>上方</b> 12px；
         // 不再「用固定行高反推」，也就不会出现「下一行的标签压在上一行的控件上」。
         context.drawTextWithShadow(this.textRenderer,
                 tr("gui.mtrlte.pids_xiamen.platforms", this.platformIds.size()),
-                this.colX, this.platformY - 12, 0xB0B0B0);
+                this.colX, this.platformY - 12, 0xFFAAAAAA);
         if (!this.hasStation) {
             context.drawTextWithShadow(this.textRenderer,
                     tr("gui.mtrlte.pids_xiamen.no_station"), this.colX, this.noStationY, 0xFF9D9D);
@@ -430,10 +449,6 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
         super.render(context, mouseX, mouseY, delta);
 
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 24, 0xFFFFFF);
-        context.drawCenteredTextWithShadow(this.textRenderer,
-                tr("gui.mtrlte.pids_xiamen.hint"), this.width / 2, 40, 0x909090);
-        context.drawCenteredTextWithShadow(this.textRenderer, tr("hint.author"),
-                this.width / 2, this.height - 14, 0xB0B0B0);
     }
 
     @Override
@@ -442,7 +457,7 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
     }
 
     /**
-     * ESC / 完成 都走这里：<b>只有真的改过</b>才把站台 / 页码发回去，然后回上一屏。
+     * ESC（{@code Screen.keyPressed} → 这里）= 原来「完成」：<b>只有真的改过</b>才把站台 / 页码发回去，然后回上一屏。
      *
      * <p>「改过才发」不是省流量：界面构造时读的是客户端那份方块实体，方块实体还没同步过来时是空的 ——
      * 无条件发一条空配置等于一按刷子就把绑定清成「自动检测」。
@@ -456,6 +471,13 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
         if (changed) {
             sendToServer();
         }
+        if (this.client != null) {
+            this.client.setScreen(null);
+        }
+    }
+
+    /** 「取消」：什么都不发，直接关。 */
+    private void cancelAndClose() {
         if (this.client != null) {
             this.client.setScreen(null);
         }

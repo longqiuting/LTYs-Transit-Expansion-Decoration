@@ -16,7 +16,7 @@
 
 set -u
 
-LOCK_DIR="${MC_TEST_LOCK:-D:/MC-MTR-JS/temp/mc-launch.lock}"
+LOCK_DIR="${MC_TEST_LOCK:-F:/MC-MTR-JS/temp/mc-launch.lock}"
 MAX_WAIT_SECONDS="${MC_TEST_MAX_WAIT:-1200}"
 MAX_RUN_SECONDS="${MC_TEST_MAX_RUN:-600}"
 HEAP="${MC_TEST_HEAP:-8G}"

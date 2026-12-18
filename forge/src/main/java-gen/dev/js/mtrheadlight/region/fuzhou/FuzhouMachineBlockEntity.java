@@ -26,12 +26,28 @@ public class FuzhouMachineBlockEntity extends BlockEntity implements MachineConf
    private static final String TAG_LINE = "LineColor";
    private static final String TAG_TEXT = "LedText";
    private static final String TAG_SCROLL = "LedScroll";
+   private static final String TAG_ALIGN = "LedAlign";
+   private static final String TAG_DISPLAY = "LedDisplayMode";
+   private static final String TAG_FIT = "LedFitMode";
+   private static final String TAG_TEXT_COLOR = "LedTextColor";
+   private static final String TAG_STATION_ID = "StationId";
+   private static final String TAG_STATION_COLOR = "StationColor";
+   private static final String TAG_LINE_ID = "LineId";
+   private static final String TAG_CONFIGURED = "Configured";
+   public static final int DEFAULT_TEXT_COLOR = 3121996;
    private int mode = 1;
    private int colorSource = 0;
    private int customColor = 16777215;
    private int lineColor = 16777215;
    private String ledText = "\u6b63\u5e38\u670d\u52a1";
-   private boolean ledScroll = true;
+   private int ledDisplayMode = 1;
+   private int ledAlign = 1;
+   private int ledFitMode = 0;
+   private int ledTextColor = 3121996;
+   private long stationId;
+   private int stationColor;
+   private long lineId;
+   private boolean configured;
 
    public FuzhouMachineBlockEntity(BlockPos pos, BlockState state) {
       super(FuzhouMachines.entityType(), pos, state);
@@ -58,16 +74,59 @@ public class FuzhouMachineBlockEntity extends BlockEntity implements MachineConf
    }
 
    public boolean ledScroll() {
-      return this.ledScroll;
+      return this.ledDisplayMode == 1;
+   }
+
+   public int ledDisplayMode() {
+      return this.ledDisplayMode;
+   }
+
+   public int ledAlign() {
+      return this.ledAlign;
+   }
+
+   public int ledFitMode() {
+      return this.ledFitMode;
+   }
+
+   public int ledTextColor() {
+      return this.ledTextColor & 16777215;
+   }
+
+   public long stationId() {
+      return this.stationId;
+   }
+
+   public int stationColor() {
+      return this.stationColor & 16777215;
+   }
+
+   public long lineId() {
+      return this.lineId;
    }
 
    public void applyConfig(int newMode, int newSource, int newCustom, int newLine, String newText, boolean newScroll) {
+      this.applyConfig(newMode, newSource, newCustom, newLine, newText, newScroll, 1);
+   }
+
+   public void applyConfig(int newMode, int newSource, int newCustom, int newLine, String newText, boolean newScroll, int newAlign) {
+      this.applyConfig(newMode, newSource, newCustom, newLine, newText, newScroll ? 1 : 0, newAlign, 0);
+   }
+
+   public void applyConfig(int newMode, int newSource, int newCustom, int newLine, String newText, int newDisplayMode, int newAlign, int newFitMode) {
+      this.applyConfig(newMode, newSource, newCustom, newLine, this.ledTextColor, newText, newDisplayMode, newAlign, newFitMode);
+   }
+
+   public void applyConfig(int newMode, int newSource, int newCustom, int newLine, int newTextColor, String newText, int newDisplayMode, int newAlign, int newFitMode) {
       this.mode = Math.max(0, Math.min(2, newMode));
       this.colorSource = Math.max(0, Math.min(2, newSource));
       this.customColor = newCustom & 16777215;
       this.lineColor = newLine & 16777215;
-      this.ledText = newText == null ? "\u6b63\u5e38\u670d\u52a1" : newText;
-      this.ledScroll = newScroll;
+      this.ledText = newText != null && !newText.isBlank() ? newText : "\u6b63\u5e38\u670d\u52a1";
+      this.ledDisplayMode = Math.max(0, Math.min(2, newDisplayMode));
+      this.ledAlign = Math.max(0, Math.min(2, newAlign));
+      this.ledFitMode = Math.max(0, Math.min(2, newFitMode));
+      this.ledTextColor = newTextColor & 16777215;
       if (this.level != null && !this.level.isClientSide) {
          this.setChanged();
          this.sync();
@@ -94,7 +153,14 @@ public class FuzhouMachineBlockEntity extends BlockEntity implements MachineConf
       this.customColor = nbt.contains("CustomColor") ? nbt.getInt("CustomColor") : 16777215;
       this.lineColor = nbt.contains("LineColor") ? nbt.getInt("LineColor") : 16777215;
       this.ledText = nbt.contains("LedText") ? nbt.getString("LedText") : "\u6b63\u5e38\u670d\u52a1";
-      this.ledScroll = !nbt.contains("LedScroll") || nbt.getBoolean("LedScroll");
+      this.ledDisplayMode = nbt.contains("LedDisplayMode") ? nbt.getInt("LedDisplayMode") : (nbt.contains("LedScroll") && !nbt.getBoolean("LedScroll") ? 0 : 1);
+      this.ledAlign = nbt.contains("LedAlign") ? nbt.getInt("LedAlign") : 1;
+      this.ledFitMode = nbt.contains("LedFitMode") ? nbt.getInt("LedFitMode") : 0;
+      this.ledTextColor = nbt.contains("LedTextColor") ? nbt.getInt("LedTextColor") : 3121996;
+      this.stationId = nbt.getLong("StationId");
+      this.stationColor = nbt.getInt("StationColor");
+      this.lineId = nbt.getLong("LineId");
+      this.configured = nbt.getBoolean("Configured");
    }
 
    public void saveAdditional(CompoundTag nbt) {
@@ -104,7 +170,15 @@ public class FuzhouMachineBlockEntity extends BlockEntity implements MachineConf
       nbt.putInt("CustomColor", this.customColor);
       nbt.putInt("LineColor", this.lineColor);
       nbt.putString("LedText", this.ledText);
-      nbt.putBoolean("LedScroll", this.ledScroll);
+      nbt.putBoolean("LedScroll", this.ledScroll());
+      nbt.putInt("LedAlign", this.ledAlign);
+      nbt.putInt("LedDisplayMode", this.ledDisplayMode);
+      nbt.putInt("LedFitMode", this.ledFitMode);
+      nbt.putInt("LedTextColor", this.ledTextColor);
+      nbt.putLong("StationId", this.stationId);
+      nbt.putInt("StationColor", this.stationColor);
+      nbt.putLong("LineId", this.lineId);
+      nbt.putBoolean("Configured", this.configured);
    }
 
    @Nullable
@@ -117,10 +191,32 @@ public class FuzhouMachineBlockEntity extends BlockEntity implements MachineConf
    }
 
    public MachineConfig machineConfig() {
-      return new MachineConfig(this.mode, this.colorSource, this.customColor, this.lineColor, this.ledText, this.ledScroll, 7);
+      return new MachineConfig(this.mode, this.colorSource, this.customColor, this.lineColor, this.ledTextColor, this.ledText, this.ledDisplayMode, this.ledAlign, this.ledFitMode, 7, this.stationId, this.stationColor, this.lineId);
+   }
+
+   public boolean machineConfigured() {
+      return this.configured;
    }
 
    public void applyMachineConfig(MachineConfig config) {
-      this.applyConfig(config.mode(), config.colorSource(), config.custom(), config.line(), config.text(), config.scroll());
+      this.applyConfig(config.mode(), config.colorSource(), config.custom(), config.line(), config.textColor(), config.text(), config.displayMode(), config.align(), config.fitMode());
+      this.stationId = config.stationId();
+      this.stationColor = config.stationColor() & 16777215;
+      this.lineId = config.lineId();
+      this.configured = true;
+      if (this.level != null && !this.level.isClientSide) {
+         this.setChanged();
+         this.sync();
+      }
+
+   }
+
+   public void applyMachineMode(int mode) {
+      this.mode = Math.max(0, Math.min(2, mode));
+      if (this.level != null && !this.level.isClientSide) {
+         this.setChanged();
+         this.sync();
+      }
+
    }
 }

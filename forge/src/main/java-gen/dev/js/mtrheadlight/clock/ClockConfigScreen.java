@@ -58,6 +58,8 @@ public final class ClockConfigScreen extends Screen {
    private int rowOffset;
    private int rowCount;
    private int soundScroll;
+   private boolean draggingScrollBar;
+   private int scrollGrab = -1;
    private Button sourceButton;
    private Button glowButton;
    private Button tickButton;
@@ -254,15 +256,12 @@ public final class ClockConfigScreen extends Screen {
       int by = this.panelY + this.panelH - 24;
       int right0 = this.panelX + this.panelW - 8;
       int bw = Math.max(56, Math.min(80, (this.contentW - 100) / 2));
-      Button done = Button.builder(Component.translatable("btn.done"), (b) -> this.saveAndClose()).bounds(right0 - bw, by, bw, 20).build();
-      Button cancel = Button.builder(Component.translatable("btn.cancel"), (b) -> this.onClose()).bounds(right0 - 2 * bw - 4, by, bw, 20).build();
-      Button resetAll = Button.builder(Component.translatable("btn.resetAll"), (b) -> this.resetAll()).bounds(this.panelX + 8, by, Math.max(70, this.contentW - 2 * bw - 12), 20).build();
-      this.addRenderableWidget(done);
+      Button cancel = Button.builder(Component.translatable("btn.cancel"), (b) -> this.cancelAndClose()).bounds(right0 - bw, by, bw, 20).build();
+      Button resetAll = Button.builder(Component.translatable("btn.resetAll"), (b) -> this.resetAll()).bounds(this.panelX + 8, by, Math.max(70, this.contentW - bw - 8), 20).build();
       this.addRenderableWidget(cancel);
       this.addRenderableWidget(resetAll);
       this.footerButtons.add(resetAll);
       this.footerButtons.add(cancel);
-      this.footerButtons.add(done);
       this.refreshSounds();
    }
 
@@ -485,7 +484,7 @@ public final class ClockConfigScreen extends Screen {
       }
    }
 
-   private void saveAndClose() {
+   public void onClose() {
       this.acceptTypedSound();
       this.cfg.clamp();
       if (this.global) {
@@ -494,7 +493,11 @@ public final class ClockConfigScreen extends Screen {
          ClockClient.sendSave(this.pos, this.cfg);
       }
 
-      this.onClose();
+      super.onClose();
+   }
+
+   private void cancelAndClose() {
+      super.onClose();
    }
 
    private void preview() {
@@ -511,10 +514,9 @@ public final class ClockConfigScreen extends Screen {
    }
 
    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-      context.blit(OPTIONS_BACKGROUND, 0, 0, 0.0F, 0.0F, this.width, this.height, 32, 32);
-      context.fillGradient(0, 0, this.width, this.height, -1072689136, -804253680);
-      context.fill(this.panelX, this.panelY, this.panelX + this.panelW, this.panelY + this.panelH, -535555052);
-      context.renderOutline(this.panelX, this.panelY, this.panelW, this.panelH, -9539986);
+      context.fillGradient(0, 0, this.width, this.height, -1072689136, -1072689136);
+      context.fill(this.panelX, this.panelY, this.panelX + this.panelW, this.panelY + this.panelH, -535686638);
+      context.renderOutline(this.panelX, this.panelY, this.panelW, this.panelH, -10066330);
       context.drawCenteredString(this.font, this.title, this.width / 2, this.panelY + 8, 16777215);
       context.enableScissor(this.panelX + 1, this.bodyTop, this.panelX + this.panelW - 1, Math.max(this.bodyTop, this.bodyBottom));
       super.render(context, mouseX, mouseY, delta);
@@ -535,8 +537,8 @@ public final class ClockConfigScreen extends Screen {
    private void drawFooter(GuiGraphics context, int mouseX, int mouseY, float delta) {
       int top = this.panelY + this.panelH - 38;
       int bottom = this.panelY + this.panelH;
-      context.fill(this.panelX + 1, top, this.panelX + this.panelW - 1, bottom - 1, -267119596);
-      context.drawCenteredString(this.font, Component.translatable("screen.mtrlte.clock.sound.current", new Object[]{this.cfg.chimeSound}), this.width / 2, top + 4, 11579568);
+      context.fill(this.panelX + 1, top, this.panelX + this.panelW - 1, bottom - 1, -267251182);
+      context.drawCenteredString(this.font, Component.translatable("screen.mtrlte.clock.sound.current", new Object[]{this.cfg.chimeSound}), this.width / 2, top + 4, -5592406);
 
       for(Button button : this.footerButtons) {
          button.render(context, mouseX, mouseY, delta);
@@ -547,17 +549,40 @@ public final class ClockConfigScreen extends Screen {
    private void drawScrollBar(GuiGraphics context) {
       int max = this.maxScrollRows();
       if (max > 0) {
-         int x = this.panelX + this.panelW - 8 + 3;
+         int x = this.panelX + this.panelW - 8;
          int top = this.rowsTop;
          int h = this.bodyBottom - this.rowsTop;
          if (h > 0) {
             int total = this.rowCount;
-            int barH = Math.max(12, h * this.visibleRows() / total);
+            int barH = this.scrollThumbH();
             int barY = top + (h - barH) * this.scrollRows / max;
-            context.fill(x, top, x + 2, top + h, 1090519039);
-            context.fill(x, barY, x + 2, barY + barH, -4210753);
+            context.fill(x, top, x + 5, top + h, 1090519039);
+            context.fill(x, barY, x + 5, barY + barH, -4210753);
          }
       }
+   }
+
+   private int scrollThumbH() {
+      int h = this.bodyBottom - this.rowsTop;
+      return Math.max(12, (int)((long)h * (long)this.visibleRows() / (long)Math.max(1, this.rowCount)));
+   }
+
+   private boolean hitScrollBar(double mx, double my) {
+      int x = this.panelX + this.panelW - 8;
+      return this.maxScrollRows() > 0 && mx >= (double)(x - 2) && mx < (double)(x + 7) && my >= (double)this.rowsTop && my < (double)this.bodyBottom;
+   }
+
+   private void applyScrollFromMouse(double my, int grab) {
+      int h = this.bodyBottom - this.rowsTop;
+      int thumb = this.scrollThumbH();
+      int track = Math.max(1, h - thumb);
+      double py = grab < 0 ? my - (double)this.rowsTop - (double)thumb / 2.0D : my - (double)grab - (double)this.rowsTop;
+      int r = (int)Math.round(Math.max(0.0D, Math.min((double)track, py)) * (double)this.maxScrollRows() / (double)track);
+      if (r != this.scrollRows) {
+         this.scrollRows = clamp(r, 0, this.maxScrollRows());
+         this.requestRebuild();
+      }
+
    }
 
    private int soundListTop() {
@@ -592,7 +617,7 @@ public final class ClockConfigScreen extends Screen {
                   context.fill(x, ry, x + 2, ry + rh, -13057458);
                }
 
-               context.drawString(this.font, Component.literal(id.toString()), x + 6, ry + (rh - 8) / 2, selected ? 16777215 : 12566463);
+               context.drawString(this.font, Component.literal(id.toString()), x + 6, ry + (rh - 8) / 2, selected ? 16777215 : -5592406);
             }
 
             ry += rh;
@@ -600,14 +625,22 @@ public final class ClockConfigScreen extends Screen {
 
          context.disableScissor();
          if (this.viewSounds.isEmpty()) {
-            context.drawCenteredString(this.font, Component.translatable("screen.mtrlte.clock.sound.empty"), x + w / 2, y + h / 2 - 4, 9474192);
+            context.drawCenteredString(this.font, Component.translatable("screen.mtrlte.clock.sound.empty"), x + w / 2, y + h / 2 - 4, -5592406);
          }
 
       }
    }
 
    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-      if (super.mouseClicked(mouseX, mouseY, button)) {
+      if (button == 0 && this.hitScrollBar(mouseX, mouseY)) {
+         int h = this.bodyBottom - this.rowsTop;
+         int thumb = this.scrollThumbH();
+         int thumbY = this.rowsTop + (h - thumb) * this.scrollRows / Math.max(1, this.maxScrollRows());
+         this.scrollGrab = mouseY >= (double)thumbY && mouseY < (double)(thumbY + thumb) ? (int)(mouseY - (double)thumbY) : -1;
+         this.draggingScrollBar = true;
+         this.applyScrollFromMouse(mouseY, this.scrollGrab);
+         return true;
+      } else if (super.mouseClicked(mouseX, mouseY, button)) {
          return true;
       } else if (button != 0) {
          return false;
@@ -633,6 +666,24 @@ public final class ClockConfigScreen extends Screen {
       }
    }
 
+   public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+      if (this.draggingScrollBar) {
+         this.applyScrollFromMouse(mouseY, this.scrollGrab);
+         return true;
+      } else {
+         return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+      }
+   }
+
+   public boolean mouseReleased(double mouseX, double mouseY, int button) {
+      if (this.draggingScrollBar) {
+         this.draggingScrollBar = false;
+         return true;
+      } else {
+         return super.mouseReleased(mouseX, mouseY, button);
+      }
+   }
+
    public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
       int max = this.maxSoundScroll();
       int x = this.panelX + 8;
@@ -642,7 +693,7 @@ public final class ClockConfigScreen extends Screen {
          return true;
       } else if (this.maxScrollRows() > 0 && mouseX >= (double)this.panelX && mouseX < (double)(this.panelX + this.panelW) && mouseY >= (double)this.bodyTop && mouseY < (double)this.bodyBottom) {
          int before = this.scrollRows;
-         int step = amount > 0.0D ? 1 : -1;
+         int step = amount > 0.0D ? -1 : 1;
          this.scrollRows = clamp(this.scrollRows + step, 0, this.maxScrollRows());
          if (this.scrollRows != before) {
             this.requestRebuild();

@@ -7,15 +7,15 @@ import dev.js.mtrheadlight.xiamen.ShenzhenDirectionArrow;
 import dev.js.mtrheadlight.xiamen.ShenzhenDirectionPanel;
 import dev.js.mtrheadlight.xiamen.ShenzhenRouteMap;
 import dev.js.mtrheadlight.xiamen.XiamenDirectionArrow;
-import mtr.data.Station;
-import mtr.client.ClientData;
-import dev.js.mtrheadlight.xiamen.XiamenStripPainter;
 import dev.js.mtrheadlight.xiamen.XiamenDirectionPanel;
+import dev.js.mtrheadlight.xiamen.XiamenStripPainter;
 import java.awt.image.BufferedImage;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
+import mtr.client.ClientData;
+import mtr.data.Station;
 import dev.js.mtrheadlight.forge.platform.Resources;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -24,6 +24,7 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
 import dev.js.mtrheadlight.forge.platform.Net;
+import dev.js.mtrheadlight.forge.platform.Ticks;
 
 public final class ShenzhenRouteCache {
    private static final String NAMESPACE = "mtrlte";
@@ -32,7 +33,6 @@ public final class ShenzhenRouteCache {
    private static final char KIND_TOP = 't';
    private static final char KIND_GLASS = 'g';
    private static final char KIND_DIRECTION = 'd';
-   /** 部件：站名板（不依赖线路数据，只读本站站名）。 */
    private static final char KIND_NAME = 'n';
    private static final Map<String, ShenzhenRouteCache.Entry> ENTRIES = new ConcurrentHashMap();
    private static volatile boolean warned;
@@ -42,36 +42,34 @@ public final class ShenzhenRouteCache {
    }
 
    public static ResourceLocation stationPanel(long platformId, int direction, float aspectRatio, boolean transparent) {
-      return get("sz", 't', platformId, direction, aspectRatio, transparent, true, (data, dir, aspect, clear) -> ShenzhenDirectionPanel.paint(data.currentCjk, data.currentEn, data.prevCjk, data.prevEn, data.nextCjk, data.nextEn, data.lineRgb, dir, aspect, clear));
+      return get("sz", 't', platformId, direction, aspectRatio, transparent, (data, dir, aspect, clear) -> ShenzhenDirectionPanel.paint(data.currentCjk, data.currentEn, data.prevCjk, data.prevEn, data.nextCjk, data.nextEn, data.lineRgb, dir, aspect, clear));
+   }
+
+   public static ResourceLocation xiamenStationPanel(long platformId, int direction, float aspectRatio, boolean transparent) {
+      return get("xm", 't', platformId, direction, aspectRatio, transparent, (data, dir, aspect, clear) -> XiamenDirectionPanel.paint(data.currentCjk, data.currentEn, aspect));
+   }
+
+   public static ResourceLocation xiamenStationName(long platformId, float aspectRatio, boolean transparent) {
+      return get("xm", 'n', platformId, 0, aspectRatio, transparent, false, (data, dir, aspect, clear) -> {
+         Station station = (Station)ClientData.DATA_CACHE.platformIdToStation.get(platformId);
+         return station != null && station.name != null && !station.name.isEmpty() ? XiamenDirectionPanel.paint(XiamenStripPainter.cjkPart(station.name), XiamenStripPainter.enPart(station.name), aspect) : null;
+      });
    }
 
    public static ResourceLocation routeMap(long platformId, int direction, float aspectRatio, boolean transparent) {
-      return get("sz", 'g', platformId, direction, aspectRatio, transparent, true, (data, dir, aspect, clear) -> ShenzhenRouteMap.paint(data.names, data.namesEn, data.currentIndex, data.lineRgb, data.interchanges, dir, aspect, clear));
+      return get("sz", 'g', platformId, direction, aspectRatio, transparent, (data, dir, aspect, clear) -> ShenzhenRouteMap.paint(data.names, data.namesEn, data.currentIndex, data.lineRgb, data.interchanges, dir, aspect, clear));
    }
 
    public static ResourceLocation directionArrow(long platformId, int direction, float aspectRatio, boolean transparent) {
-      return get("sz", 'd', platformId, direction, aspectRatio, transparent, true, (data, dir, aspect, clear) -> ShenzhenDirectionArrow.paint(data.terminalCjk, data.terminalEn, data.lineRgb, data.lineNumber, dir, aspect, clear));
+      return get("sz", 'd', platformId, direction, aspectRatio, transparent, (data, dir, aspect, clear) -> ShenzhenDirectionArrow.paint(data.terminalCjk, data.terminalEn, data.lineRgb, data.lineNumber, dir, aspect, clear));
    }
 
    public static ResourceLocation xiamenDirectionArrow(long platformId, int direction, float aspectRatio, boolean transparent) {
-      return get("xm", 'd', platformId, direction, aspectRatio, transparent, true, (data, dir, aspect, clear) -> XiamenDirectionArrow.paint(data.terminalCjk, data.terminalEn, data.nextCjk, data.nextEn, data.lineRgb, dir, aspect, clear));
+      return get("xm", 'd', platformId, direction, aspectRatio, transparent, (data, dir, aspect, clear) -> XiamenDirectionArrow.paint(data.terminalCjk, data.terminalEn, data.nextCjk, data.nextEn, data.lineRgb, dir, aspect, clear));
    }
 
-   /** 厦门款「本站站名」段：白底 + 中文大 + 英文小（XiamenDirectionPanel#paint），缓存键带品牌 xm。 */
-   public static ResourceLocation xiamenStationPanel(long platformId, int direction, float aspectRatio, boolean transparent) {
-      return get(BRAND_XIAMEN, 't', platformId, direction, aspectRatio, transparent, true, (data, dir, aspect, clear) -> XiamenDirectionPanel.paint(data.currentCjk, data.currentEn, aspect));
-   }
-
-   /** 厦门款站名板（不依赖线路数据）：只要站台能对应到车站就一定有图；玻璃正面 / 背面共用。 */
-   public static ResourceLocation xiamenStationName(long platformId, float aspectRatio, boolean transparent) {
-      return get(BRAND_XIAMEN, 'n', platformId, 0, aspectRatio, transparent, false, (data, dir, aspect, clear) -> {
-         Station station = (Station)ClientData.DATA_CACHE.platformIdToStation.get(platformId);
-         if (station == null || station.name == null || station.name.isEmpty()) {
-            return null;
-         } else {
-            return XiamenDirectionPanel.paint(XiamenStripPainter.cjkPart(station.name), XiamenStripPainter.enPart(station.name), aspect);
-         }
-      });
+   private static ResourceLocation get(String brand, char kind, long platformId, int direction, float aspectRatio, boolean transparent, ShenzhenRouteCache.Painter painter) {
+      return get(brand, kind, platformId, direction, aspectRatio, transparent, true, painter);
    }
 
    private static ResourceLocation get(String brand, char kind, long platformId, int direction, float aspectRatio, boolean transparent, boolean needsRouteData, ShenzhenRouteCache.Painter painter) {
@@ -106,22 +104,20 @@ public final class ShenzhenRouteCache {
                   data = null;
                }
 
-               {
-                  BufferedImage image = painter.paint(data, dir, aspectRatio, transparent);
-                  if (image == null) {
-                     return null;
-                  } else {
-                     ResourceLocation id = idOf(brand, kind, platformId, dir, aspectBits, transparent);
-                     DynamicTexture texture = new DynamicTexture(toNativeImage(image));
-                     client.getTextureManager().register(id, texture);
-                     ENTRIES.put(key, new ShenzhenRouteCache.Entry(id, texture));
-                     return id;
-                  }
+               BufferedImage image = painter.paint(data, dir, aspectRatio, transparent);
+               if (image == null) {
+                  return null;
+               } else {
+                  ResourceLocation id = idOf(brand, kind, platformId, dir, aspectBits, transparent);
+                  DynamicTexture texture = new DynamicTexture(toNativeImage(image));
+                  client.getTextureManager().register(id, texture);
+                  ENTRIES.put(key, new ShenzhenRouteCache.Entry(id, texture));
+                  return id;
                }
-            } catch (Throwable var17) {
+            } catch (Throwable var18) {
                if (!warned) {
                   warned = true;
-                  LteLog.LOGGER.warn("[lte] sz route cache: cannot build the panel texture", var17);
+                  LteLog.LOGGER.warn("[lte] sz route cache: cannot build the panel texture", var18);
                }
 
                return null;
@@ -172,7 +168,7 @@ public final class ShenzhenRouteCache {
          eventsRegistered = true;
 
          try {
-            /* CLIENT_STOPPING：Forge 无等价事件（进程退出时回收） */
+            Ticks.clientStopping(() -> clear());
          } catch (Throwable var3) {
             LteLog.LOGGER.warn("[lte] sz route cache: could not hook client stopping", var3);
          }

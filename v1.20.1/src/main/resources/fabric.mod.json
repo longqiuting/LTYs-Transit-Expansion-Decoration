@@ -29,6 +29,7 @@
   "environment": "*",
   "mixins": [
     "mtrlte.mtrdecor.mixins.json",
+    "mtrlte.vanilla.mixins.json",
     "mtrlte.metropolis.mixins.json",
     "mtrlte.fangsu.mixins.json"
   ],

@@ -78,8 +78,12 @@ public final class FuzhouMachineCopy {
         config.putInt("Source", machine.colorSource());
         config.putInt("Custom", machine.customColor());
         config.putInt("Line", machine.lineColor());
+        config.putInt("TextColor", machine.ledTextColor());
         config.putString("Text", machine.ledText());
         config.putBoolean("Scroll", machine.ledScroll());
+        config.putInt("Align", machine.ledAlign());
+        config.putInt("DisplayMode", machine.ledDisplayMode());
+        config.putInt("Fit", machine.ledFitMode());
         stack.getOrCreateNbt().put(TAG_CONFIG, config);
         player.sendMessage(Text.translatable("message.mtrlte.mosaic.copied"), true);
     }
@@ -98,6 +102,16 @@ public final class FuzhouMachineCopy {
             }
             final NbtCompound config = new NbtCompound();
             config.putInt("Mode", block.uiOf(state).ordinal());
+            if (player.getWorld().getBlockEntity(candidate)
+                    instanceof final dev.js.mtrheadlight.xiamen.machine.XiamenTicketMachineBlockEntity machine
+                    && machine.hasScreen()) {
+                config.putString("Text", machine.screenText());
+                config.putInt("TextColor", machine.screenTextColor());
+                config.putBoolean("Scroll", machine.screenScroll());
+                config.putInt("Align", machine.screenAlign());
+                config.putInt("DisplayMode", machine.screenDisplayMode());
+                config.putInt("Fit", machine.screenFitMode());
+            }
             stack.getOrCreateNbt().put(TAG_CONFIG, config);
             player.sendMessage(Text.translatable("message.mtrlte.mosaic.copied"), true);
             return;

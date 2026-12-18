@@ -456,7 +456,7 @@ function driftFixes() {
   {
     const rel = 'dev/js/mtrheadlight/region/fuzhou/FuzhouMachineCopy.java';
     let s = driftRead(rel);
-    const re = /[ \t]*Block stack = state\.getBlock\(\);\n[ \t]*if \(stack instanceof XiamenTicketMachineBlock\) \{\n[\s\S]*?label16: \{[\s\S]*?stack\.getOrCreateTag\(\)\.put\("MachineConfig", config\);/;
+    const re = /[ \t]*Block stack = state\.getBlock\(\);\n[ \t]*if \(stack instanceof XiamenTicketMachineBlock\) \{\n[ \t]*XiamenTicketMachineBlock block;\n[ \t]*label\d+: \{[\s\S]*?player\.setItemInHand\(InteractionHand\.MAIN_HAND, stack\);\n[ \t]*\}\n/;
     if (s && re.test(s)) {
       const to = [
         '         Block stateBlock = state.getBlock();',
@@ -469,9 +469,6 @@ function driftFixes() {
         '               player.setItemInHand(InteractionHand.MAIN_HAND, stack);',
         '            }',
         '',
-        '            CompoundTag config = new CompoundTag();',
-        '            config.putInt("Mode", block.uiOf(state).ordinal());',
-        '            stack.getOrCreateTag().put("MachineConfig", config);',
       ].join("\n");
       write(rel, s.replace(re, to), 'label 块 + Block/ItemStack 变量复用 → 拆成两个变量');
     }

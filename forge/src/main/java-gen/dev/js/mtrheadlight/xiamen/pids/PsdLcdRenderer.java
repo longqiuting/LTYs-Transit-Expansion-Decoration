@@ -21,6 +21,7 @@ import mtr.data.Station;
 import mtr.data.TrainClient;
 import mtr.mappings.BlockEntityRendererMapper;
 import mtr.render.MoreRenderLayers;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -47,10 +48,8 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
    private boolean warned;
    private static boolean carsWarned;
    private long lastSweep;
-   /** 屏幕内容重算间隔（ms）：contentOf 会读时刻表/日期/车站/编组，150ms 内复用同一份。 */
    private static final long CONTENT_TTL_MS = 150L;
    private final Map<Long, PsdLcdRenderer.CachedContent> contentCache = new HashMap();
-   /** 链几何缓存间隔（ms）：anchorOf/run/cutsOf/face 按坐标缓存 400ms。 */
    private static final long CHAIN_TTL_MS = 400L;
    private final Map<Long, PsdLcdRenderer.ChainInfo> chainCache = new HashMap();
 
@@ -89,21 +88,20 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
          BlockPos pos = entity.getBlockPos();
          PsdLcdRenderer.ChainInfo info = this.chainInfo(world, pos);
          if (info != null) {
-            BlockPos anchor = info.anchor();
-            PsdLcdLayout.Face face = info.face();
-            List<BlockPos> chain = info.chain();
-            boolean[] cuts = info.cuts();
-            float extent = info.extent();
+            BlockPos anchor = info.anchor;
+            PsdLcdLayout.Face face = info.face;
+            List<BlockPos> chain = info.chain;
+            boolean[] cuts = info.cuts;
+            float extent = info.extent;
             int bitmapW = PsdLcdLayout.bitmapWidthFor(extent);
             int bitmapH = PsdLcdLayout.bitmapHeight(anyCut(cuts));
             PsdLcdRenderer.Content content = this.contentCached(entity, world, anchor, extent, bitmapW, bitmapH);
             String shapeKey = shapeKey(cuts);
-            // 贴图 key = 维度|形状|宽x高|内容哈希（同内容多屏共用一张），不再带锚点坐标。
             String key = String.valueOf(world.dimension().location()) + "|" + shapeKey + "|" + bitmapW + "x" + bitmapH + "|" + Integer.toHexString(content.hash().hashCode());
             PsdLcdTextures.Entry texture = PsdLcdTextures.acquire(key, bitmapW, bitmapH);
             if (texture != null) {
                if (!content.hash().equals(texture.hash) && PsdLcdTextures.mayPaint(key, 500L)) {
-                  BufferedImage image = PsdLcdPainter.paint(content.content(), PsdLcdAssets.get(), null, bitmapW, bitmapH);
+                  BufferedImage image = PsdLcdPainter.paint(content.content(), PsdLcdAssets.get(), (BufferedImage)null, bitmapW, bitmapH);
                   texture.hash = content.hash();
                   PsdLcdTextures.upload(texture, image);
                   PsdLcdTextures.invalidateTicker(key);
@@ -142,7 +140,6 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
                      vertex(vc, matrix, normalMatrix, quad[3][0], quad[3][1], quad[3][2], u1, 0.0F, normal);
                   }
 
-                  // ---- 广告：单独一层（GIF 换帧只换贴图 id，不重画整屏位图）
                   drawAdvertisement(content.ad(), Math.max(0L, (world.getGameTime() - content.adPassStart()) * 50L), cuts, extent, bitmapW, bitmapH, face, matrix, normalMatrix, normal, immediate);
                   drawTicker(content, cuts, extent, bitmapW, bitmapH, key, face, matrix, normalMatrix, normal, immediate);
                   if (PidsXiamenSettings.lineStrip()) {
@@ -159,61 +156,6 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
 
             }
          }
-      }
-   }
-
-   /**
-    * 取（并缓存）这一格的屏几何：锚点、朝向、链、剪口、宽度。返回 null = 这格不该画
-    * （不是我们的方块，或不是锚点格）。按坐标缓存 400ms，非锚点格命中后直接判 null。
-    */
-   private PsdLcdRenderer.ChainInfo chainInfo(Level world, BlockPos pos) {
-      long id = pos.asLong();
-      long now = System.currentTimeMillis();
-      BlockState state = world.getBlockState(pos);
-      PsdLcdRenderer.ChainInfo hit = (PsdLcdRenderer.ChainInfo)this.chainCache.get(id);
-      if (hit != null && hit.state() == state && now - hit.at() <= 400L) {
-         return hit.anchor().equals(pos) ? hit : null;
-      } else if (!(state.getBlock() instanceof PsdLcdBlock)) {
-         return null;
-      } else {
-         BlockPos anchor = PsdLcdBlock.anchorOf(world, pos);
-         if (this.chainCache.size() > 256) {
-            this.chainCache.clear();
-         }
-
-         if (!anchor.equals(pos)) {
-            this.chainCache.put(id, new PsdLcdRenderer.ChainInfo(anchor, (PsdLcdLayout.Face)null, java.util.List.of(), new boolean[0], 0.0F, state, now));
-            return null;
-         } else {
-            Direction facing = (Direction)state.getValue(PsdLcdBlock.FACING);
-            List<BlockPos> chain = PsdLcdBlock.run(world, anchor);
-            boolean[] cuts = cutsOf(world, chain, state);
-            PsdLcdRenderer.ChainInfo fresh = new PsdLcdRenderer.ChainInfo(anchor, faceOf(facing), chain, cuts, (float)Math.max(1, chain.size()) * 16.0F, state, now);
-            this.chainCache.put(id, fresh);
-            return fresh;
-         }
-      }
-   }
-
-   /**
-    * 带缓存的 contentOf：同一块屏 150ms 内只重算一次。缓存键是锚点坐标，另比一次页码（翻页立刻生效）。
-    * 表最多 64 条，超了整表清空。
-    */
-   private PsdLcdRenderer.Content contentCached(PsdLcdBlockEntity entity, Level world, BlockPos anchor, float spanPx, int bitmapW, int bitmapH) {
-      long id = anchor.asLong();
-      int page = Math.max(0, entity.getDisplayPage());
-      long now = System.currentTimeMillis();
-      PsdLcdRenderer.CachedContent hit = (PsdLcdRenderer.CachedContent)this.contentCache.get(id);
-      if (hit != null && hit.page() == page && now - hit.at() <= 150L) {
-         return hit.content();
-      } else {
-         PsdLcdRenderer.Content fresh = contentOf(entity, world, anchor, spanPx, bitmapW, bitmapH);
-         if (this.contentCache.size() > 64) {
-            this.contentCache.clear();
-         }
-
-         this.contentCache.put(id, new PsdLcdRenderer.CachedContent(fresh, now, page));
-         return fresh;
       }
    }
 
@@ -333,19 +275,6 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
 
    }
 
-   // ------------------------------------------------------------------ 广告层
-
-   /**
-    * 广告：<b>单独一层 quad</b>（不烘进整屏位图）。
-    *
-    * <p>GIF 广告要换帧。如果把它烘进位图，每换一帧都要重画整屏 —— 而整屏位图有 500ms 的
-    * 重绘限流（见 {@code mayPaint(key, 500L)}），GIF 帧率会被压到 2fps。所以广告区在位图里
-    * <b>留空</b>（psd 画布收 {@code ad == null}），渲染器再按 {@link PsdLcdPainter#adRect}
-    * 那同一块矩形单独发一层 quad，贴图每帧现取（{@link AdAnimations#frameOf}）。
-    *
-    * <p>矩形 = 位图里的广告区，除以位图宽高得 0…1 分数，再用 {@link PsdLcdLayout#bandQuad}
-    * 换成世界四点 —— 和整屏四边形 / 滚动标语同一份铺开轴算术。跨格时逐格 clamp u。
-    */
    private static void drawAdvertisement(PidsXiamenAds.Ad ad, long elapsedMs, boolean[] cuts, float extent, int bitmapW, int bitmapH, PsdLcdLayout.Face face, Matrix4f matrix, Matrix3f normalMatrix, float[] normal, BufferSource immediate) {
       if (ad != null && ad.image() != null && bitmapW >= 2 && bitmapH >= 2) {
          float[] rect = PsdLcdPainter.adRect((float)bitmapW, (float)bitmapH);
@@ -356,10 +285,6 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
             float fy1 = (rect[1] + rect[3]) / (float)bitmapH;
             if (!(fx1 - fx0 < 1.0E-4F) && !(fy1 - fy0 < 1.0E-4F)) {
                ResourceLocation texture = AdAnimations.frameOf(ad.image(), elapsedMs);
-               if (texture == null) {
-                  texture = ad.image();
-               }
-
                VertexConsumer vc = immediate.getBuffer(MoreRenderLayers.getLight(texture, false));
                int segments = Math.max(1, cuts.length);
 
@@ -369,7 +294,6 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
                   float a = Math.max(fx0, cell0);
                   float b = Math.min(fx1, cell1);
                   if (!(b - a < 1.0E-5F)) {
-                     // lift 与标语同档：共面时和整屏四边形 z-fighting，广告会跟背景蓝透在一起。
                      float[][] quad = PsdLcdLayout.bandQuad(face, extent, a, b, fy0, fy1, i < cuts.length && cuts[i], 0.032F);
                      float u0 = (a - fx0) / (fx1 - fx0);
                      float u1 = (b - fx0) / (fx1 - fx0);
@@ -432,6 +356,53 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
       }
    }
 
+   private PsdLcdRenderer.ChainInfo chainInfo(Level world, BlockPos pos) {
+      long id = pos.asLong();
+      long now = Util.getMillis();
+      BlockState state = world.getBlockState(pos);
+      PsdLcdRenderer.ChainInfo hit = (PsdLcdRenderer.ChainInfo)this.chainCache.get(id);
+      if (hit != null && hit.state == state && now - hit.at <= 400L) {
+         return hit.anchor.equals(pos) ? hit : null;
+      } else if (!(state.getBlock() instanceof PsdLcdBlock)) {
+         return null;
+      } else {
+         BlockPos anchor = PsdLcdBlock.anchorOf(world, pos);
+         if (this.chainCache.size() > 256) {
+            this.chainCache.clear();
+         }
+
+         if (!anchor.equals(pos)) {
+            this.chainCache.put(id, new PsdLcdRenderer.ChainInfo(anchor, (PsdLcdLayout.Face)null, List.of(), new boolean[0], 0.0F, state, now));
+            return null;
+         } else {
+            Direction facing = (Direction)state.getValue(PsdLcdBlock.FACING);
+            List<BlockPos> chain = PsdLcdBlock.run(world, anchor);
+            boolean[] cuts = cutsOf(world, chain, state);
+            PsdLcdRenderer.ChainInfo fresh = new PsdLcdRenderer.ChainInfo(anchor, faceOf(facing), chain, cuts, (float)Math.max(1, chain.size()) * 16.0F, state, now);
+            this.chainCache.put(id, fresh);
+            return fresh;
+         }
+      }
+   }
+
+   private PsdLcdRenderer.Content contentCached(PsdLcdBlockEntity entity, Level world, BlockPos anchor, float spanPx, int bitmapW, int bitmapH) {
+      long id = anchor.asLong();
+      int page = Math.max(0, entity.getDisplayPage());
+      long now = Util.getMillis();
+      PsdLcdRenderer.CachedContent hit = (PsdLcdRenderer.CachedContent)this.contentCache.get(id);
+      if (hit != null && hit.page == page && now - hit.at <= 150L) {
+         return hit.content;
+      } else {
+         PsdLcdRenderer.Content fresh = contentOf(entity, world, anchor, spanPx, bitmapW, bitmapH);
+         if (this.contentCache.size() > 64) {
+            this.contentCache.clear();
+         }
+
+         this.contentCache.put(id, new PsdLcdRenderer.CachedContent(fresh, now, page));
+         return fresh;
+      }
+   }
+
    private static PsdLcdRenderer.Content contentOf(PsdLcdBlockEntity entity, Level world, BlockPos pos, float spanPx, int bitmapW, int bitmapH) {
       List<ScheduleEntry> schedules = PidsXiamenRenderer.schedulesFor(entity, pos);
       int page = Math.max(0, entity.getDisplayPage());
@@ -484,7 +455,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
             stationZh = parts.length > 0 ? parts[0].trim() : "";
             stationEn = parts.length > 1 ? parts[1].trim() : "";
          }
-      } catch (Throwable var46) {
+      } catch (Throwable var49) {
       }
 
       int cars = consistOf(station, first == null ? 0L : first.routeId);
@@ -496,15 +467,14 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
 
       PsdLcdRenderer.AdSlot slot = adOf(entity, world, bitmapW, bitmapH);
       String ticker = slot.ad != null && slot.ad.text() != null ? slot.ad.text().getString() : "";
-      PsdLcdPainter.Content content = new PsdLcdPainter.Content(dateText, weekdayZh, weekdayEn, clock, Component.translatable("gui.mtrlte.pids.bound_for_label").getString(), Component.translatable("gui.mtrlte.pids.bound_for_sub").getString(), dest1[0], dest1[1], count1.number(), Component.translatable("gui.mtrlte.psd_lcd.next_train_label").getString(), Component.translatable("gui.mtrlte.pids.next_train_sub").getString(), dest2[0], dest2[1], count2.number(), unitZh, unitEn, unitZh2, unitEn2, lineZh, lineEn, lineColor, stationZh, stationEn, carNumbers, Component.translatable("gui.mtrlte.psd_lcd.consist_note").getString(), ticker, Component.translatable("gui.mtrlte.psd_lcd.place_ad").getString());
+      PsdLcdPainter.Content content = new PsdLcdPainter.Content(dateText, weekdayZh, weekdayEn, clock, Component.translatable("gui.mtrlte.pids.bound_for_label").getString(), Component.translatable("gui.mtrlte.pids.bound_for_sub").getString(), dest1[0], dest1[1], count1.number(), Component.translatable("gui.mtrlte.psd_lcd.next_train_label").getString(), Component.translatable("gui.mtrlte.pids.next_train_sub").getString(), dest2[0], dest2[1], count2.number(), unitZh, unitEn, unitZh2, unitEn2, lineZh, lineEn, lineColor, stationZh, stationEn, carNumbers, "", ticker, Component.translatable("gui.mtrlte.psd_lcd.place_ad").getString());
       PsdLcdPainter.Assets assets = PsdLcdAssets.get();
       float fontPx = PsdLcdPainter.tickerFontPx((float)bitmapW, (float)bitmapH);
       float textW = PsdLcdPainter.tickerTextWidth(content, assets, (float)bitmapW, (float)bitmapH);
       float innerW = PsdLcdPainter.tickerInner((float)bitmapW, (float)bitmapH)[2] - PsdLcdPainter.tickerInner((float)bitmapW, (float)bitmapH)[0];
-      // 标语：短句（装得下）不滚，静态停留 5 秒后换下一条；长句照旧从右往左滚。
       boolean tickerStatic = textW > 0.0F && textW <= innerW;
       float spanPxOfText = innerW + textW;
-      int holdTicks = Math.max(1, Math.round(PidsXiamenTicker.HOLD_SECONDS * 20.0F));
+      int holdTicks = Math.max(1, Math.round(100.0F));
       int spanTicks;
       if (textW <= 0.0F) {
          spanTicks = 0;
@@ -521,7 +491,6 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
          phase = 0.0F;
       } else if (slot.passEnd > slot.passStart) {
          long now = world.getGameTime();
-         // 标语按自己的周期循环（广告可能比标语长，GIF 一轮里标语会重复滚 / 重复停）。
          long elapsed = Math.max(0L, now - slot.passStart);
          phase = (float)((double)Math.floorMod(elapsed, (long)spanTicks) / (double)spanTicks);
       } else {
@@ -538,15 +507,33 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
          if (!PidsXiamenSettings.advertisements()) {
             return new PsdLcdRenderer.AdSlot((PidsXiamenAds.Ad)null, 0L, 0L);
          } else {
-            // 刷子单独配过的屏 → ads 就是它自己那组；否则才是全局广告集。后面**只认 ads**，
-            // 不能再回头拿 PidsAdSetCache.activeAds()，否则单屏选择会被全局盖掉。
             List<PidsXiamenAds.Ad> ads = PidsXiamenSettings.applyAdOverride(entity.getAds(), entity.hasOwnAdSelection());
-            if (ads == null || ads.isEmpty()) {
-               return new PsdLcdRenderer.AdSlot((PidsXiamenAds.Ad)null, 0L, 0L);
-            } else {
+            if (ads != null && !ads.isEmpty()) {
                String key = rotationKey(entity, world);
-               if (ads.size() <= 1 || key == null) {
-                  // 只有一张 / 找不到链：不轮播，就播这一张
+               if (ads.size() > 1 && key != null) {
+                  long now = world.getGameTime();
+                  synchronized(ROTATIONS) {
+                     PsdLcdRenderer.AdRotation state = (PsdLcdRenderer.AdRotation)ROTATIONS.get(key);
+                     if (state != null && state.setRef != null && state.setRef.equals(ads) && state.count == ads.size()) {
+                        state.passEnd = state.passStart + (long)Math.max(1, passTicks((PidsXiamenAds.Ad)ads.get(state.slot), bitmapW, bitmapH));
+                        if (now >= state.passEnd) {
+                           state.slot = (state.slot + 1) % state.count;
+                           state.passStart = now;
+                           state.passEnd = now + (long)Math.max(1, passTicks((PidsXiamenAds.Ad)ads.get(state.slot), bitmapW, bitmapH));
+                        }
+                     } else {
+                        state = new PsdLcdRenderer.AdRotation();
+                        state.setRef = new ArrayList(ads);
+                        state.count = ads.size();
+                        state.slot = Math.floorMod(entity.getAdvertisementIndex(), state.count);
+                        state.passStart = now;
+                        state.passEnd = now + (long)Math.max(1, passTicks((PidsXiamenAds.Ad)ads.get(state.slot), bitmapW, bitmapH));
+                        ROTATIONS.put(key, state);
+                     }
+
+                     return new PsdLcdRenderer.AdSlot((PidsXiamenAds.Ad)ads.get(state.slot), state.passStart, state.passEnd);
+                  }
+               } else {
                   if (key != null) {
                      synchronized(ROTATIONS) {
                         ROTATIONS.remove(key);
@@ -554,36 +541,12 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
                   }
 
                   return new PsdLcdRenderer.AdSlot((PidsXiamenAds.Ad)ads.get(Math.floorMod(entity.getAdvertisementIndex(), ads.size())), 0L, 0L);
-               } else {
-                  long now = world.getGameTime();
-                  synchronized(ROTATIONS) {
-                     PsdLcdRenderer.AdRotation state = (PsdLcdRenderer.AdRotation)ROTATIONS.get(key);
-                     if (state == null || state.setRef == null || !state.setRef.equals(ads) || state.count != ads.size()) {
-                        // 第一次见到这块屏 / 广告表换了 / 张数变了：从这块屏自己的起点重新开始。
-                        state = new PsdLcdRenderer.AdRotation();
-                        state.setRef = new java.util.ArrayList(ads);
-                        state.count = ads.size();
-                        state.slot = Math.floorMod(entity.getAdvertisementIndex(), state.count);
-                        state.passStart = now;
-                        state.passEnd = now + (long)Math.max(1, passTicks((PidsXiamenAds.Ad)ads.get(state.slot), bitmapW, bitmapH));
-                        ROTATIONS.put(key, state);
-                     } else {
-                        // **每帧现算**这一张该停多久：GIF 时长可能晚一步才解码出来，存死的 passEnd
-                        // 会一直沿用旧值（旧值只有标语那一段 —— 表现就是「标语滚完就换下一张」）。
-                        state.passEnd = state.passStart + (long)Math.max(1, passTicks((PidsXiamenAds.Ad)ads.get(state.slot), bitmapW, bitmapH));
-                        if (now >= state.passEnd) {
-                           state.slot = (state.slot + 1) % state.count;
-                           state.passStart = now;
-                           state.passEnd = now + (long)Math.max(1, passTicks((PidsXiamenAds.Ad)ads.get(state.slot), bitmapW, bitmapH));
-                        }
-                     }
-
-                     return new PsdLcdRenderer.AdSlot((PidsXiamenAds.Ad)ads.get(state.slot), state.passStart, state.passEnd);
-                  }
                }
+            } else {
+               return new PsdLcdRenderer.AdSlot((PidsXiamenAds.Ad)null, 0L, 0L);
             }
          }
-      } catch (Throwable var14) {
+      } catch (Throwable var13) {
          return new PsdLcdRenderer.AdSlot((PidsXiamenAds.Ad)null, 0L, 0L);
       }
    }
@@ -600,21 +563,17 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
       }
    }
 
-   /**
-    * 这一张广告该播多少 tick：动图 = GIF 完整一遍（标语自己循环）；静态图 = 标语自己一轮。
-    */
    private static int passTicks(PidsXiamenAds.Ad ad, int bitmapW, int bitmapH) {
       try {
          int tickerTicks = tickerTicksOf(ad, bitmapW, bitmapH);
-         long gifMs = ad == null || ad.image() == null ? 0L : AdAnimations.durationMs(ad.image());
+         long gifMs = ad == null ? 0L : AdAnimations.durationMs(ad.image());
          int gifTicks = gifMs <= 0L ? 0 : (int)((gifMs + 49L) / 50L);
          return gifTicks > 0 ? gifTicks : tickerTicks;
-      } catch (Throwable var8) {
+      } catch (Throwable var7) {
          return 200;
       }
    }
 
-   /** 标语自己一轮要多少 tick：短句（装得下）= 停留 5 秒，长句 = 滚完整条。 */
    private static int tickerTicksOf(PidsXiamenAds.Ad ad, int bitmapW, int bitmapH) {
       try {
          if (ad != null && ad.text() != null && !ad.text().getString().isBlank()) {
@@ -624,8 +583,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
             if (textW <= 0.0F) {
                return 200;
             } else if (textW <= innerW) {
-               // 短句不滚：一轮就是 5 秒的停留
-               return Math.max(1, Math.round(PidsXiamenTicker.HOLD_SECONDS * 20.0F));
+               return Math.max(1, Math.round(100.0F));
             } else {
                float pxPerTick = PidsXiamenTicker.pxPerTick(PsdLcdPainter.tickerFontPx((float)bitmapW, (float)bitmapH));
                int ticks = Math.round((innerW + textW) / Math.max(0.01F, pxPerTick));
@@ -728,12 +686,12 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
    private static record AdSlot(PidsXiamenAds.Ad ad, long passStart, long passEnd) {
    }
 
-   private static record Content(PsdLcdPainter.Content content, PidsXiamenAds.Ad ad, String hash, float tickerPhase, int tickerSpanTicks, boolean tickerStatic, long adPassStart) {
-   }
-
    private static record CachedContent(PsdLcdRenderer.Content content, long at, int page) {
    }
 
    private static record ChainInfo(BlockPos anchor, PsdLcdLayout.Face face, List<BlockPos> chain, boolean[] cuts, float extent, BlockState state, long at) {
+   }
+
+   private static record Content(PsdLcdPainter.Content content, PidsXiamenAds.Ad ad, String hash, float tickerPhase, int tickerSpanTicks, boolean tickerStatic, long adPassStart) {
    }
 }

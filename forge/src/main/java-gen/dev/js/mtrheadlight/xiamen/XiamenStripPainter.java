@@ -92,14 +92,7 @@ public final class XiamenStripPainter {
    public static final int PASSED_NAME_GREY = 10395294;
    public static final int CURRENT_FILL = 15073298;
    private static volatile Font cjkFont;
-
-   /** 自带字体找过一次（成功或失败）就不再重复 IO。 */
    private static volatile boolean bundledTried;
-
-   /**
-    * 模组自带黑体的 classpath 位置（= assets/mtrlte/font/lted_heiti.ttf，Noto Sans SC Bold，SIL OFL 1.1）。
-    * Java2D 这条路直接 Font.createFont 读它 —— 和 PIDS 那边 mtrlte:heiti 的 ttf provider 是同一个文件。
-    */
    public static final String BUNDLED_FONT_PATH = "/assets/mtrlte/font/lted_heiti.ttf";
 
    private XiamenStripPainter() {
@@ -1075,37 +1068,72 @@ public final class XiamenStripPainter {
       }
    }
 
-   /**
-    * 先试模组自带的 TTF（BUNDLED_FONT_PATH）。
-    * 用 getResourceAsStream 读 classpath：开发环境是 build/resources/main，进游戏后是 jar 内同一个条目。
-    * 任何一步失败（资源缺失 / 格式不认识 / 缺「厦」「线」）都返回 null，由 resolveFont 继续走系统字体链。
-    */
    private static Font loadBundledFont() {
       if (bundledTried) {
          return null;
-      }
-
-      synchronized (XiamenStripPainter.class) {
-         if (bundledTried) {
-            return null;
-         }
-
-         bundledTried = true;
-
-         try (InputStream in = XiamenStripPainter.class.getResourceAsStream(BUNDLED_FONT_PATH)) {
-            if (in == null) {
+      } else {
+         synchronized(XiamenStripPainter.class) {
+            if (bundledTried) {
                return null;
-            }
+            } else {
+               bundledTried = true;
 
-            Font base = Font.createFont(0, in);
-            if (base == null || !base.canDisplay('\u53a6') || !base.canDisplay('\u7ebf')) {
-               return null;
-            }
+               Font var10;
+               try {
+                  InputStream in = XiamenStripPainter.class.getResourceAsStream("/assets/mtrlte/font/lted_heiti.ttf");
 
-            lastFontName = base.getPSName() + "/bundled";
-            return base.deriveFont(1, 100.0F);
-         } catch (Throwable var6) {
-            return null;
+                  label113: {
+                     Font base;
+                     label114: {
+                        try {
+                           if (in == null) {
+                              base = null;
+                              break label114;
+                           }
+
+                           base = Font.createFont(0, in);
+                           if (base != null && base.canDisplay('\u53a6') && base.canDisplay('\u7ebf')) {
+                              lastFontName = base.getPSName() + "/bundled";
+                              var10 = base.deriveFont(1, 100.0F);
+                              break label113;
+                           }
+
+                           var10 = null;
+                        } catch (Throwable var6) {
+                           if (in != null) {
+                              try {
+                                 in.close();
+                              } catch (Throwable var5) {
+                                 var6.addSuppressed(var5);
+                              }
+                           }
+
+                           throw var6;
+                        }
+
+                        if (in != null) {
+                           in.close();
+                        }
+
+                        return var10;
+                     }
+
+                     if (in != null) {
+                        in.close();
+                     }
+
+                     return base;
+                  }
+
+                  if (in != null) {
+                     in.close();
+                  }
+               } catch (Throwable var7) {
+                  return null;
+               }
+
+               return var10;
+            }
          }
       }
    }
@@ -1114,47 +1142,47 @@ public final class XiamenStripPainter {
       Font bundled = loadBundledFont();
       if (bundled != null) {
          return bundled;
-      }
+      } else {
+         try {
+            GraphicsEnvironment env = GraphicsEnvironment.getLocalGraphicsEnvironment();
+            Font best = null;
+            int bestScore = Integer.MAX_VALUE;
 
-      try {
-         GraphicsEnvironment env = GraphicsEnvironment.getLocalGraphicsEnvironment();
-         Font best = null;
-         int bestScore = Integer.MAX_VALUE;
-
-         for(Font f : env.getAllFonts()) {
-            if (f.canDisplay('\u53a6') && f.canDisplay('\u7ebf')) {
-               String key = (f.getPSName() + "|" + f.getFontName(Locale.ENGLISH) + "|" + f.getFamily(Locale.ENGLISH)).toLowerCase(Locale.ROOT);
-               int score;
-               if (key.contains("simhei")) {
-                  score = 0;
-               } else if (key.contains("yahei")) {
-                  score = key.contains("light") ? 4 : 1;
-               } else if (!key.contains("noto sans sc") && !key.contains("source han sans") && !key.contains("noto sans cjk")) {
-                  if (!key.contains("simsun") && !key.contains("jhenghei")) {
-                     score = 8;
+            for(Font f : env.getAllFonts()) {
+               if (f.canDisplay('\u53a6') && f.canDisplay('\u7ebf')) {
+                  String key = (f.getPSName() + "|" + f.getFontName(Locale.ENGLISH) + "|" + f.getFamily(Locale.ENGLISH)).toLowerCase(Locale.ROOT);
+                  int score;
+                  if (key.contains("simhei")) {
+                     score = 0;
+                  } else if (key.contains("yahei")) {
+                     score = key.contains("light") ? 4 : 1;
+                  } else if (!key.contains("noto sans sc") && !key.contains("source han sans") && !key.contains("noto sans cjk")) {
+                     if (!key.contains("simsun") && !key.contains("jhenghei")) {
+                        score = 8;
+                     } else {
+                        score = 5;
+                     }
                   } else {
-                     score = 5;
+                     score = 3;
                   }
-               } else {
-                  score = 3;
-               }
 
-               if (score < bestScore) {
-                  bestScore = score;
-                  best = f;
+                  if (score < bestScore) {
+                     bestScore = score;
+                     best = f;
+                  }
                }
             }
+
+            if (best != null) {
+               lastFontName = best.getPSName();
+               return best.deriveFont(1, 100.0F);
+            }
+         } catch (Throwable var10) {
+            lastFontName = "logical";
          }
 
-         if (best != null) {
-            lastFontName = best.getPSName();
-            return best.deriveFont(1, 100.0F);
-         }
-      } catch (Throwable var9) {
-         lastFontName = "logical";
+         return new Font("SansSerif", 1, 100);
       }
-
-      return new Font("SansSerif", 1, 100);
    }
 
    public static String[] splitBilingual(String raw) {

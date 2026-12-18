@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.server;
 
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.clock.ClockObjects;
+import dev.js.mtrheadlight.dashboard.DashboardNet;
 import dev.js.mtrheadlight.decor.DecorBlocks;
 import dev.js.mtrheadlight.decor.DecorConfig;
 import dev.js.mtrheadlight.decor.GenericDecorOrder;
@@ -11,6 +12,7 @@ import dev.js.mtrheadlight.logo.LogoObjects;
 import dev.js.mtrheadlight.pole.PoleBlocks;
 import dev.js.mtrheadlight.railing.RailingGlassBlocks;
 import dev.js.mtrheadlight.railing.RailingWallBlocks;
+import dev.js.mtrheadlight.railing.RopeFenceBlocks;
 import dev.js.mtrheadlight.region.RegionalLogos;
 import dev.js.mtrheadlight.region.RegionalMachines;
 import dev.js.mtrheadlight.region.RegionalTabs;
@@ -60,6 +62,7 @@ public final class LteServerDecor implements CommonInit {
       blockModule("wall sign blocks", WallSignObjects::register);
       blockModule("railing wall", RailingWallBlocks::register);
       blockModule("railing glass", RailingGlassBlocks::register);
+      blockModule("rope fence", RopeFenceBlocks::register);
       blockModule("decor blocks", DecorBlocks::register);
       blockModule("amtr pole blocks", PoleBlocks::register);
       blockModule("rcc platforms", RccPlatforms::register);
@@ -68,6 +71,7 @@ public final class LteServerDecor implements CommonInit {
       blockModule("psd lcd block", PsdLcdObjects::register);
       module("xiamen pids channel", PidsXiamenNet::registerServer);
       module("xiamen pids ad set channel", PidsAdSetNet::register);
+      module("lted dashboard channel", DashboardNet::register);
       blockModule("dep on wall block", DepOnWallObjects::register);
       blockModule("dep on roof block", DepOnRoofObjects::register);
       blockModule("dep pole block", DepPoleObjects::register);

@@ -152,7 +152,7 @@
 
 ```
 JAVA_HOME="C:/Program Files/Java/jdk-21.0.10" \
-  /d/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle -p v1.19.2 clean build --no-daemon
+  /f/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle -p v1.19.2 clean build --no-daemon
 → BUILD SUCCESSFUL in 22s
 → v1.19.2/build/libs/lte-2.0.0.jar        (15 819 799 B, 472 class)
 → v1.19.2/build/libs/lte-2.0.0-sources.jar

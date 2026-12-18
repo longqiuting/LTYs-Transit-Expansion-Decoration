@@ -9,10 +9,13 @@ import java.awt.Shape;
 import java.awt.font.FontRenderContext;
 import java.awt.font.GlyphVector;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.ImageObserver;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class PsdLcdPainter {
    public static final float DESIGN_W = 6.91F;
@@ -115,6 +118,8 @@ public final class PsdLcdPainter {
    private static String widthCacheFont = "";
    private static float widthCacheInk = -1.0F;
    private static float widthCacheWidth = 0.0F;
+   private static final Map<String, BufferedImage> SCALED = new HashMap();
+   private static final Map<String, Rectangle2D> INK = new HashMap();
 
    private PsdLcdPainter() {
    }
@@ -190,20 +195,13 @@ public final class PsdLcdPainter {
    }
 
    public static int segments(float width) {
-      return Math.max(1, Math.round(width / 1040.0F));
+      return Math.max(1, Math.round(width / 520.0F));
    }
 
    public static float[] adRegion(float width, float height) {
       return new float[]{(float)Math.round(0.7197F * width), 0.0F, (float)Math.round(width), (float)Math.round(height)};
    }
 
-   /**
-    * 广告在位图里实际绘制的那块矩形：{x, y, w, h}（px）。
-    *
-    * <p>就是 {@link #adRegion} 的宽高形式。**渲染器的广告独立图层和 Java2D 的 adBlock 用的是同一个函数**，
-    * 所以「位图里空出来的那块」和「quad 盖上去的那块」不可能差一个像素。
-    * 广告是非等比拉伸铺满这块矩形的（允许变形、不允许留边 / 裁剪）。
-    */
    public static float[] adRect(float width, float height) {
       float[] region = adRegion(width, height);
       return new float[]{region[0], region[1], Math.max(0.0F, region[2] - region[0]), Math.max(0.0F, region[3] - region[1])};
@@ -663,7 +661,6 @@ public final class PsdLcdPainter {
       return paintTickerStrip(c, assets, width, height, phase, false);
    }
 
-   /** 同上，pinnedLeft=true 时把字贴条内左缘静态画（短句不滚用，居中）。 */
    public static BufferedImage paintTickerStrip(PsdLcdPainter.Content c, PsdLcdPainter.Assets assets, float width, float height, float phase, boolean pinnedLeft) {
       int sw = tickerStripWidth(width, height);
       int sh = tickerStripHeight(width, height);
@@ -717,9 +714,6 @@ public final class PsdLcdPainter {
       }
    }
 
-   /** {@link #drawScaled} 的成品缓存：同一素材同一目标尺寸只缩一次（表满整表清空）。 */
-   private static final java.util.Map<String, BufferedImage> SCALED = new java.util.HashMap<>();
-
    private static void drawScaled(Graphics2D g, BufferedImage src, float x, float y, float w, float h) {
       if (src != null && !(w < 1.0F) && !(h < 1.0F)) {
          int tw = Math.max(1, Math.round(w));
@@ -731,9 +725,9 @@ public final class PsdLcdPainter {
          } else {
             BufferedImage current = src;
             int cw = src.getWidth();
-            int chh = src.getHeight();
 
-            while((float)(cw / 2) >= w * 2.0F && (float)(chh / 2) >= h * 2.0F) {
+            int chh;
+            for(chh = src.getHeight(); (float)(cw / 2) >= w * 2.0F && (float)(chh / 2) >= h * 2.0F; chh /= 2) {
                BufferedImage half = new BufferedImage(cw / 2, chh / 2, 2);
                Graphics2D hg = half.createGraphics();
 
@@ -746,10 +740,8 @@ public final class PsdLcdPainter {
 
                current = half;
                cw /= 2;
-               chh /= 2;
             }
 
-            // 逐级减半只到「还差一点」，最后一步补成目标尺寸再存缓存 —— 存半成品等于没缓存。
             BufferedImage sized = current;
             if (cw != tw || chh != th) {
                sized = new BufferedImage(tw, th, 2);
@@ -1116,32 +1108,29 @@ public final class PsdLcdPainter {
    }
 
    private static float inkWidth(Font font, String text) {
-      java.awt.geom.Rectangle2D r = inkBounds(font, text);
+      Rectangle2D r = inkBounds(font, text);
       return r == null ? 0.0F : (float)r.getWidth();
    }
 
    private static float inkHeight(Font font, String text) {
-      java.awt.geom.Rectangle2D r = inkBounds(font, text);
+      Rectangle2D r = inkBounds(font, text);
       return r == null ? 0.0F : (float)r.getHeight();
    }
 
    private static float inkX0(Font font, String text) {
-      java.awt.geom.Rectangle2D r = inkBounds(font, text);
+      Rectangle2D r = inkBounds(font, text);
       return r == null ? 0.0F : (float)r.getX();
    }
 
    private static float inkY0(Font font, String text) {
-      java.awt.geom.Rectangle2D r = inkBounds(font, text);
+      Rectangle2D r = inkBounds(font, text);
       return r == null ? 0.0F : (float)r.getY();
    }
 
-   /** 墨迹包围盒缓存（字体名|样式|字号|文字，8192 条）；不再每次走 GlyphVector 取轮廓。 */
-   private static final java.util.Map<String, java.awt.geom.Rectangle2D> INK = new java.util.HashMap<>();
-
-   private static java.awt.geom.Rectangle2D inkBounds(Font font, String text) {
+   private static Rectangle2D inkBounds(Font font, String text) {
       if (font != null && text != null && !text.isEmpty()) {
-         String key = font.getFontName() + '|' + font.getStyle() + '|' + font.getSize2D() + '|' + text;
-         java.awt.geom.Rectangle2D hit = (java.awt.geom.Rectangle2D)INK.get(key);
+         String key = font.getFontName() + "|" + font.getStyle() + "|" + font.getSize2D() + "|" + text;
+         Rectangle2D hit = (Rectangle2D)INK.get(key);
          if (hit != null) {
             return hit;
          } else {
@@ -1149,7 +1138,7 @@ public final class PsdLcdPainter {
             if (s == null) {
                return null;
             } else {
-               java.awt.geom.Rectangle2D bounds = s.getBounds2D();
+               Rectangle2D bounds = s.getBounds2D();
                if (INK.size() > 8192) {
                   INK.clear();
                }

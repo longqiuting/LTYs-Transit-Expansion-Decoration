@@ -1,5 +1,6 @@
 package dev.js.mtrheadlight.xiamen.dep;
 
+import com.mojang.math.Axis;
 import dev.js.mtrheadlight.rawmodel.RawModelJson;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,11 +21,14 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 public class DepPoleBlock extends Block implements EntityBlock {
    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
    private static final float[] FALLBACK_BOX = new float[]{0.0F, 0.0F, 0.0F, 16.0F, 16.0F, 16.0F};
    private final VoxelShape[] outlines = new VoxelShape[4];
+   private final VoxelShape[] bodyOutlines = new VoxelShape[4];
 
    public DepPoleBlock() {
       super(Properties.of().mapColor(MapColor.METAL).strength(0.8F).sound(SoundType.METAL).noOcclusion());
@@ -34,8 +38,42 @@ public class DepPoleBlock extends Block implements EntityBlock {
 
       for(int i = 0; i < this.outlines.length; ++i) {
          this.outlines[i] = rotatedBox(box, i);
+         this.bodyOutlines[i] = bodyOutline(box, i);
       }
 
+   }
+
+   private static VoxelShape bodyOutline(float[] b, int depQuarterTurns) {
+      float pivotX = 0.5F;
+      float pivotZ = 0.446875F;
+      Quaternionf q1 = Axis.YN.rotationDegrees((float)depQuarterTurns * 90.0F);
+      Quaternionf q2 = Axis.YP.rotationDegrees(90.0F);
+      double x1 = (double)b[0] / 16.0D;
+      double x2 = (double)b[3] / 16.0D;
+      double z1 = (double)b[2] / 16.0D;
+      double z2 = (double)b[5] / 16.0D;
+      double minX = Double.POSITIVE_INFINITY;
+      double minZ = Double.POSITIVE_INFINITY;
+      double maxX = Double.NEGATIVE_INFINITY;
+      double maxZ = Double.NEGATIVE_INFINITY;
+
+      for(int c = 0; c < 4; ++c) {
+         Vector3f p = new Vector3f((float)((c != 0 && c != 2 ? x2 : x1) + 0.5D), 0.0F, (float)((c < 2 ? z1 : z2) + 0.5D));
+         p.rotate(q1);
+         p.x -= 0.5F;
+         p.z -= 0.5F;
+         p.x += 0.5F;
+         p.z += 0.446875F;
+         p.rotate(q2);
+         p.x -= 0.5F;
+         p.z -= 0.446875F;
+         minX = Math.min(minX, (double)p.x);
+         minZ = Math.min(minZ, (double)p.z);
+         maxX = Math.max(maxX, (double)p.x);
+         maxZ = Math.max(maxZ, (double)p.z);
+      }
+
+      return Block.box(minX * 16.0D, (double)b[1], minZ * 16.0D, maxX * 16.0D, (double)b[4], maxZ * 16.0D);
    }
 
    private static VoxelShape rotatedBox(float[] b, int quarterTurns) {
@@ -87,7 +125,8 @@ public class DepPoleBlock extends Block implements EntityBlock {
    }
 
    public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
-      return this.outlines[blockRotation((Direction)state.getValue(FACING)) / 90];
+      BlockState below = world.getBlockState(pos.below());
+      return below.getBlock() instanceof DepOnRoofBlock && below.hasProperty(DepOnRoofBlock.FACING) ? this.bodyOutlines[blockRotation((Direction)below.getValue(DepOnRoofBlock.FACING)) / 90] : this.outlines[blockRotation((Direction)state.getValue(FACING)) / 90];
    }
 
    public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {

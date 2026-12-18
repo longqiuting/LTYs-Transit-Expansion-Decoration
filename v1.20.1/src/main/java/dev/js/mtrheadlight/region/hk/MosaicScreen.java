@@ -131,9 +131,9 @@ public final class MosaicScreen extends Screen {
                 }))).dimensions(gridX + 4 * (unit + 3), top, unit * 2 + 3, toolsH).build();
         this.addDrawableChild(this.colorButton);
 
-        // 复制 / 粘贴单面（整块复制走 ctrl+中键）与确认 / 取消：画布下面一行紧凑排开
+        // 复制 / 粘贴单面（整块复制走 ctrl+中键）与取消：画布下面一行紧凑排开
         final int bottomY = gridY + canvas + 8;
-        final int bottomW = (canvas - 3 * 3) / 4;
+        final int bottomW = (canvas - 2 * 3) / 3;
         this.addDrawableChild(ButtonWidget.builder(Text.literal("复制"), b -> {
             final int[] data = new int[GRID * GRID];
             System.arraycopy(this.colors, this.face * GRID * GRID, data, 0, data.length);
@@ -148,10 +148,8 @@ public final class MosaicScreen extends Screen {
                 System.arraycopy(data, 0, this.colors, this.face * GRID * GRID, data.length);
             }
         }).dimensions(gridX + (bottomW + 3), bottomY, bottomW, bottomH).build());
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("确认"), b -> this.confirm())
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("取消"), b -> this.cancelAndClose())
                 .dimensions(gridX + 2 * (bottomW + 3), bottomY, bottomW, bottomH).build());
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("取消"), b -> this.close())
-                .dimensions(gridX + 3 * (bottomW + 3), bottomY, bottomW, bottomH).build());
 
         // 64 个格子：每个都是按钮，画在哪就点在哪
         this.cellButtons.clear();
@@ -310,7 +308,7 @@ public final class MosaicScreen extends Screen {
         }
     }
 
-    /** 只把改动过的瓷砖发回去：一次确认 = 一次区块网格重建。 */
+    /** 只把改动过的瓷砖发回去：一次确认 = 一次区块网格重建。ESC 走 {@link #close()}。 */
     private void confirm() {
         final Map<Integer, Integer> changed = new LinkedHashMap<>();
         for (int i = 0; i < this.colors.length; i++) {
@@ -328,7 +326,18 @@ public final class MosaicScreen extends Screen {
             }
             ClientPlayNetworking.send(MosaicNet.CHANNEL_SAVE, buf);
         }
-        this.close();
+    }
+
+    /** ESC（{@code Screen.keyPressed} → 这里）= 原来「确认」：提交改动再关。 */
+    @Override
+    public void close() {
+        this.confirm();
+        super.close();
+    }
+
+    /** 「取消」：丢弃这次改动，直接关。 */
+    private void cancelAndClose() {
+        super.close();
     }
 
     @Override

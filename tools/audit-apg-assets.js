@@ -2,8 +2,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const RES = 'D:/MC-MTR-JS/mtr-headlight/v1.20.1/src/main/resources/assets';
-const MTR = 'D:/MC-MTR-JS/temp/mtrjar/assets';
+const RES = 'F:/MC-MTR-JS/mtr-headlight/v1.20.1/src/main/resources/assets';
+const MTR = 'F:/MC-MTR-JS/temp/mtrjar/assets';
 
 const readJson = p => { try { return JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { return null; } };
 
@@ -71,7 +71,7 @@ for (const f of fs.readdirSync(bsDir)) {
 }
 
 // registered block ids from XiamenObjects
-const objSrc = fs.readFileSync('D:/MC-MTR-JS/mtr-headlight/v1.20.1/src/main/java/dev/js/mtrheadlight/xiamen/XiamenObjects.java', 'utf8');
+const objSrc = fs.readFileSync('F:/MC-MTR-JS/mtr-headlight/v1.20.1/src/main/java/dev/js/mtrheadlight/xiamen/XiamenObjects.java', 'utf8');
 const ids = [...objSrc.matchAll(/new Identifier\("mtrlte",\s*"([a-z0-9_]+)"\)/g)].map(m => m[1]);
 const blockIds = [...new Set(ids.filter(i => !i.endsWith('_id') && i !== 'core'))];
 const bsNames = fs.readdirSync(bsDir).filter(f => f.endsWith('.json')).map(f => f.replace(/\.json$/, ''));

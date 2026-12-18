@@ -45,7 +45,7 @@ public final class FuzhouMachines {
          registered = true;
          block = (FuzhouMachineBlock)Reg.block(ID, new FuzhouMachineBlock(machineSettings()));
          item = (Item)Reg.item(ID, new BlockItem(block, new Properties()));
-         entityType = (BlockEntityType)Reg.blockEntityType(ID, FuzhouMachineBlockEntity::new, block);
+         entityType = (BlockEntityType)Reg.blockEntityType(ID, FuzhouMachineBlockEntity::new, new Block[]{block});
 
          try {
             Reg.tabEntries(RegionalTabs.FUZHOU_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> entries.method_45421(item));

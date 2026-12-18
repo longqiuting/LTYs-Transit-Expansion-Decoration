@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = 'D:/MC-MTR-JS/mtr-headlight';
+const ROOT = 'F:/MC-MTR-JS/mtr-headlight';
 const versions = ['v1.18.2', 'v1.19.2', 'v1.19.4'];
 const bsRel = 'src/main/resources/assets/mtrlte/blockstates';
 

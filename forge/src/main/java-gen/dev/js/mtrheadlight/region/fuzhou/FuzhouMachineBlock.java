@@ -99,9 +99,10 @@ public final class FuzhouMachineBlock extends BaseEntityBlock {
          CompoundTag nbtLted = itemStack.getTag();
          if (nbtLted != null && nbtLted.contains("MachineConfig")) {
             CompoundTag config = nbtLted.getCompound("MachineConfig");
-            machine.applyConfig(config.getInt("Mode"), config.getInt("Source"), config.getInt("Custom"), config.getInt("Line"), config.getString("Text"), config.getBoolean("Scroll"));
+            int displayMode = config.contains("DisplayMode") ? config.getInt("DisplayMode") : (config.getBoolean("Scroll") ? 1 : 0);
+            machine.applyConfig(config.getInt("Mode"), config.getInt("Source"), config.getInt("Custom"), config.getInt("Line"), config.contains("TextColor") ? config.getInt("TextColor") : machine.ledTextColor(), config.getString("Text"), displayMode, config.contains("Align") ? config.getInt("Align") : 1, config.contains("Fit") ? config.getInt("Fit") : 0);
          } else {
-            machine.applyConfig(FangsuTicketUi.loaded() ? 0 : 1, machine.colorSource(), machine.customColor(), machine.lineColor(), machine.ledText(), machine.ledScroll());
+            machine.applyConfig(FangsuTicketUi.loaded() ? 0 : 1, machine.colorSource(), machine.customColor(), machine.lineColor(), machine.ledTextColor(), machine.ledText(), machine.ledDisplayMode(), machine.ledAlign(), machine.ledFitMode());
          }
       }
    }
@@ -154,7 +155,8 @@ public final class FuzhouMachineBlock extends BaseEntityBlock {
             var10000 = 0;
          }
 
-         int mode = var10000;
+         int rawMode = var10000;
+         int mode = rawMode == 0 && !FangsuTicketUi.loaded() ? 1 : rawMode;
          if (mode == 2) {
             if (!world.isClientSide) {
                player.displayClientMessage(Component.translatable("message.mtrlte.ticket_machine.powered_off"), true);

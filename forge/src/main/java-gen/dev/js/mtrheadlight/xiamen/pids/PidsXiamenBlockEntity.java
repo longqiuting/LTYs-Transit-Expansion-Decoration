@@ -1,6 +1,7 @@
 package dev.js.mtrheadlight.xiamen.pids;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import mtr.data.IPIDS.TileEntityPIDS;
 import net.minecraft.core.BlockPos;
@@ -15,12 +16,6 @@ public class PidsXiamenBlockEntity extends TileEntityPIDS {
    private static final String AD_IMAGE_TAG = "xiamen_ad_image";
    private int advertisementIndex;
    private long[] adCategories;
-   /**
-    * 玩家单独挑的<b>一张</b>广告（{@code PidsXiamenAds.Ad#image()} 的 toString）；
-    * 空 = 不指定，按 {@link #adCategories} 播。
-    *
-    * <p>它和 {@link #adCategories} 互斥：勾分类会清掉这张，挑这张会清掉分类。
-    */
    private String adImage;
    private final PidsXiamenBlock.Kind kind;
 
@@ -67,30 +62,16 @@ public class PidsXiamenBlockEntity extends TileEntityPIDS {
       return value == null ? new long[0] : (long[])value.clone();
    }
 
-   public List<PidsXiamenAds.Ad> getAds() {
-      if (this.hasAdImage()) {
-         PidsXiamenAds.Ad ad = PidsXiamenAds.adWithImage(this.adImage);
-         if (ad != null) {
-            return java.util.Collections.singletonList(ad);
-         }
-      }
-
-      return PidsXiamenAds.adsFor(this.adCategories);
-   }
-
-   /** 这块屏是否被刷子单独配过广告（false = 吃默认分类 / 全局广告集）。 */
    public boolean hasOwnAdSelection() {
       long[] value = this.adCategories;
       return value != null && value.length > 0 || this.hasAdImage();
    }
 
-   /** 单独挑的那张广告；空串 = 没挑（按分类播）。 */
    public String getAdImage() {
       String value = this.adImage;
       return value == null ? "" : value;
    }
 
-   /** 单独挑一张广告（空 / null = 取消）；挑了单张就把分类清空（两者互斥）。 */
    public void setAdImage(String image) {
       String clean = normalizeImage(image);
       this.adImage = clean;
@@ -106,7 +87,6 @@ public class PidsXiamenBlockEntity extends TileEntityPIDS {
       return value != null && !value.isEmpty();
    }
 
-   /** 空 / 全空白 → null；否则截到 256 字符（和网络包的上限一致）。 */
    private static String normalizeImage(String image) {
       if (image == null) {
          return null;
@@ -118,6 +98,17 @@ public class PidsXiamenBlockEntity extends TileEntityPIDS {
             return trimmed.length() > 256 ? trimmed.substring(0, 256) : trimmed;
          }
       }
+   }
+
+   public List<PidsXiamenAds.Ad> getAds() {
+      if (this.hasAdImage()) {
+         PidsXiamenAds.Ad ad = PidsXiamenAds.adWithImage(this.adImage);
+         if (ad != null) {
+            return Collections.singletonList(ad);
+         }
+      }
+
+      return PidsXiamenAds.adsFor(this.adCategories);
    }
 
    public void setAdCategories(long[] ids) {

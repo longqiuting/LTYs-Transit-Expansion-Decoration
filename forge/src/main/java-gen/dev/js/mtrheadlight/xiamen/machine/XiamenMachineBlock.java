@@ -18,6 +18,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
@@ -151,6 +152,14 @@ public abstract class XiamenMachineBlock extends HorizontalDirectionalBlock {
       }
 
       world.setBlock(pos.above(), (BlockState)placed.setValue(HALF, DoubleBlockHalf.UPPER), 3);
+      if (nbt != null && nbt.contains("MachineConfig")) {
+         BlockEntity var13 = world.getBlockEntity(pos.above());
+         if (var13 instanceof XiamenTicketMachineBlockEntity) {
+            XiamenTicketMachineBlockEntity machine = (XiamenTicketMachineBlockEntity)var13;
+            machine.applyCopiedConfig(nbt.getCompound("MachineConfig"));
+         }
+      }
+
    }
 
    public boolean canSurvive(BlockState state, LevelReader world, BlockPos pos) {

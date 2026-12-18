@@ -52,4 +52,37 @@ public class MtrTicketMachineBlock extends XiamenTicketMachineBlock {
     protected String screenTitleKey() {
         return "screen.mtrlte.ticket_machine_mtr";
     }
+
+    /** 港铁售票机默认两句文案（白字宋体；| 分中英，[] 包句子）。 */
+    public static final String DEFAULT_SCREEN_TEXT =
+            "[售票/八達通增值|Tickets/Octopus Add Value]"
+            + "[可使用八達通、二維碼或感應式卡乘車|You can travel using Octopus,QR code or Contractless Bank Card]";
+
+    /** 新素材带 screen 分组：走 BER 画整机 + 屏幕文字。 */
+    @Override
+    public boolean hasLedScreen() {
+        return true;
+    }
+
+    @Override
+    public String defaultScreenText() {
+        return DEFAULT_SCREEN_TEXT;
+    }
+
+    @Override
+    public int defaultDisplayMode() {
+        return dev.js.mtrheadlight.machine.MachineConfig.DISPLAY_FANCY;
+    }
+
+    @Override
+    public int defaultTextColor() {
+        return 0xFFFFFF;
+    }
+
+    @Override
+    public net.minecraft.block.entity.BlockEntity createBlockEntity(
+            final net.minecraft.util.math.BlockPos pos,
+            final net.minecraft.block.BlockState state) {
+        return new MtrTicketMachineBlockEntity(pos, state);
+    }
 }

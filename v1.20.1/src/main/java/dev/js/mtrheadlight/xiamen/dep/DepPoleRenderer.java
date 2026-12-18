@@ -6,12 +6,14 @@ import dev.js.mtrheadlight.rawmodel.RawMesh;
 import dev.js.mtrheadlight.rawmodel.RawModelJson;
 import dev.js.mtrheadlight.rawmodel.RawModelRenderer;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.HorizontalFacingBlock;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.block.entity.BlockEntityRenderer;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.world.World;
@@ -72,18 +74,47 @@ public class DepPoleRenderer implements BlockEntityRenderer<DepPoleBlockEntity> 
         final Direction facing = state.contains(DepPoleBlock.FACING)
                 ? state.get(DepPoleBlock.FACING) : Direction.NORTH;
         final int degrees = DepPoleBlock.blockRotation(facing);
-        if (degrees != 0) {
-            matrices.push();
-            matrices.translate(0.5F, 0.0F, 0.5F);
-            matrices.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(degrees));
-            matrices.translate(-0.5F, 0.0F, -0.5F);
-        }
+        final Direction depFacing = findDepBelow(world, entity.getPos());
+        matrices.push();
         try {
+            if (depFacing != null) {
+                // 下方是挂顶 DEP：整根挂杆套用与 DepOnRoofRenderer.drawModel 完全相同的变换
+                // （本体 facing + 绕模型偏转中心的 +90° 补偿），杆身必然与本体伸出的那截重合。
+                final double pivotX = DepOnRoofBlock.MODEL_PIVOT_X / 16.0D;
+                final double pivotZ = DepOnRoofBlock.MODEL_PIVOT_Z / 16.0D;
+                matrices.translate(0.5D, 0.0D, 0.5D);
+                matrices.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(DepOnRoofBlock.blockRotation(depFacing)));
+                matrices.translate(-0.5D, 0.0D, -0.5D);
+                matrices.translate(pivotX, 0.0D, pivotZ);
+                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(DepOnRoofRenderer.MODEL_YAW_FIX_DEGREES));
+                matrices.translate(-pivotX, 0.0D, -pivotZ);
+            } else if (degrees != 0) {
+                matrices.translate(0.5F, 0.0F, 0.5F);
+                matrices.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(degrees));
+                matrices.translate(-0.5F, 0.0F, -0.5F);
+            }
             RawModelRenderer.render(matrices, consumer, mesh, light, overlay);
         } finally {
-            if (degrees != 0) {
-                matrices.pop();
-            }
+            matrices.pop();
         }
+    }
+
+    // ------------------------------------------------------------------ 与本体吊杆对齐
+
+    /** 沿下方的挂杆链找到最近的挂顶 DEP 本体，返回它的 facing；没有就返回 null。 */
+    private static Direction findDepBelow(final World world, final BlockPos pos) {
+        BlockPos below = pos.down();
+        for (int i = 0; i < 32; i++) {
+            final BlockState belowState = world.getBlockState(below);
+            if (belowState.getBlock() instanceof DepOnRoofBlock) {
+                return belowState.getOrEmpty(HorizontalFacingBlock.FACING).orElse(Direction.NORTH);
+            }
+            if (belowState.getBlock() instanceof DepPoleBlock) {
+                below = below.down();
+                continue;
+            }
+            break;
+        }
+        return null;
     }
 }

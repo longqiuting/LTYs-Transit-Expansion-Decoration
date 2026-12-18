@@ -286,7 +286,7 @@ public class ChargerBlock extends HorizontalFacingBlock implements BlockEntityPr
                                     final ItemStack held) {
         if (PowerBankItem.isDamaged(held)) {
             player.sendMessage(Text.translatable("message.mtrlte.charger.damaged_not_returnable")
-                    .formatted(Formatting.RED), true);
+                    .formatted(Formatting.RED), false);
             return;
         }
         if (!PowerBankItem.isRented(held)) {
@@ -297,10 +297,10 @@ public class ChargerBlock extends HorizontalFacingBlock implements BlockEntityPr
         if (PowerBankItem.isOverdueSettled(held)) {
             player.sendMessage(Text.translatable("message.mtrlte.charger.overdue_again",
                     PowerBankItem.heldHours(held, System.currentTimeMillis()),
-                    PowerBankItem.OVERDUE_FEE).formatted(Formatting.RED), false);
+                    PowerBankItem.buyoutFee()).formatted(Formatting.RED), false);
             return;
         }
-        final int fee = PowerBankItem.OVERDUE_FEE;
+        final int fee = PowerBankItem.buyoutFee();
         final int before = MtrBalance.get(world, player);
         if (before < fee) {
             player.sendMessage(Text.translatable("message.mtrlte.charger.buyout_no_money",
@@ -339,9 +339,9 @@ public class ChargerBlock extends HorizontalFacingBlock implements BlockEntityPr
         player.sendMessage(Text.translatable("message.mtrlte.charger.rented"), true);
         // 计费规则只在这里说一次，而且走聊天栏（false）；不进物品 tooltip。
         player.sendMessage(Text.translatable("message.mtrlte.charger.rule",
-                PowerBankItem.GRACE_MINUTES, PowerBankItem.PERIOD_MINUTES, PowerBankItem.FEE_PER_PERIOD,
-                PowerBankItem.MAX_PERIODS, PowerBankItem.MAX_FEE,
-                PowerBankItem.OVERDUE_HOURS, PowerBankItem.OVERDUE_FEE), false);
+                PowerBankItem.GRACE_MINUTES, PowerBankItem.PERIOD_MINUTES, PowerBankItem.feePerPeriod(),
+                PowerBankItem.MAX_PERIODS, PowerBankItem.maxFee(),
+                PowerBankItem.OVERDUE_HOURS, PowerBankItem.buyoutFee()), false);
     }
 
     /**
@@ -358,7 +358,7 @@ public class ChargerBlock extends HorizontalFacingBlock implements BlockEntityPr
         if (PowerBankItem.isDamaged(held)) {
             // 投掷过的充电宝已经判定「损坏」并按买断价扣过款了 —— 机器永久拒收，也不能再计费。
             player.sendMessage(Text.translatable("message.mtrlte.charger.damaged_not_returnable")
-                    .formatted(Formatting.RED), true);
+                    .formatted(Formatting.RED), false);
             return;
         }
         if (!PowerBankItem.isRented(held)) {
@@ -400,21 +400,21 @@ public class ChargerBlock extends HorizontalFacingBlock implements BlockEntityPr
         if (PowerBankItem.isOverdueSettled(held)) {
             // 罚款已结算过：只重复提示，一分不扣、物品不动。
             player.sendMessage(Text.translatable("message.mtrlte.charger.overdue_again",
-                    hours, PowerBankItem.OVERDUE_FEE).formatted(Formatting.RED), false);
+                    hours, PowerBankItem.buyoutFee()).formatted(Formatting.RED), false);
             return;
         }
         // 第一次超时：扣买断价 → 扣成功才盖 NBT 章（盖了就不会再扣），物品留着。
         final int before = MtrBalance.get(world, player);
-        final int after = MtrBalance.add(world, player, -PowerBankItem.OVERDUE_FEE);
-        if (after != before - PowerBankItem.OVERDUE_FEE) {
+        final int after = MtrBalance.add(world, player, -PowerBankItem.buyoutFee());
+        if (after != before - PowerBankItem.buyoutFee()) {
             // 写不进去（MTR 记分板缺失等）：不盖章，下次右键再试，避免「没收钱却记成已结算」。
             player.sendMessage(Text.translatable("message.mtrlte.charger.overdue_failed",
-                    hours, PowerBankItem.OVERDUE_FEE).formatted(Formatting.RED), false);
+                    hours, PowerBankItem.buyoutFee()).formatted(Formatting.RED), false);
             return;
         }
         PowerBankItem.markOverdueSettled(held);
         player.sendMessage(Text.translatable("message.mtrlte.charger.overdue",
-                hours, PowerBankItem.OVERDUE_FEE, after).formatted(Formatting.RED), false);
+                hours, PowerBankItem.buyoutFee(), after).formatted(Formatting.RED), false);
     }
 
     /**

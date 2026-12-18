@@ -40,7 +40,26 @@ public final class LtedDashboardItem extends Item {
     public TypedActionResult<ItemStack> use(final World world, final PlayerEntity user, final Hand hand) {
         final ItemStack stack = user.getStackInHand(hand);
         if (!world.isClient) {
+            // 服务端校验：显示屏/时钟/通用设备可编辑玩家（默认 OP 4；单人/局域网放行）。
+            if (user instanceof net.minecraft.server.network.ServerPlayerEntity serverPlayer
+                    && world.getServer() != null
+                    && !dev.js.mtrheadlight.dashboard.DashboardRules.canEdit(world.getServer(), serverPlayer)) {
+                serverPlayer.sendMessage(Text.translatable("message.mtrlte.dashboard.denied"), false);
+                return TypedActionResult.fail(stack);
+            }
             return TypedActionResult.pass(stack);
+        }
+        // 客户端本地按快照 + 本地 OP 等级先拦一道（反射调用，保持本类对客户端类零硬依赖）。
+        boolean allowed = true;
+        try {
+            allowed = Boolean.TRUE.equals(Class.forName("dev.js.mtrheadlight.dashboard.DashboardClientGate")
+                    .getMethod("canOpen").invoke(null));
+        } catch (final Throwable ignored) {
+            // 判定失败就交给服务端那条路。
+        }
+        if (!allowed) {
+            user.sendMessage(Text.translatable("message.mtrlte.dashboard.denied"), false);
+            return TypedActionResult.fail(stack);
         }
         open();
         return TypedActionResult.success(stack);
@@ -67,6 +86,5 @@ public final class LtedDashboardItem extends Item {
     public void appendTooltip(final ItemStack stack, final World world,
                               final List<Text> tooltip, final TooltipContext context) {
         tooltip.add(Text.translatable("tooltip.mtrlte.lted_dashboard.hint").formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable("tooltip.mtrlte.lted_dashboard.client_only").formatted(Formatting.DARK_GRAY));
     }
 }

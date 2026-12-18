@@ -151,7 +151,7 @@ com/fangsu/scripting/MinecraftClientUtil.class     # 只有它自己（定义处
 
 ```
 JAVA_HOME="C:/Program Files/Java/jdk-21.0.10"
-/d/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle build --offline     # 在 v1.20.1/
+/f/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle build --offline     # 在 v1.20.1/
 BUILD SUCCESSFUL
 ```
 
@@ -163,7 +163,7 @@ BUILD SUCCESSFUL
 同一份 jar 已拷到：
 
 * `C:/Users/AD/Desktop/lte-1.0.0+1.20.1.jar`
-* `C:/Users/AD/Desktop/PCL/.minecraft/versions/1.20.1-Fabric 0.19.3/mods/lte-1.0.0+1.20.1.jar`
+* `E:/PCL/.minecraft/versions/1.20.1-Fabric 0.19.3/mods/lte-1.0.0+1.20.1.jar`
 
 两处 md5 与 build 输出一致（拷前确认没有 Minecraft 进程，只有 Gradle daemon 与 PCL 启动器；未启动游戏）。
 

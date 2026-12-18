@@ -140,7 +140,7 @@
    71: 找不到符号 src:net.minecraft.sound.SoundEvent.of(new net.minecraft.util.Identifier("mtrlte", "ticket_processor_entry")), sym=方法 of(Identifier) at=类 SoundEvent
 
 ## pids/PidsXiamenAds.java  (2)
-   336: 找不到符号 src:state = client.getResourceManager().getResource(ad.image()).isPresent() sym=方法 isPresent() at=接口 Resource src:D:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\xiamen\pids\PidsXiamenAdsScreen.java:218: 错误: 无法将类 PackScreen中的构造器 PackScreen应用到给定类型;   <<<
+   336: 找不到符号 src:state = client.getResourceManager().getResource(ad.image()).isPresent() sym=方法 isPresent() at=接口 Resource src:F:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\xiamen\pids\PidsXiamenAdsScreen.java:218: 错误: 无法将类 PackScreen中的构造器 PackScreen应用到给定类型;   <<<
    336: 找不到符号 src:state = client.getResourceManager().getResource(ad.image()).isPresent() sym=方法 isPresent() at=接口 Resource   <<<
 
 ## pids/PidsXiamenAdsScreen.java  (2)
@@ -148,7 +148,7 @@
    218: 无法将类 PackScreen中的构造器 PackScreen应用到给定类型; src:client.setScreen(new PackScreen(client.getResourcePackManager(),
 
 ## pids/PidsXiamenNet.java  (2)
-   134: 找不到符号 src:final World world = player.getServerWorld(); sym=方法 getServerWorld() at=类型为ServerPlayerEntity的变量 player src:D:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\xiamen\pids\PidsXiamenText.java:149: 错误: 对于draw(String,float,float,int,boolean,Matrix4f,VertexConsumerProvider,TextLayerType,int,int), 找不到合适的方法   <<<
+   134: 找不到符号 src:final World world = player.getServerWorld(); sym=方法 getServerWorld() at=类型为ServerPlayerEntity的变量 player src:F:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\xiamen\pids\PidsXiamenText.java:149: 错误: 对于draw(String,float,float,int,boolean,Matrix4f,VertexConsumerProvider,TextLayerType,int,int), 找不到合适的方法   <<<
    134: 找不到符号 src:final World world = player.getServerWorld(); sym=方法 getServerWorld() at=类型为ServerPlayerEntity的变量 player   <<<
 
 ## ticket/XiamenTicketGates.java  (2)

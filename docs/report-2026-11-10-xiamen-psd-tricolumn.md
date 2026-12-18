@@ -2,7 +2,7 @@
 
 日期：2026-11-10 · 目标版本：1.20.1 · 未提交 git · 取代 `report-2026-11-10-xiamen-psd-door.md`
 
-反编译来源：`D:\MC-MTR-JS\temp\mtrjar`（MTR 3.6.4.2 解包）+ `javap -p -c`。
+反编译来源：`F:\MC-MTR-JS\temp\mtrjar`（MTR 3.6.4.2 解包）+ `javap -p -c`。
 工具：`C:\Program Files\Java\jdk-21.0.10\bin\javap`。
 
 ---

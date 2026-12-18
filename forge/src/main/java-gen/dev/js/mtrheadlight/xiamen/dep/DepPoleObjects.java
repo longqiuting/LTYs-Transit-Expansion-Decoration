@@ -44,7 +44,7 @@ public final class DepPoleObjects {
          registered = true;
          block = (DepPoleBlock)Reg.block(IDENTIFIER, new DepPoleBlock());
          item = (Item)Reg.item(IDENTIFIER, new BlockItem(block, new Properties()));
-         entityType = (BlockEntityType)Reg.blockEntityType(IDENTIFIER, DepPoleBlockEntity::new, block);
+         entityType = (BlockEntityType)Reg.blockEntityType(IDENTIFIER, DepPoleBlockEntity::new, new Block[]{block});
 
          try {
             Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> entries.method_45421(item));

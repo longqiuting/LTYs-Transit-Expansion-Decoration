@@ -1,0 +1,7 @@
+{
+  "credit": "Empty model for BER-rendered 45° rope_fence states",
+  "textures": {
+    "particle": "mtrlte:block/rope_fence"
+  },
+  "elements": []
+}

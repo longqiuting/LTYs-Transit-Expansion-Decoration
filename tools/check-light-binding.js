@@ -21,7 +21,7 @@ const path = require('path');
 const cp = require('child_process');
 
 const RP = process.argv[2]
-    || 'C:/Users/AD/Desktop/PCL/.minecraft/versions/1.20.1-Fabric 0.19.3/resourcepacks';
+    || 'E:/PCL/.minecraft/versions/1.20.1-Fabric 0.19.3/resourcepacks';
 const TMP = path.join(os.tmpdir(), 'lte-light-binding');
 
 // --- rules copied from VehicleLights.java ------------------------------------------------

@@ -11,7 +11,7 @@
    2173: 找不到符号 src:button.getX() + button.getWidth() + 1, button.getY() + button.getHeight() + 1, sym=方法 getX() at=类型为ButtonWidget的变量 button   <<<
    2173: 找不到符号 src:button.getX() + button.getWidth() + 1, button.getY() + button.getHeight() + 1, sym=方法 getY() at=类型为ButtonWidget的变量 button   <<<
    1004: 找不到符号 src:this.clearAndInit(); sym=方法 clearAndInit()
-   768: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制 src:this.searchBox.setFocused(false); src:D:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\BeamVehicleScreen.java:178: 错误: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制 src:this.searchField.setFocused(true);   <<<
+   768: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制 src:this.searchBox.setFocused(false); src:F:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\BeamVehicleScreen.java:178: 错误: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制 src:this.searchField.setFocused(true);   <<<
    2170: 找不到符号 src:context.fill(button.getX() - 1, button.getY() - 1, sym=方法 getX() at=类型为ButtonWidget的变量 button
    2170: 找不到符号 src:context.fill(button.getX() - 1, button.getY() - 1, sym=方法 getY() at=类型为ButtonWidget的变量 button
    2171: 找不到符号 src:button.getX() + button.getWidth() + 1, button.getY(), 0xFFFFFFFF); sym=方法 getX() at=类型为ButtonWidget的变量 button
@@ -58,7 +58,7 @@
    301: 对于add(ApgDoor), 找不到合适的方法 src:entries.add(set.apgDoor);
    302: 对于add(ApgGlass), 找不到合适的方法 src:entries.add(set.apgGlass);
    303: 对于add(ApgEnd), 找不到合适的方法 src:entries.add(set.apgEnd);
-   385: 找不到符号 src:return Registry.ITEM_GROUP.get(CORE_TAB_ID); sym=变量 ITEM_GROUP at=类 Registry src:D:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\BeamEditor3DScreen.java:768: 错误: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制   <<<
+   385: 找不到符号 src:return Registry.ITEM_GROUP.get(CORE_TAB_ID); sym=变量 ITEM_GROUP at=类 Registry src:F:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\BeamEditor3DScreen.java:768: 错误: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制   <<<
    371: 找不到符号 src:final XiamenLogoBlock block = new XiamenLogoBlock(AbstractBlock.Settings.create() sym=方法 create() at=类 Settings
 
 ## sss/ScatterPass.java  (12)
@@ -132,9 +132,9 @@
    147: 找不到符号 src:if (world.getBlockState(offsetPos.up(y)).isReplaceable()) { sym=方法 isReplaceable() at=类 BlockState
 
 ## mtrheadlight/BeamVehicleScreen.java  (4)
-   169: 找不到符号 src:this.searchField.setPlaceholder(tr("beam.search")); sym=方法 setPlaceholder(MutableText) at=类型为TextFieldWidget的变量 searchField src:D:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\BeamVehicleScreen.java:178: 错误: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制   <<<
+   169: 找不到符号 src:this.searchField.setPlaceholder(tr("beam.search")); sym=方法 setPlaceholder(MutableText) at=类型为TextFieldWidget的变量 searchField src:F:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\BeamVehicleScreen.java:178: 错误: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制   <<<
    178: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制 src:this.searchField.setFocused(true);   <<<
-   178: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制 src:this.searchField.setFocused(true); src:D:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\SidingScreen.java:330: 错误: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制 src:this.searchField.setFocused(true);   <<<
+   178: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制 src:this.searchField.setFocused(true); src:F:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\SidingScreen.java:330: 错误: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制 src:this.searchField.setFocused(true);   <<<
    169: 找不到符号 src:this.searchField.setPlaceholder(tr("beam.search")); sym=方法 setPlaceholder(MutableText) at=类型为TextFieldWidget的变量 searchField   <<<
 
 ## mtrheadlight/CategoryScreen.java  (4)
@@ -168,7 +168,7 @@
    698: 找不到符号 src:if (world.isAir(BlockPos.ofFloored(x, probe, z))) { sym=方法 ofFloored(double,double,double) at=类 BlockPos
 
 ## mtrheadlight/SidingScreen.java  (4)
-   318: 找不到符号 src:this.searchField.setPlaceholder(tr("sidings.search")); sym=方法 setPlaceholder(MutableText) at=类型为TextFieldWidget的变量 searchField src:D:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\SidingScreen.java:330: 错误: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制   <<<
+   318: 找不到符号 src:this.searchField.setPlaceholder(tr("sidings.search")); sym=方法 setPlaceholder(MutableText) at=类型为TextFieldWidget的变量 searchField src:F:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\SidingScreen.java:330: 错误: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制   <<<
    330: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制 src:this.searchField.setFocused(true);   <<<
    330: setFocused(boolean) 在 ClickableWidget 中是 protected 访问控制 src:this.searchField.setFocused(true);
    318: 找不到符号 src:this.searchField.setPlaceholder(tr("sidings.search")); sym=方法 setPlaceholder(MutableText) at=类型为TextFieldWidget的变量 searchField   <<<
@@ -204,7 +204,7 @@
    595: 找不到符号 src:final EyecandyBlock block = new EyecandyBlock(AbstractBlock.Settings.create() sym=方法 create() at=类 Settings
 
 ## pids/PidsXiamenAdsScreen.java  (4)
-   197: 找不到符号 src:this.clearAndInit(); sym=方法 clearAndInit() src:D:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\xiamen\pids\PidsXiamenAdsScreen.java:217: 错误: 无法将类 PackScreen中的构造器 PackScreen应用到给定类型; src:client.setScreen(new PackScreen(client.getResourcePackManager(),   <<<
+   197: 找不到符号 src:this.clearAndInit(); sym=方法 clearAndInit() src:F:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\xiamen\pids\PidsXiamenAdsScreen.java:217: 错误: 无法将类 PackScreen中的构造器 PackScreen应用到给定类型; src:client.setScreen(new PackScreen(client.getResourcePackManager(),   <<<
    217: 无法将类 PackScreen中的构造器 PackScreen应用到给定类型; src:client.setScreen(new PackScreen(client.getResourcePackManager(),   <<<
    217: 无法将类 PackScreen中的构造器 PackScreen应用到给定类型; src:client.setScreen(new PackScreen(client.getResourcePackManager(),
    197: 找不到符号 src:this.clearAndInit(); sym=方法 clearAndInit()   <<<
@@ -229,7 +229,7 @@
 
 ## ticket/XiamenTicketGateSounds.java  (4)
    55: 找不到符号 src:CRT_TICKET = Registry.register(Registry.SOUND_EVENT, CRT_TICKET_ID, SoundEvent.of(CRT_TICKET_ID)); sym=方法 of(Identifier) at=类 SoundEvent   <<<
-   57: 找不到符号 src:SoundEvent.of(CRT_TICKET_ERROR_ID)); sym=方法 of(Identifier) at=类 SoundEvent src:D:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\xiamen\XiamenObjects.java:295: 错误: 对于add(XiamenLogoBlock), 找不到合适的方法   <<<
+   57: 找不到符号 src:SoundEvent.of(CRT_TICKET_ERROR_ID)); sym=方法 of(Identifier) at=类 SoundEvent src:F:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\xiamen\XiamenObjects.java:295: 错误: 对于add(XiamenLogoBlock), 找不到合适的方法   <<<
    55: 找不到符号 src:CRT_TICKET = Registry.register(Registry.SOUND_EVENT, CRT_TICKET_ID, SoundEvent.of(CRT_TICKET_ID)); sym=方法 of(Identifier) at=类 SoundEvent
    57: 找不到符号 src:SoundEvent.of(CRT_TICKET_ERROR_ID)); sym=方法 of(Identifier) at=类 SoundEvent   <<<
 
@@ -366,7 +366,7 @@
    134: 找不到符号 src:final World world = player.getServerWorld(); sym=方法 getServerWorld() at=类型为ServerPlayerEntity的变量 player
 
 ## pids/PidsXiamenObjects.java  (2)
-   109: 找不到符号 src:new PidsXiamenPoleBlock(AbstractBlock.Settings.create().strength(1.0F))); sym=方法 create() at=类 Settings src:D:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\xiamen\pids\PidsXiamenText.java:149: 错误: 对于draw(String,float,float,int,boolean,Matrix4f,VertexConsumerProvider,TextLayerType,int,int), 找不到合适的方法   <<<
+   109: 找不到符号 src:new PidsXiamenPoleBlock(AbstractBlock.Settings.create().strength(1.0F))); sym=方法 create() at=类 Settings src:F:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\xiamen\pids\PidsXiamenText.java:149: 错误: 对于draw(String,float,float,int,boolean,Matrix4f,VertexConsumerProvider,TextLayerType,int,int), 找不到合适的方法   <<<
    109: 找不到符号 src:new PidsXiamenPoleBlock(AbstractBlock.Settings.create().strength(1.0F))); sym=方法 create() at=类 Settings   <<<
 
 ## pids/PidsXiamenSettingsScreen.java  (2)

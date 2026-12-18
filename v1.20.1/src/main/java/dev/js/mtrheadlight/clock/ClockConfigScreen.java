@@ -43,7 +43,7 @@ import java.util.function.IntSupplier;
  *   第 12–14 行：六个颜色（钟面 / 时针 / 分针 / 秒针 / 中心轴 / 刻度）
  *   第 15 行 ：音效搜索 + 试听
  *   第 16–17 行：音效列表（可滚动、点一下就是选中）
- *   底部    ：全部复原 / 完成 / 取消
+ *   底部    ：全部复原 / 取消（ESC = 原「完成」：保存并关）
  * </pre>
  * 全局模式下所有行整体下移一行，第 0 行是「全局启用：开 / 关」。
  *
@@ -78,7 +78,7 @@ import java.util.function.IntSupplier;
  * <h2>音效列表</h2>
  * <p>来源是 {@code Registries.SOUND_EVENT}（原版 + 所有模组的音效，客户端已同步），
  * 搜索框按 id 过滤。默认 {@code minecraft:block.bell.use}。点列表里的一行就是选中它；
- * 在搜索框里直接敲一个<b>注册表里存在</b>的 id 再点完成也算（{@link #saveAndClose} 会校验）。
+ * 在搜索框里直接敲一个<b>注册表里存在</b>的 id 再按 ESC（{@link #close()}）也算（会校验）。
  *
  * <h2>颜色</h2>
  * <p>复用 {@link ColorPickerScreen}：点颜色按钮 → 选色板 / 直接输 {@code #RRGGBB} → 完成后
@@ -167,6 +167,10 @@ public final class ClockConfigScreen extends Screen {
     private int rowCount;
     /** 音效列表滚动量（像素）。 */
     private int soundScroll;
+    /** 是否正在拖右侧滚动条。 */
+    private boolean draggingScrollBar;
+    /** 按下时鼠标到滑块顶部的偏移；「点轨道空白」时为 -1（居中跳过去）。 */
+    private int scrollGrab = -1;
 
     private ButtonWidget sourceButton;
     private ButtonWidget glowButton;
@@ -449,26 +453,22 @@ public final class ClockConfigScreen extends Screen {
             }
         });
 
-        // ---- 底部：全部复原 / 完成 / 取消 -------------------------------
-        // 这三颗钉在面板底部（bodyBottom 之下），是**固定栏**：不随内容滚动。
+        // ---- 底部：全部复原 / 取消（ESC = 原「完成」） ----------------------
+        // 这两颗钉在面板底部（bodyBottom 之下），是**固定栏**：不随内容滚动。
         // 注意 render() 会在滚动裁剪之外把它们再画一遍 —— 少了那一步就是「按钮被裁掉、点不到」。
         this.footerButtons.clear();
         final int by = this.panelY + this.panelH - 24;
         final int right0 = this.panelX + this.panelW - PAD;
         final int bw = Math.max(56, Math.min(80, (this.contentW - 100) / 2));
-        final ButtonWidget done = ButtonWidget.builder(Text.translatable("btn.done"), b -> this.saveAndClose())
+        final ButtonWidget cancel = ButtonWidget.builder(Text.translatable("btn.cancel"), b -> this.cancelAndClose())
                 .dimensions(right0 - bw, by, bw, 20).build();
-        final ButtonWidget cancel = ButtonWidget.builder(Text.translatable("btn.cancel"), b -> this.close())
-                .dimensions(right0 - 2 * bw - GAP, by, bw, 20).build();
         final ButtonWidget resetAll = ButtonWidget.builder(Text.translatable("btn.resetAll"), b -> this.resetAll())
-                .dimensions(this.panelX + PAD, by, Math.max(70, this.contentW - 2 * bw - 3 * GAP), 20)
+                .dimensions(this.panelX + PAD, by, Math.max(70, this.contentW - bw - 2 * GAP), 20)
                 .build();
-        this.addDrawableChild(done);
         this.addDrawableChild(cancel);
         this.addDrawableChild(resetAll);
         this.footerButtons.add(resetAll);
         this.footerButtons.add(cancel);
-        this.footerButtons.add(done);
 
         this.refreshSounds();
     }
@@ -755,7 +755,11 @@ public final class ClockConfigScreen extends Screen {
 
     // ------------------------------------------------------------------ 保存 / 试听
 
-    private void saveAndClose() {
+    /**
+     * ESC（{@code Screen.keyPressed} → 这里）= 原来「完成」：把配置发回服务端再关。
+     */
+    @Override
+    public void close() {
         this.acceptTypedSound();
         this.cfg.clamp();
         if (this.global) {
@@ -764,7 +768,12 @@ public final class ClockConfigScreen extends Screen {
         } else if (this.pos != null) {
             ClockClient.sendSave(this.pos, this.cfg);
         }
-        this.close();
+        super.close();
+    }
+
+    /** 「取消」：什么都不发，直接关。 */
+    private void cancelAndClose() {
+        super.close();
     }
 
     /** 「试听」：先落一次配置再放音 —— 不然听到的还是改之前的那个音效。 */
@@ -785,12 +794,11 @@ public final class ClockConfigScreen extends Screen {
 
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
-        context.drawTexture(OPTIONS_BACKGROUND, 0, 0, 0, 0, this.width, this.height, 32, 32);
-        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xD0101010);
+        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xC0101010);
 
         context.fill(this.panelX, this.panelY, this.panelX + this.panelW,
-                this.panelY + this.panelH, 0xE0141414);
-        context.drawBorder(this.panelX, this.panelY, this.panelW, this.panelH, 0xFF6E6E6E);
+                this.panelY + this.panelH, 0xE0121212);
+        context.drawBorder(this.panelX, this.panelY, this.panelW, this.panelH, 0xFF666666);
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2,
                 this.panelY + 8, 0xFFFFFF);
 
@@ -828,11 +836,11 @@ public final class ClockConfigScreen extends Screen {
                             final float delta) {
         final int top = this.panelY + this.panelH - FOOTER_H;
         final int bottom = this.panelY + this.panelH;
-        context.fill(this.panelX + 1, top, this.panelX + this.panelW - 1, bottom - 1, 0xF0141414);
+        context.fill(this.panelX + 1, top, this.panelX + this.panelW - 1, bottom - 1, 0xF0121212);
         // 底部提示：当前选中的报时音效
         context.drawCenteredTextWithShadow(this.textRenderer,
                 Text.translatable("screen.mtrlte.clock.sound.current", this.cfg.chimeSound),
-                this.width / 2, top + 4, 0xB0B0B0);
+                this.width / 2, top + 4, 0xFFAAAAAA);
         for (final ButtonWidget button : this.footerButtons) {
             button.render(context, mouseX, mouseY, delta);
         }
@@ -844,17 +852,40 @@ public final class ClockConfigScreen extends Screen {
         if (max <= 0) {
             return;
         }
-        final int x = this.panelX + this.panelW - PAD + 3;
+        final int x = this.panelX + this.panelW - 8;
         final int top = this.rowsTop;
         final int h = this.bodyBottom - this.rowsTop;
         if (h <= 0) {
             return;
         }
         final int total = this.rowCount;
-        final int barH = Math.max(12, h * this.visibleRows() / total);
+        final int barH = this.scrollThumbH();
         final int barY = top + (h - barH) * this.scrollRows / max;
-        context.fill(x, top, x + 2, top + h, 0x40FFFFFF);
-        context.fill(x, barY, x + 2, barY + barH, 0xFFBFBFBF);
+        context.fill(x, top, x + 5, top + h, 0x40FFFFFF);
+        context.fill(x, barY, x + 5, barY + barH, 0xFFBFBFBF);
+    }
+
+    private int scrollThumbH() {
+        final int h = this.bodyBottom - this.rowsTop;
+        return Math.max(12, (int) ((long) h * this.visibleRows() / Math.max(1, this.rowCount)));
+    }
+
+    private boolean hitScrollBar(final double mx, final double my) {
+        final int x = this.panelX + this.panelW - 8;
+        return this.maxScrollRows() > 0 && mx >= x - 2 && mx < x + 7
+                && my >= this.rowsTop && my < this.bodyBottom;
+    }
+
+    private void applyScrollFromMouse(final double my, final int grab) {
+        final int h = this.bodyBottom - this.rowsTop;
+        final int thumb = this.scrollThumbH();
+        final int track = Math.max(1, h - thumb);
+        final double py = grab < 0 ? my - this.rowsTop - thumb / 2.0 : my - grab - this.rowsTop;
+        final int r = (int) Math.round(Math.max(0, Math.min(track, py)) * this.maxScrollRows() / (double) track);
+        if (r != this.scrollRows) {
+            this.scrollRows = clamp(r, 0, this.maxScrollRows());
+            this.requestRebuild();
+        }
     }
 
     /** 音效列表的顶 y（第 16 行）—— 只在视口里才画。 */
@@ -894,7 +925,7 @@ public final class ClockConfigScreen extends Screen {
                     context.fill(x, ry, x + 2, ry + rh, 0xFF38C24E);
                 }
                 context.drawTextWithShadow(this.textRenderer, Text.literal(id.toString()),
-                        x + 6, ry + (rh - 8) / 2, selected ? 0xFFFFFF : 0xBFBFBF);
+                        x + 6, ry + (rh - 8) / 2, selected ? 0xFFFFFF : 0xFFAAAAAA);
             }
             ry += rh;
         }
@@ -903,7 +934,7 @@ public final class ClockConfigScreen extends Screen {
         if (this.viewSounds.isEmpty()) {
             context.drawCenteredTextWithShadow(this.textRenderer,
                     Text.translatable("screen.mtrlte.clock.sound.empty"), x + w / 2,
-                    y + h / 2 - 4, 0x909090);
+                    y + h / 2 - 4, 0xFFAAAAAA);
         }
     }
 
@@ -911,6 +942,15 @@ public final class ClockConfigScreen extends Screen {
 
     @Override
     public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
+        if (button == 0 && this.hitScrollBar(mouseX, mouseY)) {
+            final int h = this.bodyBottom - this.rowsTop;
+            final int thumb = this.scrollThumbH();
+            final int thumbY = this.rowsTop + (h - thumb) * this.scrollRows / Math.max(1, this.maxScrollRows());
+            this.scrollGrab = (mouseY >= thumbY && mouseY < thumbY + thumb) ? (int) (mouseY - thumbY) : -1;
+            this.draggingScrollBar = true;
+            this.applyScrollFromMouse(mouseY, this.scrollGrab);
+            return true;
+        }
         if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
@@ -936,6 +976,24 @@ public final class ClockConfigScreen extends Screen {
     }
 
     @Override
+    public boolean mouseDragged(final double mouseX, final double mouseY, final int button, final double deltaX, final double deltaY) {
+        if (this.draggingScrollBar) {
+            this.applyScrollFromMouse(mouseY, this.scrollGrab);
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+    }
+
+    @Override
+    public boolean mouseReleased(final double mouseX, final double mouseY, final int button) {
+        if (this.draggingScrollBar) {
+            this.draggingScrollBar = false;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
     public boolean mouseScrolled(final double mouseX, final double mouseY, final double amount) {
         final int max = this.maxSoundScroll();
         final int x = this.panelX + PAD;
@@ -950,7 +1008,7 @@ public final class ClockConfigScreen extends Screen {
         if (this.maxScrollRows() > 0 && mouseX >= this.panelX && mouseX < this.panelX + this.panelW
                 && mouseY >= this.bodyTop && mouseY < this.bodyBottom) {
             final int before = this.scrollRows;
-            final int step = amount > 0 ? 1 : -1;
+            final int step = amount > 0 ? -1 : 1;
             this.scrollRows = clamp(this.scrollRows + step, 0, this.maxScrollRows());
             if (this.scrollRows != before) {
                 this.requestRebuild();

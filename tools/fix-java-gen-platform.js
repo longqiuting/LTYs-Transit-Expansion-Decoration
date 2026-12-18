@@ -192,11 +192,27 @@ const IMPORT_RULES = [
   ['import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;', null],
   ['import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;', null],
   ['import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;', null],
+  ['import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;', `import ${PLATFORM}Colors;`],
+  ['import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;', null],
   ['import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;', null],
   ['import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;', null],
   ['import net.fabricmc.fabric.api.resource.ResourceManagerHelper;', null],
   ['import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;', null],
   ['import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;', null],
+  // 新功能用到的 Fabric 事件（Forge 侧 shim：Ticks / ServerEvents / Hud）
+  ['import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;', null],
+  ['import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;', null],
+  ['import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;', null],
+  ['import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;', null],
+  ['import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;', null],
+  ['import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;', null],
+  ['import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;', null],
+  ['import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroupEntries;', null],
+  // MTR 3.6.7 的 mtr.dispatch（Forge 3.6.6.1 没有）：改用平台反射兼容层
+  ['import mtr.dispatch.TrainDispatchAction;', null],
+  ['import mtr.dispatch.TrainDispatchResult;', null],
+  ['import mtr.dispatch.TrainDispatchService;', null],
+  ['import mtr.dispatch.TrainDispatchStatus;', null],
 ];
 
 /* ---------------- 调用点表格 ---------------- */
@@ -239,6 +255,65 @@ const TEXT_RULES = [
   ['(ItemGroupEvents.ModifyEntries)', '(Reg.TabEntriesConsumer)'],
   // 新 jar 反编译把内层类型单独 import（ItemGroupEvents.ModifyEntries），cast 只剩短名
   ['(ModifyEntries)', '(Reg.TabEntriesConsumer)'],
+  // ---- 新功能（dashboard / railing / esb）用到的 Fabric 事件 → 平台 shim ----
+  ['ClientTickEvents.END_CLIENT_TICK.register((ClientTickEvents.EndTick)(client) ->', 'Ticks.client((client) ->'],
+  ['KeyBindingHelper.registerKeyBinding(', 'Keys.register('],
+  ['ClientLifecycleEvents.CLIENT_STOPPING.register((ClientLifecycleEvents.ClientStopping)(client) ->', 'Ticks.clientStopping(() ->'],
+  ['ServerTickEvents.END_SERVER_TICK.register((ServerTickEvents.EndTick)(server) ->', 'ServerEvents.serverTick((server) ->'],
+  ['ServerTickEvents.END_SERVER_TICK.register(', 'ServerEvents.serverTick('],
+  ['ServerTickEvents.END_WORLD_TICK.register((ServerTickEvents.EndWorldTick)(world) ->', 'ServerEvents.worldTick((world) ->'],
+  ['ServerTickEvents.END_WORLD_TICK.register(', 'ServerEvents.worldTick('],
+  ['ServerChunkEvents.CHUNK_LOAD.register(', 'ServerEvents.chunkLoad('],
+  ['ServerLifecycleEvents.SERVER_STOPPED.register((ServerLifecycleEvents.ServerStopped)(server) ->', 'ServerEvents.serverStopped((server) ->'],
+  ['PlayerBlockBreakEvents.BEFORE.register((PlayerBlockBreakEvents.Before)(world, player, pos, state, entity) ->', 'ServerEvents.blockBreak((world, player, pos, state, entity) ->'],
+  ['ServerPlayConnectionEvents.DISCONNECT.register((ServerPlayConnectionEvents.Disconnect)(handler, server) -> PLAYER_DIMENSION.remove(player.getUUID()));', 'Net.onPlayerLogout((player, server) -> PLAYER_DIMENSION.remove(player.getUUID()));'],
+  ['ColorProviderRegistry.BLOCK.register(', 'Colors.block('],
+  ['HudRenderCallback.EVENT.register(', 'Hud.register('],
+  // 新版反编译把 BlockRenderLayerMap.INSTANCE 存进局部变量 layers，再调 layers.putBlock(...)
+  ['layers.putBlock(', 'Layers.put('],
+  ['BlockRenderLayerMap layers = BlockRenderLayerMap.INSTANCE;', ''],
+  // 反编译把 MinecraftServer#isHost(GameProfile) 认成了 getLevel(...)
+  ['server.getLevel(player.getGameProfile())', 'server.isSingleplayerOwner(player.getGameProfile())'],
+  ['PlayerLookup.world(world)', 'world.players()'],
+  ['FabricItemGroupEntries', 'Reg.TabEntries'],
+  // ---- MTR 3.6.7 dispatch → EsbCompat 反射兼容层 ----
+  ['TrainDispatchAction', 'EsbCompat.Action'],
+  ['TrainDispatchResult', 'EsbCompat.Result'],
+  ['TrainDispatchStatus', 'EsbCompat.Status'],
+  ['TrainDispatchService.execute(', 'EsbCompat.execute('],
+  ['siding.getTrains()', 'EsbCompat.trainsOf(siding)'],
+  ['train.getRouteId()', 'EsbCompat.routeIdOf(train)'],
+  ['} else if (dispatchMissing) {', '} else if (dispatchMissing || !EsbCompat.available()) {'],
+  // ---- 反编译丢掉的 obfuscated/intermediary 名（MinecraftServer / Minecraft) ----
+  ['server.D()', 'server.overworld()'],
+  ['server.a(', 'server.getLevel('],
+  ['server.ac()', 'server.getPlayerList()'],
+  ['srv.ab()', 'srv.isRunning()'],
+  // ---- 反编译类型/变量错误 ----
+  ['(Minecraft)this', '(Minecraft)(Object)this'],
+  ['(BlockEntity)this', '(BlockEntity)(Object)this'],
+  ['(Player)this', '(Player)(Object)this'],
+  ['return loaderClass.getMethod("isModLoaded", String.class).invoke(loader, modId);', 'return (Boolean)loaderClass.getMethod("isModLoaded", String.class).invoke(loader, modId);'],
+  ['this.onPick.accept((Object)null);', 'this.onPick.accept((ResourceLocation)null);'],
+  ['for(BlockPos node : new ArrayList(st.nodes))', 'for(BlockPos node : new ArrayList<BlockPos>(st.nodes))'],
+  ['for(BlockPos node : new ArrayList(st.pendingNodes))', 'for(BlockPos node : new ArrayList<BlockPos>(st.pendingNodes))'],
+  ['for(RopeSegmentBlockEntity.PairKey key : new ArrayList(st.pairCells.keySet()))', 'for(RopeSegmentBlockEntity.PairKey key : new ArrayList<RopeSegmentBlockEntity.PairKey>(st.pairCells.keySet()))'],
+  ['for(BlockPos cell : new ArrayList(old))', 'for(BlockPos cell : new ArrayList<BlockPos>(old))'],
+  ['BlockEntity rotationA = world.getBlockEntity(node);', 'BlockEntity rotationABe = world.getBlockEntity(node);'],
+  ['if (rotationA instanceof RopeFenceBlockEntity) {', 'if (rotationABe instanceof RopeFenceBlockEntity) {'],
+  ['RopeFenceBlockEntity be = (RopeFenceBlockEntity)rotationA;', 'RopeFenceBlockEntity be = (RopeFenceBlockEntity)rotationABe;'],
+  ['for(ResourceLocation id : (List)tab.getValue())', 'for(ResourceLocation id : tab.getValue())'],
+  ['Object count;', 'int count;'],
+  ['return (Map<Long, Boolean>)(m == null ? Map.of() : new HashMap(m));', 'return m == null ? Map.of() : new HashMap<>(m);'],
+  ['new ArrayList(state.all())', 'new ArrayList<XiamenEsbState.Engagement>(state.all())'],
+  ['new ArrayList(XiamenEsbState.get(server).all())', 'new ArrayList<XiamenEsbState.Engagement>(XiamenEsbState.get(server).all())'],
+  ['ServerPlayer playerLted = playerLted;', 'ServerPlayer playerLted = player;'],
+  ['      for(int i = 0; i < 6; ++i) {\n         Button button = Button.builder(Component.literal(FACE_NAMES[i]), (b) -> {\n            this.face = i;', '      for(int i = 0; i < 6; ++i) {\n         int faceIndex = i;\n         Button button = Button.builder(Component.literal(FACE_NAMES[i]), (b) -> {\n            this.face = faceIndex;'],
+  ['      for(int i = 0; i < 3; ++i) {\n         Button button = Button.builder(Component.literal(toolNames[i]), (b) -> {\n            this.tool = i;', '      for(int i = 0; i < 3; ++i) {\n         int toolIndex = i;\n         Button button = Button.builder(Component.literal(toolNames[i]), (b) -> {\n            this.tool = toolIndex;'],
+  ['         for(int i = 0; i < 3; ++i) {\n            Button button = Button.builder(Component.literal(modeNames[i]), (b) -> {\n               this.config = this.config.with(i, ', '         for(int i = 0; i < 3; ++i) {\n            int modeIndex = i;\n            Button button = Button.builder(Component.literal(modeNames[i]), (b) -> {\n               this.config = this.config.with(modeIndex, '],
+  ['         for(int i = 0; i < 3; ++i) {\n            Button button = Button.builder(Component.literal(displayNames[i]), (b) -> {\n               this.config = this.config.withDisplayMode(i);', '         for(int i = 0; i < 3; ++i) {\n            int displayIndex = i;\n            Button button = Button.builder(Component.literal(displayNames[i]), (b) -> {\n               this.config = this.config.withDisplayMode(displayIndex);'],
+  ['Set<Long> live = pids.getPlatformIds();', 'Set<Long> liveIds = pids.getPlatformIds();'],
+  ['if (live != null) {\n                  this.platformIds.addAll(live);\n                  this.initialPlatforms.addAll(live);', 'if (liveIds != null) {\n                  this.platformIds.addAll(liveIds);\n                  this.initialPlatforms.addAll(liveIds);'],
 ];
 
 const JOIN_OLD = 'ServerPlayConnectionEvents.JOIN.register((ServerPlayConnectionEvents.Join)(handler, sender, server) -> {';
@@ -263,6 +338,11 @@ const NEEDED_IMPORTS = [
   [/\bResources\./, `import ${PLATFORM}Resources;`],
   [/\bBuiltinPacks\./, `import ${PLATFORM}BuiltinPacks;`],
   [/\bCmds\./, `import ${PLATFORM}Cmds;`],
+  [/\bTicks\./, `import ${PLATFORM}Ticks;`],
+  [/\bHud\./, `import ${PLATFORM}Hud;`],
+  [/\bServerEvents\./, `import ${PLATFORM}ServerEvents;`],
+  [/\bEsbCompat\./, `import ${PLATFORM}EsbCompat;`],
+  [/\bKeys\./, `import ${PLATFORM}Keys;`],
   [/\bimplements ClientInit\b/, `import ${PLATFORM}ClientInit;`],
   [/\bimplements CommonInit\b/, `import ${PLATFORM}CommonInit;`],
 ];
@@ -337,6 +417,7 @@ function inflateNestedFabricImports(src) {
 
 /* ---------------- 单文件处理 ---------------- */
 function transform(src) {
+  src = src.replace(/\r\n/g, '\n');
   let out = inflateNestedFabricImports(src);
   out = rewriteRegistrations(out);
   out = rewriteTabEntries(out);
@@ -348,18 +429,18 @@ function transform(src) {
       : out.split(from).join(to);
   }
 
+  // JOIN 事件（放在 TEXT_RULES 之前：其它规则按新形参名 player 匹配）
+  if (out.includes(JOIN_OLD)) {
+    out = out.split(JOIN_OLD).join(JOIN_NEW);
+    out = out.split('handler.player').join('player');
+  }
+
   for (const [from, to] of TEXT_RULES) {
     if (out.includes(from)) out = out.split(from).join(to);
   }
 
   // FabricClientCommandSource 的类型/强转
   out = out.split('FabricClientCommandSource').join('CommandSourceStack');
-
-  // JOIN 事件
-  if (out.includes(JOIN_OLD)) {
-    out = out.split(JOIN_OLD).join(JOIN_NEW);
-    out = out.split('handler.player').join('player');
-  }
   out = out.replace(
     /ClientPlayConnectionEvents\.DISCONNECT\.register\(\(ClientPlayConnectionEvents\.Disconnect\)\(handler, client\) -> ([^;]+)\);/g,
     'Net.onDisconnect(() -> $1);'
@@ -367,11 +448,11 @@ function transform(src) {
 
   // 渲染器注册：lambda 形参
   out = out.replace(
-    /ServerPlayNetworking\.registerGlobalReceiver\(([^,]+),\s*\(server, player, handler, buf, sender\) ->/g,
+    /ServerPlayNetworking\.registerGlobalReceiver\(([^,]+),\s*\(\s*server\s*,\s*player\s*,\s*handler\s*,\s*buf\s*,\s*\w+\s*\)\s*->/g,
     'Net.registerServer($1, (server, player, buf) ->'
   );
   out = out.replace(
-    /ClientPlayNetworking\.registerGlobalReceiver\(([^,]+),\s*\(client, handler, buf, sender\) ->/g,
+    /ClientPlayNetworking\.registerGlobalReceiver\(([^,]+),\s*\(\s*client\s*,\s*handler\s*,\s*buf\s*,\s*\w+\s*\)\s*->/g,
     'Net.registerClient($1, (client, buf) ->'
   );
 
@@ -380,12 +461,33 @@ function transform(src) {
     if (out.includes(RAW_PROVIDER_OLD[i])) out = out.split(RAW_PROVIDER_OLD[i]).join(RAW_PROVIDER_NEW[i]);
   }
 
+  // AdAnimations / RopeIconCache 反编译把 int 帧计数和返回值合并到同一个局部变量 count
+  if (out.includes('private static AdAnimations.Decoded decode(byte[] data)')) {
+    out = out.replace(/count = null;(\s*)\} finally \{/, 'return null;$1} finally {');
+    out = out.replace(/\r?\n\s*return \(AdAnimations\.Decoded\)count;\r?\n/, '\n');
+  }
+  if (out.includes('private static RopeIconCache.Decoded decodeGif(byte[] data)')) {
+    out = out.replace(/count = null;(\s*)\} finally \{\s*\r?\n\s*closeQuietly\(iis, reader\);\s*\r?\n\s*\}\s*\r?\n\s*\r?\n\s*return \(RopeIconCache\.Decoded\)count;/, 'return null;$1} finally {\n         closeQuietly(iis, reader);\n      }');
+  }
+  // 内层局部变量与 BlockEntity live 重名（javac 不允许遮蔽）
+  out = out.replace(/if \(live != null\) \{(\s*)this\.platformIds\.addAll\(live\);(\s*)this\.initialPlatforms\.addAll\(live\);/g,
+    'if (liveIds != null) {$1this.platformIds.addAll(liveIds);$2this.initialPlatforms.addAll(liveIds);');
+  // 断线回调签名 (player, server)
+  out = out.replace(/Net\.onPlayerLogout\(\(player\) ->/g, 'Net.onPlayerLogout((player, server) ->');
+
   return ensureImports(out);
 }
 
 /* ---------------- 主流程 ---------------- */
 for (const file of walk(GEN)) {
   const rel = path.relative(GEN, file).replace(/\\/g, '/');
+  // Forge 侧手写版 PslClient 在 src/main/java（比反编译产物新），java-gen 这一份必须移除，
+  // 否则同名类重复编译；PslObjects#registerClient() 已由手写版提供同名静态入口。
+  if (rel === 'dev/js/mtrheadlight/xiamen/psl/PslClient.java') {
+    if (!DRY) fs.unlinkSync(file);
+    changed.push(rel + ' (removed: kept Forge-side src/main/java PslClient)');
+    continue;
+  }
   const before = fs.readFileSync(file, 'utf8');
   const after = FILE_OVERRIDES[rel] !== undefined ? FILE_OVERRIDES[rel] : transform(before);
   if (after === before) continue;

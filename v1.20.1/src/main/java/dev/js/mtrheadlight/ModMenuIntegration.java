@@ -3,6 +3,7 @@ package dev.js.mtrheadlight;
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
 import dev.js.mtrheadlight.decor.LtedDashboardScreen;
+import net.minecraft.text.Text;
 
 /**
  * 模组列表里的「配置」按钮 —— 打开 LTED 仪表板（{@link LtedDashboardScreen}），
@@ -15,6 +16,13 @@ public final class ModMenuIntegration implements ModMenuApi {
     public ConfigScreenFactory<?> getModConfigScreenFactory() {
         return parent -> {
             try {
+                final net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
+                if (client.player != null
+                        && !dev.js.mtrheadlight.dashboard.DashboardRules.canOpenClient(
+                                client.player, client.isInSingleplayer())) {
+                    client.player.sendMessage(Text.translatable("message.mtrlte.dashboard.denied"), false);
+                    return parent;
+                }
                 return new LtedDashboardScreen(parent);
             } catch (Throwable t) {
                 // 模组列表里点「配置」不该把整个界面列表带崩：记一行，退回上一页。

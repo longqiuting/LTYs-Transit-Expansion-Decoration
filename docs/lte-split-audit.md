@@ -1,6 +1,6 @@
 # LTE 拆分审计：A 优化 / B 装饰 / C 共享
 
-> 只读扫描 `D:\MC-MTR-JS\mtr-headlight`。统计口径：`v1.20.1/src/main/java/dev/js/mtrheadlight` + `common/src/main/java/dev/js/mtrheadlight`（`common` 不是独立模块，见 §6.3）。
+> 只读扫描 `F:\MC-MTR-JS\mtr-headlight`。统计口径：`v1.20.1/src/main/java/dev/js/mtrheadlight` + `common/src/main/java/dev/js/mtrheadlight`（`common` 不是独立模块，见 §6.3）。
 > 行数 = `wc -l`。耦合 = 解析 `import dev.js.mtrheadlight.*` 得到的**文件级**边（不含注释/字符串）。
 
 ---

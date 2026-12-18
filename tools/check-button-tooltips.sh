@@ -18,7 +18,7 @@
 #
 # Usage: bash tools/check-button-tooltips.sh   (exit 0 = all good)
 set -u
-ROOT=${ROOT:-/d/MC-MTR-JS/mtr-headlight}
+ROOT=${ROOT:-/f/MC-MTR-JS/mtr-headlight}
 fail=0
 
 # Strip comment lines so prose about onTooltip/null tooltips is not mistaken for code.

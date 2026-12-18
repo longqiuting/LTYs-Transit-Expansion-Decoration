@@ -139,6 +139,11 @@ public class PowerBankProjectileEntity extends ThrownEntity implements FlyingIte
                     SoundCategory.PLAYERS, 0.7F, 1.5F);
             // 「爆炸之后」点火：只在这一刻、只放一格（见 igniteLandingTile）。
             igniteLandingTile(server, BlockPos.ofFloored(at.x, at.y, at.z));
+            // 仪表板「通用设备 → 充电宝可爆炸」：默认关 = 保持原来「只伤生物、不炸方块」的观感。
+            if (dev.js.mtrheadlight.dashboard.DashboardCache.live().powerBankExplode()) {
+                server.createExplosion(this, at.x, at.y, at.z, 2.0F, false,
+                        World.ExplosionSourceType.TNT);
+            }
         }
 
         // 半径 2 格内的活物（生物 + 玩家），投掷者本人除外。
@@ -194,7 +199,7 @@ public class PowerBankProjectileEntity extends ThrownEntity implements FlyingIte
         if (!(owner instanceof ServerPlayerEntity player)) {
             return;
         }
-        final int fee = PowerBankItem.OVERDUE_FEE;
+        final int fee = PowerBankItem.buyoutFee();
         final int before = MtrBalance.get(server, player);
         if (before < fee) {
             player.sendMessage(Text.translatable("message.mtrlte.charger.thrown_no_money", fee, before)

@@ -1,6 +1,6 @@
 # 半高屏蔽门（APG）：玻璃上的线路图 + 端部紫黑块
 
-> 对象：MTR-fabric-1.20.1-**3.6.4.2**（`D:\MC-MTR-JS\temp\mtrjar`）、天津地铁（`D:\MC-MTR-JS\temp\tj.jar` / `temp\tj`）。
+> 对象：MTR-fabric-1.20.1-**3.6.4.2**（`F:\MC-MTR-JS\temp\mtrjar`）、天津地铁（`F:\MC-MTR-JS\temp\tj.jar` / `temp\tj`）。
 > 证据：`cfr` 反编译 + `javap` + 资源包逐文件核对（脚本 `tools/audit-apg-assets.js`）。
 > 本文对应 `xiamen/XiamenPsdBlocks.java`、`xiamen/XiamenObjects.java`、`xiamen/XiamenClient.java` 里 APG 那一支。
 
@@ -260,7 +260,7 @@ blockstate 不参与。
 - `node tools/audit-apg-assets.js`：8 个方块 id 全部有 blockstate、**0 条 `MISSING`**、0 个孤儿 blockstate；
 - 分发（三份 md5 一致）：
   `~/Desktop/lte-1.0.24.jar`、`~/Desktop/lte-1.0.24+1.20.1.jar`、
-  实例 `D:\MC-MTR-JS\temp\mcrun\mods\lte-1.0.24.jar`（旧的 `lte-1.0.0+1.20.1.jar` 已重命名覆盖，避免同 id 双份）；
+  实例 `F:\MC-MTR-JS\temp\mcrun\mods\lte-1.0.24.jar`（旧的 `lte-1.0.0+1.20.1.jar` 已重命名覆盖，避免同 id 双份）；
 - 未启动游戏（按任务要求）。
 
 ## 8. 复现脚本

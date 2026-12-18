@@ -1,5 +1,6 @@
 package dev.js.mtrheadlight.xiamen.psl;
 
+import dev.js.mtrheadlight.ui.LtedUi;
 import dev.js.mtrheadlight.forge.platform.Net;
 import dev.js.mtrheadlight.forge.platform.Net;
 import net.minecraft.client.gui.GuiGraphics;
@@ -80,7 +81,7 @@ public final class PslScreen extends Screen {
    }
 
    private Component isolateLabel() {
-      return Component.literal("\u603b\u5f00\u5173\uff1a" + (this.isolated ? "\u9694\u79bb\uff08\u95e8\u8ddf\u9762\u677f\u6309\u94ae\u8d70\uff09" : "\u590d\u4f4d\uff08\u95e8\u8ddf\u5217\u8f66\u8d70\uff09"));
+      return Component.literal("\u603b\u5f00\u5173\uff1a" + (this.isolated ? "\u9694\u79bb" : "\u590d\u4f4d"));
    }
 
    private void refresh() {
@@ -118,12 +119,9 @@ public final class PslScreen extends Screen {
    }
 
    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-      this.renderBackground(context);
+      LtedUi.overlay(context, this.width, this.height);
+      LtedUi.panel(context, this.width / 2 - 160, this.height / 2 - 100, 320, 200);
       context.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 84, 16777215);
-      if (this.platformId == 0L) {
-         context.drawCenteredString(this.font, Component.literal("\u8fd9\u5757 PSL \u6ca1\u7ed1\u5b9a\u7ad9\u53f0\uff1a\u70b9\u4e0a\u9762\u90a3\u884c\u9009\u4e00\u4e2a"), this.width / 2, this.height / 2 - 72, 16746632);
-      }
-
       super.render(context, mouseX, mouseY, delta);
    }
 

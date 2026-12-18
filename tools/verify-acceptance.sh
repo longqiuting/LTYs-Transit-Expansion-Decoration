@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Acceptance checks for the three legacy ports.
 set -u
-cd /d/MC-MTR-JS/mtr-headlight || exit 1
+cd /f/MC-MTR-JS/mtr-headlight || exit 1
 export JAVA_HOME="C:/Program Files/Java/jdk-21.0.10"
 JAVAP="$JAVA_HOME/bin/javap"
 

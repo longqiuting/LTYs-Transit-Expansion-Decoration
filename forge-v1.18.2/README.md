@@ -20,10 +20,10 @@ JAVA_HOME="C:/Program Files/Java/jdk-17" ./forge-v1.18.2/gradlew -p forge-v1.18.
 `src/main/java-gen` 是**生成物**（210 个 `.java`，来自 346 个 class），不要手工改——改了会被重跑覆盖。
 
 ```bash
-export JAVA_GEN="D:/MC-MTR-JS/mtr-headlight/forge-v1.18.2/src/main/java-gen"
+export JAVA_GEN="F:/MC-MTR-JS/mtr-headlight/forge-v1.18.2/src/main/java-gen"
 MC_VERSION=1.18.2 ./tools/remap-to-mojmap.sh \
-  --jar "D:/MC-MTR-JS/mtr-headlight/v1.18.2/build/libs/LTYs-Transit-Expansion-Decoration-1.18.2-3.0.0.jar" \
-  --out "$JAVA_GEN" --work "D:/MC-MTR-JS/mtr-headlight/.remap-work-182"
+  --jar "F:/MC-MTR-JS/mtr-headlight/v1.18.2/build/libs/LTYs-Transit-Expansion-Decoration-1.18.2-3.0.0.jar" \
+  --out "$JAVA_GEN" --work "F:/MC-MTR-JS/mtr-headlight/.remap-work-182"
 
 node tools/fix-java-gen-platform.js   # Fabric API 调用点 → forge/platform 的 Forge shim（1.20.1 那套表格，1.18.2 同样适用）
 node tools/fix-java-gen-182.js        # 1.18.2 独有写法（Registry.register(Registry.X) / compat 页签 / RenderType / 反编译残留）

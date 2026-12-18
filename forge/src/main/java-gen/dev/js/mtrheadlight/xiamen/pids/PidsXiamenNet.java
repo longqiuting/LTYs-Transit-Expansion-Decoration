@@ -4,6 +4,7 @@ import dev.js.mtrheadlight.LteLog;
 import mtr.block.IBlock;
 import dev.js.mtrheadlight.forge.platform.Net;
 import dev.js.mtrheadlight.forge.platform.Net;
+import dev.js.mtrheadlight.forge.platform.Net;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
@@ -18,9 +19,7 @@ public final class PidsXiamenNet {
    private static final byte KIND_OPEN = 0;
    private static final byte KIND_AD = 1;
    private static final byte KIND_CATEGORIES = 2;
-   /** 单张广告（C2S）：dataPos + image（<= 256 chars，空串 = 取消）。 */
    private static final byte KIND_AD_IMAGE = 3;
-   /** 单张广告 id 的字符上限（和 PidsXiamenBlockEntity#setAdImage 的截断一致）。 */
    private static final int MAX_AD_IMAGE = 256;
    private static boolean registeredServer;
 
@@ -41,7 +40,6 @@ public final class PidsXiamenNet {
 
                   BlockPos pos = buf.readBlockPos();
                   if (kind == 3) {
-                     // 单张广告：网络线程读包、主线程写方块实体。
                      String image = buf.readUtf(256);
                      server.execute(() -> applyAdImage(player, pos, image));
                      return;
@@ -99,12 +97,6 @@ public final class PidsXiamenNet {
       }
    }
 
-   /**
-    * 写「这块屏单独挑的那一张广告」并同步（空串 = 取消单张，回到按分类播）。
-    *
-    * <p>权限 / 距离 / 坐标校验全在 {@link #reachable} 里，和 {@link #applyCategories} 同一条路；
-    * 写进方块实体时两个字段互斥，{@code PidsXiamenBlockEntity#setAdImage(String)} 会顺手清掉分类。
-    */
    private static void applyAdImage(ServerPlayer player, BlockPos pos, String image) {
       PidsXiamenBlockEntity pids = reachable(player, pos);
       if (pids != null) {
@@ -233,7 +225,6 @@ public final class PidsXiamenNet {
       return buf;
    }
 
-   /** 客户端 → 服务端：这块屏单独挑哪一张广告（空串 = 取消单张，回到按分类）。 */
    public static FriendlyByteBuf adImage(BlockPos pos, String image) {
       FriendlyByteBuf buf = Net.buf();
       buf.writeByte(3);
@@ -243,20 +234,15 @@ public final class PidsXiamenNet {
       return buf;
    }
 
-   /**
-    * 客户端：把「单张广告」发给服务端（服务端写完 markDirty + syncData()）。
-    *
-    * <p>和 PidsXiamenAdsScreen 发分类是同一套：先判通道能不能发，发不出去就只留在
-    * 客户端那份方块实体里（单人世界里服务端和客户端本来就是同一个 JVM）。
-    */
    public static void sendAdImage(BlockPos pos, String image) {
       try {
          if (Net.canSend(ID)) {
             Net.sendToServer(ID, adImage(pos, image));
          }
-      } catch (Throwable t) {
-         LteLog.LOGGER.warn("[lte] xiamen pids: could not send the advertisement image", t);
+      } catch (Throwable var3) {
+         LteLog.LOGGER.warn("[lte] xiamen pids: could not send the advertisement image", var3);
       }
+
    }
 
    static byte readKind(FriendlyByteBuf buf) {

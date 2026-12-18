@@ -10,9 +10,9 @@
 
 反编译来源（本机）：
 
-- `D:\MC-MTR-JS\mtr-headlight\libs\MTR-fabric-1.20.1-3.6.4.2.jar`
-- `D:\MC-MTR-JS\temp\mcrun\mods\TianjinMetro-fabric-1.20.1-1.1.3.jar`（天津地铁，**没有混淆**：包名 `ziyue.tjmetro`，类名可读）
-- 反编译工具：CFR 0.152（`D:\MC-MTR-JS\temp\cfr.jar`），产物在 `temp\mtr-src`、`temp\tj-src`
+- `F:\MC-MTR-JS\mtr-headlight\libs\MTR-fabric-1.20.1-3.6.4.2.jar`
+- `F:\MC-MTR-JS\temp\mcrun\mods\TianjinMetro-fabric-1.20.1-1.1.3.jar`（天津地铁，**没有混淆**：包名 `ziyue.tjmetro`，类名可读）
+- 反编译工具：CFR 0.152（`F:\MC-MTR-JS\temp\cfr.jar`），产物在 `temp\mtr-src`、`temp\tj-src`
 
 ### 1.1 MTR：方块 + BlockEntity + BlockEntityRenderer
 

@@ -59,6 +59,8 @@ public final class LtedForge {
         //      客户端命令，见 ClientBootstrap），这里挂上是为了 shim 完整：以后加服务端命令
         //      只要 Cmds.server(...) 注册即可，不需要再动入口。
         Net.installCommonHooks();
+        dev.js.mtrheadlight.forge.platform.ServerEvents.install();
+        Net.prepareServerChannels();
         MinecraftForge.EVENT_BUS.addListener(Cmds::onRegisterServerCommands);
 
         // 4) M4a 样品物品（Fabric 侧没有，保留以证明 item 链路可用）。

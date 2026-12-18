@@ -1,5 +1,6 @@
 package dev.js.mtrheadlight.machine;
 
+import dev.js.mtrheadlight.ui.LtedUi;
 import java.util.List;
 import java.util.function.IntConsumer;
 import net.minecraft.client.gui.GuiGraphics;
@@ -52,14 +53,15 @@ public final class RouteSelectScreen extends Screen {
          }).bounds(left + 180, top + 198 + 6, 40, 20).build());
       }
 
-      this.addRenderableWidget(Button.builder(Component.literal("\u53d6\u6d88"), (b) -> this.onClose()).bounds(left + 60, top + 198 + 34, 100, 20).build());
+      this.addRenderableWidget(Button.builder(Component.literal("\u53d6\u6d88"), (b) -> this.onClose()).bounds(left + 75, top + 198 + 34, 100, 20).build());
    }
 
    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-      this.renderBackground(context);
+      LtedUi.overlay(context, this.width, this.height);
+      LtedUi.panel(context, this.width / 2 - 125, this.height / 2 - 115, 250, 230);
       context.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 120, 16777215);
       if (this.choices.isEmpty()) {
-         context.drawCenteredString(this.font, Component.literal("\u8fd9\u4e2a\u8f66\u7ad9\u6ca1\u6709\u7ebf\u8def\u6570\u636e"), this.width / 2, this.height / 2 - 60, 11184810);
+         context.drawCenteredString(this.font, Component.literal("\u6682\u65e0\u8f66\u7ad9\u7ebf\u8def\u6570\u636e"), this.width / 2, this.height / 2 - 60, -5592406);
       }
 
       super.render(context, mouseX, mouseY, delta);

@@ -14,6 +14,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
@@ -21,10 +24,10 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
 
-public class XiamenTicketMachineBlock extends XiamenMachineBlock {
+public class XiamenTicketMachineBlock extends XiamenMachineBlock implements EntityBlock {
    public static final EnumProperty<XiamenTicketMachineBlock.TicketUi> UI = EnumProperty.create("ui", XiamenTicketMachineBlock.TicketUi.class);
    private static final double[] LOWER_BOX = new double[]{0.0D, 16.0D, 0.0D, 16.0D};
-   private static final double[] UPPER_BOX = new double[]{0.0D, 16.0D, 0.0D, 14.31D};
+   private static final double[] UPPER_BOX = new double[]{0.0D, 16.0D, 0.0D, 16.0D};
 
    public XiamenTicketMachineBlock(Properties settings) {
       this(settings, LOWER_BOX, UPPER_BOX, "tooltip.mtrlte.ticket_machine_xiamen");
@@ -42,6 +45,30 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
       return "screen.mtrlte.ticket_machine";
    }
 
+   public boolean hasLedScreen() {
+      return true;
+   }
+
+   public String defaultScreenText() {
+      return "\u65e0\u7968\u636e\u6253\u5370|Service Center - No Print";
+   }
+
+   public int defaultTextColor() {
+      return 16767037;
+   }
+
+   public int defaultDisplayMode() {
+      return 0;
+   }
+
+   public RenderShape getRenderShape(BlockState state) {
+      return this.hasLedScreen() ? RenderShape.INVISIBLE : super.getRenderShape(state);
+   }
+
+   public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+      return new XiamenTicketMachineBlockEntity(pos, state);
+   }
+
    protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
       super.createBlockStateDefinition(builder);
       builder.add(new Property[]{UI});
@@ -53,7 +80,8 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
    }
 
    public XiamenTicketMachineBlock.TicketUi uiOf(BlockState state) {
-      return state.hasProperty(UI) ? (XiamenTicketMachineBlock.TicketUi)state.getValue(UI) : XiamenTicketMachineBlock.TicketUi.VANILLA;
+      XiamenTicketMachineBlock.TicketUi ui = state.hasProperty(UI) ? (XiamenTicketMachineBlock.TicketUi)state.getValue(UI) : XiamenTicketMachineBlock.TicketUi.VANILLA;
+      return ui == XiamenTicketMachineBlock.TicketUi.FANGSU && !FangsuTicketUi.loaded() ? XiamenTicketMachineBlock.TicketUi.VANILLA : ui;
    }
 
    public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
@@ -67,6 +95,7 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
             } else {
                if (player instanceof ServerPlayer) {
                   ServerPlayer serverPlayer = (ServerPlayer)player;
+                  ensureTicketEntities(world, base);
                   MachineConfigNet.open(serverPlayer, pos);
                }
 
@@ -78,7 +107,7 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
             }
 
             return InteractionResult.SUCCESS;
-         } else if (state.getValue(UI) == XiamenTicketMachineBlock.TicketUi.FANGSU) {
+         } else if (state.getValue(UI) == XiamenTicketMachineBlock.TicketUi.FANGSU && FangsuTicketUi.loaded()) {
             if (world.isClientSide) {
                if (FangsuTicketUi.open(Component.translatable(this.screenTitleKey()), base)) {
                   return InteractionResult.SUCCESS;
@@ -118,6 +147,26 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
          }
       }
 
+   }
+
+   private static void ensureTicketEntities(Level world, BlockPos lower) {
+      if (world != null && !world.isClientSide) {
+         for(BlockPos p : new BlockPos[]{lower, lower.above()}) {
+            BlockState s = world.getBlockState(p);
+            Block be = s.getBlock();
+            if (be instanceof XiamenTicketMachineBlock) {
+               XiamenTicketMachineBlock block = (XiamenTicketMachineBlock)be;
+               if (world.getChunk(p).getBlockEntity(p) == null) {
+                  BlockEntity beLted = block.newBlockEntity(p, s);
+                  if (beLted != null) {
+                     world.setBlockEntity(beLted);
+                     world.sendBlockUpdated(p, s, s, 3);
+                  }
+               }
+            }
+         }
+
+      }
    }
 
    public static enum TicketUi implements StringRepresentable {

@@ -98,7 +98,7 @@ public final class MosaicScreen extends Screen {
          }))).bounds(gridX + 4 * (unit + 3), top, unit * 2 + 3, 18).build();
       this.addRenderableWidget(this.colorButton);
       int bottomY = gridY + canvas + 8;
-      int bottomW = (canvas - 9) / 4;
+      int bottomW = (canvas - 6) / 3;
       this.addRenderableWidget(Button.builder(Component.literal("\u590d\u5236"), (b) -> {
          int[] data = new int[64];
          System.arraycopy(this.colors, this.face * 8 * 8, data, 0, data.length);
@@ -115,8 +115,7 @@ public final class MosaicScreen extends Screen {
          }
 
       }).bounds(gridX + bottomW + 3, bottomY, bottomW, 18).build());
-      this.addRenderableWidget(Button.builder(Component.literal("\u786e\u8ba4"), (b) -> this.confirm()).bounds(gridX + 2 * (bottomW + 3), bottomY, bottomW, 18).build());
-      this.addRenderableWidget(Button.builder(Component.literal("\u53d6\u6d88"), (b) -> this.onClose()).bounds(gridX + 3 * (bottomW + 3), bottomY, bottomW, 18).build());
+      this.addRenderableWidget(Button.builder(Component.literal("\u53d6\u6d88"), (b) -> this.cancelAndClose()).bounds(gridX + 2 * (bottomW + 3), bottomY, bottomW, 18).build());
       this.cellButtons.clear();
 
       for(int row = 0; row < 8; ++row) {
@@ -226,15 +225,6 @@ public final class MosaicScreen extends Screen {
       this.colors[this.indexOf(col, row)] = this.eraser ? 0 : rgb & 16777215;
    }
 
-   /**
-    * 面板里看到的 (col,row) → 瓷砖颜色数组的下标。
-    *
-    * <p>四个侧面在模型里是「第 0 行贴 y=0」，世界渲染时贴图正着落上去 —— 方块最下面一行
-    * 才是这个面的第 0 行。所以屏幕最下面一行要取第 0 行，否则侧面的预览和世界上下颠倒。
-    * 上/下两面（face 4/5，this.face &lt; 4 为假）的 row 走的是 z 轴，不翻。
-    *
-    * <p>画和点都走这一个函数，避免「看到的格子」和「点到的格子」再分家。
-    */
    private int indexOf(int col, int row) {
       int modelRow = this.face < 4 ? 7 - row : row;
       return this.face * 8 * 8 + modelRow * 8 + col;
@@ -287,7 +277,15 @@ public final class MosaicScreen extends Screen {
          Net.sendToServer(MosaicNet.CHANNEL_SAVE, buf);
       }
 
-      this.onClose();
+   }
+
+   public void onClose() {
+      this.confirm();
+      super.onClose();
+   }
+
+   private void cancelAndClose() {
+      super.onClose();
    }
 
    public boolean isPauseScreen() {

@@ -93,40 +93,38 @@ public final class PidsXiamenClient implements ClientInit {
       public CompletableFuture<Void> apply(Void data, ResourceManager manager, ProfilerFiller profiler, Executor executor) {
          try {
             PidsXiamenAds.invalidate();
-         } catch (Throwable var10) {
-            LteLog.LOGGER.warn("[lte] xiamen pids ads: could not invalidate the cache", var10);
+         } catch (Throwable var11) {
+            LteLog.LOGGER.warn("[lte] xiamen pids ads: could not invalidate the cache", var11);
          }
 
          try {
             PidsXiamenTicker.invalidate();
-         } catch (Throwable var9) {
-            LteLog.LOGGER.warn("[lte] xiamen pids ticker: could not invalidate the cache", var9);
+         } catch (Throwable var10) {
+            LteLog.LOGGER.warn("[lte] xiamen pids ticker: could not invalidate the cache", var10);
          }
 
          try {
             PsdLcdAssets.invalidateAds();
-         } catch (Throwable var8) {
-            LteLog.LOGGER.warn("[lte] psd lcd: could not invalidate the ad image cache", var8);
+         } catch (Throwable var9) {
+            LteLog.LOGGER.warn("[lte] psd lcd: could not invalidate the ad image cache", var9);
          }
 
          try {
             PidsAdSetCache.invalidate();
-         } catch (Throwable var7) {
-            LteLog.LOGGER.warn("[lte] xiamen pids ad set: could not invalidate the resolved cache", var7);
+         } catch (Throwable var8) {
+            LteLog.LOGGER.warn("[lte] xiamen pids ad set: could not invalidate the resolved cache", var8);
          }
 
          try {
             PidsXiamenConsistTextures.invalidate();
-         } catch (Throwable var6) {
-            LteLog.LOGGER.warn("[lte] xiamen pids consist: could not invalidate the overlay", var6);
+         } catch (Throwable var7) {
+            LteLog.LOGGER.warn("[lte] xiamen pids consist: could not invalidate the overlay", var7);
          }
 
          try {
-            // GIF 广告帧贴图是按图片 id 缓存的：换包 / F3+T 之后要全部注销重新解码，
-            // 否则会继续用旧帧（而且旧贴图的 GL id 可能已经失效）。
             AdAnimations.clear();
-         } catch (Throwable var5) {
-            LteLog.LOGGER.warn("[lte] ad gif: could not clear the frame cache", var5);
+         } catch (Throwable var6) {
+            LteLog.LOGGER.warn("[lte] ad gif: could not clear the frame cache", var6);
          }
 
          return CompletableFuture.completedFuture((Void)null);

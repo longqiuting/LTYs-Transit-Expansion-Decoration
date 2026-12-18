@@ -1,163 +1,361 @@
 package dev.js.mtrheadlight;
 
 import dev.js.mtrheadlight.decor.DecorConfig;
+import dev.js.mtrheadlight.ui.LtedUi;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.function.Consumer;
+import java.awt.Color;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.IntConsumer;
 
 /**
- * Colour editor for one beam colour: a swatch grid <b>and</b> a hex field, so a colour that is not
- * in the palette can be typed in directly.
+ * Colour editor in the YMTR style (see docs/ui-ymtr-style-research.md, MTR's
+ * {@code WidgetColorSelector$ColorSelectorScreen}): a flat dark panel - no GUI textures, no dirt
+ * background - drawn at runtime with {@link LtedUi} colours.
  *
  * <ul>
- *   <li>{@value #COLS} × 5 preset swatches on a dark panel; the current colour is ringed in white,
- *       the hovered one in grey.</li>
- *   <li>The preview bar at the top paints the colour being edited with its {@code #RRGGBB} inside.</li>
- *   <li>Below the grid: a text field pre-filled with the current hex. Typing {@code #RRGGBB} or
- *       {@code RRGGBB} updates the preview live; <b>Enter</b> applies it. An invalid value is
- *       reported in red and is never applied - the previous colour stays selected.</li>
- *   <li>完成 applies, 取消 / ESC returns without touching the config.</li>
+ *   <li>Left: saturation / brightness square (click or drag; x = saturation, y = brightness).</li>
+ *   <li>Right of the square: a 60 px wide vertical hue bar (click or drag).</li>
+ *   <li>Fixed column on the right: HEX field, R / G / B fields, and a Reset button that puts the
+ *       colour back to the value the screen was opened with.</li>
+ *   <li>Below the square: preview bar painting the colour being edited with its {@code #RRGGBB}.</li>
+ *   <li>Typing a valid HEX or RGB value updates the preview, the hue bar and the SV marker live;
+ *       an invalid value is reported in red and never applied. <b>Enter</b> applies the focused
+ *       field. 完成 applies, 取消 / ESC returns without touching the config.</li>
  * </ul>
+ *
+ * Same public contract as before: {@code new ColorPickerScreen(parent, label, initialRgb, onDone)},
+ * {@code onDone} receives the colour as {@code 0xRRGGBB}.
  */
 public final class ColorPickerScreen extends Screen {
-    private static final Identifier OPTIONS_BACKGROUND =
-            new Identifier("textures/gui/options_background.png");
-
     /** 翻译键 -> 文本（本类自带的单行工具；原先借的是 {@code ParameterScreen} 的同名方法）。 */
     static MutableText tr(final String key, final Object... args) {
         return Text.translatable(key, args);
     }
 
-    private static final int COLS = 8;
-    private static final int ROWS = 5;
-    /** Preferred swatch size; shrinks on a narrow window so the grid never leaves the screen. */
-    private static final int CELL = 16;
-    private static final int CELL_GAP = 4;
-    /** Padding of the dark panel around the grid. */
-    private static final int PAD = 8;
+    // ---- layout (YMTR metrics: panel pad 12, hue bar 60 px wide, 20 px high buttons) ----
+    private static final int PAD = 12;
+    /** Preferred SV square size; shrinks on a short / narrow window. */
+    private static final int SV_MAX = 120;
+    private static final int SV_MIN = 48;
+    private static final int HUE_W = 60;
+    private static final int HUE_GAP = 8;
+    private static final int COL_GAP = 14;
+    private static final int COL_W = 90;
+    private static final int LABEL_W = 18;
+    private static final int FIELD_W = 66;
+    private static final int FIELD_H = 16;
+    private static final int PREVIEW_H = 16;
     private static final int BTN_H = 20;
-    private static final int GAP = 8;
-    /** Height of the preview bar. */
-    private static final int PREVIEW_H = 12;
-    /** Height of the hex input row. */
-    private static final int HEX_H = 18;
+    private static final int BTN_W = 70;
+    private static final int RESET_W = 60;
+    /** Title row inside the panel (title + 1 px divider). */
+    private static final int TITLE_H = 26;
+    /** Height reserved for the red validation message under the preview bar. */
+    private static final int ERR_H = 10;
+    /** Horizontal panel overhead that does not depend on the SV square width. */
+    private static final int FIXED_W = PAD + HUE_GAP + HUE_W + COL_GAP + COL_W + PAD;
+    /** Vertical overhead outside the SV square: title + preview + error + buttons + margins. */
+    private static final int FIXED_H = TITLE_H + 10 + PREVIEW_H + 6 + ERR_H + 8 + 10 + BTN_H + 12;
+    /** 外观颜色页顶部的「颜色来源」行高度（标签 + 三按钮）。 */
+    private static final int SOURCE_H = 42;
 
-    private static final int FRAME = 0xFF000000;
-    private static final int FRAME_IDLE = 0xFF3A3A3A;
-    private static final int FRAME_HOVER = 0xFFC8C8C8;
-    private static final int FRAME_SELECTED = 0xFFFFFFFF;
+    private static final int COLOR_WHITE = 0xFFFFFFFF;
+    private static final int COLOR_BLACK = 0xFF000000;
+    private static final int COLOR_RED = 0xFFFF5555;
 
-    /**
-     * {cols × rows} presets, row by row. Row 0: warm whites down to the default tail red; row 1:
-     * reds / pinks; row 2: amber / green; row 3: cyan / blue / violet; row 4: neutral greys.
-     */
-    private static final int[] PALETTE = {
-            0xFFF3D6, 0xFFF8E7, 0xFFEFC4, 0xFFE2A8, 0xFFD08A, 0xFFBB66, 0xFF9E4A, 0xFF6A5A,
-            0xFF8A80, 0xFF5252, 0xE53935, 0xC62828, 0x8E1B1B, 0xF06292, 0xFF4081, 0xD81B60,
-            0xFFB300, 0xFFD54F, 0xFFF176, 0xDCE775, 0x9CFFA8, 0x4CD964, 0x2E9E4F, 0x1B7F3B,
-            0xE8F4FF, 0x9FD8FF, 0x4FC3F7, 0x29B6F6, 0x2196F3, 0x1565C0, 0x7C4DFF, 0xB388FF,
-            0xFFFFFF, 0xD0D0D0, 0x9E9E9E, 0x6D6D6D, 0x424242, 0x212121, 0x8D6E63, 0x5D4037,
-    };
-
-    /** Title (20) + hint (34) own the top; the panel starts below them. */
-    private static final int CONTENT_TOP = 48;
+    private enum Drag {
+        NONE, SV, HUE
+    }
 
     private final Screen parentScreen;
     private final IntConsumer onDone;
+    /** The colour the screen was opened with; Reset goes back to it. */
+    private final int initialRgb;
+    /** 外观颜色页：顶部有「颜色来源」三按钮；选车站/线路时颜色由来源决定。 */
+    /** 外观颜色页完成时连同选中的车站/线路一起返回。 */
+    public interface AppearanceDone {
+        void accept(int source, int rgb, long stationId, int stationColor, long lineId, int lineColor);
+    }
+
+    private final boolean hasSourceRow;
+    private final int initialSource;
+    private int stationRgb;
+    private int lineRgb;
+    private long stationId;
+    private long lineId;
+    private long initialStationId;
+    private long initialLineId;
+    private final AppearanceDone onDoneWithSource;
+    private final List<ButtonWidget> sourceButtons = new ArrayList<>();
+    private int source;
+    private int customRgb;
+    private int sourceLabelY;
     private int selected;
 
-    /** Grid geometry, recomputed in init() so the screen survives a resize. */
-    private int cell = CELL;
-    private int gridX;
-    private int gridY;
-    private int gridW;
-    private int gridH;
-    private int previewY;
+    /** HSB mirror of {@link #selected}; the SV square and hue bar edit these directly. */
+    private float hue;
+    private float sat;
+    private float bright;
+
+    private int panelX;
+    private int panelY;
+    private int panelW;
+    private int panelH;
+    private int svX;
+    private int svY;
+    private int svW;
+    private int svH;
+    private int hueX;
+    private int hueY;
+    private int colX;
     private int hexY;
+    private int redY;
+    private int greenY;
+    private int blueY;
+    private int resetX;
+    private int resetY;
+    private int previewX;
+    private int previewY;
+    private int previewW;
+    private int errorY;
     private int buttonY;
 
-    /** Typed hex input; pre-filled with the current colour. */
     private TextFieldWidget hexField;
-    /** Set when the last Enter / 完成 saw something that is not {@code #RRGGBB}. */
+    private TextFieldWidget redField;
+    private TextFieldWidget greenField;
+    private TextFieldWidget blueField;
+    /** Set when the hex field holds something that is not {@code #RRGGBB}. */
     private boolean hexInvalid;
+    /** Set when an RGB field holds a non-number or a value outside 0..255. */
+    private boolean rgbInvalid;
+    /** True while we write into the fields ourselves, so their listeners do not bounce back. */
+    private boolean syncing;
+    private Drag dragging = Drag.NONE;
 
     /**
      * Public so other screens (e.g. the clock's config screen in another package) can open it.
-     * 1.20.1 里原本是包私有 —— 时钟界面 {@code dev.js.mtrheadlight.clock.ClockConfigScreen}
-     * 在别的包里，必须 public 才拿得到。
      */
     public ColorPickerScreen(final Screen parentScreen, final String label, final int initialRgb,
                              final IntConsumer onDone) {
         super(tr("color.title", label));
         this.parentScreen = parentScreen;
         this.onDone = onDone;
-        this.selected = initialRgb & 0xFFFFFF;
+        this.initialRgb = initialRgb & 0xFFFFFF;
+        this.selected = this.initialRgb;
+        this.hasSourceRow = false;
+        this.initialSource = 2;
+        this.source = 2;
+        this.customRgb = this.initialRgb;
+        this.stationRgb = this.initialRgb;
+        this.lineRgb = this.initialRgb;
+        this.stationId = 0L;
+        this.lineId = 0L;
+        this.initialStationId = 0L;
+        this.initialLineId = 0L;
+        this.onDoneWithSource = null;
+        syncHsvFromRgb(this.selected);
+    }
+
+    /**
+     * 外观颜色页（带「颜色来源」）：车站颜色 / 线路颜色 / 自定义颜色；
+     * 下面的颜色选择面板与普通取色页完全一致。
+     */
+    public ColorPickerScreen(final Screen parentScreen, final String label, final int initialRgb,
+                             final int initialSource, final int stationRgb, final int lineRgb,
+                             final long stationId, final long lineId,
+                             final AppearanceDone onDone) {
+        super(tr("color.title", label));
+        this.parentScreen = parentScreen;
+        this.onDone = null;
+        this.hasSourceRow = true;
+        this.initialSource = clampInt(initialSource, 0, 2);
+        this.source = this.initialSource;
+        this.stationRgb = stationRgb & 0xFFFFFF;
+        this.lineRgb = lineRgb & 0xFFFFFF;
+        this.stationId = stationId;
+        this.lineId = lineId;
+        this.initialStationId = stationId;
+        this.initialLineId = lineId;
+        this.onDoneWithSource = onDone;
+        this.customRgb = initialRgb & 0xFFFFFF;
+        final int shown = this.initialSource == 0 ? this.stationRgb
+                : this.initialSource == 1 ? this.lineRgb : this.customRgb;
+        this.initialRgb = shown;
+        this.selected = shown;
+        syncHsvFromRgb(this.selected);
+    }
+
+    private static int clampInt(final int value, final int min, final int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static float clamp01(final float value) {
+        return Math.max(0.0F, Math.min(1.0F, value));
+    }
+
+    private void syncHsvFromRgb(final int rgb) {
+        final float[] hsb = Color.RGBtoHSB((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, null);
+        this.hue = hsb[0];
+        this.sat = hsb[1];
+        this.bright = hsb[2];
+    }
+
+    private int rgbFromHsv() {
+        return Color.HSBtoRGB(this.hue, this.sat, this.bright) & 0xFFFFFF;
     }
 
     @Override
     protected void init() {
-        // Shrink first on narrow / short windows (the grid must stay inside the screen), then centre.
-        final int byWidth = (this.width - 2 * (PAD + 12) - (COLS - 1) * CELL_GAP) / COLS;
-        // 160 = title/hint area + preview bar + panel padding + hex row + button row + margins.
-        final int byHeight = (this.height - 160 - (ROWS - 1) * CELL_GAP) / ROWS;
-        this.cell = Math.max(10, Math.min(CELL, Math.min(byWidth, byHeight)));
-        this.gridW = COLS * this.cell + (COLS - 1) * CELL_GAP;
-        this.gridH = ROWS * this.cell + (ROWS - 1) * CELL_GAP;
-        this.gridX = (this.width - this.gridW) / 2;
+        // Size the SV square from the window first, then centre the whole block.
+        final int srcH = this.hasSourceRow ? SOURCE_H : 0;
+        this.svW = clampInt(this.width - 16 - FIXED_W, 60, SV_MAX);
+        this.svH = clampInt(this.height - FIXED_H - srcH, SV_MIN, SV_MAX);
+        this.panelW = FIXED_W + this.svW;
+        this.panelH = TITLE_H + srcH + this.svH + 10 + PREVIEW_H + 6 + ERR_H + 8;
+        final int blockH = this.panelH + 10 + BTN_H;
+        this.panelX = (this.width - this.panelW) / 2;
+        this.panelY = Math.max(4, (this.height - blockH) / 2);
 
-        final int blockH = PREVIEW_H + 10 + 2 * PAD + this.gridH + 8 + HEX_H + 14 + BTN_H;
-        final int top = Math.max(CONTENT_TOP, (this.height - blockH) / 2);
-        this.previewY = top;
-        this.gridY = this.previewY + PREVIEW_H + 10 + PAD;
-        this.hexY = this.gridY + this.gridH + PAD + 8;
-        this.buttonY = this.hexY + HEX_H + 14;
+        final int contentTop = this.panelY + TITLE_H + srcH;
+        this.svX = this.panelX + PAD;
+        this.svY = contentTop;
+        this.hueX = this.svX + this.svW + HUE_GAP;
+        this.hueY = contentTop;
+        this.colX = this.hueX + HUE_W + COL_GAP;
 
-        // ---- hex field: same width as the grid, label in front of it ----
-        final int labelW = this.textRenderer.getWidth(tr("color.hex").getString()) + 8;
-        this.hexField = new TextFieldWidget(this.textRenderer, this.gridX + labelW, this.hexY,
-                this.gridW - labelW, HEX_H, tr("color.hex"));
+        this.hexY = contentTop + 1;
+        this.redY = contentTop + 24;
+        this.greenY = contentTop + 42;
+        this.blueY = contentTop + 60;
+        this.resetX = this.colX + (LABEL_W + FIELD_W - RESET_W) / 2;
+        this.resetY = contentTop + 82;
+
+        this.previewX = this.svX;
+        this.previewY = contentTop + this.svH + 10;
+        this.previewW = this.svW + HUE_GAP + HUE_W;
+        this.errorY = this.previewY + PREVIEW_H + 4;
+        this.buttonY = this.panelY + this.panelH + 10;
+
+        // ---- right column: hex + RGB fields ----
+        this.hexField = new TextFieldWidget(this.textRenderer, this.colX + LABEL_W, this.hexY,
+                FIELD_W, FIELD_H, tr("color.hex"));
         this.hexField.setMaxLength(7);
         this.hexField.setTextPredicate(text -> text.matches("#?[0-9a-fA-F]{0,6}"));
         this.hexField.setText(DecorConfig.formatColor(this.selected));
-        this.hexField.setChangedListener(text -> {
-            final Integer rgb = parseHex(text);
-            if (rgb != null) {
-                // Live preview while the typed value is valid; nothing is applied on its own.
-                this.selected = rgb.intValue();
-                this.hexInvalid = false;
-            }
-        });
+        this.hexField.setChangedListener(this::onHexChanged);
         addDrawableChild(this.hexField);
 
-        final int bw = Math.max(64, Math.min(96, (this.gridW - GAP) / 2));
-        final int bx = (this.width - (bw * 2 + GAP)) / 2;
-        addButton(bx, this.buttonY, bw, BTN_H, tr("btn.done"), button -> complete());
-        addButton(bx + bw + GAP, this.buttonY, bw, BTN_H, tr("btn.cancel"),
-                button -> this.close());
+        this.redField = makeChannelField(this.redY, (this.selected >> 16) & 0xFF);
+        this.greenField = makeChannelField(this.greenY, (this.selected >> 8) & 0xFF);
+        this.blueField = makeChannelField(this.blueY, this.selected & 0xFF);
+
+        // ---- reset (back to the colour the screen was opened with) ----
+        addDrawableChild(ButtonWidget.builder(tr("color.reset"), button -> resetToInitial())
+                .dimensions(this.resetX, this.resetY, RESET_W, BTN_H).build());
+
+        // ---- 颜色来源（仅外观颜色页） ----
+        this.sourceButtons.clear();
+        this.sourceLabelY = this.panelY + TITLE_H + 1;
+        if (this.hasSourceRow) {
+            final int total = this.panelW - PAD * 2;
+            final int bw = Math.max(40, (total - 16) / 3);
+            final int by = this.panelY + TITLE_H + 13;
+            final String[] keys = {"color.source.station", "color.source.line", "color.source.custom"};
+            for (int i = 0; i < 3; i++) {
+                final int value = i;
+                final ButtonWidget button = ButtonWidget.builder(tr(keys[i]), b -> selectSource(value))
+                        .dimensions(this.panelX + PAD + i * (bw + 8), by, bw, BTN_H).build();
+                this.sourceButtons.add(button);
+                this.addDrawableChild(button);
+            }
+        }
+
+        // ---- cancel below the panel (ESC = 完成: applies the colour) ----
+        final int bx = (this.width - BTN_W) / 2;
+        addDrawableChild(ButtonWidget.builder(tr("btn.cancel"), button -> this.close())
+                .dimensions(bx, this.buttonY, BTN_W, BTN_H).build());
+        refreshSourceButtons();
     }
 
-    /**
-     * Applies what is in the hex field. {@code null} when the text is not {@code #RRGGBB} - the
-     * caller then reports it in red instead of applying anything.
-     */
-    private boolean applyHex() {
-        final Integer rgb = this.hexField == null ? null : parseHex(this.hexField.getText());
-        if (rgb == null) {
-            this.hexInvalid = true;
-            return false;
+    private void selectSource(final int value) {
+        if (!this.hasSourceRow) {
+            this.source = clampInt(value, 0, 2);
+            applySelected(value == 0 ? this.stationRgb : value == 1 ? this.lineRgb : this.customRgb);
+            refreshSourceButtons();
+            return;
         }
-        this.selected = rgb.intValue();
-        this.hexInvalid = false;
-        return true;
+        if (value == 0 || value == 1) {
+            final boolean station = value == 0;
+            if (this.client != null) {
+                this.client.setScreen(new ColorTargetSelectScreen(this, station,
+                        station ? this.stationId : this.lineId, (id, color) -> {
+                            if (station) {
+                                this.stationId = id;
+                                this.stationRgb = color & 0xFFFFFF;
+                            } else {
+                                this.lineId = id;
+                                this.lineRgb = color & 0xFFFFFF;
+                            }
+                            this.source = value;
+                            applySelected(color);
+                            refreshSourceButtons();
+                        }));
+            }
+            return;
+        }
+        this.source = 2;
+        applySelected(this.customRgb);
+        refreshSourceButtons();
     }
+
+    private void applySelected(final int rgb) {
+        this.selected = rgb & 0xFFFFFF;
+        this.hexInvalid = false;
+        this.rgbInvalid = false;
+        syncHsvFromRgb(this.selected);
+        pushFields(true, true);
+    }
+
+    private void markCustom() {
+        if (!this.hasSourceRow) {
+            return;
+        }
+        this.customRgb = this.selected & 0xFFFFFF;
+        if (this.source != 2) {
+            this.source = 2;
+            refreshSourceButtons();
+        }
+    }
+
+    private void refreshSourceButtons() {
+        final String[] keys = {"color.source.station", "color.source.line", "color.source.custom"};
+        for (int i = 0; i < this.sourceButtons.size(); i++) {
+            this.sourceButtons.get(i).setMessage(
+                    Text.literal(this.source == i ? "▶ " : "").append(tr(keys[i])));
+        }
+    }
+
+    private TextFieldWidget makeChannelField(final int y, final int value) {
+        final TextFieldWidget field = new TextFieldWidget(this.textRenderer, this.colX + LABEL_W, y,
+                FIELD_W, FIELD_H, Text.literal("RGB"));
+        field.setMaxLength(3);
+        field.setTextPredicate(text -> text.matches("[0-9]{0,3}"));
+        field.setText(Integer.toString(value));
+        field.setChangedListener(text -> onRgbChanged());
+        addDrawableChild(field);
+        return field;
+    }
+
+    // ---- validation / synchronisation ----
 
     /** {@code #RRGGBB} / {@code RRGGBB} (case-insensitive, {@code #} optional) or null. */
     static Integer parseHex(final String text) {
@@ -178,41 +376,219 @@ public final class ColorPickerScreen extends Screen {
         }
     }
 
-    private void complete() {
-        // A typed-but-invalid value blocks 完成: applying the last valid colour behind the player's
-        // back would look like the text was accepted.
-        if (!applyHex()) {
+    /** One RGB channel, or -1 when empty / not a number / outside 0..255. */
+    private static int parseChannel(final String text) {
+        if (text == null) {
+            return -1;
+        }
+        final String s = text.trim();
+        if (s.isEmpty() || s.length() > 3) {
+            return -1;
+        }
+        try {
+            final int value = Integer.parseInt(s);
+            return value >= 0 && value <= 255 ? value : -1;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /** The three RGB fields as {@code 0xRRGGBB}, or -1 when any of them is not a valid channel. */
+    private int rgbFromFields() {
+        final int r = parseChannel(this.redField == null ? null : this.redField.getText());
+        final int g = parseChannel(this.greenField == null ? null : this.greenField.getText());
+        final int b = parseChannel(this.blueField == null ? null : this.blueField.getText());
+        if (r < 0 || g < 0 || b < 0) {
+            return -1;
+        }
+        return (r << 16) | (g << 8) | b;
+    }
+
+    /** Writes {@link #selected} back into the text fields without firing our listeners. */
+    private void pushFields(final boolean hex, final boolean rgb) {
+        this.syncing = true;
+        try {
+            if (hex && this.hexField != null) {
+                this.hexField.setText(DecorConfig.formatColor(this.selected));
+            }
+            if (rgb && this.redField != null) {
+                this.redField.setText(Integer.toString((this.selected >> 16) & 0xFF));
+                this.greenField.setText(Integer.toString((this.selected >> 8) & 0xFF));
+                this.blueField.setText(Integer.toString(this.selected & 0xFF));
+            }
+        } finally {
+            this.syncing = false;
+        }
+    }
+
+    /** A valid hex edits the colour live and mirrors it into the RGB fields. */
+    private void onHexChanged(final String text) {
+        if (this.syncing) {
             return;
         }
+        final Integer rgb = parseHex(text);
+        if (rgb != null) {
+            this.selected = rgb.intValue();
+            this.hexInvalid = false;
+            this.rgbInvalid = false;
+            syncHsvFromRgb(this.selected);
+            pushFields(false, true);
+            markCustom();
+        } else {
+            // Only complain about a complete-looking value; partial typing is not an error yet.
+            this.hexInvalid = text != null && text.length() >= 7;
+        }
+    }
+
+    /** A valid R/G/B triple edits the colour live and mirrors it into the hex field. */
+    private void onRgbChanged() {
+        if (this.syncing) {
+            return;
+        }
+        final int rgb = rgbFromFields();
+        if (rgb >= 0) {
+            this.selected = rgb;
+            this.hexInvalid = false;
+            this.rgbInvalid = false;
+            syncHsvFromRgb(this.selected);
+            pushFields(true, false);
+            markCustom();
+        } else {
+            // Red as soon as a field actually holds something out of range ("300") - an empty
+            // field that is just being retyped stays quiet.
+            this.rgbInvalid = isChannelOutOfRange(this.redField) || isChannelOutOfRange(this.greenField)
+                    || isChannelOutOfRange(this.blueField);
+        }
+    }
+
+    private static boolean isChannelOutOfRange(final TextFieldWidget field) {
+        if (field == null) {
+            return false;
+        }
+        final String s = field.getText().trim();
+        if (s.isEmpty()) {
+            return false;
+        }
+        return parseChannel(s) < 0;
+    }
+
+    /** Enter inside a field: apply that field's value without closing the screen. */
+    private boolean applyFocused() {
+        if (this.hexField != null && this.hexField.isFocused()) {
+            final Integer rgb = parseHex(this.hexField.getText());
+            if (rgb == null) {
+                this.hexInvalid = true;
+                return false;
+            }
+            this.selected = rgb.intValue();
+            this.hexInvalid = false;
+            this.rgbInvalid = false;
+            syncHsvFromRgb(this.selected);
+            pushFields(true, true);
+            return true;
+        }
+        final int rgb = rgbFromFields();
+        if (rgb < 0) {
+            this.rgbInvalid = true;
+            return false;
+        }
+        this.selected = rgb;
+        this.hexInvalid = false;
+        this.rgbInvalid = false;
+        syncHsvFromRgb(this.selected);
+        pushFields(true, true);
+        return true;
+    }
+
+    /** A typed-but-invalid value blocks 完成, exactly like the old hex-only picker. */
+    private void complete() {
+        if (this.hasSourceRow) {
+            if (this.source == 0) {
+                this.selected = this.stationRgb;
+            } else if (this.source == 1) {
+                this.selected = this.lineRgb;
+            } else {
+                final Integer hexRgb = this.hexField == null ? null : parseHex(this.hexField.getText());
+                final int rgb = rgbFromFields();
+                this.hexInvalid = hexRgb == null;
+                this.rgbInvalid = rgb < 0;
+                if (this.hexInvalid || this.rgbInvalid) {
+                    return;
+                }
+                this.selected = this.hexField.isFocused() && hexRgb != null ? hexRgb.intValue() : rgb;
+            }
+            if (this.onDoneWithSource != null) {
+                this.onDoneWithSource.accept(this.source, this.selected & 0xFFFFFF,
+                        this.stationId, this.stationRgb, this.lineId, this.lineRgb);
+            }
+            this.close();
+            return;
+        }
+        final Integer hexRgb = this.hexField == null ? null : parseHex(this.hexField.getText());
+        final int rgb = rgbFromFields();
+        this.hexInvalid = hexRgb == null;
+        this.rgbInvalid = rgb < 0;
+        if (this.hexInvalid || this.rgbInvalid) {
+            return;
+        }
+        this.selected = this.hexField.isFocused() && hexRgb != null ? hexRgb.intValue() : rgb;
         if (this.onDone != null) {
             this.onDone.accept(this.selected & 0xFFFFFF);
         }
         this.close();
     }
 
-    /** Swatch under the cursor, or -1. */
-    private int colorAt(final double mouseX, final double mouseY) {
-        for (int i = 0; i < PALETTE.length; i++) {
-            final int x = this.gridX + (i % COLS) * (this.cell + CELL_GAP);
-            final int y = this.gridY + (i / COLS) * (this.cell + CELL_GAP);
-            if (mouseX >= x && mouseX < x + this.cell && mouseY >= y && mouseY < y + this.cell) {
-                return PALETTE[i] & 0xFFFFFF;
-            }
+    private void resetToInitial() {
+        this.selected = this.initialRgb;
+        if (this.hasSourceRow) {
+            this.source = this.initialSource;
+            refreshSourceButtons();
+            this.selected = this.source == 0 ? this.stationRgb
+                    : this.source == 1 ? this.lineRgb : this.customRgb;
         }
-        return -1;
+        this.hexInvalid = false;
+        this.rgbInvalid = false;
+        syncHsvFromRgb(this.selected);
+        pushFields(true, true);
+    }
+
+    // ---- SV square / hue bar interaction ----
+
+    private void updateFromSv(final double mouseX, final double mouseY) {
+        this.sat = clamp01((float)((mouseX - this.svX) / Math.max(1, this.svW - 1)));
+        this.bright = 1.0F - clamp01((float)((mouseY - this.svY) / Math.max(1, this.svH - 1)));
+        this.selected = rgbFromHsv();
+        this.hexInvalid = false;
+        this.rgbInvalid = false;
+        pushFields(true, true);
+        markCustom();
+    }
+
+    private void updateFromHue(final double mouseY) {
+        this.hue = clamp01((float)((mouseY - this.hueY) / Math.max(1, this.svH - 1)));
+        this.selected = rgbFromHsv();
+        this.hexInvalid = false;
+        this.rgbInvalid = false;
+        pushFields(true, true);
+        markCustom();
+    }
+
+    private static boolean inRect(final double x, final double y, final int rx, final int ry,
+                                  final int rw, final int rh) {
+        return x >= rx && x < rx + rw && y >= ry && y < ry + rh;
     }
 
     @Override
     public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
-        if (button == 0) {
-            final int hit = colorAt(mouseX, mouseY);
-            if (hit >= 0) {
-                this.selected = hit;
-                this.hexInvalid = false;
-                if (this.hexField != null) {
-                    // setText fires the changed listener, which re-selects the same value.
-                    this.hexField.setText(DecorConfig.formatColor(hit));
-                }
+        if (button == 0 && this.svW > 0) {
+            if (inRect(mouseX, mouseY, this.svX, this.svY, this.svW, this.svH)) {
+                this.dragging = Drag.SV;
+                updateFromSv(mouseX, mouseY);
+                return true;
+            }
+            if (inRect(mouseX, mouseY, this.hueX, this.hueY, HUE_W, this.svH)) {
+                this.dragging = Drag.HUE;
+                updateFromHue(mouseY);
                 return true;
             }
         }
@@ -220,18 +596,48 @@ public final class ColorPickerScreen extends Screen {
     }
 
     @Override
+    public boolean mouseDragged(final double mouseX, final double mouseY, final int button,
+                                final double deltaX, final double deltaY) {
+        if (this.dragging == Drag.SV) {
+            updateFromSv(mouseX, mouseY);
+            return true;
+        }
+        if (this.dragging == Drag.HUE) {
+            updateFromHue(mouseY);
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+    }
+
+    @Override
+    public boolean mouseReleased(final double mouseX, final double mouseY, final int button) {
+        if (this.dragging != Drag.NONE) {
+            this.dragging = Drag.NONE;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
     public boolean keyPressed(final int keyCode, final int scanCode, final int modifiers) {
-        if (this.hexField != null && this.hexField.isFocused()
-                && (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)) {
-            if (applyHex() && this.hexField != null) {
-                this.hexField.setText(DecorConfig.formatColor(this.selected));
-            }
+        // ESC = 原来「完成」：应用当前颜色并回调；「取消」按钮才是不应用直接关。
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            this.complete();
+            return true;
+        }
+        final boolean enter = keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER;
+        if (enter && (this.hexField != null && this.hexField.isFocused()
+                || this.redField != null && this.redField.isFocused()
+                || this.greenField != null && this.greenField.isFocused()
+                || this.blueField != null && this.blueField.isFocused())) {
+            applyFocused();
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
-    /** Centre a text; the 1.18/1.19 build gets the {@code MatrixStack} body from the generator. */
+    // ---- rendering ----
+
     private void drawCentered(final DrawContext context, final Text text, final int cx,
                               final int y, final int color) {
         context.drawCenteredTextWithShadow(this.textRenderer, text, cx, y, color);
@@ -244,55 +650,74 @@ public final class ColorPickerScreen extends Screen {
 
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
-        context.drawTexture(OPTIONS_BACKGROUND, 0, 0, 0, 0, this.width, this.height, 32, 32);
-        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xD0101010);
-        super.render(context, mouseX, mouseY, delta);
-
-        drawCentered(context, this.title, this.width / 2, 20, 0xFFFFFF);
-        drawCentered(context, tr("color.hint"), this.width / 2, 34, 0xB0B0B0);
-
-        final int rgb = this.selected & 0xFFFFFF;
-
-        // ---- preview bar: the colour being edited, with the hex it will be stored as ----
-        context.fill(this.gridX - 1, this.previewY - 1, this.gridX + this.gridW + 1,
-                this.previewY + PREVIEW_H + 1, FRAME);
-        context.fill(this.gridX, this.previewY, this.gridX + this.gridW, this.previewY + PREVIEW_H,
-                0xFF000000 | rgb);
-        drawCentered(context, Text.literal(DecorConfig.formatColor(rgb)),
-                this.gridX + this.gridW / 2, this.previewY + 2,
-                luminance(rgb) > 140 ? 0xFF101010 : 0xFFFFFFFF);
-
-        // ---- dark panel behind the grid, 1px light border, like MTR's selector ----
-        final int px = this.gridX - PAD;
-        final int py = this.gridY - PAD;
-        final int pr = this.gridX + this.gridW + PAD;
-        final int pb = this.gridY + this.gridH + PAD;
-        context.fill(px, py, pr, pb, 0xC0101010);
-        context.fill(px, py, pr, py + 1, 0xFF5A5A5A);
-        context.fill(px, pb - 1, pr, pb, 0xFF5A5A5A);
-        context.fill(px, py, px + 1, pb, 0xFF5A5A5A);
-        context.fill(pr - 1, py, pr, pb, 0xFF5A5A5A);
-
-        // ---- swatches: black base frame (2px), then white/grey/idle ring, then the colour ----
-        for (int i = 0; i < PALETTE.length; i++) {
-            final int swatch = PALETTE[i] & 0xFFFFFF;
-            final int x = this.gridX + (i % COLS) * (this.cell + CELL_GAP);
-            final int y = this.gridY + (i / COLS) * (this.cell + CELL_GAP);
-            final boolean isSelected = swatch == rgb;
-            final boolean hovered = mouseX >= x && mouseX < x + this.cell
-                    && mouseY >= y && mouseY < y + this.cell;
-            final int ring = isSelected ? FRAME_SELECTED : (hovered ? FRAME_HOVER : FRAME_IDLE);
-            context.fill(x - 2, y - 2, x + this.cell + 2, y + this.cell + 2, FRAME);
-            context.fill(x - 1, y - 1, x + this.cell + 1, y + this.cell + 1, ring);
-            context.fill(x, y, x + this.cell, y + this.cell, 0xFF000000 | swatch);
+        // Flat dark panel + translucent overlay (YMTR style), no dirt / options_background texture.
+        LtedUi.overlay(context, this.width, this.height);
+        LtedUi.panel(context, this.panelX, this.panelY, this.panelW, this.panelH);
+        drawCentered(context, this.title, this.panelX + this.panelW / 2, this.panelY + 8, COLOR_WHITE);
+        LtedUi.divider(context, this.panelX + 8, this.panelY + TITLE_H - 6, this.panelW - 16);
+        if (this.hasSourceRow) {
+            context.drawTextWithShadow(this.textRenderer, tr("color.source"),
+                    this.panelX + PAD, this.sourceLabelY, COLOR_WHITE);
         }
 
-        // ---- hex row label + validation message ----
+        // ---- SV square: per column, hue at full saturation fading to black towards the bottom ----
+        for (int x = 0; x < this.svW; x++) {
+            final float s = this.svW <= 1 ? 0.0F : (float)x / (float)(this.svW - 1);
+            final int top = 0xFF000000 | (Color.HSBtoRGB(this.hue, s, 1.0F) & 0xFFFFFF);
+            context.fillGradient(this.svX + x, this.svY, this.svX + x + 1, this.svY + this.svH,
+                    top, COLOR_BLACK);
+        }
+
+        // ---- 60 px hue bar: six vertical gradient bands red -> yellow -> green -> cyan -> blue -> magenta ----
+        for (int i = 0; i < 6; i++) {
+            final int y0 = this.hueY + this.svH * i / 6;
+            final int y1 = this.hueY + this.svH * (i + 1) / 6;
+            final int c0 = 0xFF000000 | (Color.HSBtoRGB(i / 6.0F, 1.0F, 1.0F) & 0xFFFFFF);
+            final int c1 = 0xFF000000 | (Color.HSBtoRGB((i + 1) / 6.0F, 1.0F, 1.0F) & 0xFFFFFF);
+            context.fillGradient(this.hueX, y0, this.hueX + HUE_W, y1, c0, c1);
+        }
+
+        // ---- SV marker: 1 px black frame + white centre ----
+        final int svMx = this.svX + Math.round(this.sat * (this.svW - 1));
+        final int svMy = this.svY + Math.round((1.0F - this.bright) * (this.svH - 1));
+        context.fill(svMx - 3, svMy - 3, svMx + 4, svMy + 4, COLOR_BLACK);
+        context.fill(svMx - 2, svMy - 2, svMx + 3, svMy + 3, COLOR_WHITE);
+
+        // ---- hue marker: black band + 1 px white line ----
+        final int hy = this.hueY + Math.round(this.hue * (this.svH - 1));
+        context.fill(this.hueX, hy - 2, this.hueX + HUE_W, hy + 3, COLOR_BLACK);
+        context.fill(this.hueX, hy, this.hueX + HUE_W, hy + 1, COLOR_WHITE);
+
+        // ---- preview bar: the colour being edited, with the hex it will be stored as ----
+        final int rgb = this.selected & 0xFFFFFF;
+        context.fill(this.previewX - 1, this.previewY - 1, this.previewX + this.previewW + 1,
+                this.previewY + PREVIEW_H + 1, COLOR_BLACK);
+        context.fill(this.previewX, this.previewY, this.previewX + this.previewW,
+                this.previewY + PREVIEW_H, 0xFF000000 | rgb);
+        drawCentered(context, Text.literal(DecorConfig.formatColor(rgb)),
+                this.previewX + this.previewW / 2, this.previewY + (PREVIEW_H - 8) / 2,
+                luminance(rgb) > 140 ? 0xFF101010 : 0xFFFFFFFF);
+
+        // ---- field labels (text fields + buttons are drawn by super.render on top of the panel) ----
+        final int labelDy = (FIELD_H - 8) / 2;
         context.drawTextWithShadow(this.textRenderer, tr("color.hex"),
-                this.gridX, this.hexY + (HEX_H - 8) / 2, 0xFFFFFF);
+                this.colX, this.hexY + labelDy, COLOR_WHITE);
+        context.drawTextWithShadow(this.textRenderer, tr("color.red"),
+                this.colX, this.redY + labelDy, COLOR_WHITE);
+        context.drawTextWithShadow(this.textRenderer, tr("color.green"),
+                this.colX, this.greenY + labelDy, COLOR_WHITE);
+        context.drawTextWithShadow(this.textRenderer, tr("color.blue"),
+                this.colX, this.blueY + labelDy, COLOR_WHITE);
+
+        super.render(context, mouseX, mouseY, delta);
+
+        // ---- validation message in red under the preview bar ----
         if (this.hexInvalid) {
             drawCentered(context, tr("color.hexInvalid"),
-                    this.gridX + this.gridW / 2, this.hexY + HEX_H + 2, 0xFF5555);
+                    this.panelX + this.panelW / 2, this.errorY, COLOR_RED);
+        } else if (this.rgbInvalid) {
+            drawCentered(context, tr("color.rgbInvalid"),
+                    this.panelX + this.panelW / 2, this.errorY, COLOR_RED);
         }
     }
 
@@ -301,22 +726,11 @@ public final class ColorPickerScreen extends Screen {
         return false;
     }
 
-    /** ESC and 取消 both land here: the colour is only written by {@link #complete()}. */
+    /** 取消（和 {@link #complete()} 关屏后的返回）都落在这里：不改配置。 */
     @Override
     public void close() {
         if (this.client != null) {
             this.client.setScreen(this.parentScreen);
         }
-    }
-
-    /**
-     * Same tooltip contract as {@code ParameterScreen#addButton}: these buttons carry no tooltip.
-     * That is safe on 1.20.1 / 1.19.4 ({@code ClickableWidget.applyTooltip()} null-checks the
-     * field), while the 1.19.2/1.18.2 builds must pass {@code ButtonWidget.EMPTY} instead of a null
-     * supplier - their {@code renderTooltip()} dereferences it on every hover (NPE).
-     */
-    private ButtonWidget addButton(final int x, final int y, final int w, final int h,
-                                   final Text label, final ButtonWidget.PressAction action) {
-        return this.addDrawableChild(ButtonWidget.builder(label, action).dimensions(x, y, w, h).build());
     }
 }

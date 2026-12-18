@@ -26,7 +26,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = 'D:/MC-MTR-JS/mtr-headlight';
+const ROOT = 'F:/MC-MTR-JS/mtr-headlight';
 const VERSIONS = [
   { id: 'v1.18.2', legacyTemp: true },
   { id: 'v1.19.2', legacyTemp: true },

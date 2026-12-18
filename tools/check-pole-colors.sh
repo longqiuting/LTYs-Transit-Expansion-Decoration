@@ -17,7 +17,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -W 2>/dev/null)" || HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -W 2>/dev/null)" || ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-SERVER_DIR="${SERVER_DIR:-D:/MC-MTR-JS/fabric-test-lted}"
+SERVER_DIR="${SERVER_DIR:-F:/MC-MTR-JS/fabric-test-lted}"
 JAVAC="${JAVAC:-C:/Program Files/Java/jdk-17/bin/javac}"
 JAVA="${JAVA:-C:/Program Files/Java/jdk-17/bin/java}"
 CLASSES="$ROOT/v1.20.1/build/classes/java/main"

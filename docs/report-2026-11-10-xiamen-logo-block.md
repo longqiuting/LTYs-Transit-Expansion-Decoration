@@ -4,7 +4,7 @@
 
 ## 1. MTR 原版 logo 方块是怎么做的（反编译证据）
 
-反编译工具 CFR 0.152（`D:\MC-MTR-JS\temp\cfr.jar`），对象
+反编译工具 CFR 0.152（`F:\MC-MTR-JS\temp\cfr.jar`），对象
 `libs/MTR-fabric-1.20.1-3.6.4.2.jar`（= 实例里装的那份 3.6.4.2）。
 
 ### 1.1 它是一个普通方块，没有 BlockEntity、没有 BER
@@ -133,7 +133,7 @@ blockstate：west→0°、north→90°、east→180°、south→270°（与 `mtr
 ## 4. 构建
 
 ```
-cd D:\MC-MTR-JS\mtr-headlight\v1.20.1
+cd F:\MC-MTR-JS\mtr-headlight\v1.20.1
 gradle-8.14 build          # JAVA_HOME = C:\Program Files\Java\jdk-21.0.10
 → BUILD SUCCESSFUL
 ```

@@ -13,7 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
-const ROOT = 'D:/MC-MTR-JS/mtr-headlight';
+const ROOT = 'F:/MC-MTR-JS/mtr-headlight';
 const TMP = path.join(process.env.LOCALAPPDATA || '/tmp', 'Temp', 'mtrx');
 const VERBOSE = process.argv.includes('--verbose');
 

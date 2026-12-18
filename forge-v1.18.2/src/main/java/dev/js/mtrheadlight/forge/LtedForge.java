@@ -47,6 +47,7 @@ public final class LtedForge {
         modBus.addListener(LtedForge::onCommonSetup);
 
         Net.installCommonHooks();
+        Net.prepareServerChannels();
         MinecraftForge.EVENT_BUS.addListener(Cmds::onRegisterServerCommands);
 
         if (FMLEnvironment.dist.isClient()) {

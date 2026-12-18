@@ -3,11 +3,11 @@ package dev.js.mtrheadlight.pole;
 import dev.js.mtrheadlight.LteLog;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import dev.js.mtrheadlight.forge.platform.Colors;
 import net.minecraft.client.color.block.BlockColor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import dev.js.mtrheadlight.forge.platform.Colors;
 
 public final class PoleTint {
    private static final Map<String, Integer> CLIENT_COLORS = new ConcurrentHashMap();
@@ -19,8 +19,11 @@ public final class PoleTint {
    public static void register() {
       try {
          AmtrPoleBottomBlock block = PoleBlocks.bottom();
+         if (block == null) {
+            return;
+         }
 
-         Colors.blockLazy((BlockColor)(state, world, pos, tintIndex) -> {
+         Colors.block((BlockColor)(state, world, pos, tintIndex) -> {
             if (tintIndex == 0 && world instanceof Level) {
                Level level = (Level)world;
                if (pos != null) {
@@ -30,7 +33,7 @@ public final class PoleTint {
             }
 
             return -1;
-         }, () -> PoleBlocks.bottom());
+         }, new Block[]{block});
          LteLog.LOGGER.info("[lte] pole tint provider registered");
       } catch (Throwable var1) {
          LteLog.LOGGER.warn("[lte] pole tint provider unavailable (the groove stays white)", var1);

@@ -174,8 +174,8 @@ public final class PidsXiamenAdsScreen extends ScreenMapper {
                         b -> openPackScreen())
                 .dimensions(this.width / 2 - BUTTON_W / 2, importY, BUTTON_W, ROW_H).build());
 
-        // 完成（天津的位置与尺寸）
-        this.addDrawableChild(ButtonWidget.builder(tr("gui.done"), b -> saveAndClose())
+        // 取消（原「完成」的位置与尺寸）：不写勾选直接回上一屏；ESC = 保存勾选
+        this.addDrawableChild(ButtonWidget.builder(tr("btn.cancel"), b -> cancelAndClose())
                 .dimensions(this.width / 2 - BUTTON_W / 2, doneY, BUTTON_W, ROW_H).build());
 
         // 分页（只有在放不下时才出现）
@@ -270,8 +270,7 @@ public final class PidsXiamenAdsScreen extends ScreenMapper {
 
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
-        context.drawTexture(OPTIONS_BACKGROUND, 0, 0, 0, 0, this.width, this.height, 32, 32);
-        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xD0101010);
+        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xC0101010);
 
         // 标题：天津写在 y = 10（列表从 20 起，正好在下面）
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 10, 0xFFFFFF);
@@ -282,32 +281,25 @@ public final class PidsXiamenAdsScreen extends ScreenMapper {
                     this.width / 2, this.height / 2 - 20, 0xFF9D9D);
             context.drawCenteredTextWithShadow(this.textRenderer,
                     tr("gui.mtrlte.pids_xiamen.no_ad_categories_hint"),
-                    this.width / 2, this.height / 2 - 6, 0x909090);
+                    this.width / 2, this.height / 2 - 6, 0xFFAAAAAA);
         }
 
         super.render(context, mouseX, mouseY, delta);
 
-        // 说明行：勾几个分类、一共几张、没勾等于什么
-        final int adCount = countAds();
-        context.drawCenteredTextWithShadow(this.textRenderer,
-                tr("gui.mtrlte.pids_xiamen.ad_selected", this.selected.size(), adCount),
-                this.width / 2, this.height - 80, this.selected.isEmpty() ? 0x909090 : 0xB0B0B0);
         context.drawCenteredTextWithShadow(this.textRenderer, tr("gui.mtrlte.pids_xiamen.ads_source"),
                 this.width / 2, this.height - 14, 0x707070);
     }
 
-    /** 当前勾选会产生几张广告（空选 = 默认分类那一套）。 */
-    private int countAds() {
-        try {
-            return PidsXiamenAds.adsFor(selectedIds()).size();
-        } catch (Throwable t) {
-            return 0;
+    /** 「完成」的动作：勾选写回去，然后回上一屏。 */
+    private void saveAndClose() {
+        apply();
+        if (this.client != null) {
+            this.client.setScreen(this.parent);
         }
     }
 
-    /** 「完成」：勾选写回去，然后回上一屏。 */
-    private void saveAndClose() {
-        apply();
+    /** 「取消」：不动勾选，直接回上一屏。 */
+    private void cancelAndClose() {
         if (this.client != null) {
             this.client.setScreen(this.parent);
         }
@@ -318,11 +310,9 @@ public final class PidsXiamenAdsScreen extends ScreenMapper {
         return false;
     }
 
-    /** ESC = 放弃（天津的 CategorySelectorScreen 也不存）。「完成」走 {@link #saveAndClose()}。 */
+    /** ESC（{@code Screen.keyPressed} → 这里）= 原「完成」：走 {@link #saveAndClose()}。 */
     @Override
     public void close() {
-        if (this.client != null) {
-            this.client.setScreen(this.parent);
-        }
+        saveAndClose();
     }
 }

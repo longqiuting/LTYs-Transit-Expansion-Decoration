@@ -41,7 +41,7 @@ public final class ClockObjects {
          registered = true;
          clock = (ClockBlock)Reg.block(CLOCK_ID, new ClockBlock());
          clockItem = (Item)Reg.item(CLOCK_ID, new ClockItem(clock, new Properties()));
-         entityType = (BlockEntityType)Reg.blockEntityType(CLOCK_ID, ClockBlockEntity::new, clock);
+         entityType = (BlockEntityType)Reg.blockEntityType(CLOCK_ID, ClockBlockEntity::new, new Block[]{clock});
          ClockNet.register();
          ClockGlobalNet.register();
 

@@ -1,72 +1,218 @@
+// LTED 仪表板（7 页，PPT 设计）：左侧分类标签 + 右侧内容区 + 底部关闭。
 package dev.js.mtrheadlight.decor;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
+
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.clock.ClockClient;
+import dev.js.mtrheadlight.clock.ClockConfig;
+import dev.js.mtrheadlight.clock.ClockGlobalCache;
+import dev.js.mtrheadlight.clock.ClockGlobalConfig;
+import dev.js.mtrheadlight.dashboard.DashboardCache;
+import dev.js.mtrheadlight.dashboard.DashboardRules;
+import dev.js.mtrheadlight.dashboard.DashboardScope;
+import dev.js.mtrheadlight.dashboard.DashboardSettings;
+import dev.js.mtrheadlight.machine.MachineConfig;
+import dev.js.mtrheadlight.machine.MachineConfigScreen;
+import dev.js.mtrheadlight.machine.TicketMachineDefaults;
+import dev.js.mtrheadlight.security.LiquidScannerConfigScreen;
+import dev.js.mtrheadlight.ui.LtedUi;
+import dev.js.mtrheadlight.xiamen.drinks.DrinksMachinePotions;
+import dev.js.mtrheadlight.xiamen.pids.PidsAdSet;
+import dev.js.mtrheadlight.xiamen.pids.PidsAdSetCache;
+import dev.js.mtrheadlight.xiamen.pids.PidsXiamenAds;
+import dev.js.mtrheadlight.xiamen.pids.PidsXiamenSettings;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.Util;
 
-/**
- * LTED 仪表板（{@code mtrlte:lted_dashboard} 右键打开）—— 装饰侧自己的入口。
- *
- * <h2>为什么单独一个界面</h2>
- * 拆分前这三个入口塞在 LTE 仪表板的「其他」分区里（{@code ParameterScreen}），属于装饰内容却挂在
- * 优化侧：厦门 PIDS 设置、全局广告集、时钟全局配置。拆分后它们搬到这一页，LTE 的仪表板只剩
- * 光源 / 碰撞 / 粒子 / 伤害 / 其他（内置车型、重载）。
- *
- * <h2>分区（自上而下）</h2>
- * <ol>
- *   <li><b>显示屏</b> —— 厦门 PIDS 设置（{@code PidsXiamenSettingsScreen}）、全局广告集
- *       （{@code PidsXiamenAdSetScreen}）；PSD-LCD 本版没有全局面板参数，只留一行说明；</li>
- *   <li><b>时钟</b> —— 时钟全局设置（{@code ClockConfigScreen} 的全局模式）；</li>
- *   <li><b>设备</b> —— 安检机 / 售卖机 / 充电宝机本版都没有全局项（都是单块 NBT + 刷子配置），
- *       所以只留一行说明，不建空行；</li>
- *   <li><b>其他</b> —— 装饰配色（线路条带 / 站名位置 / 门灯颜色，写在 {@code config/mtrlte_decor.json}）
- *       与版本号。</li>
- * </ol>
- *
- * <h2>排版规则（与 LTE 仪表板一致）</h2>
- * 开关在上、滑块在下（这一页没有滑块 —— 装饰项的数值都是单块 NBT，用刷子改）；每个可改的行末尾
- * 一个方形 <b>↺</b>「复原」，写回 {@link DecorConfig#defaults()} 里同一个字段。
- *
- * <p>「进入子界面」的几行（PIDS / 广告集 / 时钟）写的是服务端 PersistentState，改一下立刻生效，
- * 所以没有 ↺ —— 复原在各自子界面里。本页<b>不写盘、不拍快照</b>，只有装饰配色那三行直接写
- * {@code mtrlte_decor.json}。
- */
+/** LTED 全局配置仪表板（7 页）。 */
 public final class LtedDashboardScreen extends Screen {
-    private static final Identifier OPTIONS_BACKGROUND =
-            new Identifier("textures/gui/options_background.png");
+
+    private enum Page {
+        FORMAT("screen.mtrlte.dash.tab.format"),
+        ADS("screen.mtrlte.dash.tab.ads"),
+        CLOCK("screen.mtrlte.dash.tab.clock"),
+        DEVICE("screen.mtrlte.dash.tab.device"),
+        PSD("screen.mtrlte.dash.tab.psd"),
+        PERM("screen.mtrlte.dash.tab.perm"),
+        SPONSOR("screen.mtrlte.dash.tab.sponsor");
+
+        final String key;
+
+        Page(final String key) {
+            this.key = key;
+        }
+    }
 
     private static final int ROW_H = 20;
-    /** 20px 按钮 + 4px 间隙。 */
-    private static final int PITCH = 24;
-    private static final int GAP = 8;
-    /** 方形 ↺ 的边长 = 行高。 */
-    private static final int RESET_W = 20;
-    private static final int MIN_COLUMN = 176;
-    private static final int MAX_COLUMN = 320;
-    /** 分区标题占的高度（一行 9px 字体 + 间距）。 */
-    private static final int HEADER_H = 16;
-    /** 不可点击的说明行 / 版本行。 */
-    private static final int NOTE_H = 12;
-
-    private static final int CONTENT_TOP = 46;
-    private static final int FOOTER_H = 36;
+    private static final int PITCH = 22;
+    private static final int SIDE_W = 92;
+    private static final int TAB_H = 24;
+    private static final int HEADER_H = 26;
+    private static final int FOOTER_H = 30;
 
     private final Screen parent;
+    private Page page = Page.FORMAT;
 
-    private int colX;
-    private int colW;
-    /** 竖直滚动偏移（像素）。分区加起来会比 240px 窗口高，滚轮翻。 */
+    private int panelX;
+    private int panelY;
+    private int panelW;
+    private int panelH;
+    private int contentX;
+    private int contentW;
+    private int contentTop;
+    private int contentBottom;
     private int scroll;
+    private int maxScroll;
     private int contentHeight;
+    private boolean draggingScrollBar;
+    private int scrollGrab = -1;
+
+    /** 列表窗口固定最大高度与内边距。 */
+    private static final int LIST_MAX_H = 114;
+    private static final int LIST_PAD = 2;
+    /** 各列表窗口的内部滚动偏移（按窗口 id 记忆）。 */
+    private final Map<String, Integer> listScroll = new HashMap<>();
+    private String draggingListId;
+    private int listScrollGrab = -1;
+
+    private final List<Item> items = new ArrayList<>();
+
+    /** 仪表板草稿（权限 / 设备）。 */
+    private DashboardSettings dashDraft;
+    /** 时钟全局配置草稿。 */
+    private ClockGlobalConfig clockDraft;
+
+    // ------------------------------------------------------------------ 条目模型
+
+    private interface Item {
+        int y();
+
+        int h();
+    }
+
+    private record ToggleItem(int y, Supplier<Text> label, Runnable toggle) implements Item {
+        @Override
+        public int h() {
+            return ROW_H;
+        }
+    }
+
+    private record ActionItem(int y, Text label, Runnable action) implements Item {
+        @Override
+        public int h() {
+            return ROW_H;
+        }
+    }
+
+    /** 一行两按钮：左边大按钮（打开配置页）+ 右边小开关（强制覆盖开/关）。 */
+    private record SplitItem(int y, Text label, Runnable action, Supplier<Text> toggleLabel, Runnable toggle)
+            implements Item {
+        @Override
+        public int h() {
+            return ROW_H;
+        }
+    }
+
+    private record CheckItem(int y, Text label, boolean checked, Runnable toggle) implements Item {
+        @Override
+        public int h() {
+            return ROW_H;
+        }
+    }
+
+    private record NoteItem(int y, Text label, int color) implements Item {
+        @Override
+        public int h() {
+            return 12;
+        }
+    }
+
+    private record IntFieldItem(int y, Text label, IntSupplier getter, IntConsumer setter) implements Item {
+        @Override
+        public int h() {
+            return ROW_H;
+        }
+    }
+
+    private record TextFieldItem(int y, Text label, Supplier<String> getter, Consumer<String> setter)
+            implements Item {
+        @Override
+        public int h() {
+            return ROW_H;
+        }
+    }
+
+    private record SectionItem(int y, String key) implements Item {
+        @Override
+        public int h() {
+            return 16;
+        }
+    }
+
+    private record ListRow(Text label, boolean checked, Runnable toggle) {
+    }
+
+    /** 固定高度、内部滚动的勾选列表窗口。 */
+    private static final class ListWindowItem implements Item {
+        final String id;
+        final int y;
+        final int h;
+        final List<ListRow> rows;
+
+        ListWindowItem(final String id, final int y, final List<ListRow> rows) {
+            this.id = id;
+            this.y = y;
+            this.rows = rows;
+            this.h = LIST_MAX_H;
+        }
+
+        @Override
+        public int y() {
+            return this.y;
+        }
+
+        @Override
+        public int h() {
+            return this.h;
+        }
+
+        int contentH() {
+            return LIST_PAD * 2 + Math.max(1, this.rows.size()) * PITCH;
+        }
+
+        boolean scrollable() {
+            return contentH() > this.h;
+        }
+
+        int maxScroll() {
+            return Math.max(0, contentH() - this.h);
+        }
+    }
 
     public LtedDashboardScreen(final Screen parent) {
-        super(tr("screen.mtrlte.lted_dashboard"));
+        super(tr("screen.mtrlte.dash.title"));
         this.parent = parent;
     }
 
@@ -74,36 +220,12 @@ public final class LtedDashboardScreen extends Screen {
         return Text.translatable(key, args);
     }
 
-    /**
-     * 打开这一页（物品右键 / ModMenu 之外的入口都走这里；反射调用的是这个签名，别改）。
-     *
-     * <p>等价于 {@code openAsync(null)}：失败只打日志，没有可以回话的玩家。
-     */
+    // ------------------------------------------------------------------ 打开
+
     public static void open() {
         openAsync(null);
     }
 
-    /**
-     * 真正打开仪表板 —— 指令、物品、所有入口共用这一段。
-     *
-     * <h2>为什么必须排到下一帧</h2>
-     * Fabric 的客户端指令是在 {@code ChatScreen#keyPressed} 里<b>同步</b>跑的，而那一帧收尾还有一句
-     * {@code MinecraftClient.setScreen(null)}（1.20.1 {@code ChatScreen#keyPressed} 第 38 / 77 条字节码，
-     * 紧跟 {@code sendMessage(...)} 之后）。所以在指令里当场 {@code setScreen} 会被它立刻抹掉。
-     * 反过来说，{@code client.execute(...)} 在客户端线程上是<b>原地执行</b>的
-     * （{@code ThreadExecutor#execute}：{@code shouldExecuteAsync() == false} 时直接 {@code run()}），
-     * 一样会被抹；只有 {@code send(...)} 是「无条件下队」、下一帧再跑，这才活得下来。
-     *
-     * <h2>为什么失败要在这里收</h2>
-     * 从前 {@code open()} 的 try/catch 包着 {@code client.send(...)} 本身 —— 那永远抓不到东西：
-     * 真正会抛的是<b>任务体</b>（{@code new LtedDashboardScreen} 会触发一堆子界面的类加载，
-     * jar 里有一个 entry 读不出来就 {@code RuntimeException: Failed to load class file ...}）。
-     * 任务体抛出去会被 {@code ThreadExecutor#runTasks} 吞成一行
-     * {@code Error executing task on Client}，界面上什么都不发生。所以 try/catch 必须在任务体里。
-     *
-     * @param reporter 任务跑完后的回调：<b>成功传 {@code null}</b>，失败传一句可以直接发给玩家的说明
-     *                 （已含异常类型与根因首行）。回调在客户端线程上执行；传 {@code null} = 只要日志。
-     */
     public static void openAsync(final java.util.function.Consumer<String> reporter) {
         final MinecraftClient client = MinecraftClient.getInstance();
         final Runnable task = () -> {
@@ -112,7 +234,6 @@ public final class LtedDashboardScreen extends Screen {
                 final Screen parent = client.currentScreen;
                 final Screen screen = new LtedDashboardScreen(parent);
                 client.setScreen(screen);
-                // 「开起来了又被顶掉」（另一个 setScreen 抢了前台）也要算失败，不能再报成功。
                 if (client.currentScreen != screen) {
                     failure = "界面被立刻替换掉了（当前："
                             + (client.currentScreen == null ? "无（游戏界面）"
@@ -130,15 +251,12 @@ public final class LtedDashboardScreen extends Screen {
             }
         };
         if (client.isOnThread()) {
-            // 在客户端线程上：只能排队（原地开会本帧被 ChatScreen 收尾抹掉，见上）。
             client.send(task);
         } else {
-            // 不在客户端线程上：execute 会自己转成排队，等价于 send，但语义更清楚。
             client.execute(task);
         }
     }
 
-    /** 把异常压成一句能塞进聊天栏的话：{@code 类型: 消息 ← 根因类型: 根因消息}。 */
     private static String summarize(final Throwable t) {
         Throwable root = t;
         for (int depth = 0; depth < 8 && root.getCause() != null && root.getCause() != root; depth++) {
@@ -153,7 +271,6 @@ public final class LtedDashboardScreen extends Screen {
         return sb.length() > 220 ? sb.substring(0, 217) + "…" : sb.toString();
     }
 
-    /** 消息只取首行、去掉换行，避免撑爆聊天栏。 */
     private static void appendMessage(final StringBuilder sb, final String raw) {
         if (raw == null) {
             return;
@@ -164,264 +281,1038 @@ public final class LtedDashboardScreen extends Screen {
         }
     }
 
-    // ---------------------------------------------------------------------------------------------
-    // Layout
-    // ---------------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------ 草稿
+
+    private DashboardSettings dash() {
+        if (this.dashDraft == null) {
+            this.dashDraft = DashboardCache.get();
+        }
+        return this.dashDraft;
+    }
+
+    private void saveDash() {
+        dev.js.mtrheadlight.dashboard.DashboardClient.save(dash());
+    }
+
+    private ClockGlobalConfig clockDraft() {
+        if (this.clockDraft == null) {
+            this.clockDraft = ClockGlobalCache.get();
+        }
+        return this.clockDraft;
+    }
+
+    private void saveClock() {
+        final ClockGlobalConfig cfg = clockDraft();
+        cfg.clamp();
+        ClockGlobalCache.set(cfg);
+        ClockClient.sendGlobalSave(cfg);
+    }
+
+    // ------------------------------------------------------------------ 布局
 
     @Override
     protected void init() {
-        this.headers.clear();
-        this.notes.clear();
-        // 上一次 init 算出的滚动上限：窗口变小时先把 scroll 夹回来，再按新偏移摆控件。
-        this.scroll = Math.max(0, Math.min(this.scroll, Math.max(0, this.maxScroll)));
+        this.panelW = Math.max(280, Math.min(this.width - 16, 720));
+        this.panelH = Math.max(180, this.height - 16);
+        this.panelX = (this.width - this.panelW) / 2;
+        this.panelY = (this.height - this.panelH) / 2;
+        this.contentX = this.panelX + SIDE_W + 8;
+        this.contentW = this.panelW - SIDE_W - 16;
+        this.contentTop = this.panelY + HEADER_H;
+        this.contentBottom = this.panelY + this.panelH - FOOTER_H;
 
-        final int maxCol = Math.max(MIN_COLUMN, this.width - 24);
-        this.colW = Math.min(MAX_COLUMN, maxCol);
-        this.colX = this.width / 2 - this.colW / 2;
+        buildItems();
+        this.scroll = Math.max(0, Math.min(this.scroll, this.maxScroll));
 
-        final int viewBottom = this.height - FOOTER_H;
-        int y = CONTENT_TOP - this.scroll;
-
-        // ---- 显示屏 ----
-        y = header(y, "screen.mtrlte.lted.sec.display");
-        y = actionRow(y, tr("screen.mtrlte.pids_xiamen"), b -> openPidsSettings());
-        y = actionRow(y, tr("screen.mtrlte.pids_ad_set"), b -> openAdSet());
-        y = note(y, "screen.mtrlte.lted.psd_lcd.none");
-
-        // ---- 时钟 ----
-        y = header(y, "screen.mtrlte.lted.sec.clock");
-        y = actionRow(y, tr("screen.mtrlte.clock.global"), b -> openClockGlobal());
-
-        // ---- 设备（本版没有全局项 → 不建行） ----
-        y = header(y, "screen.mtrlte.lted.sec.device");
-        y = note(y, "screen.mtrlte.lted.device.none");
-
-        // ---- 其他：装饰配色 + 版本 ----
-        y = header(y, "screen.mtrlte.lted.sec.other");
-        y = toggleRow(y, "screen.mtrlte.lted.strip", cfg -> cfg.xiamenRouteStrip,
-                (cfg, v) -> cfg.xiamenRouteStrip = v);
-        y = toggleRow(y, "screen.mtrlte.lted.names_below", cfg -> cfg.routeStripNamesBelow,
-                (cfg, v) -> cfg.routeStripNamesBelow = v);
-        y = doorLightRow(y);
-        // 方速屏蔽门的开关门音效总开关（拆分前在优化侧的配置界面里，现在只有这一处入口）。
-        y = toggleRow(y, "screen.mtrlte.lted.door_sound", cfg -> cfg.fangsuDoorSound,
-                (cfg, v) -> cfg.fangsuDoorSound = v);
-
-        this.contentHeight = y - (CONTENT_TOP - this.scroll);
-
-        // 版本行贴着内容末尾（跟着滚动）。
-        this.versionY = y + 2;
-
-        // 底部：关闭。
-        final int footerY = this.height - 30;
-        this.addDrawableChild(ButtonWidget.builder(tr("gui.done"),
-                b -> close()).dimensions(this.colX, footerY, this.colW, ROW_H).build());
-
-        // 滚动范围：内容 + 版本行不要盖到底栏。
-        final int visible = (this.height - FOOTER_H) - CONTENT_TOP;
-        this.maxScroll = Math.max(0, this.contentHeight + HEADER_H - visible);
-        if (this.scroll > this.maxScroll) {
-            this.scroll = this.maxScroll;
+        // 可见条目 → 原生控件
+        for (final Item item : this.items) {
+            final int ys = this.contentTop + item.y() - this.scroll;
+            if (ys < this.contentTop || ys + item.h() > this.contentBottom) {
+                continue;
+            }
+            if (item instanceof ToggleItem t) {
+                this.addDrawableChild(ButtonWidget.builder(t.label().get(), b -> {
+                    t.toggle().run();
+                    this.clearAndInit();
+                }).dimensions(this.contentX, ys, this.contentW, ROW_H).build());
+            } else if (item instanceof ActionItem a) {
+                this.addDrawableChild(ButtonWidget.builder(a.label(), b -> {
+                    a.action().run();
+                    this.clearAndInit();
+                }).dimensions(this.contentX, ys, this.contentW, ROW_H).build());
+            } else if (item instanceof SplitItem s) {
+                final int gap = 4;
+                final int toggleW = Math.max(64, Math.round(this.contentW * 0.30F));
+                final int leftW = Math.max(80, this.contentW - toggleW - gap);
+                this.addDrawableChild(ButtonWidget.builder(s.label(), b -> {
+                    s.action().run();
+                    this.clearAndInit();
+                }).dimensions(this.contentX, ys, leftW, ROW_H).build());
+                this.addDrawableChild(ButtonWidget.builder(s.toggleLabel().get(), b -> {
+                    s.toggle().run();
+                    this.clearAndInit();
+                }).dimensions(this.contentX + leftW + gap, ys, toggleW, ROW_H).build());
+            } else if (item instanceof IntFieldItem f) {
+                final TextFieldWidget field = new TextFieldWidget(this.textRenderer,
+                        this.contentX + this.contentW - 96, ys + 1, 96, 18, f.label());
+                field.setMaxLength(9);
+                field.setText(String.valueOf(f.getter().getAsInt()));
+                field.setChangedListener(text -> {
+                    try {
+                        final int value = Integer.parseInt(text.trim());
+                        f.setter().accept(value);
+                    } catch (final Throwable ignored) {
+                        // 还没敲完 / 非法输入：等下一步
+                    }
+                });
+                this.addDrawableChild(field);
+            } else if (item instanceof TextFieldItem f) {
+                final TextFieldWidget field = new TextFieldWidget(this.textRenderer,
+                        this.contentX + this.contentW - 160, ys + 1, 160, 18, f.label());
+                field.setMaxLength(96);
+                field.setText(f.getter().get() == null ? "" : f.getter().get());
+                field.setChangedListener(text -> f.setter().accept(text));
+                this.addDrawableChild(field);
+            }
         }
-        if (this.scroll < 0) {
-            this.scroll = 0;
+
+        // 底部关闭
+        final int closeW = 120;
+        this.addDrawableChild(ButtonWidget.builder(tr("screen.mtrlte.dash.close"), b -> close())
+                .dimensions(this.contentX + (this.contentW - closeW) / 2, this.panelY + this.panelH - 25,
+                        closeW, 18).build());
+    }
+
+    /** 滚动只重建控件，不重算条目（条目内容变化时才重算）。 */
+    private void buildItems() {
+        // 权限 / 设备草稿在外界快照更新时不需要强行刷新（用户正在改）
+        this.items.clear();
+        switch (this.page) {
+            case FORMAT -> buildFormat();
+            case ADS -> buildAds();
+            case CLOCK -> buildClock();
+            case DEVICE -> buildDevice();
+            case PSD -> buildPsd();
+            case PERM -> buildPerm();
+            case SPONSOR -> buildSponsor();
+            default -> {
+            }
         }
-    }
-
-    private int maxScroll;
-    private int versionY;
-
-    private int header(final int yGuess, final String key) {
-        // 标题是纯绘制（不是控件），位置记下来给 render() 用。
-        this.headers.add(new Header(yGuess, key));
-        return yGuess + HEADER_H;
-    }
-
-    private int note(final int yGuess, final String key) {
-        this.notes.add(new Note(yGuess, key));
-        return yGuess + NOTE_H;
-    }
-
-    /** 这一行是否落在可视区内（滚出上/下边界就不建控件，免得压到标题 / 底栏上）。 */
-    private boolean inView(final int y) {
-        return y + ROW_H > CONTENT_TOP && y < this.height - FOOTER_H;
-    }
-
-    private int actionRow(final int yGuess, final Text label, final ButtonWidget.PressAction action) {
-        final int w = this.colW - RESET_W - GAP;
-        if (inView(yGuess)) {
-            this.addDrawableChild(ButtonWidget.builder(label, action)
-                    .dimensions(this.colX, yGuess, w, ROW_H).build());
+        this.contentHeight = 0;
+        for (final Item item : this.items) {
+            this.contentHeight = Math.max(this.contentHeight, item.y() + item.h());
         }
-        return yGuess + PITCH;
+        this.maxScroll = Math.max(0, this.contentHeight - (this.contentBottom - this.contentTop));
     }
 
-    /** 开关行：左格是开关（开/关），右格是 ↺。 */
-    private int toggleRow(final int yGuess, final String labelKey,
-                          final java.util.function.Function<DecorConfig, Boolean> getter,
-                          final BoolSetter setter) {
-        if (!inView(yGuess)) {
-            return yGuess + PITCH;
+    private int cursor;
+
+    private int next(final int h) {
+        final int y = this.cursor;
+        this.cursor += h;
+        return y;
+    }
+
+    private void addToggle(final String labelKey, final Supplier<Text> value, final Runnable toggle) {
+        final int y = next(PITCH);
+        this.items.add(new ToggleItem(y, () -> tr("screen.mtrlte.lted.toggle", tr(labelKey), value.get()), toggle));
+    }
+
+    private void addSimpleToggle(final String labelKey, final BooleanSupplier getter, final Consumer<Boolean> setter) {
+        addToggle(labelKey, () -> tr(getter.getAsBoolean() ? "config.on" : "config.off"),
+                () -> setter.accept(!getter.getAsBoolean()));
+    }
+
+    private void addAction(final Text label, final Runnable action) {
+        final int y = next(PITCH);
+        this.items.add(new ActionItem(y, label, action));
+    }
+
+    private void addCheck(final Text label, final boolean checked, final Runnable toggle) {
+        final int y = next(PITCH);
+        this.items.add(new CheckItem(y, label, checked, toggle));
+    }
+
+    private void addListWindow(final String id, final List<ListRow> rows) {
+        if (rows.isEmpty()) {
+            return;
         }
-        final int w = this.colW - RESET_W - GAP;
-        final boolean[] value = {Boolean.TRUE.equals(getter.apply(DecorConfig.get()))};
-        final ButtonWidget[] holder = new ButtonWidget[1];
-        holder[0] = this.addDrawableChild(ButtonWidget.builder(toggleLabel(labelKey, value[0]), b -> {
-            value[0] = !value[0];
-            setter.set(DecorConfig.get(), value[0]);
-            saveDecor();
-            b.setMessage(toggleLabel(labelKey, value[0]));
-        }).dimensions(this.colX, yGuess, w, ROW_H).build());
-        this.addDrawableChild(ButtonWidget.builder(tr("btn.resetOne"), b -> {
-            final DecorConfig def = DecorConfig.defaults();
-            final boolean d = Boolean.TRUE.equals(getter.apply(def));
-            value[0] = d;
-            setter.set(DecorConfig.get(), d);
-            saveDecor();
-            holder[0].setMessage(toggleLabel(labelKey, d));
-        }).dimensions(this.colX + w + GAP, yGuess, RESET_W, ROW_H).tooltip(
-                net.minecraft.client.gui.tooltip.Tooltip.of(tr("screen.mtrlte.lted.reset"))).build());
-        return yGuess + PITCH;
+        final int y = this.cursor;
+        final int h = LIST_MAX_H;
+        this.cursor += h + 4;
+        this.items.add(new ListWindowItem(id, y, rows));
     }
 
-    /** 门灯颜色：点一下在 orange → green → blue 里循环，末尾 ↺ 回默认橙。 */
-    private int doorLightRow(final int yGuess) {
-        if (!inView(yGuess)) {
-            return yGuess + PITCH;
+    private void addNote(final String key) {
+        final int y = next(14);
+        this.items.add(new NoteItem(y, tr(key), 0xFFAAAAAA));
+    }
+
+    private void addSection(final String key) {
+        final int y = next(18);
+        this.items.add(new SectionItem(y, key));
+    }
+
+    private void addIntField(final String labelKey, final IntSupplier getter, final IntConsumer setter) {
+        final int y = next(PITCH);
+        this.items.add(new IntFieldItem(y, tr(labelKey), getter, setter));
+    }
+
+    private void addTextField(final String labelKey, final Supplier<String> getter, final Consumer<String> setter) {
+        final int y = next(PITCH);
+        this.items.add(new TextFieldItem(y, tr(labelKey), getter, setter));
+    }
+
+    // ------------------------------------------------------------------ 页 1：显示屏格式
+
+    private void buildFormat() {
+        this.cursor = 0;
+        addSimpleToggle("screen.mtrlte.dash.format.local_time",
+                PidsXiamenSettings::localTime, v -> PidsXiamenSettings.setLocalTime(v));
+        addToggle("screen.mtrlte.dash.format.mode",
+                () -> tr(PidsXiamenSettings.arriving()
+                        ? "screen.mtrlte.dash.format.mode.arriving"
+                        : "screen.mtrlte.dash.format.mode.countdown"),
+                () -> PidsXiamenSettings.setArriving(!PidsXiamenSettings.arriving()));
+        addToggle("screen.mtrlte.dash.format.station_suffix",
+                () -> tr(PidsXiamenSettings.hideStationSuffix()
+                        ? "screen.mtrlte.dash.format.suffix.hide"
+                        : "screen.mtrlte.dash.format.suffix.show"),
+                () -> PidsXiamenSettings.setHideStationSuffix(!PidsXiamenSettings.hideStationSuffix()));
+        this.cursor += 4;
+    }
+
+    // ------------------------------------------------------------------ 页 2：显示屏广告
+
+    private void buildAds() {
+        this.cursor = 0;
+        final PidsAdSet set = PidsAdSetCache.get();
+        addToggle("screen.mtrlte.dash.ads.set",
+                () -> PidsAdSetCache.get().enabled()
+                        ? tr("screen.mtrlte.dash.ads.set.on", PidsAdSetCache.get().size())
+                        : tr("config.off"),
+                () -> {
+                    final PidsAdSet next = PidsAdSetCache.get();
+                    next.setEnabled(!next.enabled());
+                    PidsAdSetCache.save(next);
+                });
+        addToggle("screen.mtrlte.dash.ads.force",
+                () -> tr(overrideKey(PidsXiamenSettings.adOverride())),
+                () -> PidsXiamenSettings.setAdOverride((PidsXiamenSettings.adOverride() + 1) % 3));
+        addSection("screen.mtrlte.dash.ads.pick");
+        this.cursor += 2;
+
+        final List<PidsXiamenAds.Ad> all = PidsXiamenAds.allAds();
+        if (all.isEmpty()) {
+            addNote("screen.mtrlte.dash.ads.empty");
+        } else {
+            final List<ListRow> rows = new ArrayList<>();
+            rows.add(new ListRow(tr("screen.mtrlte.dash.select_all"), allSelectedAd(all), () -> {
+                final PidsAdSet next = PidsAdSetCache.get();
+                if (allSelectedAd(all)) {
+                    next.clear();
+                } else {
+                    for (final PidsXiamenAds.Ad ad : all) {
+                        if (ad.image() != null) {
+                            next.add(ad.image().toString());
+                        }
+                    }
+                }
+                PidsAdSetCache.save(next);
+            }));
+            for (final PidsXiamenAds.Ad ad : all) {
+                if (ad.image() == null) {
+                    continue;
+                }
+                final String image = ad.image().toString();
+                final Text label = ad.text() == null || ad.text().getString().isBlank()
+                        ? Text.literal(image) : ad.text();
+                final boolean on = set.contains(image);
+                rows.add(new ListRow(label, on, () -> {
+                    final PidsAdSet next = PidsAdSetCache.get();
+                    if (next.contains(image)) {
+                        next.remove(image);
+                    } else {
+                        next.add(image);
+                    }
+                    PidsAdSetCache.save(next);
+                }));
+            }
+            addListWindow("ads", rows);
         }
-        final int w = this.colW - RESET_W - GAP;
-        final ButtonWidget[] holder = new ButtonWidget[1];
-        holder[0] = this.addDrawableChild(ButtonWidget.builder(doorLightLabel(), b -> {
-            final DecorConfig cfg = DecorConfig.get();
-            final String next = switch (DecorConfig.normalizeDoorLightColor(cfg.doorLightColor)) {
-                case DecorConfig.DOOR_LIGHT_ORANGE -> DecorConfig.DOOR_LIGHT_GREEN;
-                case DecorConfig.DOOR_LIGHT_GREEN -> DecorConfig.DOOR_LIGHT_BLUE;
-                default -> DecorConfig.DOOR_LIGHT_ORANGE;
-            };
-            cfg.doorLightColor = next;
-            saveDecor();
-            b.setMessage(doorLightLabel());
-        }).dimensions(this.colX, yGuess, w, ROW_H).build());
-        this.addDrawableChild(ButtonWidget.builder(tr("btn.resetOne"), b -> {
-            DecorConfig.get().doorLightColor = DecorConfig.defaults().doorLightColor;
-            saveDecor();
-            holder[0].setMessage(doorLightLabel());
-        }).dimensions(this.colX + w + GAP, yGuess, RESET_W, ROW_H).tooltip(
-                net.minecraft.client.gui.tooltip.Tooltip.of(tr("screen.mtrlte.lted.reset"))).build());
-        return yGuess + PITCH;
+        this.cursor += 4;
     }
 
-    private Text doorLightLabel() {
-        return tr("screen.mtrlte.lted.door_light",
-                tr("screen.mtrlte.lted.door_light." + DecorConfig.normalizeDoorLightColor(
-                        DecorConfig.get().doorLightColor)));
+    private static boolean allSelectedAd(final List<PidsXiamenAds.Ad> all) {
+        if (all.isEmpty()) {
+            return false;
+        }
+        final PidsAdSet set = PidsAdSetCache.get();
+        for (final PidsXiamenAds.Ad ad : all) {
+            if (ad.image() != null && !set.contains(ad.image().toString())) {
+                return false;
+            }
+        }
+        return true;
     }
 
-    private static Text toggleLabel(final String labelKey, final boolean on) {
-        return tr("screen.mtrlte.lted.toggle", tr(labelKey), tr(on ? "config.on" : "config.off"));
+    // ------------------------------------------------------------------ 页 3：时钟
+
+    private void buildClock() {
+        this.cursor = 0;
+        addSimpleToggle("screen.mtrlte.dash.clock.global",
+                () -> clockDraft().enabled, v -> {
+                    clockDraft().enabled = v;
+                    saveClock();
+                });
+        addSimpleToggle("screen.mtrlte.dash.clock.local_time",
+                () -> clockDraft().config.timeSource == ClockConfig.TimeSource.REAL,
+                v -> {
+                    clockDraft().config.timeSource = v
+                            ? ClockConfig.TimeSource.REAL : ClockConfig.TimeSource.MC;
+                    saveClock();
+                });
+        addToggle("screen.mtrlte.dash.clock.glow",
+                () -> tr(clockDraft().config.glow.labelKey()),
+                () -> {
+                    final ClockConfig.GlowMode[] modes = ClockConfig.GlowMode.values();
+                    clockDraft().config.glow = modes[(clockDraft().config.glow.ordinal() + 1) % modes.length];
+                    saveClock();
+                });
+        addSimpleToggle("screen.mtrlte.dash.clock.redstone",
+                () -> clockDraft().config.redstone, v -> {
+                    clockDraft().config.redstone = v;
+                    saveClock();
+                });
+        // 音效：关 / 单下 / 时间点数
+        addToggle("screen.mtrlte.dash.clock.chime",
+                () -> tr(chimeLabelKey(clockDraft().config)),
+                () -> {
+                    final ClockConfig cfg = clockDraft().config;
+                    if (!cfg.chime) {
+                        cfg.chime = true;
+                        cfg.chimeMode = ClockConfig.ChimeMode.SINGLE;
+                    } else if (cfg.chimeMode == ClockConfig.ChimeMode.SINGLE) {
+                        cfg.chimeMode = ClockConfig.ChimeMode.HOURLY;
+                    } else {
+                        cfg.chime = false;
+                        cfg.chimeMode = ClockConfig.ChimeMode.SINGLE;
+                    }
+                    saveClock();
+                });
+        addTextField("screen.mtrlte.dash.clock.sound",
+                () -> clockDraft().config.chimeSound,
+                text -> {
+                    final Identifier id = Identifier.tryParse(text == null ? "" : text.trim());
+                    if (id != null) {
+                        clockDraft().config.chimeSound = id.toString();
+                        saveClock();
+                    }
+                });
+        addAction(tr("screen.mtrlte.dash.clock.preview"), ClockClient::sendGlobalPreview);
+        this.cursor += 4;
     }
 
-    /** 三个装饰配色行改完直接落盘（不进主界面的完成/取消：它们没有快照）。 */
+    private static String chimeLabelKey(final ClockConfig cfg) {
+        if (!cfg.chime) {
+            return "screen.mtrlte.dash.clock.chime.off";
+        }
+        return cfg.chimeMode == ClockConfig.ChimeMode.HOURLY
+                ? "screen.mtrlte.dash.clock.chime.hourly" : "screen.mtrlte.dash.clock.chime.single";
+    }
+
+    // ------------------------------------------------------------------ 页 4：通用设备
+
+    private void buildDevice() {
+        this.cursor = 0;
+        final DashboardSettings s = dash();
+
+        addSection("screen.mtrlte.dash.device.liquid");
+        final List<Identifier> liquids = LiquidScannerConfigScreen.listLiquids();
+        final List<ListRow> liquidRows = new ArrayList<>();
+        liquidRows.add(new ListRow(tr("screen.mtrlte.dash.select_all"), allLiquidsSelected(liquids), () -> {
+            final DashboardSettings d = dash();
+            if (allLiquidsSelected(liquids)) {
+                d.setLiquidConfiscate(Set.of());
+            } else {
+                final Set<String> ids = new java.util.LinkedHashSet<>();
+                for (final Identifier id : liquids) {
+                    ids.add(id.toString());
+                }
+                d.setLiquidConfiscate(ids);
+            }
+            saveDash();
+        }));
+        for (final Identifier id : liquids) {
+            final String key = id.toString();
+            final boolean on = s.liquidConfiscate().contains(key);
+            liquidRows.add(new ListRow(LiquidScannerConfigScreen.liquidName(id), on, () -> {
+                final DashboardSettings d = dash();
+                final Set<String> ids = new java.util.LinkedHashSet<>(d.liquidConfiscate());
+                if (!ids.remove(key)) {
+                    ids.add(key);
+                }
+                d.setLiquidConfiscate(ids);
+                saveDash();
+            }));
+        }
+        addListWindow("liquid", liquidRows);
+        this.cursor += 6;
+
+        addSection("screen.mtrlte.dash.device.drinks");
+        final DrinksMachinePotions.Preset[] presets = DrinksMachinePotions.Preset.values();
+        final List<ListRow> drinkRows = new ArrayList<>();
+        drinkRows.add(new ListRow(tr("screen.mtrlte.dash.select_all"), allPresetsSelected(presets), () -> {
+            final DashboardSettings d = dash();
+            if (allPresetsSelected(presets)) {
+                d.setDrinkPresets(Set.of());
+            } else {
+                final Set<String> ids = new java.util.LinkedHashSet<>();
+                for (final DrinksMachinePotions.Preset p : presets) {
+                    ids.add(p.id());
+                }
+                d.setDrinkPresets(ids);
+            }
+            saveDash();
+        }));
+        for (final DrinksMachinePotions.Preset p : presets) {
+            final boolean on = s.drinkPresets().contains(p.id());
+            drinkRows.add(new ListRow(p.displayName(), on, () -> {
+                final DashboardSettings d = dash();
+                final Set<String> ids = new java.util.LinkedHashSet<>(d.drinkPresets());
+                if (!ids.remove(p.id())) {
+                    ids.add(p.id());
+                }
+                d.setDrinkPresets(ids);
+                saveDash();
+            }));
+        }
+        addListWindow("drinks", drinkRows);
+        this.cursor += 6;
+
+        addSection("screen.mtrlte.dash.device.charger");
+        addSimpleToggle("screen.mtrlte.dash.powerbank.throw",
+                () -> dash().powerBankThrow(), v -> {
+                    dash().setPowerBankThrow(v);
+                    saveDash();
+                });
+        addSimpleToggle("screen.mtrlte.dash.powerbank.explode",
+                () -> dash().powerBankExplode(), v -> {
+                    dash().setPowerBankExplode(v);
+                    saveDash();
+                });
+        addIntField("screen.mtrlte.dash.powerbank.fee",
+                () -> dash().feePerPeriod(), v -> {
+                    dash().setFeePerPeriod(v);
+                    saveDash();
+                });
+        addIntField("screen.mtrlte.dash.powerbank.buyout",
+                () -> dash().buyoutFee(), v -> {
+                    dash().setBuyoutFee(v);
+                    saveDash();
+                });
+        this.cursor += 6;
+    }
+
+    private boolean allLiquidsSelected(final List<Identifier> liquids) {
+        if (liquids.isEmpty()) {
+            return false;
+        }
+        final Set<String> ids = dash().liquidConfiscate();
+        for (final Identifier id : liquids) {
+            if (!ids.contains(id.toString())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean allPresetsSelected(final DrinksMachinePotions.Preset[] presets) {
+        if (presets.length == 0) {
+            return false;
+        }
+        final Set<String> ids = dash().drinkPresets();
+        for (final DrinksMachinePotions.Preset p : presets) {
+            if (!ids.contains(p.id())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static void saveDecor() {
         try {
             DecorConfig.get().save();
-        } catch (Throwable t) {
+        } catch (final Throwable t) {
             LteLog.LOGGER.warn("[lte] could not save the decor config", t);
         }
     }
 
-    // ---------------------------------------------------------------------------------------------
-    // 子界面
-    // ---------------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------ 页 5：车站设备
 
-    private void openPidsSettings() {
-        final MinecraftClient client = this.client;
-        if (client == null) {
-            return;
-        }
-        client.setScreen(new dev.js.mtrheadlight.xiamen.pids.PidsXiamenSettingsScreen(this));
+    private void buildPsd() {
+        this.cursor = 0;
+        addSection("screen.mtrlte.dash.psd.section.psd");
+        addSimpleToggle("screen.mtrlte.lted.door_sound",
+                () -> DecorConfig.get().fangsuDoorSound,
+                v -> {
+                    DecorConfig.get().fangsuDoorSound = v;
+                    saveDecor();
+                });
+        addSimpleToggle("screen.mtrlte.dash.psd.line_strip",
+                PidsXiamenSettings::lineStrip, PidsXiamenSettings::setLineStrip);
+        this.cursor += 6;
+
+        addSection("screen.mtrlte.dash.psd.section.ticket");
+        addTicketRow(TicketMachineDefaults.XIAMEN);
+        addTicketRow(TicketMachineDefaults.FUZHOU);
+        addTicketRow(TicketMachineDefaults.MTR);
+        this.cursor += 4;
     }
 
-    private void openAdSet() {
-        final MinecraftClient client = this.client;
-        if (client == null) {
-            return;
-        }
-        client.setScreen(new dev.js.mtrheadlight.xiamen.pids.PidsXiamenAdSetScreen(this));
+    private void addTicketRow(final int kind) {
+        final int y = next(PITCH);
+        this.items.add(new SplitItem(y,
+                tr(TicketMachineDefaults.keyOf(kind)),
+                () -> openTicketOverride(kind),
+                () -> tr("screen.mtrlte.lted.toggle", tr("screen.mtrlte.dash.ticket.force"),
+                        tr(overrideKey(this.dash().ticketOverride(kind)))),
+                () -> {
+                    final DashboardSettings d = this.dash();
+                    d.setTicketOverride(kind, (d.ticketOverride(kind) + 1) % 3);
+                    saveDash();
+                }));
     }
 
-    private void openClockGlobal() {
-        final MinecraftClient client = this.client;
-        if (client == null) {
-            return;
-        }
-        dev.js.mtrheadlight.clock.ClockClient.openGlobalScreen(client);
+    private static String overrideKey(final int mode) {
+        return mode == 1 ? "config.on" : mode == 2 ? "config.force" : "config.off";
     }
 
-    // ---------------------------------------------------------------------------------------------
-    // Render
-    // ---------------------------------------------------------------------------------------------
+    private void openTicketOverride(final int kind) {
+        if (this.client == null) {
+            return;
+        }
+        final MachineConfig current = this.dash().ticketConfig(kind) == null
+                ? TicketMachineDefaults.of(kind) : this.dash().ticketConfig(kind);
+        final int k = kind;
+        this.client.setScreen(new MachineConfigScreen(this, current, cfg -> {
+            final DashboardSettings d = this.dash();
+            d.setTicketConfig(k, cfg);
+            saveDash();
+        }));
+    }
+
+    // ------------------------------------------------------------------ 页 6：操作权限
+
+    private void buildPerm() {
+        this.cursor = 0;
+        this.cursor += 4;
+
+        addSection("screen.mtrlte.dash.perm.psl");
+        buildPlayerList(DashboardScope.PSL);
+        this.cursor += 6;
+
+        addSection("screen.mtrlte.dash.perm.esb");
+        buildPlayerList(DashboardScope.ESB);
+        this.cursor += 6;
+
+        addSection("screen.mtrlte.dash.perm.edit");
+        buildPlayerList(DashboardScope.EDIT);
+        this.cursor += 4;
+    }
+
+    private void buildPlayerList(final DashboardScope scope) {
+        final Map<UUID, String> players = knownPlayers();
+        if (players.isEmpty()) {
+            addNote("screen.mtrlte.dash.perm.no_players");
+            return;
+        }
+        final MinecraftClient client = MinecraftClient.getInstance();
+        final ClientPlayerEntity self = client.player;
+        final UUID selfUuid = self == null ? null : self.getUuid();
+        final boolean selfOp4 = self != null && self.hasPermissionLevel(4);
+        final boolean singleplayer = client.isInSingleplayer();
+
+        boolean allAllowed = true;
+        for (final UUID uuid : players.keySet()) {
+            if (!DashboardRules.shownAllowed(dash(), scope, uuid, selfUuid, selfOp4, singleplayer)) {
+                allAllowed = false;
+                break;
+            }
+        }
+        final boolean all = allAllowed;
+        final List<ListRow> rows = new ArrayList<>();
+        rows.add(new ListRow(tr("screen.mtrlte.dash.select_all"), all, () -> {
+            final DashboardSettings d = dash();
+            for (final UUID uuid : players.keySet()) {
+                if (DashboardRules.isOwnerUuid(d, uuid)) {
+                    continue;
+                }
+                d.setOverride(scope, uuid, !all);
+            }
+            saveDash();
+        }));
+        for (final Map.Entry<UUID, String> e : players.entrySet()) {
+            final UUID uuid = e.getKey();
+            final boolean on = DashboardRules.shownAllowed(dash(), scope, uuid, selfUuid, selfOp4, singleplayer);
+            rows.add(new ListRow(Text.literal(e.getValue()), on, () -> {
+                if (DashboardRules.isOwnerUuid(dash(), uuid)) {
+                    return;
+                }
+                final DashboardSettings d = dash();
+                d.setOverride(scope, uuid, !on);
+                saveDash();
+            }));
+        }
+        addListWindow("perm." + scope.name(), rows);
+    }
+
+    /** 已知玩家（服务端登记的 + 当前在线 / 联机的），UUID → 名字。 */
+    private Map<UUID, String> knownPlayers() {
+        final Map<UUID, String> out = new LinkedHashMap<>();
+        for (final Map.Entry<UUID, String> e : dash().known().entrySet()) {
+            out.put(e.getKey(), e.getValue());
+        }
+        try {
+            final MinecraftClient client = MinecraftClient.getInstance();
+            if (client.player != null) {
+                out.put(client.player.getUuid(), client.player.getGameProfile().getName());
+            }
+            if (client.getNetworkHandler() != null) {
+                for (final PlayerListEntry entry : client.getNetworkHandler().getPlayerList()) {
+                    out.put(entry.getProfile().getId(), entry.getProfile().getName());
+                }
+            }
+        } catch (final Throwable ignored) {
+            // 拿不到在线玩家就用已知表
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------ 页 7：赞助
+
+    private void buildSponsor() {
+        this.cursor = 0;
+        addAction(tr("screen.mtrlte.dash.sponsor"), LtedDashboardScreen::openSponsor);
+        addNote("screen.mtrlte.dash.sponsor.hint");
+        this.cursor += 8;
+        addNote("screen.mtrlte.dash.sponsor.thanks");
+    }
+
+    private static void openSponsor() {
+        try {
+            Util.getOperatingSystem().open(new java.net.URI("https://ifdian.net/a/ltylqt2020"));
+        } catch (final Throwable t) {
+            try {
+                java.awt.Desktop.getDesktop().browse(new java.net.URI("https://ifdian.net/a/ltylqt2020"));
+            } catch (final Throwable t2) {
+                LteLog.LOGGER.warn("[lte] could not open the sponsor page", t2);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ 渲染
 
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
-        drawVanillaBackground(context);
+        LtedUi.overlay(context, this.width, this.height);
+
+        // 面板
+        context.fill(this.panelX, this.panelY, this.panelX + this.panelW, this.panelY + this.panelH,
+                LtedUi.ARGB_BACKGROUND);
+        context.drawBorder(this.panelX, this.panelY, this.panelW, this.panelH, 0xFF666666);
+
+        // 左侧标签
+        drawSidebar(context, mouseX, mouseY);
+
+        // 标题 + 分隔
+        context.drawTextWithShadow(this.textRenderer, tr("screen.mtrlte.dash.title"),
+                this.contentX, this.panelY + 8, 0xFFFFFFFF);
+        LtedUi.divider(context, this.contentX, this.contentTop - 2, this.contentW);
+
+        // 原生控件（按钮 / 输入框）
         super.render(context, mouseX, mouseY, delta);
 
-        drawCentered(context, this.title, this.width / 2, 16, 0xFFFFFF);
-        drawCentered(context, this.hint(), this.width / 2, 30, 0xB0B0B0);
+        // 自绘条目
+        context.enableScissor(this.contentX, this.contentTop, this.contentX + this.contentW,
+                this.contentBottom);
+        for (final Item item : this.items) {
+            final int ys = this.contentTop + item.y() - this.scroll;
+            if (ys + item.h() <= this.contentTop || ys >= this.contentBottom) {
+                continue;
+            }
+            if (item instanceof CheckItem c) {
+                drawCheckRow(context, c, ys, mouseX, mouseY);
+            } else if (item instanceof ListWindowItem w) {
+                drawListWindow(context, w, ys, mouseX, mouseY);
+            } else if (item instanceof NoteItem n) {
+                context.drawTextWithShadow(this.textRenderer,
+                        this.textRenderer.trimToWidth(n.label().getString(), this.contentW - 4),
+                        this.contentX + 4, ys + 2, n.color());
+            } else if (item instanceof SectionItem sec) {
+                context.drawTextWithShadow(this.textRenderer,
+                        this.textRenderer.trimToWidth(tr(sec.key()).getString(), this.contentW - 4),
+                        this.contentX + 2, ys + 3, 0xFFFFFFFF);
+            } else if (item instanceof IntFieldItem f) {
+                context.drawTextWithShadow(this.textRenderer,
+                        this.textRenderer.trimToWidth(f.label().getString(), this.contentW - 104),
+                        this.contentX + 4, ys + 6, 0xFFFFFFFF);
+            } else if (item instanceof TextFieldItem f) {
+                context.drawTextWithShadow(this.textRenderer,
+                        this.textRenderer.trimToWidth(f.label().getString(), this.contentW - 168),
+                        this.contentX + 4, ys + 6, 0xFFFFFFFF);
+            }
+        }
+        context.disableScissor();
 
-        for (final Header h : this.headers) {
-            if (h.y < CONTENT_TOP - HEADER_H || h.y > this.height - FOOTER_H) {
-                continue;
-            }
-            context.drawTextWithShadow(this.textRenderer, tr(h.key), this.colX, h.y + 3, 0xFFD080);
-        }
-        for (final Note n : this.notes) {
-            if (n.y < CONTENT_TOP - NOTE_H || n.y > this.height - FOOTER_H) {
-                continue;
-            }
-            context.drawTextWithShadow(this.textRenderer, tr(n.key), this.colX, n.y + 1, 0x909090);
-        }
-        context.drawTextWithShadow(this.textRenderer, this.versionText(), this.colX, this.versionY, 0x808080);
+        // 滚动条
+        drawScrollbar(context);
     }
 
-    private Text hint() {
+    private void drawSidebar(final DrawContext context, final int mouseX, final int mouseY) {
+        final int x = this.panelX;
+        final int w = SIDE_W;
+        final int top = this.panelY + 8;
+        final Page[] pages = Page.values();
+        for (int i = 0; i < pages.length; i++) {
+            final int ty = top + i * TAB_H;
+            final boolean active = pages[i] == this.page;
+            final boolean hovered = mouseX >= x && mouseX < x + w && mouseY >= ty && mouseY < ty + TAB_H;
+            if (active) {
+                context.fill(x, ty, x + w, ty + TAB_H, 0xFF1E1E1E);
+                context.fill(x, ty + 2, x + 3, ty + TAB_H - 2, 0xFF4DA6FF);
+            } else if (hovered) {
+                context.fill(x, ty, x + w, ty + TAB_H, 0xFF181818);
+            }
+            final String label = this.textRenderer.trimToWidth(tr(pages[i].key).getString(), w - 12);
+            context.drawTextWithShadow(this.textRenderer, label, x + 8, ty + 8,
+                    active ? 0xFFFFFFFF : 0xFFAAAAAA);
+        }
+        LtedUi.divider(context, x + w, this.panelY + 4, 1);
+        context.fill(x + w, this.panelY, x + w + 1, this.panelY + this.panelH, 0xFF666666);
+    }
+
+    private void drawCheckRow(final DrawContext context, final CheckItem c, final int ys,
+                              final int mouseX, final int mouseY) {
+        final boolean hovered = mouseX >= this.contentX && mouseX < this.contentX + this.contentW
+                && mouseY >= ys && mouseY < ys + ROW_H;
+        if (hovered) {
+            context.fill(this.contentX, ys, this.contentX + this.contentW, ys + ROW_H, 0x22FFFFFF);
+        }
+        final String text = this.textRenderer.trimToWidth(c.label().getString(), this.contentW - 30);
+        context.drawTextWithShadow(this.textRenderer, Text.literal(text), this.contentX + 4, ys + 6,
+                c.checked() ? 0xFFFFFFFF : 0xFFAAAAAA);
+        // 右侧复选框
+        final int bx = this.contentX + this.contentW - 16;
+        final int by = ys + 5;
+        context.fill(bx, by, bx + 10, by + 10, 0xFF1A1A1A);
+        context.drawBorder(bx, by, 10, 10, 0xFF9A9A9A);
+        if (c.checked()) {
+            context.fill(bx + 2, by + 2, bx + 8, by + 8, 0xFF38C24E);
+            context.drawBorder(bx + 2, by + 2, 6, 6, 0xFFD8FFDD);
+        }
+    }
+
+    private void drawListWindow(final DrawContext context, final ListWindowItem w, final int ys,
+                                final int mouseX, final int mouseY) {
+        final int x = this.contentX;
+        final int width = this.contentW;
+        final int bottom = ys + w.h();
+        if (bottom <= this.contentTop || ys >= this.contentBottom) {
+            return;
+        }
+        final int winTop = Math.max(ys, this.contentTop);
+        final int winBottom = Math.min(bottom, this.contentBottom);
+        final int innerTop = ys + LIST_PAD;
+        final int innerBottom = bottom - LIST_PAD;
+        final int sc = listScrollOf(w);
+        final boolean scrollable = w.scrollable();
+
+        // 背景 + 边框
+        context.disableScissor();
+        context.enableScissor(x, winTop, x + width, winBottom);
+        context.fill(x, ys, x + width, bottom, 0xFF141414);
+        context.drawBorder(x, ys, width, w.h(), 0xFF555555);
+        context.disableScissor();
+
+        // 行（裁剪到窗口内区）
+        final int clipTop = Math.max(innerTop, this.contentTop);
+        final int clipBottom = Math.min(innerBottom, this.contentBottom);
+        if (clipTop < clipBottom) {
+            context.enableScissor(x + 1, clipTop, x + width - 1, clipBottom);
+            final int textMax = width - (scrollable ? 44 : 34);
+            final boolean inWindow = mouseX >= x && mouseX < x + width
+                    && mouseY >= winTop && mouseY < winBottom;
+            for (int i = 0; i < w.rows.size(); i++) {
+                final int rowTop = innerTop + i * PITCH - sc;
+                if (rowTop + ROW_H <= clipTop || rowTop >= clipBottom) {
+                    continue;
+                }
+                final ListRow row = w.rows.get(i);
+                final boolean hovered = inWindow && mouseY >= Math.max(rowTop, clipTop)
+                        && mouseY < Math.min(rowTop + ROW_H, clipBottom);
+                if (hovered) {
+                    context.fill(x + 1, rowTop, x + width - (scrollable ? 7 : 1), rowTop + ROW_H,
+                            0x22FFFFFF);
+                }
+                final String text = this.textRenderer.trimToWidth(row.label().getString(), textMax);
+                context.drawTextWithShadow(this.textRenderer, Text.literal(text), x + 4,
+                        rowTop + 6, row.checked() ? 0xFFFFFFFF : 0xFFAAAAAA);
+                final int bx = x + width - (scrollable ? 20 : 16);
+                final int by = rowTop + 5;
+                context.fill(bx, by, bx + 10, by + 10, 0xFF1A1A1A);
+                context.drawBorder(bx, by, 10, 10, 0xFF9A9A9A);
+                if (row.checked()) {
+                    context.fill(bx + 2, by + 2, bx + 8, by + 8, 0xFF38C24E);
+                    context.drawBorder(bx + 2, by + 2, 6, 6, 0xFFD8FFDD);
+                }
+            }
+            context.disableScissor();
+        }
+
+        // 内部滚动条
+        if (scrollable) {
+            context.enableScissor(x, winTop, x + width, winBottom);
+            final int trackX = x + width - 7;
+            final int trackTop = innerTop;
+            final int trackH = Math.max(1, innerBottom - innerTop);
+            context.fill(trackX, trackTop, trackX + 6, trackTop + trackH, 0x40FFFFFF);
+            final int thumbH = listThumbH(w);
+            final int thumbY = trackTop + (trackH - thumbH) * sc / Math.max(1, w.maxScroll());
+            context.fill(trackX, thumbY, trackX + 6, thumbY + thumbH, 0xFFBFBFBF);
+            context.disableScissor();
+        }
+
+        // 恢复外层内容区裁剪
+        context.enableScissor(this.contentX, this.contentTop, this.contentX + this.contentW,
+                this.contentBottom);
+    }
+
+    private int listScrollOf(final ListWindowItem w) {
+        final int v = this.listScroll.getOrDefault(w.id, 0);
+        return Math.max(0, Math.min(w.maxScroll(), v));
+    }
+
+    private static int listThumbH(final ListWindowItem w) {
+        final int view = Math.max(1, w.h() - LIST_PAD * 2);
+        return Math.max(12, view * view / Math.max(1, w.contentH()));
+    }
+
+    private void applyListScrollFromMouse(final ListWindowItem w, final int ys, final double my,
+                                          final int grab) {
+        final int innerTop = ys + LIST_PAD;
+        final int innerH = Math.max(1, w.h() - LIST_PAD * 2);
+        final int thumb = listThumbH(w);
+        final int track = Math.max(1, innerH - thumb);
+        final double py = grab < 0 ? my - innerTop - thumb / 2.0 : my - grab - innerTop;
+        final int v = (int) Math.round(Math.max(0, Math.min(track, py)) * w.maxScroll()
+                / (double) track);
+        this.listScroll.put(w.id, Math.max(0, Math.min(w.maxScroll(), v)));
+    }
+
+    private ListWindowItem findListWindow(final String id) {
+        for (final Item item : this.items) {
+            if (item instanceof ListWindowItem w && w.id.equals(id)) {
+                return w;
+            }
+        }
+        return null;
+    }
+
+    private void drawScrollbar(final DrawContext context) {
         if (this.maxScroll <= 0) {
-            return tr("screen.mtrlte.lted_dashboard.hint");
+            return;
         }
-        return tr("screen.mtrlte.lted_dashboard.hint.scroll");
+        final int x = this.contentX + this.contentW + 2;
+        final int top = this.contentTop;
+        final int h = this.contentBottom - this.contentTop;
+        context.fill(x, top, x + 6, top + h, 0x40FFFFFF);
+        final int barH = this.scrollThumbH();
+        final int barY = top + (h - barH) * this.scroll / Math.max(1, this.maxScroll);
+        context.fill(x, barY, x + 6, barY + barH, 0xFFBFBFBF);
     }
 
-    private Text versionText() {
-        String version = "?";
-        try {
-            version = FabricLoader.getInstance().getModContainer("mtrlte")
-                    .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?");
-        } catch (Throwable ignored) {
-            // 拿不到就当 "?"，不影响界面。
+    private int scrollThumbH() {
+        final int h = this.contentBottom - this.contentTop;
+        final int view = Math.max(1, h);
+        final int total = Math.max(1, this.contentHeight);
+        return Math.max(14, view * view / total);
+    }
+
+    private boolean hitScrollBar(final double mx, final double my) {
+        final int x = this.contentX + this.contentW + 2;
+        return this.maxScroll > 0 && mx >= x - 2 && mx < x + 8
+                && my >= this.contentTop && my < this.contentBottom;
+    }
+
+    private void applyScrollFromMouse(final double my, final int grab) {
+        final int h = this.contentBottom - this.contentTop;
+        final int thumb = this.scrollThumbH();
+        final int track = Math.max(1, h - thumb);
+        final double py = grab < 0 ? my - this.contentTop - thumb / 2.0 : my - grab - this.contentTop;
+        this.scroll = Math.max(0, Math.min(this.maxScroll,
+                (int) Math.round(Math.max(0, Math.min(track, py)) * this.maxScroll / (double) track)));
+    }
+
+    // ------------------------------------------------------------------ 输入
+
+    @Override
+    public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
+        if (button == 0 && this.hitScrollBar(mouseX, mouseY)) {
+            final int h = this.contentBottom - this.contentTop;
+            final int thumb = this.scrollThumbH();
+            final int thumbY = this.contentTop + (h - thumb) * this.scroll / Math.max(1, this.maxScroll);
+            this.scrollGrab = (mouseY >= thumbY && mouseY < thumbY + thumb) ? (int) (mouseY - thumbY) : -1;
+            this.draggingScrollBar = true;
+            this.applyScrollFromMouse(mouseY, this.scrollGrab);
+            this.clearAndInit();
+            return true;
         }
-        return tr("screen.mtrlte.lted.version", version,
-                FabricLoader.getInstance().getModContainer("minecraft")
-                        .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?"));
+        // 列表窗口（回车/拖动先于外层滚动条之外的命中）
+        if (button == 0) {
+            for (final Item item : this.items) {
+                if (!(item instanceof ListWindowItem w)) {
+                    continue;
+                }
+                final int ys = this.contentTop + w.y() - this.scroll;
+                if (mouseX < this.contentX || mouseX >= this.contentX + this.contentW
+                        || mouseY < Math.max(ys, this.contentTop)
+                        || mouseY >= Math.min(ys + w.h(), this.contentBottom)) {
+                    continue;
+                }
+                // 内部滚动条
+                if (w.scrollable()) {
+                    final int trackX = this.contentX + this.contentW - 7;
+                    if (mouseX >= trackX - 2 && mouseX <= trackX + 8) {
+                        final int innerTop = ys + LIST_PAD;
+                        final int innerH = w.h() - LIST_PAD * 2;
+                        final int thumbH = listThumbH(w);
+                        final int thumbY = innerTop + (innerH - thumbH) * listScrollOf(w)
+                                / Math.max(1, w.maxScroll());
+                        this.listScrollGrab = (mouseY >= thumbY && mouseY < thumbY + thumbH)
+                                ? (int) (mouseY - thumbY) : -1;
+                        this.draggingListId = w.id;
+                        this.applyListScrollFromMouse(w, ys, mouseY, this.listScrollGrab);
+                        return true;
+                    }
+                }
+                // 行（考虑内部滚动偏移；只命中窗口可见区内的行）
+                final int innerTop = ys + LIST_PAD;
+                final int innerBottom = ys + w.h() - LIST_PAD;
+                if (mouseY >= innerTop && mouseY < innerBottom) {
+                    final int rel = (int) (mouseY - innerTop + listScrollOf(w));
+                    if (rel >= 0) {
+                        final int idx = rel / PITCH;
+                        final int rowTop = innerTop + idx * PITCH - listScrollOf(w);
+                        if (idx < w.rows.size() && mouseY >= rowTop && mouseY < rowTop + ROW_H) {
+                            w.rows.get(idx).toggle().run();
+                            this.clearAndInit();
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        // 左侧标签
+        if (button == 0 && mouseX >= this.panelX && mouseX < this.panelX + SIDE_W) {
+            final int top = this.panelY + 8;
+            final int idx = (int) ((mouseY - top) / TAB_H);
+            final Page[] pages = Page.values();
+            if (mouseY >= top && idx >= 0 && idx < pages.length) {
+                if (pages[idx] != this.page) {
+                    this.page = pages[idx];
+                    this.scroll = 0;
+                    this.listScroll.clear();
+                    this.draggingListId = null;
+                    this.listScrollGrab = -1;
+                    if (this.page == Page.CLOCK) {
+                        this.clockDraft = ClockGlobalCache.get();
+                    }
+                    if (this.page == Page.PERM || this.page == Page.DEVICE) {
+                        this.dashDraft = DashboardCache.get();
+                    }
+                    this.clearAndInit();
+                }
+                return true;
+            }
+        }
+        if (super.mouseClicked(mouseX, mouseY, button)) {
+            return true;
+        }
+        // 复选框行
+        if (button == 0 && mouseX >= this.contentX && mouseX < this.contentX + this.contentW
+                && mouseY >= this.contentTop && mouseY < this.contentBottom) {
+            for (final Item item : this.items) {
+                if (!(item instanceof CheckItem c)) {
+                    continue;
+                }
+                final int ys = this.contentTop + item.y() - this.scroll;
+                if (mouseY >= ys && mouseY < ys + ROW_H) {
+                    c.toggle().run();
+                    this.clearAndInit();
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
-    private void drawVanillaBackground(final DrawContext context) {
-        context.drawTexture(OPTIONS_BACKGROUND, 0, 0, 0, 0, this.width, this.height, 32, 32);
-        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xD0101010);
+    @Override
+    public boolean mouseDragged(final double mouseX, final double mouseY, final int button, final double deltaX, final double deltaY) {
+        if (this.draggingListId != null) {
+            final ListWindowItem w = findListWindow(this.draggingListId);
+            if (w != null) {
+                final int ys = this.contentTop + w.y() - this.scroll;
+                this.applyListScrollFromMouse(w, ys, mouseY, this.listScrollGrab);
+            } else {
+                this.draggingListId = null;
+            }
+            return true;
+        }
+        if (this.draggingScrollBar) {
+            this.applyScrollFromMouse(mouseY, this.scrollGrab);
+            this.clearAndInit();
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
     }
 
-    private void drawCentered(final DrawContext context, final Text text, final int cx,
-                              final int y, final int color) {
-        context.drawCenteredTextWithShadow(this.textRenderer, text, cx, y, color);
+    @Override
+    public boolean mouseReleased(final double mouseX, final double mouseY, final int button) {
+        if (this.draggingListId != null) {
+            this.draggingListId = null;
+            this.listScrollGrab = -1;
+            return true;
+        }
+        if (this.draggingScrollBar) {
+            this.draggingScrollBar = false;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
     }
-
-    // ---------------------------------------------------------------------------------------------
-    // Input
-    // ---------------------------------------------------------------------------------------------
 
     @Override
     public boolean mouseScrolled(final double mouseX, final double mouseY, final double amount) {
-        if (this.maxScroll > 0) {
+        // 列表窗口内滚轮只滚该窗口
+        for (final Item item : this.items) {
+            if (!(item instanceof ListWindowItem w) || !w.scrollable()) {
+                continue;
+            }
+            final int ys = this.contentTop + w.y() - this.scroll;
+            if (mouseX >= this.contentX && mouseX < this.contentX + this.contentW
+                    && mouseY >= Math.max(ys, this.contentTop)
+                    && mouseY < Math.min(ys + w.h(), this.contentBottom)) {
+                final int before = listScrollOf(w);
+                final int next = Math.max(0, Math.min(w.maxScroll(),
+                        before - (int) Math.signum(amount) * PITCH));
+                if (next != before) {
+                    this.listScroll.put(w.id, next);
+                }
+                return true;
+            }
+        }
+        if (this.maxScroll > 0 && mouseX >= this.panelX && mouseX < this.panelX + this.panelW
+                && mouseY >= this.contentTop && mouseY < this.contentBottom) {
             final int before = this.scroll;
             this.scroll = Math.max(0, Math.min(this.maxScroll,
                     this.scroll - (int) Math.signum(amount) * PITCH));
@@ -434,29 +1325,15 @@ public final class LtedDashboardScreen extends Screen {
     }
 
     @Override
+    public boolean shouldPause() {
+        return false;
+    }
+
+    @Override
     public void close() {
         final MinecraftClient client = this.client;
         if (client != null) {
             client.setScreen(this.parent);
         }
-    }
-
-    // ---------------------------------------------------------------------------------------------
-    // 绘制用的小记录
-    // ---------------------------------------------------------------------------------------------
-
-    private final java.util.List<Header> headers = new java.util.ArrayList<>();
-    private final java.util.List<Note> notes = new java.util.ArrayList<>();
-
-    /** 开关行的写回器（JDK 没有 {@code ObjBooleanConsumer}，自己写一个）。 */
-    @FunctionalInterface
-    private interface BoolSetter {
-        void set(DecorConfig cfg, boolean value);
-    }
-
-    private record Header(int y, String key) {
-    }
-
-    private record Note(int y, String key) {
     }
 }

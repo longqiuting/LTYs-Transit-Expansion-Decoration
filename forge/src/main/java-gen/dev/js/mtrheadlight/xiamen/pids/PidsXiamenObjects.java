@@ -80,7 +80,7 @@ public final class PidsXiamenObjects {
          brtItem = registerItem(PidsXiamenBlock.Kind.BRT, brt);
          pole = (PidsXiamenPoleBlock)Reg.block(new ResourceLocation("mtrlte", "pids_xiamen_pole"), new PidsXiamenPoleBlock(Properties.of().strength(1.0F)));
          poleItem = (Item)Reg.item(new ResourceLocation("mtrlte", "pids_xiamen_pole"), new BlockItem(pole, new net.minecraft.world.item.Item.Properties()));
-         entityType = (BlockEntityType)Reg.blockEntityType(ENTITY_ID, PidsXiamenBlockEntity::new, metro, brt);
+         entityType = (BlockEntityType)Reg.blockEntityType(ENTITY_ID, PidsXiamenBlockEntity::new, new Block[]{metro, brt});
 
          try {
             Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> {

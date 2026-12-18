@@ -22,7 +22,7 @@ SKIP_BUILD=1 tools/merge-single-jar.sh   # 只重跑合并
 
 | 步骤 | JDK | Gradle | 说明 |
 |---|---|---|---|
-| Fabric `build` | 21 | **8.14**（`D:/MC-MTR-JS/temp/gradle/gradle-8.14`） | Loom 1.11.8 要求 ≥8.14；仓库根 wrapper 是 8.8，直接用会报 "requires at least Gradle 8.14"（既有问题，本轮未改） |
+| Fabric `build` | 21 | **8.14**（`F:/MC-MTR-JS/temp/gradle/gradle-8.14`） | Loom 1.11.8 要求 ≥8.14；仓库根 wrapper 是 8.8，直接用会报 "requires at least Gradle 8.14"（既有问题，本轮未改） |
 | Forge `build` | 17 | 8.1.1（`forge/` 自带 wrapper） | ForgeGradle 6.0.24 只认这一代 |
 | Forgix `mergeJars` | 21 | 8.14 | 插件跑在 Gradle daemon 里，不编译任何 Java；两侧产物都是 17 字节码，21 读得动 |
 

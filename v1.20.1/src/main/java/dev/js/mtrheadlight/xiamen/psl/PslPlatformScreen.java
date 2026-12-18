@@ -1,6 +1,8 @@
 // 选站台的小列表（面板里「选择站台」点开）。
 package dev.js.mtrheadlight.xiamen.psl;
 
+import dev.js.mtrheadlight.ui.LtedUi;
+
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -67,12 +69,13 @@ public final class PslPlatformScreen extends Screen {
 
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
-        this.renderBackground(context);
+        LtedUi.overlay(context, this.width, this.height);
+        LtedUi.panel(context, this.width / 2 - 160, this.height / 2 - 125, 320, 250);
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2,
                 this.height / 2 - 120, 0xFFFFFF);
         if (this.ids.length == 0) {
             context.drawCenteredTextWithShadow(this.textRenderer,
-                    Text.literal("这个世界没有站台数据"), this.width / 2, this.height / 2 - 60, 0xAAAAAA);
+                    Text.literal("暂无世界站台数据"), this.width / 2, this.height / 2 - 60, 0xFFAAAAAA);
         }
         super.render(context, mouseX, mouseY, delta);
     }

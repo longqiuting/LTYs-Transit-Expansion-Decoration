@@ -43,7 +43,7 @@ public final class DepOnRoofObjects {
          registered = true;
          block = (DepOnRoofBlock)Reg.block(IDENTIFIER, new DepOnRoofBlock());
          item = (Item)Reg.item(IDENTIFIER, new BlockItem(block, new Properties()));
-         entityType = (BlockEntityType)Reg.blockEntityType(IDENTIFIER, DepOnRoofBlockEntity::new, block);
+         entityType = (BlockEntityType)Reg.blockEntityType(IDENTIFIER, DepOnRoofBlockEntity::new, new Block[]{block});
 
          try {
             Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> entries.method_45421(item));

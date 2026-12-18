@@ -34,7 +34,7 @@ import javax.imageio.ImageIO;
 /** 终点站站名方向 / 锚点 / 站距 / 边界断言。 */
 public final class TerminalNameCheck {
 
-    private static String out = "D:/MC-MTR-JS/mtr-headlight/v1.20.1/temp/route-strip-terminal";
+    private static String out = "F:/MC-MTR-JS/mtr-headlight/v1.20.1/temp/route-strip-terminal";
     private static int checks;
     private static int failures;
 

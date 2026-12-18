@@ -135,6 +135,6 @@ public PsdToneSetupScreen(BlockPos pos) {          // 第 132 行
 ## 产物
 
 `v1.20.1/build/libs/lte-1.0.29.jar`（md5 `b33dfce3a164c5b8f32f9d3d69b54ecc`）
-→ 桌面 `lte-1.0.29.jar`、实例 `C:\Users\AD\Desktop\PCL\.minecraft\versions\1.20.1-Fabric 0.19.3\mods\lte-1.0.29.jar`（三份 md5 一致）。
+→ 桌面 `lte-1.0.29.jar`、实例 `E:\PCL\.minecraft\versions\1.20.1-Fabric 0.19.3\mods\lte-1.0.29.jar`（三份 md5 一致）。
 构建命令：Gradle **8.14**（loom 1.11.8 要求 ≥8.14，仓库 wrapper 仍写 8.8，未改动）：
-`D:/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle -p v1.20.1 clean build --no-daemon` → BUILD SUCCESSFUL。
+`F:/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle -p v1.20.1 clean build --no-daemon` → BUILD SUCCESSFUL。

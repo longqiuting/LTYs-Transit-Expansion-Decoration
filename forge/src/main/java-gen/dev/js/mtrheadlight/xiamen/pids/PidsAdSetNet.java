@@ -1,6 +1,7 @@
 package dev.js.mtrheadlight.xiamen.pids;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.dashboard.DashboardRules;
 import dev.js.mtrheadlight.forge.platform.Net;
 import dev.js.mtrheadlight.forge.platform.Net;
 import dev.js.mtrheadlight.forge.platform.Net;
@@ -95,7 +96,7 @@ public final class PidsAdSetNet {
 
    private static void applySave(MinecraftServer server, ServerPlayer player, PidsAdSet set) {
       if (server != null && player != null && set != null) {
-         boolean allowed = player.hasPermissions(2) || server != null && !server.isDedicatedServer();
+         boolean allowed = player.hasPermissions(2) || server != null && !server.isDedicatedServer() || DashboardRules.canEdit(server, player);
          if (!allowed) {
             player.displayClientMessage(Component.translatable("screen.mtrlte.pids_ad_set.denied"), false);
             send(player, server);

@@ -1,6 +1,8 @@
 // PSL 控制面板：选择站台 + 隔离/复位 + 开/关整个站台的门；复位时开关门锁定。
 package dev.js.mtrheadlight.xiamen.psl;
 
+import dev.js.mtrheadlight.ui.LtedUi;
+
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.gui.DrawContext;
@@ -97,7 +99,7 @@ public final class PslScreen extends Screen {
     }
 
     private Text isolateLabel() {
-        return Text.literal("总开关：" + (this.isolated ? "隔离（门跟面板按钮走）" : "复位（门跟列车走）"));
+        return Text.literal("总开关：" + (this.isolated ? "隔离" : "复位"));
     }
 
     private void refresh() {
@@ -133,14 +135,10 @@ public final class PslScreen extends Screen {
 
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
-        this.renderBackground(context);
+        LtedUi.overlay(context, this.width, this.height);
+        LtedUi.panel(context, this.width / 2 - 160, this.height / 2 - 100, 320, 200);
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2,
                 this.height / 2 - 84, 0xFFFFFF);
-        if (this.platformId == 0L) {
-            context.drawCenteredTextWithShadow(this.textRenderer,
-                    Text.literal("这块 PSL 没绑定站台：点上面那行选一个"),
-                    this.width / 2, this.height / 2 - 72, 0xFF8888);
-        }
         super.render(context, mouseX, mouseY, delta);
     }
 

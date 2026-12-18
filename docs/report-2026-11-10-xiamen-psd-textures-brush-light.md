@@ -20,7 +20,7 @@
 
 ## 1. 证据（javap，MTR-fabric-1.20.1-3.6.4.2）
 
-反编译来源：`D:\MC-MTR-JS\temp\mtrjar`（MTR jar 解包）。
+反编译来源：`F:\MC-MTR-JS\temp\mtrjar`（MTR jar 解包）。
 工具：`"C:/Program Files/Java/jdk-21.0.10/bin/javap.exe" -p -c -constants`。
 
 ### 1.1 刷子切「线路指示方向」——问题 2 的根因

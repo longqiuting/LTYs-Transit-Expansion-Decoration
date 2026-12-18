@@ -1,6 +1,6 @@
 // 构建产物验收：解析 jar 里的 fabric.mod.json、点数 A 类残留、统计资源。
 const { execSync } = require('child_process');
-const JAR = 'D:/MC-MTR-JS/mtr-headlight/v1.20.1/build/libs/lted-2.0.2.jar';
+const JAR = 'F:/MC-MTR-JS/mtr-headlight/v1.20.1/build/libs/lted-2.0.2.jar';
 const sh = (c) => execSync(c, { maxBuffer: 1 << 28 }).toString();
 
 const mod = JSON.parse(sh(`unzip -p "${JAR}" fabric.mod.json`));

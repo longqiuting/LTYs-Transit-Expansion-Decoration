@@ -4,7 +4,7 @@
 `BUILD SUCCESSFUL`）→ 桌面 `lte-1.0.25.jar` + 实例
 `PCL/.minecraft/versions/1.20.1-Fabric 0.19.3/mods/lte-1.0.25.jar`（三份 md5 一致，旧的 1.0.24 已删）。
 
-离线版式预览（不开游戏）：`D:\MC-MTR-JS\temp\strip-preview\01..05-*.png`
+离线版式预览（不开游戏）：`F:\MC-MTR-JS\temp\strip-preview\01..05-*.png`
 （`XiamenStripPainter` 刻意不 import 任何 MC/MTR 类型，可以 `javac` 单独编译 + 直接吐 PNG）。
 
 ---
@@ -142,8 +142,8 @@ MTR jar 里的真实文件名与颜色（`javap` 生产 jar + 像素统计）：
 `BUILD SUCCESSFUL`）→ 桌面 `lte-1.0.26.jar` + 实例
 `PCL/.minecraft/versions/1.20.1-Fabric 0.19.3/mods/lte-1.0.26.jar`（三份 md5 一致，旧的 1.0.25 已删）。
 
-离线版式预览：`D:\MC-MTR-JS\temp\strip-preview\00-all.png`（8 条叠图）+ `01..08-*.png` 单张。
-渲染器源码 `D:\MC-MTR-JS\temp\strip-preview2\src\dev\js\mtrheadlight\xiamen\StripPreview.java`
+离线版式预览：`F:\MC-MTR-JS\temp\strip-preview\00-all.png`（8 条叠图）+ `01..08-*.png` 单张。
+渲染器源码 `F:\MC-MTR-JS\temp\strip-preview2\src\dev\js\mtrheadlight\xiamen\StripPreview.java`
 （只 `javac` 编译 `XiamenStripPainter`，不碰 MC/MTR，不用开游戏）。
 
 ## 7.1 三条纠正
@@ -255,8 +255,8 @@ public class ClientCache$ColorNameTuple { public final int color; public final S
 `PCL/.minecraft/versions/1.20.1-Fabric 0.19.3/mods/lte-1.0.26.jar`（三份 md5 一致，覆盖同名旧 jar）。
 **没提交 git，没启动游戏。**
 
-离线预览：`D:\MC-MTR-JS\temp\strip-preview\{00-all,01..09-*,10..13-direction-*}.png`
-渲染器 `D:\MC-MTR-JS\temp\strip-preview2\src\dev\js\mtrheadlight\xiamen\{StripPreview,XiamenStripPainter,XiamenDirectionPanel}.java`
+离线预览：`F:\MC-MTR-JS\temp\strip-preview\{00-all,01..09-*,10..13-direction-*}.png`
+渲染器 `F:\MC-MTR-JS\temp\strip-preview2\src\dev\js\mtrheadlight\xiamen\{StripPreview,XiamenStripPainter,XiamenDirectionPanel}.java`
 （`javac` 只编这三个纯 AWT 类，不碰 MC/MTR）。
 
 ## 7 条逐项落地
@@ -356,8 +356,8 @@ return**（platformId == 0 / shouldNotRender 的早退都在 172 之前），所
 
 ## 7.6 离线预览（v4）
 
-`D:\MC-MTR-JS\temp\strip-preview\00-all.png` + `01..09-*.png` + `10..13-direction-*.png`
-（渲染器 `D:\MC-MTR-JS\temp\strip-preview2\src\dev\js\mtrheadlight\xiamen\{StripPreview,XiamenStripPainter,XiamenDirectionPanel}.java`，
+`F:\MC-MTR-JS\temp\strip-preview\00-all.png` + `01..09-*.png` + `10..13-direction-*.png`
+（渲染器 `F:\MC-MTR-JS\temp\strip-preview2\src\dev\js\mtrheadlight\xiamen\{StripPreview,XiamenStripPainter,XiamenDirectionPanel}.java`，
 `javac` 只编这三个纯 AWT 类）。
 
 实测：`band=218 line=19 dot=41 current=54 termRing=41 termArrow=40 head=57 plate=43 name=31 font=SimHei`。
@@ -394,9 +394,9 @@ return**（platformId == 0 / shouldNotRender 的早退都在 172 之前），所
 
 ## 5.3 离线预览（v5）
 
-`D:\MC-MTR-JS\temp\strip-preview\` 下：`00-all.png`、`01..09-*.png`、`10..13-direction-*.png`
+`F:\MC-MTR-JS\temp\strip-preview\` 下：`00-all.png`、`01..09-*.png`、`10..13-direction-*.png`
 + **新增 `14-strip-long-names.png`（超长站名用例）**、**`15-direction-narrow-long-en.png`（窄面板 + 最长站名 + 最长英文）**。
-渲染器：`D:\MC-MTR-JS\temp\strip-preview2\src\dev\js\mtrheadlight\xiamen\{StripPreview,XiamenStripPainter,XiamenDirectionPanel}.java`（只编这三个纯 AWT 类）。
+渲染器：`F:\MC-MTR-JS\temp\strip-preview2\src\dev\js\mtrheadlight\xiamen\{StripPreview,XiamenStripPainter,XiamenDirectionPanel}.java`（只编这三个纯 AWT 类）。
 
 实测汇总（2720×320 纹理）：
 `band=192 line=16 dot=36 cur=47 termRing=36 termArrow=19 head=50 plate=55x32 name=30 font=SimHei`。
@@ -513,7 +513,7 @@ v2–v5 的实现和它有四处偏差，都能造出“这条线根本不经过
 
 ## 6.5 离线预览与自检
 
-`D:\MC-MTR-JS\temp\strip-preview\`（`javac` 只编三个纯 AWT 类，不碰 MC/MTR）：
+`F:\MC-MTR-JS\temp\strip-preview\`（`javac` 只编三个纯 AWT 类，不碰 MC/MTR）：
 
 - 已改的 15 张全部重出，新增 **`16-direction-none` / `17-direction-left` / `18-direction-right` /
   `19-direction-both`（双向箭头）** 四张；实测 `band=192 line=16 dot=36 cur=47 plate=55x32 name=28`。
@@ -591,7 +591,7 @@ v7 起 `drawCurrentDot` 只剩一句 `fillOval`：
 
 ## 7.4 离线预览与自检
 
-`D:\MC-MTR-JS\temp\strip-preview2\`（`javac` 只编三个纯 AWT 类）：
+`F:\MC-MTR-JS\temp\strip-preview2\`（`javac` 只编三个纯 AWT 类）：
 
 - 新增 **`20-direction-0` / `21-direction-1` / `22-direction-2` / `23-direction-3`**（同一组数据、
   同一个当前站）：`0` 终点在右、三角在右端朝右；`1 / 2 / 3` 整条镜像、终点在左、三角在左端朝左。
@@ -639,7 +639,7 @@ v7 起 `drawCurrentDot` 只剩一句 `fillOval`：
   `number` 和 `name` 都是“没有名字”，一律当普通站处理（`drawInterchange` 不画牌就会连箭头一起留空，
   所以过滤必须发生在**选站**这一层，不能在绘制函数里 return）。
 
-## 8.3 离线预览（`D:\MC-MTR-JS\temp\strip-preview3\`）
+## 8.3 离线预览（`F:\MC-MTR-JS\temp\strip-preview3\`）
 
 `PreviewExtra`：`30` 当前站换乘 / `31` 同一条镜像 / `32` 极窄面板 / `33` 当前站 = 终点 = 换乘
 （终点三角 + 红圆 + 追逐箭头同处一格）/ `34` 换乘色为紫色 / `35` 相邻两个换乘图标 /

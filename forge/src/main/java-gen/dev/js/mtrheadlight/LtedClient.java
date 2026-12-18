@@ -1,12 +1,15 @@
 package dev.js.mtrheadlight;
 
+import com.mojang.blaze3d.platform.InputConstants.Type;
 import dev.js.mtrheadlight.bind.PidsStationResolver;
+import dev.js.mtrheadlight.dashboard.DashboardClient;
 import dev.js.mtrheadlight.decor.DecorClient;
 import dev.js.mtrheadlight.decor.DecorConfig;
+import dev.js.mtrheadlight.decor.LtedDashboardScreen;
 import dev.js.mtrheadlight.logo.LogoClient;
-import dev.js.mtrheadlight.mixin.HostProbe;
 import dev.js.mtrheadlight.pole.PoleClient;
 import dev.js.mtrheadlight.railing.RailingGlassClient;
+import dev.js.mtrheadlight.railing.RopeFenceClient;
 import dev.js.mtrheadlight.region.RegionalLogosClient;
 import dev.js.mtrheadlight.region.fuzhou.FuzhouLedTextures;
 import dev.js.mtrheadlight.region.fuzhou.FuzhouMachinesClient;
@@ -31,15 +34,28 @@ import dev.js.mtrheadlight.xiamen.psl.PslObjects;
 import dev.js.mtrheadlight.xiamen.sign.WallSignClient;
 import dev.js.mtrheadlight.forge.platform.ClientInit;
 import dev.js.mtrheadlight.forge.platform.Renderers;
+import net.minecraft.client.KeyMapping;
 import dev.js.mtrheadlight.forge.platform.Net;
 import dev.js.mtrheadlight.forge.platform.Ticks;
+import dev.js.mtrheadlight.forge.platform.Keys;
 
 public final class LtedClient implements ClientInit {
    private static boolean PENDING_CLEAR;
+   private static KeyMapping openDashboardKey;
 
    public void onInitializeClient() {
       DecorConfig.load();
+      openDashboardKey = Keys.register(new KeyMapping("key.mtrlte.open_dashboard", Type.KEYSYM, 75, "key.categories.mtrlte"));
+      Ticks.client((client) -> {
+         while(openDashboardKey.consumeClick()) {
+            if (client.screen == null) {
+               LtedDashboardScreen.open();
+            }
+         }
+
+      });
       Commands.register();
+      DashboardClient.register();
       (new XiamenClient()).onInitializeClient();
       (new RegionalLogosClient()).onInitializeClient();
       (new FuzhouMachinesClient()).onInitializeClient();
@@ -50,6 +66,7 @@ public final class LtedClient implements ClientInit {
       Renderers.ber(HkDestinationLights.entityType(), (context) -> new HkDestinationLightRenderer());
       (new WallSignClient()).onInitializeClient();
       (new RailingGlassClient()).onInitializeClient();
+      RopeFenceClient.register();
       (new DecorClient()).onInitializeClient();
       (new PoleClient()).onInitializeClient();
       (new PidsXiamenClient()).onInitializeClient();

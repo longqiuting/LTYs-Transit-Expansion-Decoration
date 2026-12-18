@@ -41,7 +41,7 @@ public final class SecurityObjects {
          registered = true;
          liquidScanner = (LiquidScannerBlock)Reg.block(LIQUID_SCANNER_ID, new LiquidScannerBlock());
          liquidScannerItem = (Item)Reg.item(LIQUID_SCANNER_ID, new LiquidScannerItem(liquidScanner, new Properties()));
-         liquidScannerEntityType = (BlockEntityType)Reg.blockEntityType(LIQUID_SCANNER_ID, LiquidScannerBlockEntity::new, liquidScanner);
+         liquidScannerEntityType = (BlockEntityType)Reg.blockEntityType(LIQUID_SCANNER_ID, LiquidScannerBlockEntity::new, new Block[]{liquidScanner});
          LiquidScannerNet.register();
 
          try {

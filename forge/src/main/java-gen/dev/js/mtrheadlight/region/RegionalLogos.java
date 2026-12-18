@@ -106,7 +106,7 @@ public final class RegionalLogos {
                List<ItemStack> stacks = entries.getDisplayStacks();
                List<ItemStack> front = new ArrayList(((List)tab.getValue()).size());
 
-               for(ResourceLocation id : (List<ResourceLocation>)tab.getValue()) {
+               for(ResourceLocation id : tab.getValue()) {
                   remember(stacks, id, front);
                }
 

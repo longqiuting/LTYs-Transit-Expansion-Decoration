@@ -17,7 +17,8 @@ version = project.mod_version
 group = project.maven_group
 
 base {
-    archivesName = project.archives_base_name
+    // 与 yomi 的命名格式统一：<模组名>-<MC版本>-<加载器>-<版本>，如 MTR-LTE-1.20.1-fabric-3.0.0
+    archivesName = "MTR-LTED-${project.minecraft_version}-fabric"
 }
 
 repositories {
@@ -59,9 +60,10 @@ dependencies {
     compileOnly files("C:/Users/AD/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-merged-intermediary/1.20.1-net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2/minecraft-merged-intermediary-1.20.1-net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2.jar")
     // MTR：编译期必须用 **yarn 名** 的 MTR jar，否则它继承的 MC 类型是 class_2248 这类
     // intermediary 名，`extends BlockPSDAPGDoorBase` 根本编译不过（详见 tools/remap-mtr-named.sh）。
+    // 3.6.7 起才有 mtr.dispatch.*（TrainDispatchService，紧急停车按钮要用），所以这里跟着升到 3.6.7；
     // 那份 named jar 由 tools/remap-mtr-named.sh 从同一份 MTR jar 生成，只用于编译；
     // 运行期 MTR 由已安装的模组提供（fabric.mod.json depends.mtr = *）。
-    compileOnly files("../libs/MTR-fabric-1.20.1-3.6.4.2-named.jar")
+    compileOnly files("../libs/MTR-fabric-1.20.1-3.6.7-named.jar")
     // ANTE 1.1.0（未 remap，类名带 fabric. 前缀，内部引用 intermediary 名）：只为 mixin 与
     // RailRenderDispatcher#registerLightUpdate 编译期使用；运行期由已安装的 ANTE 提供。
     compileOnly files("../libs/MTR-ANTE-1.1.0+1.20.1.jar")

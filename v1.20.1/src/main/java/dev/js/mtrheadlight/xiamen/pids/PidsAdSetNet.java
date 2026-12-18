@@ -151,7 +151,8 @@ public final class PidsAdSetNet {
             return;
         }
         final boolean allowed = player.hasPermissionLevel(MIN_PERMISSION)
-                || (server != null && !server.isDedicated());
+                || (server != null && !server.isDedicated())
+                || dev.js.mtrheadlight.dashboard.DashboardRules.canEdit(server, player);
         if (!allowed) {
             player.sendMessage(Text.translatable("screen.mtrlte.pids_ad_set.denied"), false);
             send(player, server);

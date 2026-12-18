@@ -1,11 +1,15 @@
 package dev.js.mtrheadlight.security;
 
+import dev.js.mtrheadlight.dashboard.DashboardState;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -170,6 +174,18 @@ public final class LiquidScannerBlock extends HorizontalDirectionalBlock impleme
       return PotionUtils.getMobEffects(stack).stream().map(MobEffectInstance::getEffect).anyMatch((effect) -> effect.getCategory() == MobEffectCategory.HARMFUL);
    }
 
+   private static Set<String> globalLiquids(Level world) {
+      try {
+         MinecraftServer server = world.getServer();
+         if (server != null) {
+            return DashboardState.get(server).get().liquidConfiscate();
+         }
+      } catch (Throwable var2) {
+      }
+
+      return Collections.emptySet();
+   }
+
    private void showLamp(Level world, BlockPos pos, BlockState state, LiquidScannerBlock.Result result) {
       if (world instanceof ServerLevel) {
          world.setBlock(pos, (BlockState)state.setValue(RESULT, result), 3);
@@ -189,10 +205,10 @@ public final class LiquidScannerBlock extends HorizontalDirectionalBlock impleme
       if (held.is((Item)mtr.Items.BRUSH.get())) {
          if (!world.isClientSide && player instanceof ServerPlayer) {
             ServerPlayer serverPlayer = (ServerPlayer)player;
-            BlockEntity var15 = world.getBlockEntity(pos);
+            BlockEntity var16 = world.getBlockEntity(pos);
             LiquidScannerBlockEntity var10002;
-            if (var15 instanceof LiquidScannerBlockEntity) {
-               LiquidScannerBlockEntity entity = (LiquidScannerBlockEntity)var15;
+            if (var16 instanceof LiquidScannerBlockEntity) {
+               LiquidScannerBlockEntity entity = (LiquidScannerBlockEntity)var16;
                var10002 = entity;
             } else {
                var10002 = null;
@@ -208,17 +224,25 @@ public final class LiquidScannerBlock extends HorizontalDirectionalBlock impleme
       } else if (world.isClientSide) {
          return InteractionResult.SUCCESS;
       } else {
-         BlockEntity scanned = world.getBlockEntity(pos);
+         BlockEntity globalLiquids = world.getBlockEntity(pos);
          LiquidScannerBlockEntity var10000;
-         if (scanned instanceof LiquidScannerBlockEntity) {
-            LiquidScannerBlockEntity be = (LiquidScannerBlockEntity)scanned;
+         if (globalLiquids instanceof LiquidScannerBlockEntity) {
+            LiquidScannerBlockEntity be = (LiquidScannerBlockEntity)globalLiquids;
             var10000 = be;
          } else {
             var10000 = null;
          }
 
          LiquidScannerBlockEntity entity = var10000;
-         boolean confiscate = entity == null ? isHarmful(held) || isConfiscatedByDefault(held) : entity.shouldConfiscate(held);
+         Set<String> globalLiquidsLted = globalLiquids(world);
+         boolean confiscate;
+         if (!globalLiquidsLted.isEmpty()) {
+            ResourceLocation liquid = liquidId(held);
+            confiscate = liquid != null && globalLiquidsLted.contains(liquid.toString());
+         } else {
+            confiscate = entity == null ? isHarmful(held) || isConfiscatedByDefault(held) : entity.shouldConfiscate(held);
+         }
+
          if (confiscate) {
             held.shrink(1);
             world.playSound((Player)null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.8F, 0.7F);
@@ -226,10 +250,10 @@ public final class LiquidScannerBlock extends HorizontalDirectionalBlock impleme
             this.showLamp(world, pos, state, LiquidScannerBlock.Result.RED);
             return InteractionResult.CONSUME;
          } else {
-            ItemStack scannedLted = held.copyWithCount(1);
+            ItemStack scanned = held.copyWithCount(1);
             held.shrink(1);
-            if (!player.getInventory().add(scannedLted)) {
-               player.drop(scannedLted, false);
+            if (!player.getInventory().add(scanned)) {
+               player.drop(scanned, false);
             }
 
             world.playSound((Player)null, pos, (SoundEvent)SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.BLOCKS, 1.0F, 1.4F);

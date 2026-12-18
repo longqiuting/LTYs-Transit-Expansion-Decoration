@@ -1,7 +1,7 @@
 # 屏蔽门吊板（`BlockPSDTop`）绘制原理与可替换点
 
 日期：2026-11-10 · 目标版本：MTR-fabric-1.20.1-**3.6.4.2** + `ziyue.tjmetro` **TianjinMetro-1.20.1-1.1.3**
-证据来源：`D:\MC-MTR-JS\temp\mtrjar`（jar 解包）、`D:\MC-MTR-JS\temp\tj`（天津包解包）、CFR 0.152（`temp/cfr.jar`）、`javap -p -c`（JDK 17）。
+证据来源：`F:\MC-MTR-JS\temp\mtrjar`（jar 解包）、`F:\MC-MTR-JS\temp\tj`（天津包解包）、CFR 0.152（`temp/cfr.jar`）、`javap -p -c`（JDK 17）。
 本文只做调研，不含任何代码改动。姊妹文档：`docs/mtr-psd-rendering.md`（门扇 BER 那一半）。
 
 ---

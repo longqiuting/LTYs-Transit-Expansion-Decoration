@@ -44,6 +44,11 @@ public final class PslClient implements ClientInit {
         new PslClient().onInitializeClient();
     }
 
+    /** 与 java-gen {@code PslObjects#registerClient()} 的调用名保持一致。 */
+    public static void registerClient() {
+        install();
+    }
+
     @Override
     public void onInitializeClient() {
         try {

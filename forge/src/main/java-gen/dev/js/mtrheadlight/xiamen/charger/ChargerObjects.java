@@ -65,7 +65,7 @@ public final class ChargerObjects {
          topItem = (Item)Reg.item(TOP_ID, new BlockItem(top, new Properties()));
          bottom = (ChargerBlock)Reg.block(BOTTOM_ID, new ChargerBlock(settings(false), false, "charger_bottom", (String)null));
          bottomItem = (Item)Reg.item(BOTTOM_ID, new BlockItem(bottom, new Properties()));
-         blockEntityType = (BlockEntityType)Reg.blockEntityType(BE_ID, ChargerBlockEntity::new, top, bottom);
+         blockEntityType = (BlockEntityType)Reg.blockEntityType(BE_ID, ChargerBlockEntity::new, new Block[]{top, bottom});
          powerBank = (PowerBankItem)Reg.item(POWER_BANK_ID, new PowerBankItem((new Properties()).stacksTo(1)));
          projectileType = (EntityType)Reg.<PowerBankProjectileEntity>entityType(PROJECTILE_ID, (type, level) -> new PowerBankProjectileEntity(type, level), MobCategory.MISC, 0.25F, 0.25F, 4, 10);
 

@@ -3,7 +3,7 @@ const fs = require('fs');
 const { execFileSync } = require('child_process');
 const crypto = require('crypto');
 
-const ROOT = 'D:/MC-MTR-JS/mtr-headlight';
+const ROOT = 'F:/MC-MTR-JS/mtr-headlight';
 const versions = ['v1.18.2', 'v1.19.2', 'v1.19.4', 'v1.20.1'];
 
 function jarOf(v) {

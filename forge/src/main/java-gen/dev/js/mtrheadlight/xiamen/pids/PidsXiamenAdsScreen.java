@@ -121,7 +121,7 @@ public final class PidsXiamenAdsScreen extends ScreenMapper {
       }
 
       this.addDrawableChild(Button.builder(tr("gui.mtrlte.pids_xiamen.import_pack"), (b) -> this.openPackScreen()).bounds(this.width / 2 - 72, importY, 144, 20).build());
-      this.addDrawableChild(Button.builder(tr("gui.done"), (b) -> this.saveAndClose()).bounds(this.width / 2 - 72, doneY, 144, 20).build());
+      this.addDrawableChild(Button.builder(tr("btn.cancel"), (b) -> this.cancelAndClose()).bounds(this.width / 2 - 72, doneY, 144, 20).build());
       if (pages > 1) {
          this.prevPage = Button.builder(tr("gui.mtrlte.pids_xiamen.page_prev"), (b) -> this.turnPage(-1)).bounds(20, importY, 56, 20).build();
          this.prevPage.active = this.page > 0;
@@ -199,30 +199,26 @@ public final class PidsXiamenAdsScreen extends ScreenMapper {
    }
 
    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-      context.blit(OPTIONS_BACKGROUND, 0, 0, 0.0F, 0.0F, this.width, this.height, 32, 32);
-      context.fillGradient(0, 0, this.width, this.height, -1072689136, -804253680);
+      context.fillGradient(0, 0, this.width, this.height, -1072689136, -1072689136);
       context.drawCenteredString(this.font, this.title, this.width / 2, 10, 16777215);
       if (this.categories.isEmpty()) {
          context.drawCenteredString(this.font, tr("gui.mtrlte.pids_xiamen.no_ad_categories"), this.width / 2, this.height / 2 - 20, 16752029);
-         context.drawCenteredString(this.font, tr("gui.mtrlte.pids_xiamen.no_ad_categories_hint"), this.width / 2, this.height / 2 - 6, 9474192);
+         context.drawCenteredString(this.font, tr("gui.mtrlte.pids_xiamen.no_ad_categories_hint"), this.width / 2, this.height / 2 - 6, -5592406);
       }
 
       super.render(context, mouseX, mouseY, delta);
-      int adCount = this.countAds();
-      context.drawCenteredString(this.font, tr("gui.mtrlte.pids_xiamen.ad_selected", this.selected.size(), adCount), this.width / 2, this.height - 80, this.selected.isEmpty() ? 9474192 : 11579568);
       context.drawCenteredString(this.font, tr("gui.mtrlte.pids_xiamen.ads_source"), this.width / 2, this.height - 14, 7368816);
-   }
-
-   private int countAds() {
-      try {
-         return PidsXiamenAds.adsFor(this.selectedIds()).size();
-      } catch (Throwable var2) {
-         return 0;
-      }
    }
 
    private void saveAndClose() {
       this.apply();
+      if (this.minecraft != null) {
+         this.minecraft.setScreen(this.parent);
+      }
+
+   }
+
+   private void cancelAndClose() {
       if (this.minecraft != null) {
          this.minecraft.setScreen(this.parent);
       }
@@ -234,9 +230,6 @@ public final class PidsXiamenAdsScreen extends ScreenMapper {
    }
 
    public void onClose() {
-      if (this.minecraft != null) {
-         this.minecraft.setScreen(this.parent);
-      }
-
+      this.saveAndClose();
    }
 }

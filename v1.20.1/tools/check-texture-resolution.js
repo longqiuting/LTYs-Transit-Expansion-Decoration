@@ -36,7 +36,7 @@ const TEX = path.join(VERSION_DIR, 'src/main/resources/assets/mtrlte/textures');
 const MATERIALS = process.env.LTE_MATERIALS_DIR
   || 'C:/Users/AD/Desktop/素材';
 const PACKS = process.env.LTE_RESOURCEPACKS
-  || 'C:/Users/AD/Desktop/PCL/.minecraft/versions/1.20.1-Fabric 0.19.3/resourcepacks';
+  || 'E:/PCL/.minecraft/versions/1.20.1-Fabric 0.19.3/resourcepacks';
 
 /** 两个装饰物件包（eyecandies 的来源）。 */
 const EYECANDY_PACKS = [

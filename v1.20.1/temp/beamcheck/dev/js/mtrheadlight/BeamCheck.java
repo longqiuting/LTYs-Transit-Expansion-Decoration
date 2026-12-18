@@ -42,7 +42,7 @@ public final class BeamCheck {
         System.out.println("ALL OK");
         final Path pack = args.length > 0
                 ? Path.of(args[0])
-                : Path.of("C:/Users/AD/Desktop/PCL/.minecraft/versions/1.20.1-Fabric 0.19.3/resourcepacks/"
+                : Path.of("E:/PCL/.minecraft/versions/1.20.1-Fabric 0.19.3/resourcepacks/"
                         + "厦门金旅XML6125JEVD0C（连云港BRT）/assets/lte/beam3D/train_12_2.json");
         aliasAndPacket(pack);
         System.out.println("BEAM PACK CHECK OK");

@@ -1,6 +1,6 @@
 # MTR3 / MTR4 双版本适配可行性（LTED 装饰模组）
 
-> 调研日期：2026-11-22 · 仓库 `D:\MC-MTR-JS\mtr-headlight` · 只做调研，未改任何代码
+> 调研日期：2026-11-22 · 仓库 `F:\MC-MTR-JS\mtr-headlight` · 只做调研，未改任何代码
 > 全部结论均有 `Modrinth API` / `unzip -l` / `javap -p` 实测支撑，见文末「证据附录」。
 
 ---

@@ -1,8 +1,8 @@
 // Emit the APG part of the audit as a markdown table.
 const fs = require('fs');
 const path = require('path');
-const RES = 'D:/MC-MTR-JS/mtr-headlight/v1.20.1/src/main/resources/assets';
-const MTR = 'D:/MC-MTR-JS/temp/mtrjar/assets';
+const RES = 'F:/MC-MTR-JS/mtr-headlight/v1.20.1/src/main/resources/assets';
+const MTR = 'F:/MC-MTR-JS/temp/mtrjar/assets';
 const readJson = p => JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, ''));
 
 function modelPath(id) {
@@ -43,5 +43,5 @@ for (const bs of ['apg_glass_xiamen.json', 'apg_end_xiamen.json']) {
     }
   }
 }
-fs.writeFileSync('D:/MC-MTR-JS/temp/apg-table.md', out.join('\n') + '\n');
+fs.writeFileSync('F:/MC-MTR-JS/temp/apg-table.md', out.join('\n') + '\n');
 console.log(out.join('\n'));

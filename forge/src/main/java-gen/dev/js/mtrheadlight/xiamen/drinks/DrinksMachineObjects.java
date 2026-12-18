@@ -80,7 +80,7 @@ public final class DrinksMachineObjects {
          doubleTop = (DrinksMachineBlock)Reg.block(DOUBLE_TOP_ID, new DrinksMachineBlock(settings(10), true, "tooltip.mtrlte.drinks_machine_top", DrinksMachineBlock.Variant.DOUBLE));
          doubleBottom = (DrinksMachineBlock)Reg.block(DOUBLE_BOTTOM_ID, new DrinksMachineBlock(settings(6), false, "tooltip.mtrlte.drinks_machine_bottom", DrinksMachineBlock.Variant.DOUBLE));
          doubleItem = (Item)Reg.item(DOUBLE_BOTTOM_ID, new BlockItem(doubleBottom, new Properties()));
-         blockEntityType = (BlockEntityType)Reg.blockEntityType(BE_ID, DrinksMachineBlockEntity::new, top, bottom, doubleTop, doubleBottom);
+         blockEntityType = (BlockEntityType)Reg.blockEntityType(BE_ID, DrinksMachineBlockEntity::new, new Block[]{top, bottom, doubleTop, doubleBottom});
 
          try {
             Reg.tabEntries(XiamenObjects.GENERIC_DECOR_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> {

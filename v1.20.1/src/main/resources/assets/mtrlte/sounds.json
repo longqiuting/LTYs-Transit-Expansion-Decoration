@@ -42,5 +42,14 @@
         "pitch": 1
       }
     ]
+  },
+  "hotline_dial": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "mtrlte:hotline_dial",
+        "pitch": 1
+      }
+    ]
   }
 }

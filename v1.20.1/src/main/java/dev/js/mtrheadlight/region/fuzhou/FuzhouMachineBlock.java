@@ -127,17 +127,24 @@ public final class FuzhouMachineBlock extends BlockWithEntity {
         final net.minecraft.nbt.NbtCompound nbt = itemStack.getNbt();
         if (nbt != null && nbt.contains(FuzhouMachineCopy.TAG_CONFIG)) {
             final net.minecraft.nbt.NbtCompound config = nbt.getCompound(FuzhouMachineCopy.TAG_CONFIG);
+            final int displayMode = config.contains("DisplayMode") ? config.getInt("DisplayMode")
+                    : (config.getBoolean("Scroll")
+                            ? dev.js.mtrheadlight.machine.MachineConfig.DISPLAY_SCROLL
+                            : dev.js.mtrheadlight.machine.MachineConfig.DISPLAY_FIXED);
             machine.applyConfig(config.getInt("Mode"), config.getInt("Source"),
                     config.getInt("Custom"), config.getInt("Line"),
-                    config.getString("Text"), config.getBoolean("Scroll"));
+                    config.contains("TextColor") ? config.getInt("TextColor") : machine.ledTextColor(),
+                    config.getString("Text"), displayMode,
+                    config.contains("Align") ? config.getInt("Align") : 1,
+                    config.contains("Fit") ? config.getInt("Fit") : 0);
             return;
         }
         // ② 没有：默认界面（装了方速就方速）
         machine.applyConfig(dev.js.mtrheadlight.xiamen.machine.FangsuTicketUi.loaded()
                         ? FuzhouMachineBlockEntity.MODE_FANGSU
                         : FuzhouMachineBlockEntity.MODE_VANILLA,
-                machine.colorSource(), machine.customColor(), machine.lineColor(),
-                machine.ledText(), machine.ledScroll());
+                machine.colorSource(), machine.customColor(), machine.lineColor(), machine.ledTextColor(),
+                machine.ledText(), machine.ledDisplayMode(), machine.ledAlign(), machine.ledFitMode());
     }
 
     /** 拆任一半，另一半一起掉（与原版双高方块一致）。 */
@@ -189,8 +196,12 @@ public final class FuzhouMachineBlock extends BlockWithEntity {
         }
 
         // ② 普通右键：按配置好的模式开售票界面（和厦门 / 港铁那两台同一套行为）
-        final int mode = world.getBlockEntity(machinePos) instanceof final FuzhouMachineBlockEntity machine
+        final int rawMode = world.getBlockEntity(machinePos) instanceof final FuzhouMachineBlockEntity machine
                 ? machine.mode() : FuzhouMachineBlockEntity.MODE_FANGSU;
+        // 没装方速时，就算旧机器配置是方速界面，也直接按原版界面处理（不要求玩家手动切）
+        final int mode = rawMode == FuzhouMachineBlockEntity.MODE_FANGSU
+                && !dev.js.mtrheadlight.xiamen.machine.FangsuTicketUi.loaded()
+                ? FuzhouMachineBlockEntity.MODE_VANILLA : rawMode;
 
         if (mode == FuzhouMachineBlockEntity.MODE_OFF) {
             if (!world.isClient) {

@@ -58,6 +58,9 @@ public class DepPoleBlock extends Block implements BlockEntityProvider {
     /** 四个朝向的轮廓（构造期按模型包围盒转好，下标 = {@link #blockRotation} / 90）。 */
     private final VoxelShape[] outlines = new VoxelShape[4];
 
+    /** 挂在 DEP 本体下方时，按 DEP 的朝向套用和渲染器相同的矩阵后的轮廓。 */
+    private final VoxelShape[] bodyOutlines = new VoxelShape[4];
+
     public DepPoleBlock() {
         // nonOpaque()：杆不是满方块，邻居的面要正常生成。
         super(AbstractBlock.Settings.create()
@@ -72,7 +75,48 @@ public class DepPoleBlock extends Block implements BlockEntityProvider {
         final float[] box = bounds == null ? FALLBACK_BOX : bounds;
         for (int i = 0; i < this.outlines.length; i++) {
             this.outlines[i] = rotatedBox(box, i);
+            this.bodyOutlines[i] = bodyOutline(box, i);
         }
+    }
+
+    /**
+     * 与 {@code DepPoleRenderer} 挂在 DEP 下方时完全相同的变换：绕方块中心转 −dep 朝向，
+     * 再绕 DEP 模型偏转中心转 +90°。把模型包围盒的四个 XZ 角变换后取新包围盒。
+     */
+    private static VoxelShape bodyOutline(final float[] b, final int depQuarterTurns) {
+        final float pivotX = 0.5F;
+        final float pivotZ = 7.15F / 16.0F;
+        final org.joml.Quaternionf q1 = net.minecraft.util.math.RotationAxis.NEGATIVE_Y
+                .rotationDegrees(depQuarterTurns * 90.0F);
+        final org.joml.Quaternionf q2 = net.minecraft.util.math.RotationAxis.POSITIVE_Y
+                .rotationDegrees(90.0F);
+        final double x1 = b[0] / 16.0D;
+        final double x2 = b[3] / 16.0D;
+        final double z1 = b[2] / 16.0D;
+        final double z2 = b[5] / 16.0D;
+        double minX = Double.POSITIVE_INFINITY;
+        double minZ = Double.POSITIVE_INFINITY;
+        double maxX = Double.NEGATIVE_INFINITY;
+        double maxZ = Double.NEGATIVE_INFINITY;
+        for (int c = 0; c < 4; c++) {
+            final org.joml.Vector3f p = new org.joml.Vector3f(
+                    (float) ((c == 0 || c == 2 ? x1 : x2) + 0.5D), 0.0F,
+                    (float) ((c < 2 ? z1 : z2) + 0.5D));
+            p.rotate(q1);
+            p.x -= 0.5F;
+            p.z -= 0.5F;
+            p.x += pivotX;
+            p.z += pivotZ;
+            p.rotate(q2);
+            p.x -= pivotX;
+            p.z -= pivotZ;
+            minX = Math.min(minX, p.x);
+            minZ = Math.min(minZ, p.z);
+            maxX = Math.max(maxX, p.x);
+            maxZ = Math.max(maxZ, p.z);
+        }
+        return Block.createCuboidShape(minX * 16.0D, b[1], minZ * 16.0D,
+                maxX * 16.0D, b[4], maxZ * 16.0D);
     }
 
     // ------------------------------------------------------------------ 形状
@@ -119,6 +163,10 @@ public class DepPoleBlock extends Block implements BlockEntityProvider {
     @Override
     public VoxelShape getOutlineShape(final BlockState state, final BlockView world,
                                       final BlockPos pos, final ShapeContext context) {
+        final BlockState below = world.getBlockState(pos.down());
+        if (below.getBlock() instanceof DepOnRoofBlock && below.contains(DepOnRoofBlock.FACING)) {
+            return this.bodyOutlines[blockRotation(below.get(DepOnRoofBlock.FACING)) / 90];
+        }
         return this.outlines[blockRotation(state.get(FACING)) / 90];
     }
 

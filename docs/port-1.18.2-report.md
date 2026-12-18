@@ -162,5 +162,5 @@ mixin.collision.MixinEntityMove / mixin.beamlight.BeamLightMixin / mixin.mtr.* /
 - **没有** 修改 `v1.19.2` / `v1.19.4` / `v1.20.1` 的任何文件（纯只读参考），没有提交 git。
 - 新增 `libs/MTR-fabric-1.18.2-3.2.2-hotfix-1-named.jar`（`tools/remap-mtr-named.sh` 产出）。
 - 新增 `temp/mixincheck-1182.sh`（1.18.2 版自检脚本）；一次性改写脚本放在仓库外的
-  `D:/MC-MTR-JS/temp/textify.js`（没有入库）。
+  `F:/MC-MTR-JS/temp/textify.js`（没有入库）。
 - 没有启动游戏：所有 mixin 目标与 MTR 方法签名都是 `javap` 静态核对的。

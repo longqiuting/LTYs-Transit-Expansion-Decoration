@@ -15,6 +15,7 @@ import net.minecraftforge.event.TickEvent;
 public final class Ticks {
 
     private static final List<Consumer<Minecraft>> CLIENT_TICK = new ArrayList<>();
+    private static final List<Runnable> CLIENT_STOPPING = new ArrayList<>();
 
     private Ticks() {
     }
@@ -23,6 +24,23 @@ public final class Ticks {
     public static void client(Consumer<Minecraft> listener) {
         if (listener != null) {
             CLIENT_TICK.add(listener);
+        }
+    }
+
+    /** {@code ClientLifecycleEvents.CLIENT_STOPPING.register(client -> ...)} */
+    public static void clientStopping(Runnable listener) {
+        if (listener != null) {
+            CLIENT_STOPPING.add(listener);
+        }
+    }
+
+    /** 由 {@code Net} 的断线/登出钩子调用（CLIENT_STOPPING 的 Forge 等价时机）。 */
+    public static void runClientStopping() {
+        for (Runnable listener : CLIENT_STOPPING) {
+            try {
+                listener.run();
+            } catch (Throwable ignored) {
+            }
         }
     }
 

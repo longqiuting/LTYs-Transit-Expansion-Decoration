@@ -41,7 +41,8 @@ public final class GenericDecorOrder {
     private static final int BUCKET_WALL_RAILING = 2;
     private static final int BUCKET_CORNER_RAILING = 3;
     private static final int BUCKET_GLASS_RAILING = 4;
-    private static final int BUCKET_OTHER = 5;
+    private static final int BUCKET_ROPE_FENCE = 5;
+    private static final int BUCKET_OTHER = 6;
 
     private GenericDecorOrder() {
     }
@@ -78,6 +79,9 @@ public final class GenericDecorOrder {
         }
         if (path.startsWith("railing_glass_")) {
             return BUCKET_GLASS_RAILING;
+        }
+        if ("rope_fence".equals(path)) {
+            return BUCKET_ROPE_FENCE;
         }
         if (path.startsWith("eyecandy_")) {
             return BUCKET_EYECANDY;

@@ -10,7 +10,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.util.Collections;
 import java.util.List;
 import dev.js.mtrheadlight.forge.platform.Env;
 
@@ -21,11 +20,29 @@ public final class PidsXiamenSettings {
    private static volatile boolean arriving = true;
    private static volatile boolean advertisements = true;
    private static volatile boolean lineStrip = true;
-   /** 全局广告集是否**强制**覆盖单屏自己勾的分类（默认关）。 */
-   private static volatile boolean forceAdSet;
-   /** BRT 竖排框「开往 X 站」里的「站」显不显示（默认 false = 显示）。只换模板，不裁站名。 */
    private static volatile boolean hideStationSuffix;
+   private static volatile int adOverride = 0;
    private static volatile boolean loaded;
+
+   public static int adOverride() {
+      load();
+      return adOverride;
+   }
+
+   public static void setAdOverride(int mode) {
+      adOverride = Math.max(0, Math.min(2, mode));
+      save();
+   }
+
+   public static boolean isAdOverridden(boolean perScreen) {
+      load();
+      List<PidsXiamenAds.Ad> set = PidsAdSetCache.activeAds();
+      if (set != null && !set.isEmpty()) {
+         return adOverride == 2 || adOverride == 1 && !perScreen;
+      } else {
+         return false;
+      }
+   }
 
    private PidsXiamenSettings() {
    }
@@ -74,7 +91,6 @@ public final class PidsXiamenSettings {
       save();
    }
 
-   /** PIDS 站名结尾的「站」/ Station 隐不隐藏（默认 false = 显示）。 */
    public static boolean hideStationSuffix() {
       load();
       return hideStationSuffix;
@@ -85,31 +101,13 @@ public final class PidsXiamenSettings {
       save();
    }
 
-   /** 全局广告集是否强制覆盖单屏自己勾的分类。 */
-   public static boolean forceAdSet() {
-      load();
-      return forceAdSet;
-   }
-
-   public static void setForceAdSet(boolean on) {
-      forceAdSet = on;
-      save();
-   }
-
-   /**
-    * 一块屏这一帧实际要播的广告表：全局广告集 → 这块屏自己的。
-    *
-    * @param own      这块屏自己的（PidsXiamenBlockEntity#getAds）
-    * @param perScreen 这块屏是否被单独配过（分类 / 单张）
-    */
    public static List<PidsXiamenAds.Ad> applyAdOverride(List<PidsXiamenAds.Ad> own, boolean perScreen) {
       List<PidsXiamenAds.Ad> set = PidsAdSetCache.activeAds();
       boolean hasSet = set != null && !set.isEmpty();
-      // 全局广告集生效时：没单独配过的屏自然听它；配过的屏只有开了「强制覆盖」才被盖掉。
-      if (hasSet && (!perScreen || forceAdSet())) {
-         return set;
-      } else {
+      if (!hasSet) {
          return own;
+      } else {
+         return adOverride != 2 && (adOverride != 1 || perScreen) ? own : set;
       }
    }
 
@@ -122,11 +120,11 @@ public final class PidsXiamenSettings {
             if (Files.isRegularFile(path, new LinkOption[0])) {
                Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8);
 
-               label77: {
+               label80: {
                   try {
                      JsonObject json = (JsonObject)GSON.fromJson(reader, JsonObject.class);
                      if (json == null) {
-                        break label77;
+                        break label80;
                      }
 
                      localTime = bool(json, "localTime", localTime);
@@ -134,7 +132,11 @@ public final class PidsXiamenSettings {
                      advertisements = bool(json, "advertisements", advertisements);
                      lineStrip = bool(json, "lineStrip", lineStrip);
                      hideStationSuffix = bool(json, "hideStationSuffix", hideStationSuffix);
-                     forceAdSet = bool(json, "forceAdSet", forceAdSet);
+                     if (json.has("adOverrideMode")) {
+                        adOverride = Math.max(0, Math.min(2, json.get("adOverrideMode").getAsInt()));
+                     } else {
+                        adOverride = bool(json, "forceAdSet", false) ? 2 : 0;
+                     }
                   } catch (Throwable var5) {
                      if (reader != null) {
                         try {
@@ -151,7 +153,7 @@ public final class PidsXiamenSettings {
                      reader.close();
                   }
 
-                  LteLog.LOGGER.info("[lte] xiamen pids settings: localTime={} arriving={} ads={} lineStrip={} forceAdSet={}", new Object[]{localTime, arriving, advertisements, lineStrip, forceAdSet});
+                  LteLog.LOGGER.info("[lte] xiamen pids settings: localTime={} arriving={} ads={} lineStrip={} hideStationSuffix={}", new Object[]{localTime, arriving, advertisements, lineStrip, hideStationSuffix});
                   return;
                }
 
@@ -201,8 +203,7 @@ public final class PidsXiamenSettings {
          json.addProperty("advertisements", advertisements);
          json.addProperty("lineStrip", lineStrip);
          json.addProperty("hideStationSuffix", hideStationSuffix);
-         json.addProperty("forceAdSet", forceAdSet);
-
+         json.addProperty("adOverrideMode", adOverride);
          Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8);
 
          try {

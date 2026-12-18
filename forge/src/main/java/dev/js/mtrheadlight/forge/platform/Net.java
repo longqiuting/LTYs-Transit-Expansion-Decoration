@@ -52,6 +52,7 @@ public final class Net {
 
     private static final List<JoinListener> JOIN_LISTENERS = new ArrayList<>();
     private static final List<Runnable> DISCONNECT_LISTENERS = new ArrayList<>();
+    private static final List<JoinListener> LOGOUT_LISTENERS = new ArrayList<>();
     private static boolean commonHooksInstalled;
 
     private Net() {
@@ -189,6 +190,13 @@ public final class Net {
         DISCONNECT_LISTENERS.add(listener);
     }
 
+    /** {@code ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ...)} */
+    public static void onPlayerLogout(JoinListener listener) {
+        if (listener != null) {
+            LOGOUT_LISTENERS.add(listener);
+        }
+    }
+
     /** 由 {@code LtedForge} 在构造阶段挂到 Forge 事件总线。 */
     public static void installCommonHooks() {
         if (commonHooksInstalled) {
@@ -196,6 +204,23 @@ public final class Net {
         }
         commonHooksInstalled = true;
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Net::onPlayerLoggedIn);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Net::onPlayerLoggedOut);
+    }
+
+    private static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        MinecraftServer server = player.server;
+        if (server == null) {
+            return;
+        }
+        for (JoinListener listener : LOGOUT_LISTENERS) {
+            try {
+                listener.onJoin(player, server);
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     private static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
@@ -219,6 +244,26 @@ public final class Net {
     private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         for (Runnable listener : DISCONNECT_LISTENERS) {
             listener.run();
+        }
+        // ClientLifecycleEvents.CLIENT_STOPPING 的等价时机（退出世界 / 关客户端时清缓存）
+        Ticks.runClientStopping();
+    }
+
+    /**
+     * 仅在客户端接收的 S2C 频道：专用服务端也要在握手前把频道建好并登记进 NetworkRegistry，
+     * 否则 Forge 握手会报 "rejected their server side version number"。
+     */
+    private static final List<ResourceLocation> CLIENT_ONLY_CHANNELS = List.of(
+            new ResourceLocation("mtrlte", "psl_doors"),
+            new ResourceLocation("mtrlte", "psl_open"),
+            new ResourceLocation("mtrlte", "machine_config_open"),
+            new ResourceLocation("mtrlte", "mosaic_open"),
+            new ResourceLocation("mtrlte", "esb_alert"));
+
+    /** 在 mod 构造阶段调用：把仅 S2C 的频道在双端都提前创建出来。 */
+    public static void prepareServerChannels() {
+        for (ResourceLocation id : CLIENT_ONLY_CHANNELS) {
+            ensureClientMessage(id);
         }
     }
 

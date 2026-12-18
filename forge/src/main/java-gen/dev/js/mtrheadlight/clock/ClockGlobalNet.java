@@ -1,6 +1,7 @@
 package dev.js.mtrheadlight.clock;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.dashboard.DashboardRules;
 import dev.js.mtrheadlight.forge.platform.Net;
 import dev.js.mtrheadlight.forge.platform.Net;
 import dev.js.mtrheadlight.forge.platform.Net;
@@ -107,7 +108,7 @@ public final class ClockGlobalNet {
 
    private static void applySave(MinecraftServer server, ServerPlayer player, ClockGlobalConfig cfg) {
       if (server != null && player != null && cfg != null) {
-         if (!player.hasPermissions(2)) {
+         if (!player.hasPermissions(2) && !DashboardRules.canEdit(server, player)) {
             player.displayClientMessage(Component.translatable("screen.mtrlte.clock.global.denied"), false);
             LteLog.LOGGER.info("[lte] clock global save refused for {}", player.getScoreboardName());
          } else {

@@ -1,6 +1,7 @@
 package dev.js.mtrheadlight.xiamen.charger;
 
 import dev.js.mtrheadlight.bind.MtrBalance;
+import dev.js.mtrheadlight.dashboard.DashboardCache;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.projectile.ItemSupplier;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.Level.ExplosionInteraction;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -80,6 +82,9 @@ public class PowerBankProjectileEntity extends ThrowableProjectile implements It
             server.sendParticles(ParticleTypes.SMOKE, at.x, at.y + 0.1D, at.z, 8, 0.35D, 0.1D, 0.35D, 0.01D);
             world.playSound((Player)null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.7F, 1.5F);
             igniteLandingTile(server, BlockPos.containing(at.x, at.y, at.z));
+            if (DashboardCache.live().powerBankExplode()) {
+               server.explode(this, at.x, at.y, at.z, 2.0F, false, ExplosionInteraction.TNT);
+            }
          }
 
          AABB box = this.getBoundingBox().inflate(2.0D);
@@ -107,17 +112,17 @@ public class PowerBankProjectileEntity extends ThrowableProjectile implements It
             Entity owner = this.getOwner();
             if (owner instanceof ServerPlayer) {
                ServerPlayer player = (ServerPlayer)owner;
-               boolean fee = true;
+               int fee = PowerBankItem.buyoutFee();
                int before = MtrBalance.get(server, player);
-               if (before < 100) {
-                  player.displayClientMessage(Component.translatable("message.mtrlte.charger.thrown_no_money", new Object[]{100, before}).withStyle(ChatFormatting.RED), false);
+               if (before < fee) {
+                  player.displayClientMessage(Component.translatable("message.mtrlte.charger.thrown_no_money", new Object[]{fee, before}).withStyle(ChatFormatting.RED), false);
                } else {
-                  int after = MtrBalance.add(server, player, -100);
-                  if (after != before - 100) {
-                     player.displayClientMessage(Component.translatable("message.mtrlte.charger.thrown_no_money", new Object[]{100, before}).withStyle(ChatFormatting.RED), false);
+                  int after = MtrBalance.add(server, player, -fee);
+                  if (after != before - fee) {
+                     player.displayClientMessage(Component.translatable("message.mtrlte.charger.thrown_no_money", new Object[]{fee, before}).withStyle(ChatFormatting.RED), false);
                   } else {
                      PowerBankItem.markOverdueSettled(stack);
-                     player.displayClientMessage(Component.translatable("message.mtrlte.charger.thrown_damaged", new Object[]{100, after}).withStyle(ChatFormatting.RED), false);
+                     player.displayClientMessage(Component.translatable("message.mtrlte.charger.thrown_damaged", new Object[]{fee, after}).withStyle(ChatFormatting.RED), false);
                   }
                }
             }

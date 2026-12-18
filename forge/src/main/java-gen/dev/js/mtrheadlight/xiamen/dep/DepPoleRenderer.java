@@ -11,8 +11,10 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -42,23 +44,50 @@ public class DepPoleRenderer implements BlockEntityRenderer<DepPoleBlockEntity> 
             VertexConsumer consumer = vertexConsumers.getBuffer(layer);
             Direction facing = state.hasProperty(DepPoleBlock.FACING) ? (Direction)state.getValue(DepPoleBlock.FACING) : Direction.NORTH;
             int degrees = DepPoleBlock.blockRotation(facing);
-            if (degrees != 0) {
-               matrices.pushPose();
-               matrices.translate(0.5F, 0.0F, 0.5F);
-               matrices.mulPose(Axis.YN.rotationDegrees((float)degrees));
-               matrices.translate(-0.5F, 0.0F, -0.5F);
-            }
+            Direction depFacing = findDepBelow(world, entity.getBlockPos());
+            matrices.pushPose();
 
             try {
-               RawModelRenderer.render(matrices, consumer, mesh, light, overlay);
-            } finally {
-               if (degrees != 0) {
-                  matrices.popPose();
+               if (depFacing != null) {
+                  double pivotX = 0.5D;
+                  double pivotZ = 0.446875D;
+                  matrices.translate(0.5D, 0.0D, 0.5D);
+                  matrices.mulPose(Axis.YN.rotationDegrees((float)DepOnRoofBlock.blockRotation(depFacing)));
+                  matrices.translate(-0.5D, 0.0D, -0.5D);
+                  matrices.translate(0.5D, 0.0D, 0.446875D);
+                  matrices.mulPose(Axis.YP.rotationDegrees(90.0F));
+                  matrices.translate(-0.5D, 0.0D, -0.446875D);
+               } else if (degrees != 0) {
+                  matrices.translate(0.5F, 0.0F, 0.5F);
+                  matrices.mulPose(Axis.YN.rotationDegrees((float)degrees));
+                  matrices.translate(-0.5F, 0.0F, -0.5F);
                }
 
+               RawModelRenderer.render(matrices, consumer, mesh, light, overlay);
+            } finally {
+               matrices.popPose();
             }
 
          }
       }
+   }
+
+   private static Direction findDepBelow(Level world, BlockPos pos) {
+      BlockPos below = pos.below();
+
+      for(int i = 0; i < 32; ++i) {
+         BlockState belowState = world.getBlockState(below);
+         if (belowState.getBlock() instanceof DepOnRoofBlock) {
+            return (Direction)belowState.getOptionalValue(HorizontalDirectionalBlock.FACING).orElse(Direction.NORTH);
+         }
+
+         if (!(belowState.getBlock() instanceof DepPoleBlock)) {
+            break;
+         }
+
+         below = below.below();
+      }
+
+      return null;
    }
 }

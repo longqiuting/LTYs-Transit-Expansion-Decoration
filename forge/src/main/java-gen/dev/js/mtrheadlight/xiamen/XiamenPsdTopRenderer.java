@@ -1,5 +1,7 @@
 package dev.js.mtrheadlight.xiamen;
 
+import mtr.render.RenderRouteBase;
+
 import dev.js.mtrheadlight.xiamen.sz.ShenzhenRouteCache;
 import mtr.block.BlockPSDAPGBase;
 import mtr.block.BlockPSDAPGDoorBase;
@@ -22,7 +24,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import mtr.render.RenderRouteBase;
 
 public class XiamenPsdTopRenderer extends RenderPSDTop {
    private static final ThreadLocal<SegmentPlanner.Segment> SZ_SEGMENT = new ThreadLocal();

@@ -5,9 +5,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -63,13 +64,36 @@ public class XiamenEmergencyButton extends HorizontalDirectionalBlock {
    public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
       if (hand != InteractionHand.MAIN_HAND) {
          return InteractionResult.PASS;
+      } else if (world.isClientSide) {
+         return InteractionResult.SUCCESS;
       } else {
-         if (world.isClientSide) {
-            world.playSound(player, pos, bell(), SoundSource.BLOCKS, 1.4F, 1.0F);
+         if (world instanceof ServerLevel) {
+            ServerLevel serverWorld = (ServerLevel)world;
+            if (player instanceof ServerPlayer) {
+               ServerPlayer serverPlayer = (ServerPlayer)player;
+               XiamenEsbDispatch.toggle(serverPlayer, serverWorld, pos);
+            }
          }
 
          return InteractionResult.SUCCESS;
       }
+   }
+
+   public void playerWillDestroy(Level world, BlockPos pos, BlockState state, Player player) {
+      if (!world.isClientSide && world instanceof ServerLevel) {
+         ServerLevel serverWorld = (ServerLevel)world;
+         ServerPlayer var10002;
+         if (player instanceof ServerPlayer) {
+            ServerPlayer serverPlayer = (ServerPlayer)player;
+            var10002 = serverPlayer;
+         } else {
+            var10002 = null;
+         }
+
+         XiamenEsbDispatch.onBlockRemoved(serverWorld, pos, var10002);
+      }
+
+      super.playerWillDestroy(world, pos, state, player);
    }
 
    public static SoundEvent bell() {

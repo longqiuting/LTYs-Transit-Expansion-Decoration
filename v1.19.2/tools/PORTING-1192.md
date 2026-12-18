@@ -70,7 +70,7 @@ sed -i 's/Lted1194/Lted1192/g' v1.19.2/src/main/java/dev/js/mtrheadlight/Lted119
 
 ```bash
 JAVA_HOME="C:/Program Files/Java/jdk-21.0.10" \
-  /d/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle -p v1.19.2 clean build --no-daemon -q
+  /f/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle -p v1.19.2 clean build --no-daemon -q
 
 node v1.19.2/tools/check-ported-decor.js     # 第三批：class / blockstate / 模型 / 方速 / lang
 node v1.19.2/tools/check-ported-machines.js  # 第四批：class / 方块 / 模型 / 贴图 / 广告 / lang

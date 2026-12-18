@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = 'D:/MC-MTR-JS/mtr-headlight';
+const ROOT = 'F:/MC-MTR-JS/mtr-headlight';
 const LANG = ROOT + '/v1.20.1/src/main/resources/assets/mtrlte/lang';
 
 function walk(dir, out = []) {

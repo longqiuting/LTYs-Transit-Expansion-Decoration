@@ -81,31 +81,31 @@ public final class PidsXiamenSettings {
      */
     private static volatile boolean lineStrip = true;
 
-    /** 全局广告集是否**强制**覆盖单屏自己勾的分类（默认关）。 */
-    private static volatile boolean forceAdSet;
-
-    /**
-     * BRT 竖排框「开往 X 站」里的那个「站」显不显示（默认 {@code false} = 显示）。
-     *
-     * <p><b>这不是裁站名</b>：MTR 给的站名本来就不带「站」，屏上的「站」是 BRT 竖排框模板
-     * 自己拼出来的（语言键 {@code gui.mtrlte.pids.bound_for_station} =「开往%s站」）。
-     * 打开 = 换成不带后缀的模板（{@code gui.mtrlte.pids.bound_for_station_plain} =「开往%s」），
-     * 站名文本一个字都不改；Metro 行 / PSD-LCD 也不受影响（它们本来就没有这个后缀）。</p>
-     *
-     * <p>只作用于 PIDS 方块（{@code pids_xiamen_metro} / {@code pids_xiamen_brt}），
-     * 而且是<b>全局</b>：一份配置对所有这类屏同时生效。</p>
-     */
+    /** BRT 竖排框「开往 X 站」后缀开关（只换模板，不裁站名）。 */
     private static volatile boolean hideStationSuffix;
 
-    /** 全局广告集是否**强制**覆盖（无视单屏自己勾的分类）。默认关。 */
-    public static boolean forceAdSet() {
+    /** 全局广告集覆盖档位：0 关 / 1 开（只覆盖没单独配置过的屏）/ 2 强制（全部覆盖）。 */
+    private static volatile int adOverride = 0;
+
+    /** 全局广告集覆盖档位（见 {@link #setAdOverride(int)}）。 */
+    public static int adOverride() {
         load();
-        return forceAdSet;
+        return adOverride;
     }
 
-    public static void setForceAdSet(final boolean on) {
-        forceAdSet = on;
+    public static void setAdOverride(final int mode) {
+        adOverride = Math.max(0, Math.min(2, mode));
         save();
+    }
+
+    /** 这块屏是否已被全局广告集覆盖（供刷子配置页锁按钮用）。 */
+    public static boolean isAdOverridden(final boolean perScreen) {
+        load();
+        final java.util.List<PidsXiamenAds.Ad> set = PidsAdSetCache.activeAds();
+        if (set == null || set.isEmpty()) {
+            return false;
+        }
+        return adOverride == 2 || (adOverride == 1 && !perScreen);
     }
 
     /** 读过盘没有 —— 只在第一次问开关时碰文件。 */
@@ -190,8 +190,10 @@ public final class PidsXiamenSettings {
             final java.util.List<PidsXiamenAds.Ad> own, final boolean perScreen) {
         final java.util.List<PidsXiamenAds.Ad> set = PidsAdSetCache.activeAds();
         final boolean hasSet = set != null && !set.isEmpty();
-        // 全局广告集生效时：没单独配过的屏自然听它；配过的屏只有开了「强制覆盖」才被盖掉。
-        if (hasSet && (!perScreen || forceAdSet())) {
+        if (!hasSet) {
+            return own;
+        }
+        if (adOverride == 2 || (adOverride == 1 && !perScreen)) {
             return set;
         }
         return own;
@@ -218,7 +220,11 @@ public final class PidsXiamenSettings {
                 advertisements = bool(json, "advertisements", advertisements);
                 lineStrip = bool(json, "lineStrip", lineStrip);
                 hideStationSuffix = bool(json, "hideStationSuffix", hideStationSuffix);
-                forceAdSet = bool(json, "forceAdSet", forceAdSet);
+                if (json.has("adOverrideMode")) {
+                    adOverride = Math.max(0, Math.min(2, json.get("adOverrideMode").getAsInt()));
+                } else {
+                    adOverride = bool(json, "forceAdSet", false) ? 2 : 0;
+                }
             }
             LteLog.LOGGER.info("[lte] xiamen pids settings: localTime={} arriving={} ads={} lineStrip={} hideStationSuffix={}",
                     Boolean.valueOf(localTime), Boolean.valueOf(arriving), Boolean.valueOf(advertisements),
@@ -267,7 +273,7 @@ public final class PidsXiamenSettings {
             json.addProperty("advertisements", advertisements);
             json.addProperty("lineStrip", lineStrip);
             json.addProperty("hideStationSuffix", hideStationSuffix);
-            json.addProperty("forceAdSet", forceAdSet);
+            json.addProperty("adOverrideMode", adOverride);
             try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
                 GSON.toJson(json, writer);
             }

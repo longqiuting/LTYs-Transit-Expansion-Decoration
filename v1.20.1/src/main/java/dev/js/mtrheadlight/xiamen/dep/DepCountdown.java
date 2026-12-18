@@ -60,11 +60,7 @@ import net.minecraft.util.math.BlockPos;
  *   <li>选班时跳过已经过了显示窗口的条目，所以「刚放锁那条」不会被重新选回来。</li>
  * </ul>
  * <p>单调钳制（绿段只减不增、红段只增不减、开过车不回空屏）在 {@link DepOnWallLock#tick} 里，
- * 时钟倒退时读数是「停住」而不是往回跳。
- *
- * <p>{@code /mtr_lte dep debug on} 之后每块牌子每秒打一行 {@code [lte] dep: …}
- * （{@link DepOnWallDebug}），把这一帧的 {@code entries / firstArrival / sec / dwell /
- * lockArrival} 原样写出来 —— 再出「2 变 5」能直接看出是哪一环变了。
+ * <p>时钟倒退时读数是「停住」而不是往回跳。
  */
 final class DepCountdown {
 
@@ -149,23 +145,12 @@ final class DepCountdown {
      */
     static Display display(final Holder holder, final BlockPos pos) {
         final long now = System.currentTimeMillis();
-
-        // 取证用的现场（不管走哪个分支都要能打出来）。
-        long platformId = 0L;
-        int entries = 0;
-        ScheduleEntry head = null;
-        Long sec = null;
-        int dwellRaw = 0;
-        int dwellHalf = 0;
-        Integer remain = null;
-        String phase = "blank";
-        Long lockArrival = null;
         Display result = null;
 
         try {
             // 搜索范围按牌子种类走：挂墙 5/3/3（JCM 原值），挂顶 7/4/5（见 ROOF_SEARCH）。
             final Search search = holder.search();
-            platformId = RailwayData.getClosePlatformId(
+            final long platformId = RailwayData.getClosePlatformId(
                     ClientData.PLATFORMS, ClientData.DATA_CACHE, pos,
                     search.radius(), search.horizontalMargin(), search.verticalMargin());
             if (platformId == 0L) {
@@ -174,13 +159,11 @@ final class DepCountdown {
             } else {
                 final Platform platform = ClientData.DATA_CACHE.platformIdMap.get(platformId);
                 // 整数除法，dwell 20 → 10。Platform 缺数据时 JCM 用 0，照抄。
-                dwellRaw = platform == null ? 0 : platform.getDwellTime();
-                dwellHalf = dwellRaw / 2;
+                final int dwellHalf = (platform == null ? 0 : platform.getDwellTime()) / 2;
 
                 final List<ScheduleEntry> list = schedules(platformId);
-                entries = list == null ? 0 : list.size();
                 // 第一条「还没走完」的班次 = 这一帧服务端认为的下一班。
-                head = firstLive(list, dwellHalf, now);
+                final ScheduleEntry head = firstLive(list, dwellHalf, now);
 
                 DepOnWallLock lock = holder.depLock();
                 if (lock != null && (!lock.samePlatform(platformId) || lock.finished(now))) {
@@ -197,12 +180,8 @@ final class DepCountdown {
                 }
 
                 if (lock != null) {
-                    lockArrival = Long.valueOf(lock.arrivalMillis());
-                    sec = Long.valueOf((lock.arrivalMillis() - now) / 1000L);
                     final DepOnWallLock.Reading reading = lock.tick(now);
                     if (reading != null) {
-                        remain = Integer.valueOf(reading.remain());
-                        phase = reading.overdue() ? "red" : "green";
                         result = new Display(format(reading.remain()), reading.overdue());
                     }
                     if (lock.done()) {
@@ -217,19 +196,6 @@ final class DepCountdown {
             result = null;
         }
 
-        if (DepOnWallDebug.enabled()) {
-            DepOnWallDebug.log(pos, now, "[lte] dep: pos=(" + pos.getX() + "," + pos.getY() + ","
-                    + pos.getZ() + ") platform=" + platformId
-                    + " entries=" + entries
-                    + " firstArrival=" + (head == null ? "none" : Long.toString(head.arrivalMillis))
-                    + " now=" + now
-                    + " sec=" + (sec == null ? "none" : sec.toString())
-                    + " dwell=" + dwellRaw
-                    + " dwellHalf=" + dwellHalf
-                    + " remain=" + (remain == null ? "none" : remain.toString())
-                    + " phase=" + phase
-                    + " lockArrival=" + (lockArrival == null ? "none" : lockArrival.toString()));
-        }
         return result;
     }
 

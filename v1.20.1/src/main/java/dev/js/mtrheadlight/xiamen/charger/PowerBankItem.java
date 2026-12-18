@@ -158,9 +158,24 @@ public class PowerBankItem extends Item {
         return Math.min(periods, MAX_PERIODS);
     }
 
-    /** 该扣多少：档数 × {@link #FEE_PER_PERIOD}（已含封顶）。 */
+    /** 当前每档租金（仪表板「通用设备」可改，默认 {@link #FEE_PER_PERIOD}）。 */
+    public static int feePerPeriod() {
+        return dev.js.mtrheadlight.dashboard.DashboardCache.live().feePerPeriod();
+    }
+
+    /** 当前买断价（仪表板「通用设备」可改，默认 {@link #OVERDUE_FEE}）。 */
+    public static int buyoutFee() {
+        return dev.js.mtrheadlight.dashboard.DashboardCache.live().buyoutFee();
+    }
+
+    /** 当前封顶金额（档数 × 每档租金）。 */
+    public static int maxFee() {
+        return MAX_PERIODS * feePerPeriod();
+    }
+
+    /** 该扣多少：档数 × 当前每档租金（已含封顶）。 */
     public static int fee(final ItemStack stack, final long nowMillis) {
-        return (int) Math.min(Integer.MAX_VALUE, billedPeriods(stack, nowMillis) * FEE_PER_PERIOD);
+        return (int) Math.min(Integer.MAX_VALUE, billedPeriods(stack, nowMillis) * (long) feePerPeriod());
     }
 
     /** 是否已经超时到「不可归还」（严格大于 24 小时；正好 24:00 仍可归还，收费已封顶）。 */
@@ -195,6 +210,10 @@ public class PowerBankItem extends Item {
     @Override
     public TypedActionResult<ItemStack> use(final World world, final PlayerEntity user, final Hand hand) {
         final ItemStack stack = user.getStackInHand(hand);
+        // 仪表板「通用设备 → 共享充电宝」：充电宝投掷开关（默认开）。
+        if (!dev.js.mtrheadlight.dashboard.DashboardCache.live().powerBankThrow()) {
+            return TypedActionResult.pass(stack);
+        }
         world.playSound(null, user.getX(), user.getY(), user.getZ(), SoundEvents.ENTITY_SNOWBALL_THROW,
                 SoundCategory.NEUTRAL, 0.5F, 0.4F / (world.getRandom().nextFloat() * 0.4F + 0.8F));
         if (!world.isClient) {
@@ -223,9 +242,6 @@ public class PowerBankItem extends Item {
     @Override
     public void appendTooltip(final ItemStack stack, @Nullable final World world,
                               final List<Text> tooltip, final TooltipContext context) {
-        tooltip.add(Text.translatable("tooltip.mtrlte.power_bank.rent").formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable("tooltip.mtrlte.power_bank.buyout").formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable("tooltip.mtrlte.power_bank.throw").formatted(Formatting.GRAY));
         if (isRented(stack)) {
             // 客户端时钟足够：这里只显示「已持有多久」的近似值，计费永远在服务端。
             tooltip.add(Text.translatable("tooltip.mtrlte.power_bank.held",

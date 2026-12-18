@@ -58,7 +58,7 @@ public final class WallSignObjects {
          WallSignObjects.Entry kcr = add("wall_sign_kcr", "kcr_logo", RegionalTabs.MTR_HK_TAB_ID);
 
          try {
-            entityType = (BlockEntityType)Reg.blockEntityType(new ResourceLocation("mtrlte", "wall_sign_xiamen"), WallSignBlockEntity::new, xiamen.block(), jiaomei.block(), lte.block(), fuzhou.block(), shenzhen.block(), mtrHk.block(), shenzhenNew.block(), mtrCorp.block(), kcr.block());
+            entityType = (BlockEntityType)Reg.blockEntityType(new ResourceLocation("mtrlte", "wall_sign_xiamen"), WallSignBlockEntity::new, new Block[]{xiamen.block(), jiaomei.block(), lte.block(), fuzhou.block(), shenzhen.block(), mtrHk.block(), shenzhenNew.block(), mtrCorp.block(), kcr.block()});
          } catch (Throwable var13) {
             LteLog.LOGGER.error("[lte] wall sign: could not register the block entity type", var13);
          }

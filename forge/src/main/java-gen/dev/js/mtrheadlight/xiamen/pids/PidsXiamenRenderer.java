@@ -56,6 +56,7 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
    private static final Set<PidsXiamenBlock.Kind> AD_LOGGED = EnumSet.noneOf(PidsXiamenBlock.Kind.class);
    private static final float CONSIST_LAYER_BLOCKS = 0.002F;
    private static final String CAR_SUFFIX = "\u8f66";
+   private static final Map<Long, PidsXiamenRenderer.SchedulesCache> SCHEDULES = new HashMap();
    private static boolean carsWarned;
 
    public boolean isInRenderDistance(PidsXiamenBlockEntity entity, Vec3 cameraPos) {
@@ -373,11 +374,9 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
       } else {
          List<PidsXiamenTicker.Message> caption = captionOf(ad);
          int ticks = PidsXiamenTicker.scrollSpanTicks(textRenderer, caption == null ? PidsXiamenTicker.messages() : caption, bar, sizeRatio);
-         // 广告独立计时 = max(标语一轮, GIF 完整一遍)；标语自己循环，GIF 从切图那一刻从头播。
          int tickerTicks = ticks > 0 ? ticks : 200;
-         long gifMs = ad.image() == null ? 0L : AdAnimations.durationMs(ad.image());
+         long gifMs = AdAnimations.durationMs(ad.image());
          int gifTicks = gifMs <= 0L ? 0 : (int)((gifMs + 49L) / 50L);
-         // 动图：一轮 = GIF 完整一遍；静态图：一轮 = 标语一轮。
          return gifTicks > 0 ? gifTicks : tickerTicks;
       }
    }
@@ -388,9 +387,7 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
          PidsXiamenLayout.Rect box = adOf(kind);
          float width = box.w();
          float height = box.h();
-         // 动画相位从「这张广告开播」算起：一定从头播、一轮结束正好播完
-         ResourceLocation frame = AdAnimations.frameOf(ad.image(), Math.max(0L, slide.tick()) * 50L);
-         drawQuad(matrices, vertexConsumers.getBuffer(MoreRenderLayers.getLight(frame == null ? ad.image() : frame, false)), box.x0() + (box.w() - width) * 0.5F, box.y0() + (box.h() - height) * 0.5F, width, height);
+         drawQuad(matrices, vertexConsumers.getBuffer(MoreRenderLayers.getLight(AdAnimations.frameOf(ad.image(), Math.max(0L, slide.tick()) * 50L), false)), box.x0() + (box.w() - width) * 0.5F, box.y0() + (box.h() - height) * 0.5F, width, height);
          if (AD_LOGGED.add(kind)) {
             LteLog.LOGGER.info("[lte] pids ad: kind={} box=({},{}..{},{}) index={}/{} tick={} tex={}", new Object[]{kind, box.x0(), box.y0(), box.x1(), box.y1(), slide.index(), slide.count(), slide.tick(), ad.image()});
          }
@@ -573,17 +570,12 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
       }
    }
 
-   private static record SchedulesCache(long at, List<ScheduleEntry> list) {
-   }
-
-   private static final Map<Long, PidsXiamenRenderer.SchedulesCache> SCHEDULES = new HashMap();
-
    static List<ScheduleEntry> schedulesFor(PidsXiamenBlockEntity entity, BlockPos pos) {
       long now = System.currentTimeMillis();
       long id = pos.asLong();
       PidsXiamenRenderer.SchedulesCache hit = (PidsXiamenRenderer.SchedulesCache)SCHEDULES.get(id);
-      if (hit != null && now - hit.at() <= 500L) {
-         return hit.list();
+      if (hit != null && now - hit.at <= 500L) {
+         return hit.list;
       } else {
          Station station = resolveStation(pos);
          List<ScheduleEntry> list = station == null ? Collections.emptyList() : getSchedules(entity, station, pos, new HashMap());
@@ -761,6 +753,9 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
    }
 
    private static record Line(PidsXiamenText.Segment[] segments, float height, float x, PidsXiamenLayout.HAlign align, float maxWidth) {
+   }
+
+   private static record SchedulesCache(long at, List<ScheduleEntry> list) {
    }
 
    private static record Screen(PidsXiamenBlock.Kind kind, List<ScheduleEntry> schedules, int displayPage, PidsXiamenRenderer.Slide slide, long gameTick, String clock, String dateIso, String dateBrt, int cars) {

@@ -21,29 +21,18 @@ final class DepCountdown {
 
    static DepCountdown.Display display(DepCountdown.Holder holder, BlockPos pos) {
       long now = System.currentTimeMillis();
-      long platformId = 0L;
-      int entries = 0;
-      ScheduleEntry head = null;
-      Long sec = null;
-      int dwellRaw = 0;
-      int dwellHalf = 0;
-      Integer remain = null;
-      String phase = "blank";
-      Long lockArrival = null;
       DepCountdown.Display result = null;
 
       try {
          DepCountdown.Search search = holder.search();
-         platformId = RailwayData.getClosePlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE, pos, search.radius(), search.horizontalMargin(), search.verticalMargin());
+         long platformId = RailwayData.getClosePlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE, pos, search.radius(), search.horizontalMargin(), search.verticalMargin());
          if (platformId == 0L) {
             holder.setDepLock((DepOnWallLock)null);
          } else {
             Platform platform = (Platform)ClientData.DATA_CACHE.platformIdMap.get(platformId);
-            dwellRaw = platform == null ? 0 : platform.getDwellTime();
-            dwellHalf = dwellRaw / 2;
+            int dwellHalf = (platform == null ? 0 : platform.getDwellTime()) / 2;
             List<ScheduleEntry> list = schedules(platformId);
-            entries = list == null ? 0 : list.size();
-            head = firstLive(list, dwellHalf, now);
+            ScheduleEntry head = firstLive(list, dwellHalf, now);
             DepOnWallLock lock = holder.depLock();
             if (lock != null && (!lock.samePlatform(platformId) || lock.finished(now))) {
                lock = null;
@@ -58,12 +47,8 @@ final class DepCountdown {
             }
 
             if (lock != null) {
-               lockArrival = lock.arrivalMillis();
-               sec = (lock.arrivalMillis() - now) / 1000L;
                DepOnWallLock.Reading reading = lock.tick(now);
                if (reading != null) {
-                  remain = reading.remain();
-                  phase = reading.overdue() ? "red" : "green";
                   result = new DepCountdown.Display(format((long)reading.remain()), reading.overdue());
                }
 
@@ -74,12 +59,8 @@ final class DepCountdown {
 
             holder.setDepLock(lock);
          }
-      } catch (Throwable var20) {
+      } catch (Throwable var14) {
          result = null;
-      }
-
-      if (DepOnWallDebug.enabled()) {
-         DepOnWallDebug.log(pos, now, "[lte] dep: pos=(" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + ") platform=" + platformId + " entries=" + entries + " firstArrival=" + (head == null ? "none" : Long.toString(head.arrivalMillis)) + " now=" + now + " sec=" + (sec == null ? "none" : sec.toString()) + " dwell=" + dwellRaw + " dwellHalf=" + dwellHalf + " remain=" + (remain == null ? "none" : remain.toString()) + " phase=" + phase + " lockArrival=" + (lockArrival == null ? "none" : lockArrival.toString()));
       }
 
       return result;

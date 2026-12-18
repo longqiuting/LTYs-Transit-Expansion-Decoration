@@ -17,7 +17,7 @@ if (!MC || !FV || !DIR) {
   console.error('usage: pcl-forge-install.mjs <mcver> <forgever> "<dirName>"');
   process.exit(2);
 }
-const HOME = 'C:/Users/AD/Desktop/PCL/.minecraft';
+const HOME = 'E:/PCL/.minecraft';
 const VERS = path.join(HOME, 'versions');
 const LIBS = path.join(HOME, 'libraries');
 const tmpCandidates = [

@@ -1,7 +1,7 @@
 # 车头/车尾灯位读取 + 圆锥光柱 —— 原型验证报告
 
 日期：2026-11-08　代码：`common/.../VehicleLights.java`、`common/.../ProtoBeamCone.java`（均为 **PROTOTYPE**，带 TODO 注释）
-数据来源：`C:\Users\AD\Desktop\PCL\.minecraft\versions\1.20.1-Fabric 0.19.3\resourcepacks`（真实用户包目录）
+数据来源：`E:\PCL\.minecraft\versions\1.20.1-Fabric 0.19.3\resourcepacks`（真实用户包目录）
 
 ---
 

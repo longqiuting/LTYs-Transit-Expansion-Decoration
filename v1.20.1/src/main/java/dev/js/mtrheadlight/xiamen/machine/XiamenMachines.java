@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
 import net.minecraft.block.MapColor;
 import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.item.BlockItem;
@@ -17,6 +18,7 @@ import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * 两台机器的注册：{@code mtrlte:ticket_machine_xiamen}（售票机）与
@@ -58,8 +60,12 @@ public final class XiamenMachines {
     /** 余额查询机的方块实体类型（上下两段共用，渲染器按 HALF 选模型）。 */
     public static final Identifier BALANCE_ENTITY_ID = new Identifier(NAMESPACE, "balance_machine");
 
+    /** 厦门售票机的方块实体类型（保存屏幕配置；港铁新售票机也共用这个类型）。 */
+    public static final Identifier TICKET_ENTITY_ID = new Identifier(NAMESPACE, "ticket_machine_xiamen");
+
     private static XiamenTicketMachineBlock ticket;
     private static XiamenBalanceMachineBlock balance;
+    private static BlockEntityType<XiamenTicketMachineBlockEntity> ticketEntityType;
     private static BlockEntityType<XiamenBalanceMachineBlockEntity> balanceEntityType;
     private static Item ticketItem;
     private static Item balanceItem;
@@ -81,6 +87,10 @@ public final class XiamenMachines {
         return balanceEntityType;
     }
 
+    public static BlockEntityType<XiamenTicketMachineBlockEntity> ticketEntityType() {
+        return ticketEntityType;
+    }
+
     /** 方块 + 物品 + 创造页签条目。 */
     public static void register() {
         if (registered) {
@@ -98,6 +108,41 @@ public final class XiamenMachines {
         // 余额查询机的方块实体类型（服务端也要注册；上下两段是同一个类型的两个实例）。
         balanceEntityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, BALANCE_ENTITY_ID,
                 FabricBlockEntityTypeBuilder.create(XiamenBalanceMachineBlockEntity::new, balance).build());
+
+        // 厦门售票机的方块实体类型（保存屏幕文字 / 对齐；港铁那台也继承这个方块，共用同一类型）。
+        ticketEntityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, TICKET_ENTITY_ID,
+                FabricBlockEntityTypeBuilder.create(XiamenTicketMachineBlockEntity::new, ticket).build());
+
+        // 1.20.1 旧存档里的厦门售票机没有方块实体（以前没 BE）。玩家走近时补建并同步，
+        // 否则客户端侧没有 BE，BER 不会跑（整台看不见）。
+        try {
+            net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_WORLD_TICK.register(world -> {
+                if (world.getTime() % 40L != 0L) {
+                    return;
+                }
+                for (final net.minecraft.server.network.ServerPlayerEntity player : world.getPlayers()) {
+                    final BlockPos boxMin = player.getBlockPos().add(-16, -4, -16);
+                    final BlockPos boxMax = player.getBlockPos().add(16, 12, 16);
+                    for (final BlockPos p : BlockPos.iterate(boxMin, boxMax)) {
+                        final BlockState s = world.getBlockState(p);
+                        if (!(s.getBlock() instanceof final XiamenTicketMachineBlock block)
+                                || !block.hasLedScreen()) {
+                            continue;
+                        }
+                        if (world.getChunk(p).getBlockEntity(p) != null) {
+                            continue;
+                        }
+                        final net.minecraft.block.entity.BlockEntity be = block.createBlockEntity(p, s);
+                        if (be != null) {
+                            world.addBlockEntity(be);
+                            world.updateListeners(p, s, s, 3);
+                        }
+                    }
+                }
+            });
+        } catch (final Throwable t) {
+            LteLog.LOGGER.warn("[lte] ticket machines: could not install the legacy block-entity migration", t);
+        }
 
         try {
             ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, XiamenObjects.CORE_TAB_ID))

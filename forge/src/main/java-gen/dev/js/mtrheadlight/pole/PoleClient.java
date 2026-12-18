@@ -20,6 +20,7 @@ import net.minecraft.world.phys.HitResult.Type;
 public final class PoleClient implements ClientInit {
    private static final String LABEL_KEY = "gui.mtrlte.amtr_pole.color";
    private static boolean registered;
+   private static boolean rendererDone;
 
    public void onInitializeClient() {
       register();
@@ -34,13 +35,11 @@ public final class PoleClient implements ClientInit {
       }
    }
 
-   private static boolean rendererDone;
-
-   /** 客户端初始化时 BER 类型可能还没就绪，客户端 setup 后再补一次。 */
    public static void ensureRenderer() {
       if (!rendererDone) {
          registerRenderer();
       }
+
    }
 
    private static void registerRenderer() {
@@ -51,7 +50,6 @@ public final class PoleClient implements ClientInit {
          }
 
          Renderers.ber(type, PoleRawRenderer::new);
-         rendererDone = true;
       } catch (Throwable var1) {
          LteLog.LOGGER.warn("[lte] pole renderer unavailable", var1);
       }

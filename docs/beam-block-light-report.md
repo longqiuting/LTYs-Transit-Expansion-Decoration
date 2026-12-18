@@ -290,7 +290,7 @@ level   = peak * radial^2 * vert * axial    四舍五入，夹到 0..15
 
 ### 6.2 已经验证到的
 
-- 三张截图**都正确生成**（`D:\MC-MTR-JS\temp\mcbeam\screenshots\`），场景确认是午夜 + 石墙 + 石地板；
+- 三张截图**都正确生成**（`F:\MC-MTR-JS\temp\mcbeam\screenshots\`），场景确认是午夜 + 石墙 + 石地板；
 - mixin **确实被应用**：用 `-Dmixin.debug.export=true` 导出的变换后字节码里，
   `net.minecraft.class_761` 多了一个方法
 
@@ -332,7 +332,7 @@ level   = peak * radial^2 * vert * axial    四舍五入，夹到 0..15
   **Gradle daemon 的命令行里也含 `minecraft`**（gradle 缓存路径），会把启动无限期挡在门口。
   卡住时 `gradle --stop` 即可。
 - `Boolean.getBoolean("x")` **只认 `"true"`**，传 `-Dx=1` 会静默不生效。`BeamLightTest` 现在自己解析。
-- 同一个实例被多线程共用时，用「硬链接 + 独立 gameDir（`D:\MC-MTR-JS\temp\mcbeam`）」隔离，
+- 同一个实例被多线程共用时，用「硬链接 + 独立 gameDir（`F:\MC-MTR-JS\temp\mcbeam`）」隔离，
   只把自己那一份 jar 放进去，可以彻底避开 jar 写入竞争。
 
 ---
@@ -354,7 +354,7 @@ level   = peak * radial^2 * vert * axial    四舍五入，夹到 0..15
 ```bash
 # 1) 构建（只 1.20.1）
 export JAVA_HOME="C:/Program Files/Java/jdk-21.0.10"
-/d/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle -p v1.20.1 build --offline
+/f/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle -p v1.20.1 build --offline
 
 # 2) 微基准（不需要游戏）
 cd v1.20.1 && mkdir -p bench/out

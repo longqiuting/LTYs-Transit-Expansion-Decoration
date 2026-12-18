@@ -1,7 +1,7 @@
 # MTR 屏蔽门（PSD/APG）渲染原理 —— 照做指南
 
 > 对象：MTR-fabric-1.20.1-**3.6.4.2** 的 `mtr.render.RenderPSDAPGDoor`。
-> 证据来源：`D:\MC-MTR-JS\temp\mtrjar`（jar 解包）+ `javap -p -c`，以及 MTR 自己的资源包内容。
+> 证据来源：`F:\MC-MTR-JS\temp\mtrjar`（jar 解包）+ `javap -p -c`，以及 MTR 自己的资源包内容。
 > 本文是本模组 `xiamen/RenderPsdDoor.java`（1 格高门扇 BER）的实现依据，也是下一次「门扇画不出来」
 > 时的第一手排查表。
 
@@ -340,7 +340,7 @@ MTR 的盒子来自 `ModelPart`（绕序由 MC 生成，必然正确），所以
 
 ## 13. 证据索引（javap）
 
-`D:\MC-MTR-JS\temp\mtrjar`，`javap -p -c`：
+`F:\MC-MTR-JS\temp\mtrjar`，`javap -p -c`：
 
 | 事实 | 位置 |
 | --- | --- |

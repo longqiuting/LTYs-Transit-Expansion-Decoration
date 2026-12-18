@@ -72,6 +72,9 @@ public final class LteServerDecor implements ModInitializer {
         // 玻璃扶手：与墙上扶手同一套模型空间约定，同样进「厦门风格物件」页签，排在它后面。
         blockModule("railing glass", dev.js.mtrheadlight.railing.RailingGlassBlocks::register);
 
+        // 隔离栏（绳索柱）：8 档旋转（90°×4 + 45°×4），右键两节点连绳索，进「通用装饰物件」页签。
+        blockModule("rope fence", dev.js.mtrheadlight.railing.RopeFenceBlocks::register);
+
         // 装饰方块（大理石地板 / 大理石站台）：站台继承 MTR 的 BlockPlatform，同样进「厦门风格物件」页签。
         blockModule("decor blocks", dev.js.mtrheadlight.decor.DecorBlocks::register);
 
@@ -98,6 +101,9 @@ public final class LteServerDecor implements ModInitializer {
         // 全局广告集通道（LTED 仪表板「显示屏 → 全局广告集」）：服务端存档 + 快照/保存，
         // 做法与全局时钟配置的 clock_global 通道一致。
         module("xiamen pids ad set channel", dev.js.mtrheadlight.xiamen.pids.PidsAdSetNet::register);
+
+        // LTED 仪表板全局配置通道（权限名单 + 设备全局项）：服务端 PersistentState + 快照/保存。
+        module("lted dashboard channel", dev.js.mtrheadlight.dashboard.DashboardNet::register);
 
         // 挂墙发车倒数器：贴在站台附近的墙上，显示下一班车的发车倒计时（纯客户端读数据）。
         blockModule("dep on wall block", dev.js.mtrheadlight.xiamen.dep.DepOnWallObjects::register);

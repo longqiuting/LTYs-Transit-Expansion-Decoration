@@ -118,7 +118,7 @@ import net.minecraft.world.World;
  * 数字层再单独 push 一层（所以翻转永远只作用于数字，底图一个像素都不动）：
  * <pre>
  *   translate(0, 0, TEXT_LAYER_Z)                        // 往观察者方向 1.5 px
- *   [scale(±1, ±1, 1)]                                  // 运行期方向开关，见 DepOnWallOrient
+ *   [scale(±1, ±1, 1)]                                  // 固定方向（见 applyOrient）
  * </pre>
  * 局部坐标：<b>+X = 屏幕向右、+Y = 屏幕向下、+Z = 扎进屏幕里</b>，原点 = 屏幕<b>正中</b>
  * （x ∈ [-48, +48]、y ∈ [-32, +32] px）。屏幕占的方块空间和模型元素 2 一模一样
@@ -139,9 +139,7 @@ import net.minecraft.world.World;
  * 画出来的 {@code 00:19} 只能是正的或整体转过去的，不可能出现「每个字都反着写」。
  * 「玩家站在牌子正面时右手在哪边」也就从人脑推变成了叉乘 —— 正面朝北时
  * {@code right = up × north = -X = 西}，正是面朝南的玩家的右手边。
- * <p>万一实机读出来仍然不对，<b>不要改这里的基</b>：用游戏内开关 {@code /mtr_lte dep}
- * 现场翻（{@link DepOnWallOrient}：normal / mirror / flip / rotate 四档，绕屏幕原点缩放，
- * 屏幕面积一个像素都不动，改完下一帧生效并落盘）。
+ * <p>万一实机读出来仍然不对，<b>不要改这里的基</b>：改 {@link #applyOrient} 里的数字层缩放。
  * <p>顺带记一笔：{@code getEntityTranslucentEmissive} 是 {@code DISABLE_CULLING} 的
  * （1.20.1 的 {@code RenderLayer.method_42598} 里写着，也从字节码核过），
  * 所以四边形的绕向 / 镜像与否都不会让屏幕整块消失 —— 之前几版（镜与不镜）
@@ -249,7 +247,7 @@ public class DepOnWallRenderer extends BlockEntityRendererMapper<DepOnWallBlockE
                 matrices.push();
                 try {
                     matrices.translate(0.0F, 0.0F, DepOnWallLayout.TEXT_LAYER_Z);
-                    DepOnWallOrient.mode().apply(matrices);
+                    DepOnWallRenderer.applyOrient(matrices);
                     drawDigits(matrices, vertexConsumers, display);
                 } finally {
                     matrices.pop();
@@ -258,6 +256,14 @@ public class DepOnWallRenderer extends BlockEntityRendererMapper<DepOnWallBlockE
         } finally {
             matrices.pop();
         }
+    }
+
+    /**
+     * 挂墙发车倒数器数字层的固定朝向：原方向开关的默认档（左右镜像）。
+     * 只作用于数字层，底图永远不翻。
+     */
+    static void applyOrient(final MatrixStack matrices) {
+        matrices.scale(-1.0F, 1.0F, 1.0F);
     }
 
     // ------------------------------------------------------------------ 牌身（rawmodel）
@@ -314,7 +320,7 @@ public class DepOnWallRenderer extends BlockEntityRendererMapper<DepOnWallBlockE
      * 屏幕的变换（见类注释）。
      *
      * <p>顺序：方块中心 → 与模型同一套 Y 旋转 → 屏幕正中 → 三个基向量 → 1/128。
-     * 方向开关不在这里：它只作用于数字层（见 {@link #renderSafe} 与 {@link DepOnWallOrient}）。
+     * 数字层朝向固定，不在这里：它只作用于数字层（见 {@link #renderSafe} 与 {@link #applyOrient}）。
      * 这里的基向量是<b>算</b>出来的（{@link #screenBasis}），不是对 {@code rotateZ} 的角度做加减：
      * 算出来的矩阵是纯旋转，不可能偷偷带一个镜像进去。
      *
@@ -355,7 +361,7 @@ public class DepOnWallRenderer extends BlockEntityRendererMapper<DepOnWallBlockE
      *
      * <p>三个向量两两正交、单位长，且 {@code right × down · into = +1}，所以这是一个
      * <b>行列式 +1 的纯旋转</b>：它只会整体转动，不会把字形镜像成「每个字都反着写」。
-     * 真机上方向不对时不要改这里 —— 用 {@link DepOnWallOrient} 的运行期开关。
+     * 真机上方向不对时不要改这里 —— 改 {@link #applyOrient} 的数字层缩放。
      */
     private static Matrix4f screenBasis() {
         final Vec3d up = new Vec3d(0.0D, 1.0D, 0.0D);

@@ -3,9 +3,9 @@
 # 每块 2 MiB，12 路并发，块内断点续传；卡住的连接 20s 内无 2KB/s 就重试。
 set -uo pipefail
 URL="https://cdn.modrinth.com/data/XKPAmI6u/versions/vkmzH7aU/MTR-forge-1.19.2-3.2.2-hotfix-1.jar"
-OUT="D:/MC-MTR-JS/mtr-headlight/libs/MTR-forge-1.19.2-3.2.2-hotfix-1.jar"
+OUT="F:/MC-MTR-JS/mtr-headlight/libs/MTR-forge-1.19.2-3.2.2-hotfix-1.jar"
 SIZE=62229168
-TMP="D:/MC-MTR-JS/mtr-headlight/.dl-192b"
+TMP="F:/MC-MTR-JS/mtr-headlight/.dl-192b"
 CHUNK=$((2 * 1024 * 1024))
 N=$(( (SIZE + CHUNK - 1) / CHUNK ))
 rm -rf "$TMP"; mkdir -p "$TMP"

@@ -242,6 +242,11 @@ public abstract class XiamenMachineBlock extends HorizontalFacingBlock {
             }
         }
         world.setBlockState(pos.up(), placed.with(HALF, DoubleBlockHalf.UPPER), Block.NOTIFY_ALL);
+        // 带屏幕的那台：ctrl+中键复制来的屏幕文字 / 对齐也一并套用到上段方块实体
+        if (nbt != null && nbt.contains(dev.js.mtrheadlight.region.fuzhou.FuzhouMachineCopy.TAG_CONFIG)
+                && world.getBlockEntity(pos.up()) instanceof final XiamenTicketMachineBlockEntity machine) {
+            machine.applyCopiedConfig(nbt.getCompound(dev.js.mtrheadlight.region.fuzhou.FuzhouMachineCopy.TAG_CONFIG));
+        }
     }
 
     @Override

@@ -388,7 +388,7 @@ MTR 提供了跨平台的 `mtr.mappings.RegistryUtilities` / `DeferredRegisterHo
 
 ```bash
 SCRATCH="$LOCALAPPDATA/Temp/mtrdiff"
-F="D:/MC-MTR-JS/mtr-headlight/libs/MTR-fabric-1.20.1-3.6.4.2.jar"
+F="F:/MC-MTR-JS/mtr-headlight/libs/MTR-fabric-1.20.1-3.6.4.2.jar"
 G="D:/Hermes Agent CN Desktop/data/hermes-home/attachments/MTR-forge-1.20.1-3.6.6.1.jar"
 mkdir -p "$SCRATCH/allf" "$SCRATCH/allg"
 unzip -qq -o "$F" -d "$SCRATCH/allf"; unzip -qq -o "$G" -d "$SCRATCH/allg"

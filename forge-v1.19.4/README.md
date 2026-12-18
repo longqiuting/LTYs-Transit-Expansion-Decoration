@@ -17,10 +17,10 @@ JAVA_HOME="C:/Program Files/Java/jdk-17" ./forge-v1.19.4/gradlew -p forge-v1.19.
 管线（全部离线，脚本可重跑）：
 
 ```bash
-export JAVA_GEN="D:/MC-MTR-JS/mtr-headlight/forge-v1.19.4/src/main/java-gen"
+export JAVA_GEN="F:/MC-MTR-JS/mtr-headlight/forge-v1.19.4/src/main/java-gen"
 MC_VERSION=1.19.4 ./tools/remap-to-mojmap.sh \
-  --jar "D:/MC-MTR-JS/mtr-headlight/v1.19.4/build/libs/LTYs-Transit-Expansion-Decoration-1.19.4-3.0.0.jar" \
-  --out "$JAVA_GEN" --work "D:/MC-MTR-JS/mtr-headlight/.remap-work-194c"
+  --jar "F:/MC-MTR-JS/mtr-headlight/v1.19.4/build/libs/LTYs-Transit-Expansion-Decoration-1.19.4-3.0.0.jar" \
+  --out "$JAVA_GEN" --work "F:/MC-MTR-JS/mtr-headlight/.remap-work-194c"
 node tools/fix-java-gen-platform.js   # Fabric API 调用点 → forge/platform 的 Forge shim（1.20.1 那套表格）
 node tools/fix-java-gen-194.js        # 1.19.4 独有写法（页签 builder / ClientTickEvents / 颜色 provider / 结构性反编译残留）
 bash   tools/fix-java-gen-194.sh      # 编译 → 重复局部变量改名（最多 N 轮），直到 javac 通过
@@ -30,7 +30,7 @@ bash   tools/fix-java-gen-194.sh      # 编译 → 重复局部变量改名（�
   用 `JAVA_GEN`（以及 `JAVAC_LOG`）环境变量指到本模块；不设就是原行为。
 - `fix-java-gen.js` 里 `read()` 现在对「本树没有的文件」返回空串（1.20.1 独有模块在 1.19.4 树里不存在）。
 - **Windows 路径坑**：git-bash 的 `pwd` 给 `/d/...`，node/gradle 会当成 `D:\d\...`。
-  脚本里统一 `cygpath -m` 转 `D:/...`；命令行参数也请写 `D:/MC-MTR-JS/...` 这种正斜杠原生路径。
+  脚本里统一 `cygpath -m` 转 `D:/...`；命令行参数也请写 `F:/MC-MTR-JS/...` 这种正斜杠原生路径。
 - **反编译产物是 CRLF**：结构性替换表先做 `\r\n → \n` 归一化再比对，否则整段匹配永远不中。
 
 ### 结构性（非正则）修复都在 `tools/fix-java-gen-194.js` 的 `STRUCTURAL` 表里

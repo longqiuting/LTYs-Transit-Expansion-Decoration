@@ -42,7 +42,7 @@ public final class PsdLcdObjects {
          registered = true;
          block = (PsdLcdBlock)Reg.block(ID, new PsdLcdBlock(Properties.of().requiresCorrectToolForDrops().strength(1.5F).noOcclusion()));
          item = (Item)Reg.item(ID, new BlockItem(block, new net.minecraft.world.item.Item.Properties()));
-         entityType = (BlockEntityType)Reg.blockEntityType(ID, PsdLcdBlockEntity::new, block);
+         entityType = (BlockEntityType)Reg.blockEntityType(ID, PsdLcdBlockEntity::new, new Block[]{block});
 
          try {
             Reg.tabEntries(XiamenObjects.CORE_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> entries.method_45421(item));

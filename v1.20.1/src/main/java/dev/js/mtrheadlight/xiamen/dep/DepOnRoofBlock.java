@@ -28,7 +28,7 @@ import net.minecraft.world.WorldView;
  * 挂顶发车倒数器 {@code mtrlte:dep_on_roof}（模型 {@code mtrlte:block/dep_on_roof}）。
  *
  * <h2>它和挂墙版是同一块牌子，只是吊在顶上</h2>
- * <p>读数、颜色、状态机、{@code /mtr_lte dep} 方向开关<b>全部共用</b>
+ * <p>读数、颜色、状态机<b>全部共用</b>
  * （数值链路在 {@link DepCountdown}，字形在 {@link DepOnWallDigits}）：同样是
  * 「车没到站 → 空屏；开门后亮绿字从 dwell/2 倒数到 0:00；到点没走变红字正计 5 秒；然后黑屏」。
  * 区别只有两处：<b>怎么挂</b>（天花板而不是墙）和<b>屏幕在哪</b>（模型里那块板的位置不同，

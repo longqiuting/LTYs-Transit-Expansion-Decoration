@@ -79,7 +79,7 @@ gradle clean build --offline   → BUILD SUCCESSFUL     (v1.20.1, JDK 21)
 gradle build --offline         → BUILD SUCCESSFUL
 jar: v1.20.1/build/libs/lte-1.0.0.jar
      sha256 97b900ce…eaacdc（jar 内嵌时间戳，每次构建都不同）
-     已拷：桌面 lte-1.0.0+1.20.1.jar、实例 D:/MC-MTR-JS/temp/mcrun/mods/
+     已拷：桌面 lte-1.0.0+1.20.1.jar、实例 F:/MC-MTR-JS/temp/mcrun/mods/
 ```
 
 产物里已核验：`RenderSignalBaseMixin` 的两个 handler 描述符被 remap 成

@@ -5,20 +5,20 @@ Daemon will be stopped at the end of the build
 Fabric Loom: 1.11.8
 
 > Task :compileJava
-D:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\xiamen\ticket\XiamenTicketGates.java:184: 错误: 找不到符号
+F:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\xiamen\ticket\XiamenTicketGates.java:184: 错误: 找不到符号
                     new XiamenTicketGateSide(Block.Settings.create().strength(2.0F).requiresTool().nonOpaque(),
                                                            ^
   符号:   方法 create()
   位置: 类 Settings
 注: 某些输入文件使用或覆盖了已过时的 API。
 注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
-注: D:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\signal\FangsuTrafficLightMode.java使用了未经检查或不安全的操作。
+注: F:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\signal\FangsuTrafficLightMode.java使用了未经检查或不安全的操作。
 注: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
 1 个错误
 
 > Task :compileJava FAILED
 
-[Incubating] Problems report is available at: file:///D:/MC-MTR-JS/mtr-headlight/v1.18.2/build/reports/problems/problems-report.html
+[Incubating] Problems report is available at: file:///F:/MC-MTR-JS/mtr-headlight/v1.18.2/build/reports/problems/problems-report.html
 
 FAILURE: Build failed with an exception.
 
@@ -26,10 +26,10 @@ FAILURE: Build failed with an exception.
 Execution failed for task ':compileJava'.
 > Compilation failed; see the compiler output below.
   注: 有关详细信息, 请使用 -Xlint:deprecation 重新编译。
-  注: D:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\signal\FangsuTrafficLightMode.java使用了未经检查或不安全的操作。
+  注: F:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\signal\FangsuTrafficLightMode.java使用了未经检查或不安全的操作。
   注: 有关详细信息, 请使用 -Xlint:unchecked 重新编译。
   注: 某些输入文件使用或覆盖了已过时的 API。
-  D:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\xiamen\ticket\XiamenTicketGates.java:184: 错误: 找不到符号
+  F:\MC-MTR-JS\mtr-headlight\v1.18.2\src\main\java\dev\js\mtrheadlight\xiamen\ticket\XiamenTicketGates.java:184: 错误: 找不到符号
                       new XiamenTicketGateSide(Block.Settings.create().strength(2.0F).requiresTool().nonOpaque(),
                                                              ^
     符号:   方法 create()

@@ -12,9 +12,9 @@ public final class DrinksMachinePotions {
 
    public static enum Preset {
       MIXED("mixed", "message.mtrlte.drinks_machine.preset.mixed", Potions.LONG_SWIFTNESS, Potions.LONG_REGENERATION, Potions.LONG_FIRE_RESISTANCE, Potions.LONG_LEAPING, Potions.LONG_NIGHT_VISION, Potions.LONG_WATER_BREATHING, Potions.HEALING),
-      VITALITY("vitality", "message.mtrlte.drinks_machine.preset.vitality", Potions.STRONG_HEALING, Potions.LONG_REGENERATION, Potions.LONG_FIRE_RESISTANCE, Potions.LONG_LEAPING, Potions.HEALING),
       NIGHTLY("nightly", "message.mtrlte.drinks_machine.preset.nightly", Potions.LONG_NIGHT_VISION, Potions.LONG_WATER_BREATHING, Potions.LONG_SWIFTNESS, Potions.LONG_LEAPING, Potions.LONG_SLOW_FALLING),
-      STRENGTH("strength", "message.mtrlte.drinks_machine.preset.strength", Potions.STRONG_STRENGTH, Potions.LONG_SWIFTNESS, Potions.LONG_FIRE_RESISTANCE, Potions.LONG_REGENERATION, Potions.HEALING);
+      STRENGTH("strength", "message.mtrlte.drinks_machine.preset.strength", Potions.STRONG_STRENGTH, Potions.LONG_SWIFTNESS, Potions.LONG_FIRE_RESISTANCE, Potions.LONG_REGENERATION, Potions.HEALING),
+      VITALITY("vitality", "message.mtrlte.drinks_machine.preset.vitality", Potions.STRONG_HEALING, Potions.LONG_REGENERATION, Potions.LONG_FIRE_RESISTANCE, Potions.LONG_LEAPING, Potions.HEALING);
 
       private final String id;
       private final String translationKey;

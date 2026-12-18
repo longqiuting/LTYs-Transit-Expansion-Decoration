@@ -29,7 +29,7 @@ package dev.js.mtrheadlight.xiamen.dep;
  * <p>现在原点在<b>正中</b>，屏幕四角对称（x ∈ [-48, +48]、y ∈ [-32, +32] px），
  * 于是「左右翻 / 上下翻 / 翻 180°」都只是绕原点的 {@code scale(±1, ±1, 1)}：
  * <b>屏幕占的那块面积一个像素都不动，变的只有屏幕里的内容</b>。翻转本身见
- * {@link DepOnWallOrient}，这里只放常量。
+ * 屏幕朝向由 {@code DepOnWallRenderer#screenBasis} 决定，这里只放常量。
  *
  * <h2>读数方向（谁决定「哪边算右」）</h2>
  * <p>数码管是<b>几何</b>画的（{@link DepOnWallDigits}），不像 {@code TextRenderer} 那样自带
@@ -45,7 +45,7 @@ package dev.js.mtrheadlight.xiamen.dep;
  * 天然是正的、不带任何隐形反射。建成这个基之后，「玩家站在牌子正面时右手是哪边」就不再
  * 需要人脑推 —— 它是叉乘算出来的。
  * <p>万一实机读出来仍然不对，<b>不要去改这里的基</b>：用游戏内开关
- * {@code /mtr_lte dep} 现场翻（{@link DepOnWallOrient}，四种状态，落盘保存）。
+ * <p>数字层在 {@code DepOnWallRenderer#applyOrient} 里做固定左右镜像（只作用于数字层，底图不翻）。
  *
  * <h2>这块屏只写一行数码管</h2>
  * <p>它是<b>站台头端的发车倒数器</b>，不是 PIDS：屏幕上永远只有一串 {@code 00:19} 这样的

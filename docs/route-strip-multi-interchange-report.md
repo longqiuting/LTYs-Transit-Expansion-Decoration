@@ -30,14 +30,14 @@
 ## 离线验收
 
 ```
-cd /d/MC-MTR-JS/mtr-headlight
+cd /f/MC-MTR-JS/mtr-headlight
 JAVA="C:/Program Files/Java/jdk-21.0.10/bin"
 "$JAVA/javac" -encoding UTF-8 -d temp/route-strip-preview/out-after \
     v1.20.1/src/main/java/dev/js/mtrheadlight/xiamen/XiamenStripPainter.java \
     temp/route-strip-preview/MultiSwapPreview.java
 "$JAVA/java" -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 \
     -cp temp/route-strip-preview/out-after dev.js.mtrheadlight.xiamen.MultiSwapPreview \
-    D:/MC-MTR-JS/mtr-headlight/temp/route-strip-preview/multi
+    F:/MC-MTR-JS/mtr-headlight/temp/route-strip-preview/multi
 ```
 
 退出码 0 = 全过。当前 **184 条断言全过**（`temp/route-strip-preview/multi/report.txt`）。
@@ -82,6 +82,6 @@ JAVA="C:/Program Files/Java/jdk-21.0.10/bin"
 ## 构建
 
 ```
-cd /d/MC-MTR-JS/mtr-headlight && JAVA_HOME="C:/Program Files/Java/jdk-21.0.10" \
-  "/d/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle" -p v1.20.1 build --no-daemon -q
+cd /f/MC-MTR-JS/mtr-headlight && JAVA_HOME="C:/Program Files/Java/jdk-21.0.10" \
+  "/f/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle" -p v1.20.1 build --no-daemon -q
 ```

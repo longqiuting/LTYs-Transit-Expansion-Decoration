@@ -1,6 +1,6 @@
 # 单 jar 双加载器（Fabric + Forge）结构实测与 LTED 可行性
 
-> 对象：`D:\MC-MTR-JS\mtr-headlight`（LTED，Fabric，`v1.20.1` 为主）。
+> 对象：`F:\MC-MTR-JS\mtr-headlight`（LTED，Fabric，`v1.20.1` 为主）。
 > 样本：`libs/MTR-ANTE-1.1.0+1.20.1.jar`（22.9 MB，已知单 jar 双端）、`libs/MTR-hANTE-1.1.4+1.20.1-universal.jar`、`libs/MTR-fabric-1.20.1-3.6.4.2.jar`、`attachments/MTR-forge-1.20.1-3.6.6.1.jar`。
 > **本文只做取证，未改动任何代码。** 估算单列并标注「估算」。
 

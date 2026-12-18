@@ -1,5 +1,6 @@
 package dev.js.mtrheadlight.xiamen.psl;
 
+import dev.js.mtrheadlight.ui.LtedUi;
 import java.util.function.LongConsumer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -57,10 +58,11 @@ public final class PslPlatformScreen extends Screen {
    }
 
    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-      this.renderBackground(context);
+      LtedUi.overlay(context, this.width, this.height);
+      LtedUi.panel(context, this.width / 2 - 160, this.height / 2 - 125, 320, 250);
       context.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 120, 16777215);
       if (this.ids.length == 0) {
-         context.drawCenteredString(this.font, Component.literal("\u8fd9\u4e2a\u4e16\u754c\u6ca1\u6709\u7ad9\u53f0\u6570\u636e"), this.width / 2, this.height / 2 - 60, 11184810);
+         context.drawCenteredString(this.font, Component.literal("\u6682\u65e0\u4e16\u754c\u7ad9\u53f0\u6570\u636e"), this.width / 2, this.height / 2 - 60, -5592406);
       }
 
       super.render(context, mouseX, mouseY, delta);

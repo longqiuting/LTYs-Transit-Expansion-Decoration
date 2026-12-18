@@ -173,7 +173,7 @@ BUILD FAILED in 4s
 ## 7. 复现
 
 ```bash
-cd D:/MC-MTR-JS/mtr-headlight
+cd F:/MC-MTR-JS/mtr-headlight
 
 # 1) 重新生成基线（可选，会覆盖 java-gen）
 ./tools/remap-to-mojmap.sh

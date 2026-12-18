@@ -20,7 +20,7 @@ public final class SharedCheck {
     public static void main(final String[] args) throws Exception {
         final Path packDir = args.length > 0
                 ? Path.of(args[0])
-                : Path.of("C:/Users/AD/Desktop/PCL/.minecraft/versions/1.20.1-Fabric 0.19.3/"
+                : Path.of("E:/PCL/.minecraft/versions/1.20.1-Fabric 0.19.3/"
                 + "resourcepacks/厦门金旅XML6125JEVD0C（连云港BRT）");
         if (!Files.isDirectory(packDir)) {
             throw new AssertionError("pack folder missing: " + packDir);

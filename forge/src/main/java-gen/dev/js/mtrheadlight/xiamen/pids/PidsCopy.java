@@ -31,7 +31,6 @@ import net.minecraft.world.phys.HitResult.Type;
 public final class PidsCopy {
    public static final ResourceLocation CHANNEL_COPY = new ResourceLocation("mtrlte", "pids_copy");
    public static final String TAG_CATEGORIES = "PidsAdCategories";
-   /** 物品 NBT 里存「单张广告」图片 id 的键（和分类互斥）。 */
    public static final String TAG_AD_IMAGE = "PidsAdImage";
    private static boolean registered;
 
@@ -60,15 +59,15 @@ public final class PidsCopy {
          if (entity instanceof PidsXiamenBlockEntity) {
             PidsXiamenBlockEntity pids;
             ItemStack stack;
-            label16: {
+            label25: {
                pids = (PidsXiamenBlockEntity)entity;
                BlockState state = player.level().getBlockState(candidate);
                stack = player.getMainHandItem();
-               Item var9 = stack.getItem();
-               if (var9 instanceof BlockItem) {
-                  BlockItem item = (BlockItem)var9;
+               Item image = stack.getItem();
+               if (image instanceof BlockItem) {
+                  BlockItem item = (BlockItem)image;
                   if (item.getBlock() == state.getBlock()) {
-                     break label16;
+                     break label25;
                   }
                }
 
@@ -79,7 +78,6 @@ public final class PidsCopy {
             CompoundTag nbt = stack.getOrCreateTag();
             String image = pids.getAdImage();
             if (image != null && !image.isBlank()) {
-               // 单张配置：只带图片，不带分类（两者互斥）
                nbt.putString("PidsAdImage", image);
                nbt.remove("PidsAdCategories");
             } else {
@@ -127,8 +125,8 @@ public final class PidsCopy {
 
                try {
                   pids.syncData();
-               } catch (Throwable var9) {
-                  LteLog.LOGGER.debug("[lte] pids copy: could not sync", var9);
+               } catch (Throwable var10) {
+                  LteLog.LOGGER.debug("[lte] pids copy: could not sync", var10);
                }
             }
          }

@@ -57,7 +57,7 @@ public final class PoleBlocks {
          middle = (Block)Reg.block(MIDDLE_ID, new Block(poleSettings()));
          bottomItem = (Item)Reg.item(BOTTOM_ID, new AmtrPoleBottomItem(bottom, new Properties()));
          middleItem = (Item)Reg.item(MIDDLE_ID, new BlockItem(middle, new Properties()));
-         bottomEntityType = (BlockEntityType)Reg.blockEntityType(BOTTOM_ID, AmtrPoleBottomBlockEntity::new, bottom);
+         bottomEntityType = (BlockEntityType)Reg.blockEntityType(BOTTOM_ID, AmtrPoleBottomBlockEntity::new, new Block[]{bottom});
          PoleNet.register();
 
          try {

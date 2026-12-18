@@ -17,6 +17,11 @@ import dev.js.mtrheadlight.xiamen.pids.PidsXiamenClient;
 import dev.js.mtrheadlight.xiamen.pids.PsdLcdClient;
 import dev.js.mtrheadlight.xiamen.sign.WallSignClient;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * {@code client} 入口点的 <b>B 侧（LTED / 装饰）</b>：厦门系列方块、PIDS / PSD-LCD、时钟、设备、
@@ -39,8 +44,22 @@ public final class LtedClient implements ClientModInitializer {
         // ① 兜底读一次装饰侧配置（main 入口已经迁移过；这里只保证单独走到这一侧时也有一份）。
         DecorConfig.load();
 
-        // ② 客户端指令：只剩装饰相关的 /mtr_lte dep（倒数器读数方向 + 取证）。
+        // 快捷键：在「操作 → 按键绑定 → LTED」里可以改键，默认 K。
+        openDashboardKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.mtrlte.open_dashboard", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.mtrlte"));
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (openDashboardKey.wasPressed()) {
+                if (client.currentScreen == null) {
+                    dev.js.mtrheadlight.decor.LtedDashboardScreen.open();
+                }
+            }
+        });
+
+        // 客户端指令：只剩 /mtr_lte（打开仪表板）。
         Commands.register();
+
+        // LTED 仪表板全局配置（权限 / 设备）的客户端快照接收器。
+        dev.js.mtrheadlight.dashboard.DashboardClient.register();
 
         // ④ 以下是装饰类，顺序不变。
         new XiamenClient().onInitializeClient();
@@ -55,6 +74,8 @@ public final class LtedClient implements ClientModInitializer {
                 context -> new dev.js.mtrheadlight.region.hk.HkDestinationLightRenderer());
         new WallSignClient().onInitializeClient();
         new RailingGlassClient().onInitializeClient();
+        // 隔离栏（绳索柱）的方块实体渲染器：节点之间的绳索由 BER 拉伸绘制。
+        dev.js.mtrheadlight.railing.RopeFenceClient.register();
         new DecorClient().onInitializeClient();
         new PoleClient().onInitializeClient();
         new PidsXiamenClient().onInitializeClient();
@@ -93,4 +114,5 @@ public final class LtedClient implements ClientModInitializer {
 
     /** 断线后延迟到下一个 tick 末尾再释放动态贴图（避开本帧排队的贴图上传）。 */
     private static boolean PENDING_CLEAR;
+    private static KeyBinding openDashboardKey;
 }

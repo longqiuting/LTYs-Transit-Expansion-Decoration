@@ -33,7 +33,7 @@ import net.minecraft.client.render.VertexConsumer;
  * 在本文件的局部坐标系里<b>有向面积为负</b>，法线朝 -Z（= 朝观察者），
  * 换个平台 / 换个层要开剔除时也不会突然消失。
  * <p>注意绕向和<b>读数方向</b>是两件事：读数方向只取决于局部 +X 在世界上指向哪边
- * （见 {@code DepOnWallRenderer#screenBasis} 与 {@link DepOnWallOrient}），不要靠镜像去调它。
+ * {@link DepOnWallRenderer#screenBasis()}），不要靠镜像去调它。
  *
  * <h2>字宽</h2>
  * <p>所有比例都以<b>字高</b>为单位（{@link DepOnWallLayout#LED_DIGIT_ASPECT} 等），

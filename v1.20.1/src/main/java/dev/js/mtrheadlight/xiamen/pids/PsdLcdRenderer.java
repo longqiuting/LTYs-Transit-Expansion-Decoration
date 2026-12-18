@@ -790,7 +790,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
                 lineZh, lineEn, lineColor,
                 stationZh, stationEn,
                 carNumbers,
-                Text.translatable("gui.mtrlte.psd_lcd.consist_note").getString(),
+                "",
                 ticker,
                 Text.translatable("gui.mtrlte.psd_lcd.place_ad").getString());
 

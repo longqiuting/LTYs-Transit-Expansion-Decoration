@@ -17,35 +17,19 @@ import net.minecraft.util.math.BlockPos;
 /**
  * 「选择单张广告」—— 从 {@link PidsXiamenConfigScreen} 的「单张广告…」进来。
  *
- * <h2>和「选择广告」（分类页）的区别</h2>
- * <p>{@link PidsXiamenAdsScreen} 勾的是<b>一组分类</b>，屏上按分类拼接后轮播；
- * 这一页挑的是<b>一张图</b>，只播它、不轮播。两者互斥：挑了单张就把分类清空
- * （见 {@link PidsXiamenBlockEntity#setAdImage(String)}），选「不指定（按分类）」就回到分类那一套。
- *
- * <h2>数据怎么回去</h2>
- * <ol>
- *   <li>先改客户端这份方块实体（屏上立刻变）；</li>
- *   <li>再发 {@link PidsXiamenNet#sendAdImage}（C2S，服务端 {@code setAdImage} +
- *       {@code markDirty} + {@code syncData()}）—— 存进方块实体，跟着世界存档走；</li>
- *   <li>关掉本页回父界面（{@code init()} 会重读，按钮上的张数跟着更新）。</li>
- * </ol>
- *
- * <h2>列表与分页</h2>
- * <p>第一行固定是「不指定（按分类）」，后面是 {@link PidsXiamenAds#allAds()} 的每一张
- * （跨分类拍平、按图片去重），显示 {@code ad.text()}，没有就显示图片 id。
- * 分页照 {@link PidsXiamenAdSetPickScreen} 的做法：每页行数按窗口高度算，放不下才出现上一页 / 下一页。
+ * <p>列表采用与 LTED 仪表板相同的固定高度内部滚动窗口（深色底、勾选列、可拖动滚动条、滚轮）。
  */
 public final class PidsXiamenAdImageScreen extends Screen {
 
     private static final Identifier OPTIONS_BACKGROUND =
             new Identifier("textures/gui/options_background.png");
 
-    /** 标题（y=10）+ 当前选择（y=24）之下再起列表。 */
-    private static final int LIST_TOP = 40;
-    private static final int ROW_H = 20;
-    private static final int PITCH = 24;
     private static final int SIDE = 20;
-    private static final int PAGER_W = 56;
+    private static final int LIST_TOP = 44;
+    private static final int ROW_H = 20;
+    private static final int PITCH = 22;
+    private static final int LIST_MAX_H = 114;
+    private static final int LIST_PAD = 2;
     private static final int DONE_W = 144;
 
     /** 一行 = 一张可选的广告；{@code image} 空串 = 「不指定（按分类）」。 */
@@ -56,12 +40,17 @@ public final class PidsXiamenAdImageScreen extends Screen {
     private final BlockPos dataPos;
     private final List<Row> rows = new ArrayList<>();
 
-    /** 打开时方块实体里的那张单张广告（空串 = 没挑）；只用来在行首画 ▸。 */
+    /** 打开时方块实体里的那张单张广告（空串 = 没挑）；只用来在行首画勾。 */
     private String current = "";
 
-    private int page;
-    private int rowsPerPage = 1;
-    private int listW;
+    private int winX;
+    private int winY;
+    private int winW;
+    private int winH = LIST_MAX_H;
+    private int maxScroll;
+    private int scroll;
+    private boolean draggingScroll;
+    private int scrollGrab = -1;
 
     public PidsXiamenAdImageScreen(final Screen parent, final BlockPos dataPos) {
         super(tr("screen.mtrlte.pids_ad_image"));
@@ -115,46 +104,18 @@ public final class PidsXiamenAdImageScreen extends Screen {
 
     @Override
     protected void init() {
-        this.listW = Math.max(80, this.width - SIDE * 2);
+        this.winW = Math.max(120, this.width - SIDE * 2);
+        this.winX = (this.width - this.winW) / 2;
+        this.winY = LIST_TOP;
+        // 列表窗口向下铺满到取消按钮上方，不再固定 114 高导致底下空一半
+        this.winH = Math.max(60, this.height - this.winY - 48);
+        final int contentH = LIST_PAD * 2 + Math.max(1, this.rows.size()) * PITCH;
+        this.maxScroll = Math.max(0, contentH - this.winH);
+        this.scroll = Math.max(0, Math.min(this.scroll, this.maxScroll));
+
         final int doneY = this.height - 40;
-        final int pagerY = doneY - 28;
-        final int listBottom = pagerY - 12;
-        this.rowsPerPage = Math.max(1, (listBottom - LIST_TOP) / PITCH);
-
-        final int pages = Math.max(1, (this.rows.size() + this.rowsPerPage - 1) / this.rowsPerPage);
-        this.page = Math.max(0, Math.min(this.page, pages - 1));
-
-        final int from = this.page * this.rowsPerPage;
-        final int to = Math.min(this.rows.size(), from + this.rowsPerPage);
-        int y = LIST_TOP;
-        for (int i = from; i < to; i++) {
-            final Row row = this.rows.get(i);
-            final Text label = row.image().equals(this.current)
-                    ? tr("gui.mtrlte.pids_xiamen.ad_override_row_selected", row.label())
-                    : row.label();
-            this.addDrawableChild(ButtonWidget.builder(label, b -> pick(row.image()))
-                    .dimensions(SIDE, y, this.listW, ROW_H).build());
-            y += PITCH;
-        }
-
-        this.addDrawableChild(ButtonWidget.builder(tr("gui.done"), b -> back())
+        this.addDrawableChild(ButtonWidget.builder(tr("btn.cancel"), b -> back())
                 .dimensions(this.width / 2 - DONE_W / 2, doneY, DONE_W, ROW_H).build());
-
-        if (pages > 1) {
-            final ButtonWidget prev = ButtonWidget.builder(tr("gui.mtrlte.pids_xiamen.page_prev"), b -> turnPage(-1))
-                    .dimensions(SIDE, pagerY, PAGER_W, ROW_H).build();
-            prev.active = this.page > 0;
-            this.addDrawableChild(prev);
-            final ButtonWidget next = ButtonWidget.builder(tr("gui.mtrlte.pids_xiamen.page_next"), b -> turnPage(1))
-                    .dimensions(this.width - SIDE - PAGER_W, pagerY, PAGER_W, ROW_H).build();
-            next.active = this.page < pages - 1;
-            this.addDrawableChild(next);
-        }
-    }
-
-    private void turnPage(final int delta) {
-        this.page = Math.max(0, this.page + delta);
-        this.clearAndInit();
     }
 
     // ------------------------------------------------------------------ 存
@@ -181,12 +142,98 @@ public final class PidsXiamenAdImageScreen extends Screen {
         }
     }
 
+    // ------------------------------------------------------------------ 滚动
+
+    private boolean scrollable() {
+        return this.maxScroll > 0;
+    }
+
+    private int thumbH() {
+        final int view = Math.max(1, this.winH - LIST_PAD * 2);
+        return Math.max(12, view * view / Math.max(1, LIST_PAD * 2 + Math.max(1, this.rows.size()) * PITCH));
+    }
+
+    private void applyScrollFromMouse(final double my, final int grab) {
+        final int innerH = Math.max(1, this.winH - LIST_PAD * 2);
+        final int thumb = this.thumbH();
+        final int track = Math.max(1, innerH - thumb);
+        final double py = grab < 0 ? my - (this.winY + LIST_PAD) - thumb / 2.0 : my - grab - (this.winY + LIST_PAD);
+        final int v = (int) Math.round(Math.max(0, Math.min(track, py)) * this.maxScroll / (double) track);
+        this.scroll = Math.max(0, Math.min(this.maxScroll, v));
+    }
+
+    private boolean hitScrollbar(final double mx, final double my) {
+        if (!this.scrollable()) {
+            return false;
+        }
+        final int trackX = this.winX + this.winW - 7;
+        return mx >= trackX - 2 && mx <= trackX + 9 && my >= this.winY && my < this.winY + this.winH;
+    }
+
+    // ------------------------------------------------------------------ 输入
+
+    @Override
+    public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
+        if (button == 0 && this.hitScrollbar(mouseX, mouseY)) {
+            final int innerH = this.winH - LIST_PAD * 2;
+            final int thumb = this.thumbH();
+            final int thumbY = this.winY + LIST_PAD + (innerH - thumb) * this.scroll / Math.max(1, this.maxScroll);
+            this.scrollGrab = (mouseY >= thumbY && mouseY < thumbY + thumb) ? (int) (mouseY - thumbY) : -1;
+            this.draggingScroll = true;
+            this.applyScrollFromMouse(mouseY, this.scrollGrab);
+            return true;
+        }
+        if (button == 0 && mouseX >= this.winX && mouseX < this.winX + this.winW
+                && mouseY >= this.winY + LIST_PAD && mouseY < this.winY + this.winH - LIST_PAD) {
+            final int rel = (int) (mouseY - (this.winY + LIST_PAD) + this.scroll);
+            if (rel >= 0) {
+                final int idx = rel / PITCH;
+                final int rowTop = this.winY + LIST_PAD + idx * PITCH - this.scroll;
+                if (idx < this.rows.size() && mouseY >= rowTop && mouseY < rowTop + ROW_H) {
+                    this.pick(this.rows.get(idx).image());
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(final double mouseX, final double mouseY, final int button, final double deltaX,
+                                final double deltaY) {
+        if (this.draggingScroll) {
+            this.applyScrollFromMouse(mouseY, this.scrollGrab);
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+    }
+
+    @Override
+    public boolean mouseReleased(final double mouseX, final double mouseY, final int button) {
+        if (this.draggingScroll) {
+            this.draggingScroll = false;
+            this.scrollGrab = -1;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(final double mouseX, final double mouseY, final double amount) {
+        if (this.scrollable() && mouseX >= this.winX && mouseX < this.winX + this.winW
+                && mouseY >= this.winY && mouseY < this.winY + this.winH) {
+            this.scroll = Math.max(0, Math.min(this.maxScroll,
+                    this.scroll - (int) Math.signum(amount) * PITCH));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, amount);
+    }
+
     // ------------------------------------------------------------------ 画
 
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
-        context.drawTexture(OPTIONS_BACKGROUND, 0, 0, 0, 0, this.width, this.height, 32, 32);
-        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xD0101010);
+        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xC0101010);
         super.render(context, mouseX, mouseY, delta);
 
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 10, 0xFFFFFF);
@@ -195,7 +242,59 @@ public final class PidsXiamenAdImageScreen extends Screen {
                 ? tr("btn.pids_ad_image.clear") : labelOf(this.current);
         context.drawCenteredTextWithShadow(this.textRenderer,
                 tr("gui.mtrlte.pids_xiamen.ad_override_row_selected", now),
-                this.width / 2, 24, this.current.isEmpty() ? 0x909090 : 0xB0B0B0);
+                this.width / 2, 24, 0xFFAAAAAA);
+
+        final int x = this.winX;
+        final int y = this.winY;
+        final int w = this.winW;
+        final int h = this.winH;
+        final int bottom = y + h;
+        final int innerTop = y + LIST_PAD;
+        final int innerBottom = bottom - LIST_PAD;
+
+        context.fill(x, y, x + w, bottom, 0xFF141414);
+        context.drawBorder(x, y, w, h, 0xFF555555);
+
+        if (innerTop < innerBottom) {
+            context.enableScissor(x + 1, innerTop, x + w - 1, innerBottom);
+            final int textMax = w - (this.scrollable() ? 44 : 34);
+            final boolean inWindow = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < bottom;
+            for (int i = 0; i < this.rows.size(); i++) {
+                final int rowTop = innerTop + i * PITCH - this.scroll;
+                if (rowTop + ROW_H <= innerTop || rowTop >= innerBottom) {
+                    continue;
+                }
+                final Row row = this.rows.get(i);
+                final boolean checked = row.image().equals(this.current);
+                final boolean hovered = inWindow && mouseY >= Math.max(rowTop, innerTop)
+                        && mouseY < Math.min(rowTop + ROW_H, innerBottom);
+                if (hovered) {
+                    context.fill(x + 1, rowTop, x + w - (this.scrollable() ? 7 : 1), rowTop + ROW_H, 0x22FFFFFF);
+                }
+                final String label = this.textRenderer.trimToWidth(row.label().getString(), textMax);
+                context.drawTextWithShadow(this.textRenderer, Text.literal(label), x + 4, rowTop + 6,
+                        checked ? 0xFFFFFFFF : 0xFFAAAAAA);
+                final int bx = x + w - (this.scrollable() ? 20 : 16);
+                final int by = rowTop + 5;
+                context.fill(bx, by, bx + 10, by + 10, 0xFF1A1A1A);
+                context.drawBorder(bx, by, 10, 10, 0xFF9A9A9A);
+                if (checked) {
+                    context.fill(bx + 2, by + 2, bx + 8, by + 8, 0xFF38C24E);
+                    context.drawBorder(bx + 2, by + 2, 6, 6, 0xFFD8FFDD);
+                }
+            }
+            context.disableScissor();
+        }
+
+        if (this.scrollable()) {
+            final int trackX = x + w - 7;
+            final int trackTop = innerTop;
+            final int trackH = Math.max(1, innerBottom - innerTop);
+            context.fill(trackX, trackTop, trackX + 6, trackTop + trackH, 0x40FFFFFF);
+            final int th = this.thumbH();
+            final int ty = trackTop + (trackH - th) * this.scroll / Math.max(1, this.maxScroll);
+            context.fill(trackX, ty, trackX + 6, ty + th, 0xFFBFBFBF);
+        }
     }
 
     /** 当前那张的可读名字（列表里找；找不到就用 id 本身）。 */

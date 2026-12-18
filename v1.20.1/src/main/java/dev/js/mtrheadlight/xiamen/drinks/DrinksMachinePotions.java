@@ -54,13 +54,6 @@ public final class DrinksMachinePotions {
                 Potions.LONG_NIGHT_VISION,
                 Potions.LONG_WATER_BREATHING,
                 Potions.HEALING),
-        /** 回血向：进站跑图跑累了来一瓶。 */
-        VITALITY("vitality", "message.mtrlte.drinks_machine.preset.vitality",
-                Potions.STRONG_HEALING,
-                Potions.LONG_REGENERATION,
-                Potions.LONG_FIRE_RESISTANCE,
-                Potions.LONG_LEAPING,
-                Potions.HEALING),
         /** 夜行向：夜视 + 水下呼吸，站台下面 / 隧道里也好用。 */
         NIGHTLY("nightly", "message.mtrlte.drinks_machine.preset.nightly",
                 Potions.LONG_NIGHT_VISION,
@@ -74,6 +67,13 @@ public final class DrinksMachinePotions {
                 Potions.LONG_SWIFTNESS,
                 Potions.LONG_FIRE_RESISTANCE,
                 Potions.LONG_REGENERATION,
+                Potions.HEALING),
+        /** 回血向：进站跑图跑累了来一瓶。 */
+        VITALITY("vitality", "message.mtrlte.drinks_machine.preset.vitality",
+                Potions.STRONG_HEALING,
+                Potions.LONG_REGENERATION,
+                Potions.LONG_FIRE_RESISTANCE,
+                Potions.LONG_LEAPING,
                 Potions.HEALING);
 
         private final String id;

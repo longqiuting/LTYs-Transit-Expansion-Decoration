@@ -7,12 +7,14 @@ PIDS / PSD-LCD 显示屏、发车倒数器、站外标志、时钟、售票机 /
 以及方速屏蔽门搬运版。
 
 > 本仓库只做装饰。MTR 的灯光 / 光束 / 散射 / 碰撞 / 撞飞 / 道床判定等「优化」内容在独立工程
-> **LTE**（`D:\MC-MTR-JS\lte`）里，两者可以同时安装，互不依赖。mod id 仍是 `mtrlte`，
+> **LTE**（`F:\MC-MTR-JS\lte`）里，两者可以同时安装，互不依赖。mod id 仍是 `mtrlte`，
 > 方块 id 与拆分前完全一致（升级不会丢方块）。
 
-- 仓库：<https://github.com/longqiuting/mtr-external-lights>
-- 问题反馈：<https://github.com/longqiuting/mtr-external-lights/issues>
+- 仓库：<https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration>
+- 问题反馈：<https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/issues>
 - 协议：MIT（屏蔽门部分移植自 MTR，同样 MIT）
+
+使用文档：[docs/USAGE.md](docs/USAGE.md)
 
 ---
 
@@ -75,7 +77,7 @@ PIDS / PSD-LCD 显示屏、发车倒数器、站外标志、时钟、售票机 /
 
 ```bash
 JAVA_HOME="C:/Program Files/Java/jdk-21.0.10" \
-  "/d/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle" -p v1.20.1 clean build --no-daemon
+  "/f/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle" -p v1.20.1 clean build --no-daemon
 ```
 
 产物：`v1.20.1/build/libs/lted-<version>.jar`。

@@ -28,7 +28,7 @@ public final class PslDoorOverride {
 
    public static void remove(Level world, BlockPos pos) {
       if (world != null) {
-         Map<Long, Boolean> m = (Map<Long, Boolean>)(Map)OVERRIDES.get(world.dimension());
+         Map<Long, Boolean> m = (Map)OVERRIDES.get(world.dimension());
          if (m != null) {
             m.remove(pos.asLong());
          }
@@ -41,14 +41,14 @@ public final class PslDoorOverride {
       if (world == null) {
          return null;
       } else {
-         Map<Long, Boolean> m = (Map<Long, Boolean>)(Map)OVERRIDES.get(world.dimension());
+         Map<Long, Boolean> m = (Map)OVERRIDES.get(world.dimension());
          return m == null ? null : (Boolean)m.get(pos.asLong());
       }
    }
 
    public static void clearOverrides(Level world) {
       if (world != null) {
-         Map<Long, Boolean> m = (Map<Long, Boolean>)(Map)OVERRIDES.get(world.dimension());
+         Map<Long, Boolean> m = (Map)OVERRIDES.get(world.dimension());
          if (m != null) {
             m.clear();
          }
@@ -70,8 +70,8 @@ public final class PslDoorOverride {
       if (world == null) {
          return Map.of();
       } else {
-         Map<Long, Boolean> m = (Map<Long, Boolean>)(Map)OVERRIDES.get(world.dimension());
-         return (Map<Long, Boolean>)(m == null ? Map.of() : new HashMap<Long, Boolean>(m));
+         Map<Long, Boolean> m = (Map)OVERRIDES.get(world.dimension());
+         return m == null ? Map.of() : new HashMap<>(m);
       }
    }
 

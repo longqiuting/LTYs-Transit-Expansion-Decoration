@@ -44,7 +44,7 @@ public final class HkDestinationLights {
          item = (Item)Reg.item(ID, new BlockItem(block, new Properties()));
          fullBlock = (HkDestinationLightFullBlock)Reg.block(FULL_ID, new HkDestinationLightFullBlock(settings()));
          Item fullItem = (Item)Reg.item(FULL_ID, new BlockItem(fullBlock, new Properties()));
-         entityType = (BlockEntityType)Reg.blockEntityType(ID, HkDestinationLightBlockEntity::new, block, fullBlock);
+         entityType = (BlockEntityType)Reg.blockEntityType(ID, HkDestinationLightBlockEntity::new, new Block[]{block, fullBlock});
 
          try {
             Reg.tabEntries(RegionalTabs.MTR_HK_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> entries.method_45421(item));

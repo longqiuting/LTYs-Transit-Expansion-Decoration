@@ -1,5 +1,6 @@
 package dev.js.mtrheadlight.xiamen.charger;
 
+import dev.js.mtrheadlight.dashboard.DashboardCache;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -70,8 +71,20 @@ public class PowerBankItem extends Item {
       }
    }
 
+   public static int feePerPeriod() {
+      return DashboardCache.live().feePerPeriod();
+   }
+
+   public static int buyoutFee() {
+      return DashboardCache.live().buyoutFee();
+   }
+
+   public static int maxFee() {
+      return 48 * feePerPeriod();
+   }
+
    public static int fee(ItemStack stack, long nowMillis) {
-      return (int)Math.min(2147483647L, billedPeriods(stack, nowMillis) * 2L);
+      return (int)Math.min(2147483647L, billedPeriods(stack, nowMillis) * (long)feePerPeriod());
    }
 
    public static boolean isOverdue(ItemStack stack, long nowMillis) {
@@ -96,31 +109,32 @@ public class PowerBankItem extends Item {
 
    public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
       ItemStack stack = user.getItemInHand(hand);
-      world.playSound((Player)null, user.getX(), user.getY(), user.getZ(), SoundEvents.SNOWBALL_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (world.getRandom().nextFloat() * 0.4F + 0.8F));
-      if (!world.isClientSide) {
-         PowerBankProjectileEntity projectile = new PowerBankProjectileEntity(world, user);
-         ItemStack thrown = stack.copyWithCount(1);
-         markDamaged(thrown);
-         if (user.getAbilities().instabuild) {
-            markDamaged(stack);
+      if (!DashboardCache.live().powerBankThrow()) {
+         return InteractionResultHolder.pass(stack);
+      } else {
+         world.playSound((Player)null, user.getX(), user.getY(), user.getZ(), SoundEvents.SNOWBALL_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (world.getRandom().nextFloat() * 0.4F + 0.8F));
+         if (!world.isClientSide) {
+            PowerBankProjectileEntity projectile = new PowerBankProjectileEntity(world, user);
+            ItemStack thrown = stack.copyWithCount(1);
+            markDamaged(thrown);
+            if (user.getAbilities().instabuild) {
+               markDamaged(stack);
+            }
+
+            projectile.setItem(thrown);
+            projectile.shootFromRotation(user, user.getXRot(), user.getYRot(), 0.0F, 1.5F, 1.0F);
+            world.addFreshEntity(projectile);
          }
 
-         projectile.setItem(thrown);
-         projectile.shootFromRotation(user, user.getXRot(), user.getYRot(), 0.0F, 1.5F, 1.0F);
-         world.addFreshEntity(projectile);
-      }
+         if (!user.getAbilities().instabuild) {
+            stack.shrink(1);
+         }
 
-      if (!user.getAbilities().instabuild) {
-         stack.shrink(1);
+         return InteractionResultHolder.sidedSuccess(stack, world.isClientSide());
       }
-
-      return InteractionResultHolder.sidedSuccess(stack, world.isClientSide());
    }
 
    public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> tooltip, TooltipFlag context) {
-      tooltip.add(Component.translatable("tooltip.mtrlte.power_bank.rent").withStyle(ChatFormatting.GRAY));
-      tooltip.add(Component.translatable("tooltip.mtrlte.power_bank.buyout").withStyle(ChatFormatting.GRAY));
-      tooltip.add(Component.translatable("tooltip.mtrlte.power_bank.throw").withStyle(ChatFormatting.GRAY));
       if (isRented(stack)) {
          tooltip.add(Component.translatable("tooltip.mtrlte.power_bank.held", new Object[]{heldMinutes(stack, System.currentTimeMillis())}).withStyle(ChatFormatting.AQUA));
       }

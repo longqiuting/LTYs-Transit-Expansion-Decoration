@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.region.fuzhou;
 
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.xiamen.machine.XiamenTicketMachineBlock;
+import dev.js.mtrheadlight.xiamen.machine.XiamenTicketMachineBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
 import dev.js.mtrheadlight.forge.platform.Net;
@@ -87,8 +88,12 @@ public final class FuzhouMachineCopy {
          config.putInt("Source", machine.colorSource());
          config.putInt("Custom", machine.customColor());
          config.putInt("Line", machine.lineColor());
+         config.putInt("TextColor", machine.ledTextColor());
          config.putString("Text", machine.ledText());
          config.putBoolean("Scroll", machine.ledScroll());
+         config.putInt("Align", machine.ledAlign());
+         config.putInt("DisplayMode", machine.ledDisplayMode());
+         config.putInt("Fit", machine.ledFitMode());
          stack.getOrCreateTag().put("MachineConfig", config);
          player.displayClientMessage(Component.translatable("message.mtrlte.mosaic.copied"), true);
       }
@@ -97,18 +102,31 @@ public final class FuzhouMachineCopy {
    private static void copyXiamenMachine(ServerPlayer player, BlockPos pos) {
       for(BlockPos candidate : neighbours(player.level(), pos)) {
          BlockState state = player.level().getBlockState(candidate);
-         XiamenTicketMachineBlock block = state.getBlock() instanceof XiamenTicketMachineBlock b ? b : null;
-         ItemStack stack;
-         if (block != null) {
-            stack = player.getMainHandItem();
-            Item var8 = stack.getItem();
-            if (!(var8 instanceof BlockItem) || ((BlockItem)var8).getBlock() != block) {
+         Block stateBlock = state.getBlock();
+         if (stateBlock instanceof XiamenTicketMachineBlock) {
+            XiamenTicketMachineBlock block = (XiamenTicketMachineBlock)stateBlock;
+            ItemStack stack = player.getMainHandItem();
+            Item heldItem = stack.getItem();
+            if (!(heldItem instanceof BlockItem) || ((BlockItem)heldItem).getBlock() != block) {
                stack = new ItemStack(block);
                player.setItemInHand(InteractionHand.MAIN_HAND, stack);
             }
 
             CompoundTag config = new CompoundTag();
             config.putInt("Mode", block.uiOf(state).ordinal());
+            BlockEntity var9 = player.level().getBlockEntity(candidate);
+            if (var9 instanceof XiamenTicketMachineBlockEntity) {
+               XiamenTicketMachineBlockEntity machine = (XiamenTicketMachineBlockEntity)var9;
+               if (machine.hasScreen()) {
+                  config.putString("Text", machine.screenText());
+                  config.putInt("TextColor", machine.screenTextColor());
+                  config.putBoolean("Scroll", machine.screenScroll());
+                  config.putInt("Align", machine.screenAlign());
+                  config.putInt("DisplayMode", machine.screenDisplayMode());
+                  config.putInt("Fit", machine.screenFitMode());
+               }
+            }
+
             stack.getOrCreateTag().put("MachineConfig", config);
             player.displayClientMessage(Component.translatable("message.mtrlte.mosaic.copied"), true);
             return;

@@ -9,4 +9,13 @@ public interface MachineConfigurable {
 
     /** 面板点了「完成」：把配置写进来（服务端调用）。 */
     void applyMachineConfig(MachineConfig config);
+
+    /** 这台机器有没有被玩家单独保存过配置（全局「开」只覆盖没配过的机器）。 */
+    default boolean machineConfigured() {
+        return false;
+    }
+
+    /** 锁定时只允许改方块模式（不改屏幕/外观，也不把机器标成「已单独配置」）。 */
+    default void applyMachineMode(final int mode) {
+    }
 }

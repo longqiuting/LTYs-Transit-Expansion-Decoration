@@ -24,13 +24,13 @@ JAR_VER="$(grep -E '^mod_version=' v1.20.1/gradle.properties | cut -d= -f2)"
 FILE="${JAR_NAME}-${JAR_VER}.jar"
 SRC="merge/build/libs/$FILE"
 
-PCL="/c/Users/AD/Desktop/PCL/.minecraft/versions"
+PCL="/e/PCL/.minecraft/versions"
 TARGETS=(
   "$PCL/1.20.1-Fabric 0.19.3/mods"
   "$PCL/1.20.1-Forge 47.4.0/mods"
-  "/d/MC-MTR-JS/forge-client/mods"
-  "/d/MC-MTR-JS/forge-test/mods"
-  "/d/MC-MTR-JS/fabric-test-lted/mods"
+  "/f/MC-MTR-JS/forge-client/mods"
+  "/f/MC-MTR-JS/forge-test/mods"
+  "/f/MC-MTR-JS/fabric-test-lted/mods"
 )
 
 CHECK_ONLY=0

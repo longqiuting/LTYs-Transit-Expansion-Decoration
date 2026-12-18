@@ -39,7 +39,7 @@ public final class HkMosaicTiles {
          registered = true;
          block = (MosaicTileBlock)Reg.block(ID, new MosaicTileBlock(settings()));
          Item item = (Item)Reg.item(ID, new BlockItem(block, new Properties()));
-         entityType = (BlockEntityType)Reg.blockEntityType(ID, MosaicTileBlockEntity::new, block);
+         entityType = (BlockEntityType)Reg.blockEntityType(ID, MosaicTileBlockEntity::new, new Block[]{block});
 
          try {
             Reg.tabEntries(RegionalTabs.MTR_HK_TAB_ID, (Reg.TabEntriesConsumer)(entries) -> entries.method_45421(item));

@@ -153,7 +153,7 @@ sha256（三份一致）：`97b900cea451fdc2ed589f5e97357e0428b5221d76c71dc8c54c
 - 构建产物：`v1.20.1/build/libs/lte-1.0.0.jar`
 - 同一字节的快照：`temp/lte-mine.jar`（防止并行构建 `clean` 把文件删掉）
 - 桌面：`C:/Users/AD/Desktop/lte-1.0.0+1.20.1.jar`
-- 实例：`C:/Users/AD/Desktop/PCL/.minecraft/versions/1.20.1-Fabric 0.19.3/mods/lte-1.0.0+1.20.1.jar`
+- 实例：`E:/PCL/.minecraft/versions/1.20.1-Fabric 0.19.3/mods/lte-1.0.0+1.20.1.jar`
 
 拷贝前 `tasklist` 无 `javaw` / Minecraft，**未启动游戏**。**未提交 git。**
 

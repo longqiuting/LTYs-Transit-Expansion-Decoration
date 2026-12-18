@@ -2,10 +2,10 @@
 # Builds every supported Minecraft version and drops the jars on the Desktop.
 set -u
 
-ROOT=/d/MC-MTR-JS/mtr-headlight
+ROOT=/f/MC-MTR-JS/mtr-headlight
 DESK=/c/Users/AD/Desktop
 export JAVA_HOME="C:/Program Files/Java/jdk-21.0.10"
-GRADLE=/d/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle
+GRADLE=/f/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle
 CACHE=/c/Users/AD/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-merged-intermediary
 NAMED_CACHE=/c/Users/AD/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-merged
 # maven.fabricmc.net 实测很慢（元数据要 20s），默认超时不够
@@ -24,7 +24,7 @@ build_one() {
     named=$(find "$NAMED_CACHE" -maxdepth 2 -path "*${mc}-net.fabricmc*" -name '*.jar' 2>/dev/null | head -1)
     if [ -z "$jar" ] || [ -z "$named" ]; then
       echo "   !! 缺 MC $mc 的 intermediary/named jar，先跑 gradle help"
-      "$GRADLE" help --no-daemon "${HTTP[@]}" > "/d/MC-MTR-JS/temp/help-${mc}.log" 2>&1
+      "$GRADLE" help --no-daemon "${HTTP[@]}" > "/f/MC-MTR-JS/temp/help-${mc}.log" 2>&1
       jar=$(find "$CACHE" -maxdepth 2 -path "*${mc}-net.fabricmc*" -name '*.jar' 2>/dev/null | head -1)
       named=$(find "$NAMED_CACHE" -maxdepth 2 -path "*${mc}-net.fabricmc*" -name '*.jar' 2>/dev/null | head -1)
     fi
@@ -36,7 +36,7 @@ build_one() {
     echo "   named+intermediary 已注入"
   fi
 
-  local log="/d/MC-MTR-JS/temp/build-${mc}.log"
+  local log="/f/MC-MTR-JS/temp/build-${mc}.log"
   local ok=1
   for attempt in 1 2 3; do
     # clean every time: a stale build/libs or classes dir from an earlier (possibly parallel) run

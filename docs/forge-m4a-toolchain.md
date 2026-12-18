@@ -8,7 +8,7 @@
 | 角色 | 版本 | 说明 |
 |---|---|---|
 | Gradle（Forge 模块） | **8.1.1**（`forge/gradle/wrapper`，腾讯云镜像） | FG 6 在 Gradle 8.8 上会报 `because no repositories are defined`（见 §6） |
-| Gradle（Fabric 模块） | **8.14**（`D:/MC-MTR-JS/temp/gradle/gradle-8.14`） | Loom 1.11.8 要求 **Gradle ≥ 8.14**；仓库根 wrapper 是 8.8，用根 wrapper 构建 v1.20.1 会直接失败（既有问题，本轮未改动） |
+| Gradle（Fabric 模块） | **8.14**（`F:/MC-MTR-JS/temp/gradle/gradle-8.14`） | Loom 1.11.8 要求 **Gradle ≥ 8.14**；仓库根 wrapper 是 8.8，用根 wrapper 构建 v1.20.1 会直接失败（既有问题，本轮未改动） |
 | ForgeGradle | **6.0.24** | 6.0.54 在本机拉 `net.minecraftforge:accesstransformers:8.2.14`（该坐标在 Forge maven 上不存在），不可用 |
 | Forge | **1.20.1-47.4.0** | |
 | Mappings | `channel: 'official', version: '1.20.1'` | Mojang 官方映射 = mojmap |
@@ -20,7 +20,7 @@
 
 ```bash
 # Fabric（需要 Gradle >= 8.14，根 wrapper 8.8 不够）
-D:/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle -p v1.20.1 build
+F:/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle -p v1.20.1 build
 
 # Forge（自带 8.1.1 wrapper + JDK 17）
 JAVA_HOME="C:/Program Files/Java/jdk-17" ./forge/gradlew -p forge build

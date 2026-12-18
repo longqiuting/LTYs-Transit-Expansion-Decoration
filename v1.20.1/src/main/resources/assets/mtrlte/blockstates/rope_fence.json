@@ -1,0 +1,32 @@
+{
+  "variants": {
+    "rotation=0": {
+      "model": "mtrlte:block/rope_fence",
+      "y": 0
+    },
+    "rotation=1": {
+      "model": "mtrlte:block/rope_fence_empty"
+    },
+    "rotation=2": {
+      "model": "mtrlte:block/rope_fence",
+      "y": 90
+    },
+    "rotation=3": {
+      "model": "mtrlte:block/rope_fence_empty"
+    },
+    "rotation=4": {
+      "model": "mtrlte:block/rope_fence",
+      "y": 180
+    },
+    "rotation=5": {
+      "model": "mtrlte:block/rope_fence_empty"
+    },
+    "rotation=6": {
+      "model": "mtrlte:block/rope_fence",
+      "y": 270
+    },
+    "rotation=7": {
+      "model": "mtrlte:block/rope_fence_empty"
+    }
+  }
+}

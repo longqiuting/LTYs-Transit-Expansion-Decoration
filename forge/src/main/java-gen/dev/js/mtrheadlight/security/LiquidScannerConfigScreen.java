@@ -31,6 +31,8 @@ public final class LiquidScannerConfigScreen extends Screen {
    private final Set<ResourceLocation> selected = new LinkedHashSet();
    private EditBox search;
    private int scroll;
+   private boolean draggingScrollBar;
+   private int scrollGrab = -1;
    private int panelX;
    private int panelY;
    private int panelW;
@@ -46,6 +48,18 @@ public final class LiquidScannerConfigScreen extends Screen {
       this.all.addAll(sortedPotions());
       this.selected.addAll(configured ? ids : defaults());
       this.refresh();
+   }
+
+   public static List<ResourceLocation> listLiquids() {
+      return sortedPotions();
+   }
+
+   public static Component liquidName(ResourceLocation id) {
+      return nameOf(id);
+   }
+
+   public static int liquidDotColor(ResourceLocation id) {
+      return liquidColor(id);
    }
 
    private static List<ResourceLocation> sortedPotions() {
@@ -146,14 +160,13 @@ public final class LiquidScannerConfigScreen extends Screen {
       this.listH = this.panelH - 50 - 48;
       int by = this.panelY + this.panelH - 26;
       int gap = 6;
-      int bw = (this.listW - 18) / 4;
+      int bw = (this.listW - 12) / 3;
       this.addButton(this.listX, by, bw, 20, "screen.mtrlte.liquid_scanner.defaultButton", (b) -> {
          this.selected.clear();
          this.selected.addAll(defaults());
       });
       this.addButton(this.listX + bw + 6, by, bw, 20, "screen.mtrlte.liquid_scanner.clearButton", (b) -> this.selected.clear());
-      this.addButton(this.listX + (bw + 6) * 2, by, bw, 20, "btn.done", (b) -> this.saveAndClose());
-      this.addButton(this.listX + (bw + 6) * 3, by, bw, 20, "btn.cancel", (b) -> this.onClose());
+      this.addButton(this.listX + (bw + 6) * 2, by, bw, 20, "btn.cancel", (b) -> this.cancelAndClose());
       this.refresh();
    }
 
@@ -161,16 +174,23 @@ public final class LiquidScannerConfigScreen extends Screen {
       this.addRenderableWidget(Button.builder(Component.translatable(key), action).bounds(x, y, w, h).build());
    }
 
+   public void onClose() {
+      this.saveAndClose();
+   }
+
+   private void cancelAndClose() {
+      super.onClose();
+   }
+
    private void saveAndClose() {
       SecurityClient.sendSave(this.pos, this.selected);
-      this.onClose();
+      super.onClose();
    }
 
    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-      context.blit(OPTIONS_BACKGROUND, 0, 0, 0.0F, 0.0F, this.width, this.height, 32, 32);
-      context.fillGradient(0, 0, this.width, this.height, -1072689136, -804253680);
-      context.fill(this.panelX, this.panelY, this.panelX + this.panelW, this.panelY + this.panelH, -535555052);
-      context.renderOutline(this.panelX, this.panelY, this.panelW, this.panelH, -9539986);
+      context.fillGradient(0, 0, this.width, this.height, -1072689136, -1072689136);
+      context.fill(this.panelX, this.panelY, this.panelX + this.panelW, this.panelY + this.panelH, -535686638);
+      context.renderOutline(this.panelX, this.panelY, this.panelW, this.panelH, -10066330);
       context.drawCenteredString(this.font, this.title, this.width / 2, this.panelY + 8, 16777215);
       super.render(context, mouseX, mouseY, delta);
       context.enableScissor(this.listX, this.listTop, this.listX + this.listW, this.listTop + this.listH);
@@ -186,12 +206,12 @@ public final class LiquidScannerConfigScreen extends Screen {
 
       context.disableScissor();
       if (this.view.isEmpty()) {
-         context.drawCenteredString(this.font, Component.translatable("screen.mtrlte.liquid_scanner.empty"), this.width / 2, this.listTop + 8, 9474192);
+         context.drawCenteredString(this.font, Component.translatable("screen.mtrlte.liquid_scanner.empty"), this.width / 2, this.listTop + 8, -5592406);
       }
 
       this.drawScrollBar(context);
       Component hint = Component.translatable("screen.mtrlte.liquid_scanner.hint", new Object[]{this.selected.size()});
-      context.drawCenteredString(this.font, hint, this.width / 2, this.panelY + this.panelH - 42, 11579568);
+      context.drawCenteredString(this.font, hint, this.width / 2, this.panelY + this.panelH - 42, -5592406);
    }
 
    private void drawRow(GuiGraphics context, ResourceLocation id, int y, int mouseX, int mouseY) {
@@ -210,7 +230,7 @@ public final class LiquidScannerConfigScreen extends Screen {
          context.renderOutline(bx + 2, by + 2, 6, 6, -2555939);
       }
 
-      context.drawString(this.font, nameOf(id), bx + 16, y + 4, on ? 16777215 : 12566463);
+      context.drawString(this.font, nameOf(id), bx + 16, y + 4, on ? 16777215 : -5592406);
       Potion potion = (Potion)BuiltInRegistries.POTION.get(id);
       int dotX = this.listX + this.listW - 14;
       int extraColor = liquidColor(id);
@@ -229,14 +249,37 @@ public final class LiquidScannerConfigScreen extends Screen {
       if (max > 0) {
          int x = this.listX + this.listW - 4;
          context.fill(x, this.listTop, x + 4, this.listTop + this.listH, 1090519039);
-         int barH = Math.max(16, this.listH * this.listH / (this.view.size() * 16));
+         int barH = this.scrollThumbH();
          int barY = this.listTop + (this.listH - barH) * this.scroll / max;
          context.fill(x, barY, x + 4, barY + barH, -4210753);
       }
    }
 
+   private int scrollThumbH() {
+      return Math.max(16, this.listH * this.listH / Math.max(1, this.view.size() * 16));
+   }
+
+   private boolean hitScrollBar(double mx, double my) {
+      int x = this.listX + this.listW - 4;
+      return this.maxScroll() > 0 && mx >= (double)(x - 2) && mx < (double)(this.listX + this.listW + 2) && my >= (double)this.listTop && my < (double)(this.listTop + this.listH);
+   }
+
+   private void applyScrollFromMouse(double my, int grab) {
+      int thumb = this.scrollThumbH();
+      int track = Math.max(1, this.listH - thumb);
+      double py = grab < 0 ? my - (double)this.listTop - (double)thumb / 2.0D : my - (double)grab - (double)this.listTop;
+      this.scroll = (int)Math.round(Math.max(0.0D, Math.min((double)track, py)) * (double)this.maxScroll() / (double)track);
+   }
+
    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-      if (super.mouseClicked(mouseX, mouseY, button)) {
+      if (button == 0 && this.hitScrollBar(mouseX, mouseY)) {
+         int thumb = this.scrollThumbH();
+         int thumbY = this.listTop + (this.listH - thumb) * this.scroll / Math.max(1, this.maxScroll());
+         this.scrollGrab = mouseY >= (double)thumbY && mouseY < (double)(thumbY + thumb) ? (int)(mouseY - (double)thumbY) : -1;
+         this.draggingScrollBar = true;
+         this.applyScrollFromMouse(mouseY, this.scrollGrab);
+         return true;
+      } else if (super.mouseClicked(mouseX, mouseY, button)) {
          return true;
       } else {
          if (button == 0 && mouseX >= (double)this.listX && mouseX < (double)(this.listX + this.listW) && mouseY >= (double)this.listTop && mouseY < (double)(this.listTop + this.listH)) {
@@ -252,6 +295,24 @@ public final class LiquidScannerConfigScreen extends Screen {
          }
 
          return false;
+      }
+   }
+
+   public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+      if (this.draggingScrollBar) {
+         this.applyScrollFromMouse(mouseY, this.scrollGrab);
+         return true;
+      } else {
+         return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+      }
+   }
+
+   public boolean mouseReleased(double mouseX, double mouseY, int button) {
+      if (this.draggingScrollBar) {
+         this.draggingScrollBar = false;
+         return true;
+      } else {
+         return super.mouseReleased(mouseX, mouseY, button);
       }
    }
 

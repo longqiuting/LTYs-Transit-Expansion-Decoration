@@ -38,7 +38,7 @@ official（mojmap），并反编译成可读源码基线，把「改名字」这
 ## 2. 管线怎么跑
 
 ```bash
-cd D:/MC-MTR-JS/mtr-headlight
+cd F:/MC-MTR-JS/mtr-headlight
 
 # 默认：自动发现 v1.20.1/build/libs 下最新的非 -sources/-dev jar
 ./tools/remap-to-mojmap.sh
@@ -242,7 +242,7 @@ javac 报错行号定位），本轮没有做。
 
 ```bash
 # 1) Fabric 产物（已存在则跳过）
-D:/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle -p v1.20.1 build
+F:/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle -p v1.20.1 build
 
 # 2) 机器迁移
 ./tools/remap-to-mojmap.sh                      # → forge/src/main/java-gen/  (200 个 .java)

@@ -65,6 +65,8 @@ public final class LiquidScannerConfigScreen extends Screen {
 
     private TextFieldWidget search;
     private int scroll;
+    private boolean draggingScrollBar;
+    private int scrollGrab = -1;
 
     private int panelX;
     private int panelY;
@@ -90,6 +92,21 @@ public final class LiquidScannerConfigScreen extends Screen {
     }
 
     // ------------------------------------------------------------------ 名单
+
+    /** 供 LTED 仪表板全局名单复用：全部可选液体（与单台机器界面同一份来源与排序）。 */
+    public static List<Identifier> listLiquids() {
+        return sortedPotions();
+    }
+
+    /** 供仪表板复用：液体的显示名。 */
+    public static Text liquidName(final Identifier id) {
+        return nameOf(id);
+    }
+
+    /** 供仪表板复用：非药水液体的图例色（0 = 药水本身颜色）。 */
+    public static int liquidDotColor(final Identifier id) {
+        return liquidColor(id);
+    }
 
     /** 注册表里所有药水，按界面语言里的名字排序（同名的按 id 兜底）。 */
     private static List<Identifier> sortedPotions() {
@@ -211,7 +228,7 @@ public final class LiquidScannerConfigScreen extends Screen {
 
         final int by = this.panelY + this.panelH - 26;
         final int gap = 6;
-        final int bw = (this.listW - gap * 3) / 4;
+        final int bw = (this.listW - gap * 2) / 3;
         addButton(this.listX, by, bw, 20, "screen.mtrlte.liquid_scanner.defaultButton",
                 b -> {
                     this.selected.clear();
@@ -219,8 +236,7 @@ public final class LiquidScannerConfigScreen extends Screen {
                 });
         addButton(this.listX + (bw + gap), by, bw, 20, "screen.mtrlte.liquid_scanner.clearButton",
                 b -> this.selected.clear());
-        addButton(this.listX + (bw + gap) * 2, by, bw, 20, "btn.done", b -> this.saveAndClose());
-        addButton(this.listX + (bw + gap) * 3, by, bw, 20, "btn.cancel", b -> this.close());
+        addButton(this.listX + (bw + gap) * 2, by, bw, 20, "btn.cancel", b -> this.cancelAndClose());
 
         this.refresh();
     }
@@ -231,9 +247,20 @@ public final class LiquidScannerConfigScreen extends Screen {
                 .dimensions(x, y, w, h).build());
     }
 
+    /** ESC（{@code Screen.keyPressed} → 这里）= 原来「完成」：把名单发回服务端再关。 */
+    @Override
+    public void close() {
+        this.saveAndClose();
+    }
+
+    /** 「取消」：名单不发回去，直接关。 */
+    private void cancelAndClose() {
+        super.close();
+    }
+
     private void saveAndClose() {
         SecurityClient.sendSave(this.pos, this.selected);
-        this.close();
+        super.close();
     }
 
     // ------------------------------------------------------------------ 绘制
@@ -241,12 +268,11 @@ public final class LiquidScannerConfigScreen extends Screen {
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY,
                        final float delta) {
-        context.drawTexture(OPTIONS_BACKGROUND, 0, 0, 0, 0, this.width, this.height, 32, 32);
-        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xD0101010);
+        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xC0101010);
 
         context.fill(this.panelX, this.panelY, this.panelX + this.panelW,
-                this.panelY + this.panelH, 0xE0141414);
-        context.drawBorder(this.panelX, this.panelY, this.panelW, this.panelH, 0xFF6E6E6E);
+                this.panelY + this.panelH, 0xE0121212);
+        context.drawBorder(this.panelX, this.panelY, this.panelW, this.panelH, 0xFF666666);
         context.drawCenteredTextWithShadow(this.textRenderer, this.title,
                 this.width / 2, this.panelY + 8, 0xFFFFFF);
 
@@ -267,14 +293,14 @@ public final class LiquidScannerConfigScreen extends Screen {
         if (this.view.isEmpty()) {
             context.drawCenteredTextWithShadow(this.textRenderer,
                     Text.translatable("screen.mtrlte.liquid_scanner.empty"),
-                    this.width / 2, this.listTop + 8, 0x909090);
+                    this.width / 2, this.listTop + 8, 0xFFAAAAAA);
         }
         this.drawScrollBar(context);
 
         // 底部提示：勾选语义 + 当前勾了几个
         final Text hint = Text.translatable("screen.mtrlte.liquid_scanner.hint", this.selected.size());
         context.drawCenteredTextWithShadow(this.textRenderer, hint, this.width / 2,
-                this.panelY + this.panelH - 42, 0xB0B0B0);
+                this.panelY + this.panelH - 42, 0xFFAAAAAA);
     }
 
     private void drawRow(final DrawContext context, final Identifier id, final int y,
@@ -297,7 +323,7 @@ public final class LiquidScannerConfigScreen extends Screen {
         }
 
         context.drawTextWithShadow(this.textRenderer, nameOf(id), bx + 16, y + 4,
-                on ? 0xFFFFFF : 0xBFBFBF);
+                on ? 0xFFFFFF : 0xFFAAAAAA);
 
         // 右侧：药水颜色点 + id（颜色点让「喷溅 / 滞留」这类同名的也能一眼认出）
         final Potion potion = Registries.POTION.get(id);
@@ -321,15 +347,40 @@ public final class LiquidScannerConfigScreen extends Screen {
         }
         final int x = this.listX + this.listW - BAR_W;
         context.fill(x, this.listTop, x + BAR_W, this.listTop + this.listH, 0x40FFFFFF);
-        final int barH = Math.max(16, this.listH * this.listH / (this.view.size() * ROW_H));
+        final int barH = this.scrollThumbH();
         final int barY = this.listTop + (this.listH - barH) * this.scroll / max;
         context.fill(x, barY, x + BAR_W, barY + barH, 0xFFBFBFBF);
+    }
+
+    private int scrollThumbH() {
+        return Math.max(16, this.listH * this.listH / Math.max(1, this.view.size() * ROW_H));
+    }
+
+    private boolean hitScrollBar(final double mx, final double my) {
+        final int x = this.listX + this.listW - BAR_W;
+        return this.maxScroll() > 0 && mx >= x - 2 && mx < this.listX + this.listW + 2
+                && my >= this.listTop && my < this.listTop + this.listH;
+    }
+
+    private void applyScrollFromMouse(final double my, final int grab) {
+        final int thumb = this.scrollThumbH();
+        final int track = Math.max(1, this.listH - thumb);
+        final double py = grab < 0 ? my - this.listTop - thumb / 2.0 : my - grab - this.listTop;
+        this.scroll = (int) Math.round(Math.max(0, Math.min(track, py)) * this.maxScroll() / (double) track);
     }
 
     // ------------------------------------------------------------------ 输入
 
     @Override
     public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
+        if (button == 0 && this.hitScrollBar(mouseX, mouseY)) {
+            final int thumb = this.scrollThumbH();
+            final int thumbY = this.listTop + (this.listH - thumb) * this.scroll / Math.max(1, this.maxScroll());
+            this.scrollGrab = (mouseY >= thumbY && mouseY < thumbY + thumb) ? (int) (mouseY - thumbY) : -1;
+            this.draggingScrollBar = true;
+            this.applyScrollFromMouse(mouseY, this.scrollGrab);
+            return true;
+        }
         if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
@@ -345,6 +396,24 @@ public final class LiquidScannerConfigScreen extends Screen {
             }
         }
         return false;
+    }
+
+    @Override
+    public boolean mouseDragged(final double mouseX, final double mouseY, final int button, final double deltaX, final double deltaY) {
+        if (this.draggingScrollBar) {
+            this.applyScrollFromMouse(mouseY, this.scrollGrab);
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+    }
+
+    @Override
+    public boolean mouseReleased(final double mouseX, final double mouseY, final int button) {
+        if (this.draggingScrollBar) {
+            this.draggingScrollBar = false;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override

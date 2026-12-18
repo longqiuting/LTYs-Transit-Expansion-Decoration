@@ -1,0 +1,7 @@
+{
+  "credit": "Invisible hidden rope collision segment block (shape from block entity)",
+  "textures": {
+    "particle": "mtrlte:block/rope_fence"
+  },
+  "elements": []
+}

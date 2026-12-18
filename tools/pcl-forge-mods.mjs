@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const HOME = 'C:/Users/AD/Desktop/PCL/.minecraft';
+const HOME = 'E:/PCL/.minecraft';
 const VERS = path.join(HOME, 'versions');
 const TMP = path.join(process.env.LOCALAPPDATA, 'Temp', 'mcsetup');
-const REPO = 'D:/MC-MTR-JS/mtr-headlight';
+const REPO = 'F:/MC-MTR-JS/mtr-headlight';
 
 const specs = [
   { dir: '1.18.2-Forge 40.2.21', mc: '1.18.2', forge: '40.2.21', vanilla: '18.0.2', nid: '20220404.173914', arch: 'architectury-4.12.94-forge.jar', rel: '2022-02-28 18:42' },

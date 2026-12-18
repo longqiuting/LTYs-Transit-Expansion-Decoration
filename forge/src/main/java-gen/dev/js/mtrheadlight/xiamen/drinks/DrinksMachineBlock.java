@@ -1,13 +1,17 @@
 package dev.js.mtrheadlight.xiamen.drinks;
 
 import dev.js.mtrheadlight.bind.MtrBalance;
+import dev.js.mtrheadlight.dashboard.DashboardState;
 import dev.js.mtrheadlight.rawmodel.RawModelJson;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import mtr.Items;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -287,6 +291,34 @@ public class DrinksMachineBlock extends HorizontalDirectionalBlock implements En
       return super.updateShape(state, direction, neighborState, world, pos, neighborPos);
    }
 
+   private static Potion pickGlobalPotion(Level world, RandomSource random) {
+      try {
+         MinecraftServer server = world.getServer();
+         if (server == null) {
+            return null;
+         } else {
+            Set<String> ids = DashboardState.get(server).get().drinkPresets();
+            if (ids.isEmpty()) {
+               return null;
+            } else {
+               List<DrinksMachinePotions.Preset> pool = new ArrayList();
+
+               for(String id : ids) {
+                  for(DrinksMachinePotions.Preset preset : DrinksMachinePotions.Preset.values()) {
+                     if (preset.id().equals(id)) {
+                        pool.add(preset);
+                     }
+                  }
+               }
+
+               return pool.isEmpty() ? null : ((DrinksMachinePotions.Preset)pool.get(random.nextInt(pool.size()))).pick(random);
+            }
+         }
+      } catch (Throwable var11) {
+         return null;
+      }
+   }
+
    public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
       if (hand != InteractionHand.MAIN_HAND) {
          return InteractionResult.PASS;
@@ -327,7 +359,8 @@ public class DrinksMachineBlock extends HorizontalDirectionalBlock implements En
                   DrinksMachineBlockEntity entity = blockEntity(world, base);
                   DrinksMachinePotions.Preset preset = entity == null ? DrinksMachinePotions.Preset.MIXED : entity.getPreset();
                   RandomSource random = world.getRandom();
-                  Potion potion = preset.pick(random);
+                  Potion globalPick = pickGlobalPotion(world, random);
+                  Potion potion = globalPick != null ? globalPick : preset.pick(random);
                   ItemStack bottle = new ItemStack(net.minecraft.world.item.Items.POTION);
                   PotionUtils.setPotion(bottle, potion);
                   int after = MtrBalance.add(world, player, -3);

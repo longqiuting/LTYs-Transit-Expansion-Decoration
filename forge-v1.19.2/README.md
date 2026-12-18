@@ -21,11 +21,11 @@ JAVA_HOME="C:/Program Files/Java/jdk-17" ./forge-v1.19.2/gradlew -p forge-v1.19.
 `src/main/java-gen` 是**生成物**（211 个 `.java`，来自 348 个 class），不要手工改——改了会被重跑覆盖。
 
 ```bash
-export JAVA_GEN="D:/MC-MTR-JS/mtr-headlight/forge-v1.19.2/src/main/java-gen"
+export JAVA_GEN="F:/MC-MTR-JS/mtr-headlight/forge-v1.19.2/src/main/java-gen"
 MC_VERSION=1.19.2 ./tools/remap-to-mojmap.sh \
-  --jar "D:/MC-MTR-JS/mtr-headlight/v1.19.2/build/libs/LTYs-Transit-Expansion-Decoration-1.19.2-3.0.0.jar" \
-  --out "$JAVA_GEN" --work "D:/MC-MTR-JS/mtr-headlight/.remap-work-192"
-export JAVA_GEN JAVAC_LOG="D:/MC-MTR-JS/mtr-headlight/.remap-work-192/javac.log"
+  --jar "F:/MC-MTR-JS/mtr-headlight/v1.19.2/build/libs/LTYs-Transit-Expansion-Decoration-1.19.2-3.0.0.jar" \
+  --out "$JAVA_GEN" --work "F:/MC-MTR-JS/mtr-headlight/.remap-work-192"
+export JAVA_GEN JAVAC_LOG="F:/MC-MTR-JS/mtr-headlight/.remap-work-192/javac.log"
 node tools/fix-java-gen-platform.js   # Fabric API 调用点 → forge/platform
 node tools/fix-java-gen-194.js        # 与 1.19.4 共用的结构修复（RenderType/mixin cast/泛型）
 node tools/fix-java-gen-192.js        # 1.19.2 独有（见下）

@@ -1,4 +1,4 @@
-// 厦门地铁紧急停车按钮：贴墙一格薄片，右键播 ANTE 的发车铃（下一步接 YMTR 的扣车接口）。
+// 厦门地铁紧急停车按钮：贴墙一格薄片，右键对半径内的列车下 YMTR 的紧急停车调度。
 package dev.js.mtrheadlight.xiamen.esb;
 
 import net.minecraft.block.AbstractBlock;
@@ -9,7 +9,8 @@ import net.minecraft.block.ShapeContext;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.registry.Registries;
-import net.minecraft.sound.SoundCategory;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.DirectionProperty;
@@ -27,21 +28,29 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 厦门地铁紧急停车按钮（ESB）。
  *
- * <p>一格高的贴墙薄片；右键先只<b>播放发车铃</b>（ANTE 的 {@code mtrsteamloco:bell}），
- * 真正的扣车功能等 YMTR 给接口再接进来。
+ * <p>一格高的贴墙薄片。右键由<b>服务端</b>按 PSL 同一套逻辑把按钮绑到一个 MTR 站台
+ * （{@code getClosePlatformId} / {@code getPlatformByPos}），只对「途经本站台」的列车
+ * （path 里含本站台轨道）下 YMTR(MTR 3.6.7) 的 {@code TrainDispatchAction.EMERGENCY_STOP}，
+ * 并在本站台每一块紧急按钮的位置每 3 秒循环播一次本模组的报警音（{@code mtrlte:esb_bell}）；
+ * 再次右键对同一批列车下 {@code RESUME}。
+ *
+ * <p><b>绑定到同一站台的所有按钮共用一个状态</b>（状态按「维度 + 站台 id」存在
+ * {@code XiamenEsbState} 里，随存档落盘），所以按任意一块 = 按整个站台的控制盘，
+ * 再按任意一块就放行该站台扣住的车；同站别的站台不受影响。退出重进存档后报警音继续响、
+ * 再点仍然能放行。逻辑都在 {@link XiamenEsbDispatch}，客户端只负责不让手臂摆动。
  */
 public class XiamenEmergencyButton extends HorizontalFacingBlock {
 
     public static final DirectionProperty FACING = HorizontalFacingBlock.FACING;
 
     /**
-     * 发车铃：{@code mtrlte:esb_bell}。
+     * 报警音：{@code mtrlte:esb_bell}（3 秒循环的两种音高交替警报）。
      *
      * <h2>为什么自带音频</h2>
-     * <p>以前播的是 ANTE（{@code mtrsteamloco:bell}）的音效 —— 没装 ANTE 就完全没声。
-     * 现在把那段 bell.ogg（取自 ANTE 的 {@code assets/mtrsteamloco/sounds/bell.ogg}，
-     * ANTE 为 MIT 许可）复制成我们自己的 {@code assets/mtrlte/sounds/esb_bell.ogg}，
-     * 在 {@code Registries.SOUND_EVENT} 里注册成本模组的条目，按钮永远播这一份。
+     * <p>以前播的是 ANTE（{@code mtrsteamloco:bell}）的发车铃 —— 没装 ANTE 就完全没声，而且发车铃
+     * 不是紧急停车的警报声。现在这份 {@code assets/mtrlte/sounds/esb_bell.ogg} 是本模组自己合成的
+     * 警报音（960 Hz / 720 Hz 交替，每段 0.25 秒，3 秒一圈），在 {@code Registries.SOUND_EVENT} 里
+     * 注册成本模组的条目，按钮状态期间循环播这一份。音效 id 保持不变，老引用不会断。
      *
      * <p>三处必须同时对上：音频文件 {@code assets/mtrlte/sounds/esb_bell.ogg}、
      * {@code assets/mtrlte/sounds.json} 里的 {@code esb_bell}、这里的注册。
@@ -99,12 +108,22 @@ public class XiamenEmergencyButton extends HorizontalFacingBlock {
             return ActionResult.PASS;
         }
         if (world.isClient) {
-            // 铃在客户端放：按键立刻响，不用等服务端往返。
-            // 音频是我们自己打进 jar 的那一份（assets/mtrlte/sounds/esb_bell.ogg，
-            // 取自 ANTE 的发车铃），所以装不装 ANTE 都有声。
-            world.playSound(player, pos, bell(), SoundCategory.BLOCKS, 1.4F, 1.0F);
+            // 客户端只负责「不摆臂」：声音和扣车都由服务端做，保证附近所有玩家都听得到。
+            return ActionResult.SUCCESS;
+        }
+        if (world instanceof ServerWorld serverWorld && player instanceof ServerPlayerEntity serverPlayer) {
+            XiamenEsbDispatch.toggle(serverPlayer, serverWorld, pos);
         }
         return ActionResult.SUCCESS;
+    }
+
+    @Override
+    public void onBreak(final World world, final BlockPos pos, final BlockState state, final PlayerEntity player) {
+        if (!world.isClient && world instanceof ServerWorld serverWorld) {
+            XiamenEsbDispatch.onBlockRemoved(serverWorld, pos,
+                    player instanceof ServerPlayerEntity serverPlayer ? serverPlayer : null);
+        }
+        super.onBreak(world, pos, state, player);
     }
 
     /** 我们自己的发车铃 {@code mtrlte:esb_bell}（未注册时退回原版音效，绝不静音）。 */

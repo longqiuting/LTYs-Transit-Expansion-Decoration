@@ -64,7 +64,7 @@ import net.minecraft.world.World;
  * 不可能「每个字都反着写」。牌面朝东南时 {@code right = (0.7071, 0, -0.7071)}（东北），
  * 正是站在东南面朝西北的玩家的右手边 —— 和挂墙版用的是同一个推导，只是法线不同。
  *
- * <p><b>这里不接 {@code /mtr_lte dep} 的方向开关</b>（{@link DepOnWallOrient}）：那个开关是绕着
+ * <p>屏幕按真实法线建基，不再接旧的 {@code /mtr_lte dep} 方向开关：
  * 「原点在屏幕正中、+X = 玩家右手」这套基做的，而它默认的 {@code mirror} 是给挂墙版那套
  * 「法线取反 + 再镜像」的写法配平的（见 {@link DepOnWallRenderer#screenBasis()}）。
  * 这一版直接按真实法线建基，再套一个镜像反而会真的镜像。实机若发现读数是反的，

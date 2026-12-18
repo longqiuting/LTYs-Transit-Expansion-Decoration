@@ -12,9 +12,11 @@ import mtr.screen.PIDSConfigScreen;
 import mtr.screen.WidgetBetterCheckbox;
 import mtr.screen.WidgetBetterTextField;
 import mtr.screen.WidgetBetterTextField.TextFieldFilter;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -25,7 +27,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 public final class PidsXiamenConfigScreen extends ScreenMapper {
    private static final ResourceLocation OPTIONS_BACKGROUND = new ResourceLocation("textures/gui/options_background.png");
    private static final int ROW_H = 20;
-   private static final int MAX_COLUMN = 360;
+   private static final int MAX_COLUMN = 260;
    private static final int FOOTER_H = 34;
    private final BlockPos dataPos;
    private final BlockPos partnerPos;
@@ -34,15 +36,12 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
    private int displayPage;
    private int initialPage;
    private long[] adCategories = new long[0];
-   /** 单独挑的那张广告（空 = 没挑，按分类播）。 */
    private String adImage = "";
-   /** 这块屏实际会播几张广告（单张 = 1；按分类 = 勾选分类拼接后的条数）。 */
    private int adCount;
    private WidgetBetterCheckbox selectAll;
    private WidgetBetterCheckbox lineStripBox;
    private Button filterButton;
    private Button adsButton;
-   /** 「单张广告…」：广告分类入口下面一行，打开 {@link PidsXiamenAdImageScreen}。 */
    private Button adImageButton;
    private WidgetBetterTextField pageInput;
    private boolean hasStation;
@@ -73,10 +72,10 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
             BlockEntity live = client.level.getBlockEntity(this.dataPos);
             if (live instanceof PidsXiamenBlockEntity) {
                PidsXiamenBlockEntity pids = (PidsXiamenBlockEntity)live;
-               Set<Long> liveLted = pids.getPlatformIds();
-               if (liveLted != null) {
-                  this.platformIds.addAll(liveLted);
-                  this.initialPlatforms.addAll(liveLted);
+               Set<Long> liveIds = pids.getPlatformIds();
+               if (liveIds != null) {
+                  this.platformIds.addAll(liveIds);
+                  this.initialPlatforms.addAll(liveIds);
                }
 
                this.displayPage = Math.max(0, pids.getDisplayPage());
@@ -127,9 +126,9 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
       }
 
       this.refreshAds();
-      this.colW = Math.min(360, this.width - 48);
+      this.colW = Math.min(260, this.width - 48);
       this.colX = this.width / 2 - this.colW / 2;
-      int y = 66;
+      int y = 46;
       this.stripY = -1;
       if (this.isLcdBlock()) {
          this.stripY = y;
@@ -172,35 +171,56 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
       this.adsButton = Button.builder(this.adsLabel(), (b) -> this.openAds()).bounds(this.colX, y, this.colW, 20).build();
       this.addDrawableChild(this.adsButton);
       y += 30;
-      // 5) 单张广告：和上面一行互斥 —— 挑了单张只播它（不轮播），选「不指定」就回到分类。
       this.adImageButton = Button.builder(this.adImageLabel(), (b) -> this.openAdImage()).bounds(this.colX, y, this.colW, 20).build();
       this.addDrawableChild(this.adImageButton);
       y += 30;
+      boolean adsLocked = false;
+
+      try {
+         Minecraft client = Minecraft.getInstance();
+         if (client != null && client.level != null) {
+            BlockEntity var6 = client.level.getBlockEntity(this.dataPos);
+            if (var6 instanceof PidsXiamenBlockEntity) {
+               PidsXiamenBlockEntity pids = (PidsXiamenBlockEntity)var6;
+               adsLocked = PidsXiamenSettings.isAdOverridden(pids.hasOwnAdSelection());
+            }
+         }
+      } catch (Throwable var9) {
+         adsLocked = false;
+      }
+
+      if (adsLocked) {
+         Component tip = Component.translatable("screen.mtrlte.locked.tooltip").withStyle(ChatFormatting.RED);
+
+         for(Button button : new Button[]{this.adsButton, this.adImageButton}) {
+            button.active = false;
+            button.setTooltip(Tooltip.create(tip));
+         }
+      }
+
       int fy = this.height - 34;
-      this.addDrawableChild(Button.builder(tr("gui.done"), (b) -> this.onClose()).bounds(this.colX, fy, this.colW, 20).build());
+      this.addDrawableChild(Button.builder(tr("btn.cancel"), (b) -> this.cancelAndClose()).bounds(this.colX, fy, this.colW, 20).build());
    }
 
    private MutableComponent adsLabel() {
       return tr("gui.mtrlte.pids_xiamen.pick_ads_count", this.adCategories.length, this.adCount);
    }
 
-   /** 单张广告按钮的文字：「单张广告…」+ 当前挑的那张（没挑就只留入口文字）。 */
    private MutableComponent adImageLabel() {
       MutableComponent base = tr("btn.pids_ad_image");
       if (this.adImage != null && !this.adImage.isEmpty()) {
          PidsXiamenAds.Ad ad = PidsXiamenAds.adWithImage(this.adImage);
-         Component name = ad != null && ad.text() != null && !ad.text().getString().isBlank() ? ad.text() : Component.literal(this.adImage);
-         base.append(Component.literal(" \u00b7 ")).append(name);
+         Component name = (Component)(ad != null && ad.text() != null && !ad.text().getString().isBlank() ? ad.text() : Component.literal(this.adImage));
+         return base.append(Component.literal(" \u00b7 ")).append(name);
+      } else {
+         return base;
       }
-
-      return base;
    }
 
    private void readAds(PidsXiamenBlockEntity pids) {
       try {
          this.adCategories = pids.getAdCategories();
          this.adImage = pids.getAdImage();
-         // 单张 = 1 张；按分类 = 拼接后的条数（图不在资源包里时会退回分类，getAds 已经处理好）。
          this.adCount = pids.getAds().size();
       } catch (Throwable var3) {
          this.adCategories = new long[0];
@@ -252,17 +272,11 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
       }
    }
 
-   /**
-    * 打开「选择单张广告」（{@link PidsXiamenAdImageScreen}）。
-    *
-    * <p>那一页挑一张就发 C2S 并关回来；这里回读一次，让按钮文字上的「当前那张」跟上。
-    */
    private void openAdImage() {
       if (this.minecraft != null) {
          this.refreshAds();
          this.minecraft.setScreen(new PidsXiamenAdImageScreen(this, this.dataPos));
       }
-
    }
 
    private static String readMessage(PidsXiamenBlockEntity pids, int index) {
@@ -340,9 +354,8 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
    }
 
    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-      context.blit(OPTIONS_BACKGROUND, 0, 0, 0.0F, 0.0F, this.width, this.height, 32, 32);
-      context.fillGradient(0, 0, this.width, this.height, -1072689136, -804253680);
-      context.drawString(this.font, tr("gui.mtrlte.pids_xiamen.platforms", this.platformIds.size()), this.colX, this.platformY - 12, 11579568);
+      context.fillGradient(0, 0, this.width, this.height, -1072689136, -1072689136);
+      context.drawString(this.font, tr("gui.mtrlte.pids_xiamen.platforms", this.platformIds.size()), this.colX, this.platformY - 12, -5592406);
       if (!this.hasStation) {
          context.drawString(this.font, tr("gui.mtrlte.pids_xiamen.no_station"), this.colX, this.noStationY, 16752029);
       }
@@ -350,8 +363,6 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
       context.drawString(this.font, tr("gui.mtrlte.pids_xiamen.display_page"), this.colX, this.pageY + 6, 16777215);
       super.render(context, mouseX, mouseY, delta);
       context.drawCenteredString(this.font, this.title, this.width / 2, 24, 16777215);
-      context.drawCenteredString(this.font, tr("gui.mtrlte.pids_xiamen.hint"), this.width / 2, 40, 9474192);
-      context.drawCenteredString(this.font, tr("hint.author"), this.width / 2, this.height - 14, 11579568);
    }
 
    public boolean isPauseScreen() {
@@ -365,6 +376,13 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
          this.sendToServer();
       }
 
+      if (this.minecraft != null) {
+         this.minecraft.setScreen((Screen)null);
+      }
+
+   }
+
+   private void cancelAndClose() {
       if (this.minecraft != null) {
          this.minecraft.setScreen((Screen)null);
       }

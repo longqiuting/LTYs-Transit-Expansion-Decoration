@@ -73,7 +73,7 @@ public class DepOnWallRenderer extends BlockEntityRendererMapper<DepOnWallBlockE
 
                   try {
                      matrices.translate(0.0F, 0.0F, -1.5F);
-                     DepOnWallOrient.mode().apply(matrices);
+                     applyOrient(matrices);
                      drawDigits(matrices, vertexConsumers, display);
                   } finally {
                      matrices.popPose();
@@ -85,6 +85,10 @@ public class DepOnWallRenderer extends BlockEntityRendererMapper<DepOnWallBlockE
 
          }
       }
+   }
+
+   static void applyOrient(PoseStack matrices) {
+      matrices.scale(-1.0F, 1.0F, 1.0F);
    }
 
    private static void drawModel(PoseStack matrices, MultiBufferSource vertexConsumers, Direction facing, int light, int overlay) {

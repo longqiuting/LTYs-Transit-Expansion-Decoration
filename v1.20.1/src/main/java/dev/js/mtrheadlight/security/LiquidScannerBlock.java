@@ -385,6 +385,19 @@ public final class LiquidScannerBlock extends HorizontalFacingBlock implements B
                 .anyMatch(effect -> effect.getCategory() == StatusEffectCategory.HARMFUL);
     }
 
+    /** 仪表板「通用设备」里的全局没收名单（空 = 沿用每台机器自己的逻辑）。 */
+    private static java.util.Set<String> globalLiquids(final World world) {
+        try {
+            final net.minecraft.server.MinecraftServer server = world.getServer();
+            if (server != null) {
+                return dev.js.mtrheadlight.dashboard.DashboardState.get(server).get().liquidConfiscate();
+            }
+        } catch (final Throwable ignored) {
+            // 拿不到全局配置就退回单台机器的逻辑。
+        }
+        return java.util.Collections.emptySet();
+    }
+
     /**
      * 亮灯：写 {@link #RESULT} + 排一次熄灯 tick。
      *
@@ -434,12 +447,20 @@ public final class LiquidScannerBlock extends HorizontalFacingBlock implements B
             return ActionResult.SUCCESS;
         }
 
-        // ② 检测：配过名单就只看名单，没配过退回「有负面效果就没收」。
+        // ② 检测：仪表板全局没收名单非空 → 只看全局名单；否则保持原逻辑
+        //（配过名单就只看名单，没配过退回「有负面效果就没收」）。
         final LiquidScannerBlockEntity entity =
                 world.getBlockEntity(pos) instanceof LiquidScannerBlockEntity be ? be : null;
-        final boolean confiscate = entity == null
-                ? isHarmful(held) || isConfiscatedByDefault(held)
-                : entity.shouldConfiscate(held);
+        boolean confiscate;
+        final java.util.Set<String> globalLiquids = globalLiquids(world);
+        if (!globalLiquids.isEmpty()) {
+            final Identifier liquid = liquidId(held);
+            confiscate = liquid != null && globalLiquids.contains(liquid.toString());
+        } else {
+            confiscate = entity == null
+                    ? isHarmful(held) || isConfiscatedByDefault(held)
+                    : entity.shouldConfiscate(held);
+        }
 
         if (confiscate) {
             // 没收：手里那一瓶减 1，罐子一起收走（与素材一致）。

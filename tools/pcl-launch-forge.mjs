@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 
 const DIR = process.argv[2];
 const XMX = process.argv[3] || '4G';
-const HOME = 'C:/Users/AD/Desktop/PCL/.minecraft';
+const HOME = 'E:/PCL/.minecraft';
 const VDIR = path.join(HOME, 'versions', DIR);
 const json = JSON.parse(fs.readFileSync(path.join(VDIR, `${DIR}.json`), 'utf8'));
 

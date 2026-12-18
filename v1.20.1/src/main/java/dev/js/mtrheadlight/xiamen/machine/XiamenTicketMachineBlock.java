@@ -3,7 +3,10 @@ package dev.js.mtrheadlight.xiamen.machine;
 
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockEntityProvider;
+import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -59,14 +62,14 @@ import net.minecraft.world.World;
  *   <li>客户端没装方速但方块是 {@code ui=fangsu} 时，给出「用刷子切到原版」的提示，而不是点了没反应。</li>
  * </ul>
  */
-public class XiamenTicketMachineBlock extends XiamenMachineBlock {
+public class XiamenTicketMachineBlock extends XiamenMachineBlock implements BlockEntityProvider {
 
     /** 这台机器用哪套界面 / 是不是关机。 */
     public static final EnumProperty<TicketUi> UI = EnumProperty.of("ui", TicketUi.class);
 
-    /** 售票机的外形包围盒：下段整格（主体 + 正面斜台），上段比下段薄（正面缩到 z≈14.3）。 */
+    /** 售票机的外形包围盒：下段整格（主体 + 正面斜台），上段整格（新素材上段到 z=16）。 */
     private static final double[] LOWER_BOX = {0.0D, 16.0D, 0.0D, 16.0D};
-    private static final double[] UPPER_BOX = {0.0D, 16.0D, 0.0D, 14.31D};
+    private static final double[] UPPER_BOX = {0.0D, 16.0D, 0.0D, 16.0D};
 
     /** 售票界面 / 电源状态（刷子循环：方速 → 原版 → 节能关机 → 方速）。 */
     public enum TicketUi implements StringIdentifiable {
@@ -140,6 +143,37 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
         return "screen.mtrlte.ticket_machine";
     }
 
+    /** 这台带不带新素材的双行屏幕（走 BER 绘制）；港铁那台仍用原版烘焙模型。 */
+    public boolean hasLedScreen() {
+        return true;
+    }
+
+    /** 默认屏幕文案（港铁覆写成自己的两句默认）。 */
+    public String defaultScreenText() {
+        return dev.js.mtrheadlight.machine.MachineConfig.DEFAULT_SIGN;
+    }
+
+    /** 默认文字颜色：厦门黄字，港铁覆写成白字。 */
+    public int defaultTextColor() {
+        return dev.js.mtrheadlight.machine.MachineConfig.DEFAULT_TEXT_COLOR;
+    }
+
+    /** 默认显示类型：厦门固定，港铁华丽。 */
+    public int defaultDisplayMode() {
+        return dev.js.mtrheadlight.machine.MachineConfig.DISPLAY_FIXED;
+    }
+
+    /** 带屏的厦门售票机全部几何由 BER 画，方块本身不烘焙模型。 */
+    @Override
+    public BlockRenderType getRenderType(final BlockState state) {
+        return this.hasLedScreen() ? BlockRenderType.INVISIBLE : super.getRenderType(state);
+    }
+
+    @Override
+    public BlockEntity createBlockEntity(final BlockPos pos, final BlockState state) {
+        return new XiamenTicketMachineBlockEntity(pos, state);
+    }
+
     @Override
     protected void appendProperties(final StateManager.Builder<Block, BlockState> builder) {
         super.appendProperties(builder);
@@ -165,7 +199,12 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
 
     /** 这台机器当前的界面档（渲染 / 面板都读它）。 */
     public TicketUi uiOf(final BlockState state) {
-        return state.contains(UI) ? state.get(UI) : TicketUi.VANILLA;
+        final TicketUi ui = state.contains(UI) ? state.get(UI) : TicketUi.VANILLA;
+        // 没装方速时，就算存档里旧机器记的是 fangsu，也直接按原版界面处理（不要求玩家手动切）
+        if (ui == TicketUi.FANGSU && !FangsuTicketUi.loaded()) {
+            return TicketUi.VANILLA;
+        }
+        return ui;
     }
 
     @Override
@@ -182,6 +221,9 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
                 return ActionResult.SUCCESS;
             }
             if (player instanceof final net.minecraft.server.network.ServerPlayerEntity serverPlayer) {
+                // 旧存档里这台机器还没有方块实体（以前售票机没有 BE）：打开面板前补建，
+                // 否则屏幕文字 / 对齐没地方存，保存时只能改模式。
+                ensureTicketEntities(world, base);
                 dev.js.mtrheadlight.machine.MachineConfigNet.open(serverPlayer, pos);
             }
             return ActionResult.SUCCESS;
@@ -196,7 +238,8 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
         }
 
         // ③ 方速界面：纯客户端，服务端什么都不做。
-        if (state.get(UI) == TicketUi.FANGSU) {
+        // 没装方速时直接走原版界面（uiOf 已把 fangsu 映射成 vanilla）。
+        if (state.get(UI) == TicketUi.FANGSU && FangsuTicketUi.loaded()) {
             if (world.isClient) {
                 if (FangsuTicketUi.open(Text.translatable(screenTitleKey()), base)) {
                     return ActionResult.SUCCESS;
@@ -234,6 +277,25 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock {
             final BlockState s = world.getBlockState(p);
             if (s.getBlock() instanceof XiamenTicketMachineBlock) {
                 world.setBlockState(p, s.with(UI, ui), Block.NOTIFY_ALL);
+            }
+        }
+    }
+
+    /** 旧存档的机器没有 BE：两格各补建一个（港铁那台 createBlockEntity 返回 null，跳过）。 */
+    private static void ensureTicketEntities(final World world, final BlockPos lower) {
+        if (world == null || world.isClient) {
+            return;
+        }
+        for (final BlockPos p : new BlockPos[]{lower, lower.up()}) {
+            final BlockState s = world.getBlockState(p);
+            if (!(s.getBlock() instanceof final XiamenTicketMachineBlock block)
+                    || world.getChunk(p).getBlockEntity(p) != null) {
+                continue;
+            }
+            final BlockEntity be = block.createBlockEntity(p, s);
+            if (be != null) {
+                world.addBlockEntity(be);
+                world.updateListeners(p, s, s, 3);
             }
         }
     }

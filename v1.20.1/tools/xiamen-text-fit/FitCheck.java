@@ -18,7 +18,7 @@
  *
  * 用法：
  *   ./tools/xiamen-text-fit/check.sh              # 跑在 v1.20.1 上，输出到 temp/
- *   ./tools/xiamen-text-fit/check.sh D:/MC-MTR-JS/mtr-headlight/v1.20.1
+ *   ./tools/xiamen-text-fit/check.sh F:/MC-MTR-JS/mtr-headlight/v1.20.1
  */
 package dev.js.mtrheadlight.xiamen.pids;
 

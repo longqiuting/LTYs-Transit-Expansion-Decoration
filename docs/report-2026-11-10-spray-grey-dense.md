@@ -106,6 +106,6 @@ MTR 常见编组是 4–8 节，抽签在 120 km/h 已经是 1.0 —— 也就�
 
 构建期间**项目目录 `v1.20.1/build` 被外部进程反复删除**（连续三次出现半成品 jar：
 615 KB / 123 个 class，缺 `MtrHeadlightClient` 等类）。所以最终构建在源代码的隔离副本
-`D:/MC-MTR-JS/temp/iso-lte/` 里完成（`libs/` 只复制了 4 个需要的 jar），
+`F:/MC-MTR-JS/temp/iso-lte/` 里完成（`libs/` 只复制了 4 个需要的 jar），
 并用上面的 jar 结构自检确认不是半成品。**如果之后有人在原目录构建出 615 KB 左右的 jar，
 那是这个并发清理造成的半成品，别发布**——完整 jar 应为 ~914 KB / 220 个 class。

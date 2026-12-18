@@ -34,8 +34,12 @@ public final class RegionalMachines {
     /** 港铁新售票机（两格高）。 */
     public static final Identifier MTR_TICKET_ID = new Identifier(NAMESPACE, "ticket_machine_mtr");
 
+    /** 港铁新售票机的方块实体类型（存屏幕文字 / 对齐）。 */
+    public static final Identifier MTR_TICKET_ENTITY_ID = new Identifier(NAMESPACE, "ticket_machine_mtr");
+
     private static MtrTicketMachineBlock ticket;
     private static Item ticketItem;
+    private static net.minecraft.block.entity.BlockEntityType<MtrTicketMachineBlockEntity> ticketEntityType;
     private static boolean registered;
 
     private RegionalMachines() {
@@ -43,6 +47,10 @@ public final class RegionalMachines {
 
     public static MtrTicketMachineBlock ticket() {
         return ticket;
+    }
+
+    public static net.minecraft.block.entity.BlockEntityType<MtrTicketMachineBlockEntity> ticketEntityType() {
+        return ticketEntityType;
     }
 
     /** 方块 + 物品 + 创造页签条目。 */
@@ -56,6 +64,10 @@ public final class RegionalMachines {
                 new MtrTicketMachineBlock(settings()));
         ticketItem = Registry.register(Registries.ITEM, MTR_TICKET_ID,
                 new BlockItem(ticket, new Item.Settings()));
+
+        ticketEntityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, MTR_TICKET_ENTITY_ID,
+                net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder
+                        .create(MtrTicketMachineBlockEntity::new, ticket).build());
 
         try {
             ItemGroupEvents.modifyEntriesEvent(

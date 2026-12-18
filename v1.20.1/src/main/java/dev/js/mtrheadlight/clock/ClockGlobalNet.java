@@ -155,7 +155,8 @@ public final class ClockGlobalNet {
         if (server == null || player == null || cfg == null) {
             return;
         }
-        if (!player.hasPermissionLevel(MIN_PERMISSION)) {
+        if (!player.hasPermissionLevel(MIN_PERMISSION)
+                && !dev.js.mtrheadlight.dashboard.DashboardRules.canEdit(server, player)) {
             player.sendMessage(Text.translatable("screen.mtrlte.clock.global.denied"), false);
             LteLog.LOGGER.info("[lte] clock global save refused for {}", player.getEntityName());
             return;

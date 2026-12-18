@@ -18,7 +18,7 @@ ROOT="$(cd "$HERE/.." && pwd -W 2>/dev/null)" || ROOT=""
 
 JDK21="${JDK21:-C:/Program Files/Java/jdk-21.0.10}"
 JDK17="${JDK17:-C:/Program Files/Java/jdk-17}"
-GRADLE="${GRADLE:-D:/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle}"
+GRADLE="${GRADLE:-F:/MC-MTR-JS/temp/gradle/gradle-8.14/bin/gradle}"
 
 cd "$ROOT"
 

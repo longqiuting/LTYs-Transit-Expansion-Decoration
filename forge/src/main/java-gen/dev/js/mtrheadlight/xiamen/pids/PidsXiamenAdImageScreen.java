@@ -1,10 +1,8 @@
-// 单张广告选择页（Forge / mojmap 版）：一块屏只播这一张（不轮播），选完立刻回到刷子界面。
 package dev.js.mtrheadlight.xiamen.pids;
 
+import dev.js.mtrheadlight.LteLog;
 import java.util.ArrayList;
 import java.util.List;
-
-import dev.js.mtrheadlight.LteLog;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -15,48 +13,27 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-/**
- * 「选择单张广告」—— 从 {@link PidsXiamenConfigScreen} 的「单张广告…」进来。
- *
- * <h2>和「选择广告」（分类页）的区别</h2>
- * <p>{@link PidsXiamenAdsScreen} 勾的是<b>一组分类</b>，屏上按分类拼接后轮播；
- * 这一页挑的是<b>一张图</b>，只播它、不轮播。两者互斥：挑了单张就把分类清空
- * （见 {@code PidsXiamenBlockEntity#setAdImage(String)}），选「不指定（按分类）」就回到分类那一套。
- *
- * <h2>数据怎么回去</h2>
- * <ol>
- *   <li>先改客户端这份方块实体（屏上立刻变）；</li>
- *   <li>再发 {@link PidsXiamenNet#sendAdImage}（C2S，服务端 {@code setAdImage} +
- *       {@code setChanged} + {@code syncData()}）；</li>
- *   <li>关掉本页回父界面（{@code init()} 会重读，按钮上的文字跟着更新）。</li>
- * </ol>
- */
 public final class PidsXiamenAdImageScreen extends Screen {
-
    private static final ResourceLocation OPTIONS_BACKGROUND = new ResourceLocation("textures/gui/options_background.png");
-
-   /** 标题（y=10）+ 当前选择（y=24）之下再起列表。 */
-   private static final int LIST_TOP = 40;
-   private static final int ROW_H = 20;
-   private static final int PITCH = 24;
    private static final int SIDE = 20;
-   private static final int PAGER_W = 56;
+   private static final int LIST_TOP = 44;
+   private static final int ROW_H = 20;
+   private static final int PITCH = 22;
+   private static final int LIST_MAX_H = 114;
+   private static final int LIST_PAD = 2;
    private static final int DONE_W = 144;
-
-   /** 一行 = 一张可选的广告；{@code image} 空串 = 「不指定（按分类）」。 */
-   private static record Row(String image, Component label) {
-   }
-
    private final Screen parent;
    private final BlockPos dataPos;
-   private final List<Row> rows = new ArrayList();
-
-   /** 打开时方块实体里的那张单张广告（空串 = 没挑）；只用来在行首画 ▸。 */
+   private final List<PidsXiamenAdImageScreen.Row> rows = new ArrayList();
    private String current = "";
-
-   private int page;
-   private int rowsPerPage = 1;
-   private int listW;
+   private int winX;
+   private int winY;
+   private int winW;
+   private int winH = 114;
+   private int maxScroll;
+   private int scroll;
+   private boolean draggingScroll;
+   private int scrollGrab = -1;
 
    public PidsXiamenAdImageScreen(Screen parent, BlockPos dataPos) {
       super(tr("screen.mtrlte.pids_ad_image"));
@@ -70,25 +47,24 @@ public final class PidsXiamenAdImageScreen extends Screen {
       return Component.translatable(key, args);
    }
 
-   // ------------------------------------------------------------------ 读
-
-   /** 这块屏当前挑的是哪张（读不到就当没挑）。 */
    private void readCurrent() {
       try {
          Minecraft client = Minecraft.getInstance();
-         if (client != null && client.level != null) {
-            BlockEntity entity = client.level.getBlockEntity(this.dataPos);
-            if (entity instanceof PidsXiamenBlockEntity) {
-               this.current = ((PidsXiamenBlockEntity)entity).getAdImage();
-            }
+         if (client == null || client.level == null) {
+            return;
          }
-      } catch (Throwable t) {
-         LteLog.LOGGER.debug("[lte] xiamen pids: could not read the advertisement image", t);
+
+         BlockEntity var3 = client.level.getBlockEntity(this.dataPos);
+         if (var3 instanceof PidsXiamenBlockEntity) {
+            PidsXiamenBlockEntity pids = (PidsXiamenBlockEntity)var3;
+            this.current = pids.getAdImage();
+         }
+      } catch (Throwable var4) {
+         LteLog.LOGGER.debug("[lte] xiamen pids: could not read the advertisement image", var4);
       }
 
    }
 
-   /** 第一行 = 清除；后面每张广告一行（{@code allAds()} 已按图片去重）。 */
    private void buildRows() {
       this.rows.clear();
       this.rows.add(new PidsXiamenAdImageScreen.Row("", tr("btn.pids_ad_image.clear")));
@@ -97,70 +73,42 @@ public final class PidsXiamenAdImageScreen extends Screen {
          for(PidsXiamenAds.Ad ad : PidsXiamenAds.allAds()) {
             if (ad != null && ad.image() != null) {
                String image = ad.image().toString();
-               Component label = ad.text() != null && !ad.text().getString().isBlank() ? ad.text() : Component.literal(image);
-               this.rows.add(new PidsXiamenAdImageScreen.Row(image, (Component)label));
+               Component label = (Component)(ad.text() != null && !ad.text().getString().isBlank() ? ad.text() : Component.literal(image));
+               this.rows.add(new PidsXiamenAdImageScreen.Row(image, label));
             }
          }
-      } catch (Throwable t) {
-         LteLog.LOGGER.warn("[lte] xiamen pids: could not list the advertisements", t);
+      } catch (Throwable var5) {
+         LteLog.LOGGER.warn("[lte] xiamen pids: could not list the advertisements", var5);
       }
 
    }
-
-   // ------------------------------------------------------------------ 布局
 
    protected void init() {
-      this.listW = Math.max(80, this.width - 40);
+      this.winW = Math.max(120, this.width - 40);
+      this.winX = (this.width - this.winW) / 2;
+      this.winY = 44;
+      this.winH = Math.max(60, this.height - this.winY - 48);
+      int contentH = 4 + Math.max(1, this.rows.size()) * 22;
+      this.maxScroll = Math.max(0, contentH - this.winH);
+      this.scroll = Math.max(0, Math.min(this.scroll, this.maxScroll));
       int doneY = this.height - 40;
-      int pagerY = doneY - 28;
-      int listBottom = pagerY - 12;
-      this.rowsPerPage = Math.max(1, (listBottom - 40) / 24);
-      int pages = Math.max(1, (this.rows.size() + this.rowsPerPage - 1) / this.rowsPerPage);
-      this.page = Math.max(0, Math.min(this.page, pages - 1));
-      int from = this.page * this.rowsPerPage;
-      int to = Math.min(this.rows.size(), from + this.rowsPerPage);
-      int y = 40;
-
-      for(int i = from; i < to; ++i) {
-         PidsXiamenAdImageScreen.Row row = (PidsXiamenAdImageScreen.Row)this.rows.get(i);
-         Component label = row.image().equals(this.current) ? tr("gui.mtrlte.pids_xiamen.ad_override_row_selected", row.label()) : row.label();
-         this.addRenderableWidget(Button.builder(label, (b) -> this.pick(row.image())).bounds(20, y, this.listW, 20).build());
-         y += 24;
-      }
-
-      this.addRenderableWidget(Button.builder(tr("gui.done"), (b) -> this.back()).bounds(this.width / 2 - 72, doneY, 144, 20).build());
-      if (pages > 1) {
-         Button prev = Button.builder(tr("gui.mtrlte.pids_xiamen.page_prev"), (b) -> this.turnPage(-1)).bounds(20, pagerY, 56, 20).build();
-         prev.active = this.page > 0;
-         this.addRenderableWidget(prev);
-         Button next = Button.builder(tr("gui.mtrlte.pids_xiamen.page_next"), (b) -> this.turnPage(1)).bounds(this.width - 20 - 56, pagerY, 56, 20).build();
-         next.active = this.page < pages - 1;
-         this.addRenderableWidget(next);
-      }
-
+      this.addRenderableWidget(Button.builder(tr("btn.cancel"), (b) -> this.back()).bounds(this.width / 2 - 72, doneY, 144, 20).build());
    }
 
-   private void turnPage(int delta) {
-      this.page = Math.max(0, this.page + delta);
-      this.rebuildWidgets();
-   }
-
-   // ------------------------------------------------------------------ 存
-
-   /** 选这一张（空串 = 取消）：先改客户端这份，再发给服务端，然后回父界面。 */
    private void pick(String image) {
       this.current = image == null ? "" : image;
 
       try {
          Minecraft client = Minecraft.getInstance();
          if (client != null && client.level != null) {
-            BlockEntity entity = client.level.getBlockEntity(this.dataPos);
-            if (entity instanceof PidsXiamenBlockEntity) {
-               ((PidsXiamenBlockEntity)entity).setAdImage(this.current);
+            BlockEntity var4 = client.level.getBlockEntity(this.dataPos);
+            if (var4 instanceof PidsXiamenBlockEntity) {
+               PidsXiamenBlockEntity pids = (PidsXiamenBlockEntity)var4;
+               pids.setAdImage(this.current);
             }
          }
-      } catch (Throwable t) {
-         LteLog.LOGGER.debug("[lte] xiamen pids: could not apply the advertisement image locally", t);
+      } catch (Throwable var5) {
+         LteLog.LOGGER.debug("[lte] xiamen pids: could not apply the advertisement image locally", var5);
       }
 
       PidsXiamenNet.sendAdImage(this.dataPos, this.current);
@@ -174,19 +122,144 @@ public final class PidsXiamenAdImageScreen extends Screen {
 
    }
 
-   // ------------------------------------------------------------------ 画
-
-   public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-      context.blit(OPTIONS_BACKGROUND, 0, 0, 0.0F, 0.0F, this.width, this.height, 32, 32);
-      context.fillGradient(0, 0, this.width, this.height, -1072689136, -804253680);
-      super.render(context, mouseX, mouseY, delta);
-      context.drawCenteredString(this.font, this.title, this.width / 2, 10, 16777215);
-      // 当前挑的那张（没挑就是「不指定（按分类）」）。
-      Component now = this.current.isEmpty() ? tr("btn.pids_ad_image.clear") : this.labelOf(this.current);
-      context.drawCenteredString(this.font, tr("gui.mtrlte.pids_xiamen.ad_override_row_selected", now), this.width / 2, 24, this.current.isEmpty() ? 9474192 : 11579568);
+   private boolean scrollable() {
+      return this.maxScroll > 0;
    }
 
-   /** 当前那张的可读名字（列表里找；找不到就用 id 本身）。 */
+   private int thumbH() {
+      int view = Math.max(1, this.winH - 4);
+      return Math.max(12, view * view / Math.max(1, 4 + Math.max(1, this.rows.size()) * 22));
+   }
+
+   private void applyScrollFromMouse(double my, int grab) {
+      int innerH = Math.max(1, this.winH - 4);
+      int thumb = this.thumbH();
+      int track = Math.max(1, innerH - thumb);
+      double py = grab < 0 ? my - (double)(this.winY + 2) - (double)thumb / 2.0D : my - (double)grab - (double)(this.winY + 2);
+      int v = (int)Math.round(Math.max(0.0D, Math.min((double)track, py)) * (double)this.maxScroll / (double)track);
+      this.scroll = Math.max(0, Math.min(this.maxScroll, v));
+   }
+
+   private boolean hitScrollbar(double mx, double my) {
+      if (!this.scrollable()) {
+         return false;
+      } else {
+         int trackX = this.winX + this.winW - 7;
+         return mx >= (double)(trackX - 2) && mx <= (double)(trackX + 9) && my >= (double)this.winY && my < (double)(this.winY + this.winH);
+      }
+   }
+
+   public boolean mouseClicked(double mouseX, double mouseY, int button) {
+      if (button == 0 && this.hitScrollbar(mouseX, mouseY)) {
+         int innerH = this.winH - 4;
+         int thumb = this.thumbH();
+         int thumbY = this.winY + 2 + (innerH - thumb) * this.scroll / Math.max(1, this.maxScroll);
+         this.scrollGrab = mouseY >= (double)thumbY && mouseY < (double)(thumbY + thumb) ? (int)(mouseY - (double)thumbY) : -1;
+         this.draggingScroll = true;
+         this.applyScrollFromMouse(mouseY, this.scrollGrab);
+         return true;
+      } else {
+         if (button == 0 && mouseX >= (double)this.winX && mouseX < (double)(this.winX + this.winW) && mouseY >= (double)(this.winY + 2) && mouseY < (double)(this.winY + this.winH - 2)) {
+            int rel = (int)(mouseY - (double)(this.winY + 2) + (double)this.scroll);
+            if (rel >= 0) {
+               int idx = rel / 22;
+               int rowTop = this.winY + 2 + idx * 22 - this.scroll;
+               if (idx < this.rows.size() && mouseY >= (double)rowTop && mouseY < (double)(rowTop + 20)) {
+                  this.pick(((PidsXiamenAdImageScreen.Row)this.rows.get(idx)).image());
+                  return true;
+               }
+            }
+         }
+
+         return super.mouseClicked(mouseX, mouseY, button);
+      }
+   }
+
+   public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+      if (this.draggingScroll) {
+         this.applyScrollFromMouse(mouseY, this.scrollGrab);
+         return true;
+      } else {
+         return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+      }
+   }
+
+   public boolean mouseReleased(double mouseX, double mouseY, int button) {
+      if (this.draggingScroll) {
+         this.draggingScroll = false;
+         this.scrollGrab = -1;
+         return true;
+      } else {
+         return super.mouseReleased(mouseX, mouseY, button);
+      }
+   }
+
+   public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+      if (this.scrollable() && mouseX >= (double)this.winX && mouseX < (double)(this.winX + this.winW) && mouseY >= (double)this.winY && mouseY < (double)(this.winY + this.winH)) {
+         this.scroll = Math.max(0, Math.min(this.maxScroll, this.scroll - (int)Math.signum(amount) * 22));
+         return true;
+      } else {
+         return super.mouseScrolled(mouseX, mouseY, amount);
+      }
+   }
+
+   public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
+      context.fillGradient(0, 0, this.width, this.height, -1072689136, -1072689136);
+      super.render(context, mouseX, mouseY, delta);
+      context.drawCenteredString(this.font, this.title, this.width / 2, 10, 16777215);
+      Component now = (Component)(this.current.isEmpty() ? tr("btn.pids_ad_image.clear") : this.labelOf(this.current));
+      context.drawCenteredString(this.font, tr("gui.mtrlte.pids_xiamen.ad_override_row_selected", now), this.width / 2, 24, -5592406);
+      int x = this.winX;
+      int y = this.winY;
+      int w = this.winW;
+      int h = this.winH;
+      int bottom = y + h;
+      int innerTop = y + 2;
+      int innerBottom = bottom - 2;
+      context.fill(x, y, x + w, bottom, -15461356);
+      context.renderOutline(x, y, w, h, -11184811);
+      if (innerTop < innerBottom) {
+         context.enableScissor(x + 1, innerTop, x + w - 1, innerBottom);
+         int textMax = w - (this.scrollable() ? 44 : 34);
+         boolean inWindow = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < bottom;
+
+         for(int i = 0; i < this.rows.size(); ++i) {
+            int rowTop = innerTop + i * 22 - this.scroll;
+            if (rowTop + 20 > innerTop && rowTop < innerBottom) {
+               PidsXiamenAdImageScreen.Row row = (PidsXiamenAdImageScreen.Row)this.rows.get(i);
+               boolean checked = row.image().equals(this.current);
+               boolean hovered = inWindow && mouseY >= Math.max(rowTop, innerTop) && mouseY < Math.min(rowTop + 20, innerBottom);
+               if (hovered) {
+                  context.fill(x + 1, rowTop, x + w - (this.scrollable() ? 7 : 1), rowTop + 20, 587202559);
+               }
+
+               String label = this.font.plainSubstrByWidth(row.label().getString(), textMax);
+               context.drawString(this.font, Component.literal(label), x + 4, rowTop + 6, checked ? -1 : -5592406);
+               int bx = x + w - (this.scrollable() ? 20 : 16);
+               int by = rowTop + 5;
+               context.fill(bx, by, bx + 10, by + 10, -15066598);
+               context.renderOutline(bx, by, 10, 10, -6645094);
+               if (checked) {
+                  context.fill(bx + 2, by + 2, bx + 8, by + 8, -13057458);
+                  context.renderOutline(bx + 2, by + 2, 6, 6, -2555939);
+               }
+            }
+         }
+
+         context.disableScissor();
+      }
+
+      if (this.scrollable()) {
+         int trackX = x + w - 7;
+         int trackH = Math.max(1, innerBottom - innerTop);
+         context.fill(trackX, innerTop, trackX + 6, innerTop + trackH, 1090519039);
+         int th = this.thumbH();
+         int ty = innerTop + (trackH - th) * this.scroll / Math.max(1, this.maxScroll);
+         context.fill(trackX, ty, trackX + 6, ty + th, -4210753);
+      }
+
+   }
+
    private Component labelOf(String image) {
       for(PidsXiamenAdImageScreen.Row row : this.rows) {
          if (row.image().equals(image)) {
@@ -203,5 +276,8 @@ public final class PidsXiamenAdImageScreen extends Screen {
 
    public void onClose() {
       this.back();
+   }
+
+   private static record Row(String image, Component label) {
    }
 }

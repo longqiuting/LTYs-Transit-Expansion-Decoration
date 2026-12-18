@@ -30,11 +30,19 @@ public final class MachineConfigClient {
                int source = buf.readVarInt();
                int custom = buf.readInt();
                int line = buf.readInt();
-               String text = buf.readUtf(128);
-               boolean scroll = buf.readBoolean();
+               int textColor = buf.readInt();
+               String text = buf.readUtf(256);
+               int displayMode = buf.readVarInt();
+               int fitMode = buf.readVarInt();
+               int align = buf.readVarInt();
                int caps = buf.readVarInt();
-               MachineConfig config = new MachineConfig(mode, source, custom, line, text, scroll, caps);
-               client.execute(() -> client.setScreen(new MachineConfigScreen(pos, config, routeChoices(pos))));
+               long stationId = buf.readLong();
+               int stationColor = buf.readInt();
+               long lineId = buf.readLong();
+               int kind = buf.readVarInt();
+               boolean configured = buf.readBoolean();
+               MachineConfig config = new MachineConfig(mode, source, custom, line, textColor, text, displayMode, align, fitMode, caps, stationId, stationColor, lineId);
+               client.execute(() -> client.setScreen(new MachineConfigScreen(pos, config, kind, configured)));
             });
          } catch (Throwable var1) {
             LteLog.LOGGER.warn("[lte] machine config panel unavailable on the client", var1);

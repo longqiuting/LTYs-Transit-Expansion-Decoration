@@ -165,24 +165,24 @@ public class ChargerBlock extends HorizontalDirectionalBlock implements EntityBl
 
    private static void forceBuyout(Level world, BlockPos pos, Player player, ItemStack held) {
       if (PowerBankItem.isDamagedTag(held)) {
-         player.displayClientMessage(Component.translatable("message.mtrlte.charger.damaged_not_returnable").withStyle(ChatFormatting.RED), true);
+         player.displayClientMessage(Component.translatable("message.mtrlte.charger.damaged_not_returnable").withStyle(ChatFormatting.RED), false);
       } else if (!PowerBankItem.isRented(held)) {
          player.displayClientMessage(Component.translatable("message.mtrlte.charger.returned_free", new Object[]{MtrBalance.get(world, player)}), true);
       } else if (PowerBankItem.isOverdueSettled(held)) {
-         player.displayClientMessage(Component.translatable("message.mtrlte.charger.overdue_again", new Object[]{PowerBankItem.heldHours(held, System.currentTimeMillis()), 100}).withStyle(ChatFormatting.RED), false);
+         player.displayClientMessage(Component.translatable("message.mtrlte.charger.overdue_again", new Object[]{PowerBankItem.heldHours(held, System.currentTimeMillis()), PowerBankItem.buyoutFee()}).withStyle(ChatFormatting.RED), false);
       } else {
-         int fee = 100;
+         int fee = PowerBankItem.buyoutFee();
          int before = MtrBalance.get(world, player);
-         if (before < 100) {
-            player.displayClientMessage(Component.translatable("message.mtrlte.charger.buyout_no_money", new Object[]{100, before}).withStyle(ChatFormatting.RED), false);
+         if (before < fee) {
+            player.displayClientMessage(Component.translatable("message.mtrlte.charger.buyout_no_money", new Object[]{fee, before}).withStyle(ChatFormatting.RED), false);
          } else {
-            int after = MtrBalance.add(world, player, -100);
-            if (after != before - 100) {
-               player.displayClientMessage(Component.translatable("message.mtrlte.charger.buyout_failed", new Object[]{100}).withStyle(ChatFormatting.RED), false);
+            int after = MtrBalance.add(world, player, -fee);
+            if (after != before - fee) {
+               player.displayClientMessage(Component.translatable("message.mtrlte.charger.buyout_failed", new Object[]{fee}).withStyle(ChatFormatting.RED), false);
             } else {
                PowerBankItem.markOverdueSettled(held);
                ding(world, pos);
-               player.displayClientMessage(Component.translatable("message.mtrlte.charger.bought_out", new Object[]{100, after}), false);
+               player.displayClientMessage(Component.translatable("message.mtrlte.charger.bought_out", new Object[]{fee, after}), false);
             }
          }
       }
@@ -203,14 +203,14 @@ public class ChargerBlock extends HorizontalDirectionalBlock implements EntityBl
 
             ding(world, pos);
             player.displayClientMessage(Component.translatable("message.mtrlte.charger.rented"), true);
-            player.displayClientMessage(Component.translatable("message.mtrlte.charger.rule", new Object[]{5, 30, 2, 48, 96, 24, 100}), false);
+            player.displayClientMessage(Component.translatable("message.mtrlte.charger.rule", new Object[]{5, 30, PowerBankItem.feePerPeriod(), 48, PowerBankItem.maxFee(), 24, PowerBankItem.buyoutFee()}), false);
          }
       }
    }
 
    private static void returnPowerBank(Level world, BlockPos pos, Player player, ItemStack held) {
       if (PowerBankItem.isDamagedTag(held)) {
-         player.displayClientMessage(Component.translatable("message.mtrlte.charger.damaged_not_returnable").withStyle(ChatFormatting.RED), true);
+         player.displayClientMessage(Component.translatable("message.mtrlte.charger.damaged_not_returnable").withStyle(ChatFormatting.RED), false);
       } else if (!PowerBankItem.isRented(held)) {
          held.shrink(1);
          ding(world, pos);
@@ -234,15 +234,15 @@ public class ChargerBlock extends HorizontalDirectionalBlock implements EntityBl
    private static void rejectOverdue(Level world, Player player, ItemStack held, long now) {
       long hours = PowerBankItem.heldHours(held, now);
       if (PowerBankItem.isOverdueSettled(held)) {
-         player.displayClientMessage(Component.translatable("message.mtrlte.charger.overdue_again", new Object[]{hours, 100}).withStyle(ChatFormatting.RED), false);
+         player.displayClientMessage(Component.translatable("message.mtrlte.charger.overdue_again", new Object[]{hours, PowerBankItem.buyoutFee()}).withStyle(ChatFormatting.RED), false);
       } else {
          int before = MtrBalance.get(world, player);
-         int after = MtrBalance.add(world, player, -100);
-         if (after != before - 100) {
-            player.displayClientMessage(Component.translatable("message.mtrlte.charger.overdue_failed", new Object[]{hours, 100}).withStyle(ChatFormatting.RED), false);
+         int after = MtrBalance.add(world, player, -PowerBankItem.buyoutFee());
+         if (after != before - PowerBankItem.buyoutFee()) {
+            player.displayClientMessage(Component.translatable("message.mtrlte.charger.overdue_failed", new Object[]{hours, PowerBankItem.buyoutFee()}).withStyle(ChatFormatting.RED), false);
          } else {
             PowerBankItem.markOverdueSettled(held);
-            player.displayClientMessage(Component.translatable("message.mtrlte.charger.overdue", new Object[]{hours, 100, after}).withStyle(ChatFormatting.RED), false);
+            player.displayClientMessage(Component.translatable("message.mtrlte.charger.overdue", new Object[]{hours, PowerBankItem.buyoutFee(), after}).withStyle(ChatFormatting.RED), false);
          }
       }
    }

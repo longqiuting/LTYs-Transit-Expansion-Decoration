@@ -218,6 +218,24 @@ public final class Net {
         }
     }
 
+    /**
+     * 仅在客户端接收的 S2C 频道：专用服务端也要在握手前把频道建好并登记进 NetworkRegistry，
+     * 否则 Forge 握手会报 "rejected their server side version number"。
+     */
+    private static final List<ResourceLocation> CLIENT_ONLY_CHANNELS = List.of(
+            new ResourceLocation("mtrlte", "psl_doors"),
+            new ResourceLocation("mtrlte", "psl_open"),
+            new ResourceLocation("mtrlte", "machine_config_open"),
+            new ResourceLocation("mtrlte", "mosaic_open"),
+            new ResourceLocation("mtrlte", "esb_alert"));
+
+    /** 在 mod 构造阶段调用：把仅 S2C 的频道在双端都提前创建出来。 */
+    public static void prepareServerChannels() {
+        for (ResourceLocation id : CLIENT_ONLY_CHANNELS) {
+            ensureClientMessage(id);
+        }
+    }
+
     private static SimpleChannel channel(ResourceLocation channelId) {
         return CHANNELS.computeIfAbsent(channelId, id -> NetworkRegistry.newSimpleChannel(
                 id, () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals));
