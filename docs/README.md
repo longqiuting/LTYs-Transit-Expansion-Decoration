@@ -27,4 +27,4 @@
 - GitHub 仓库：<https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration>
 - 问题反馈：<https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/issues>
 - 赞助：<https://ifdian.net/a/ltylqt2020>
-- 协议：MIT（屏蔽门部分移植自 MTR，同样 MIT）
+- 协议：MITNC-1.0（MIT + NO CLAUDE；屏蔽门部分移植自 MTR，MTR 部分仍为 MIT，见 `NOTICE.md`）

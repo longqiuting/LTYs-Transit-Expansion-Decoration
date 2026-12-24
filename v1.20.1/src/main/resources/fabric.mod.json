@@ -24,7 +24,7 @@
     "Nemo",
     "Zzztick365 (MTR PSD LCD)"
   ],
-  "license": "MIT",
+  "license": "LicenseRef-MITNC-1.0",
   "icon": "icon.png",
   "environment": "*",
   "mixins": [

@@ -107,4 +107,4 @@
 
 问题反馈：<https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/issues>
 
-项目协议：MIT（屏蔽门部分移植自 MTR，同样 MIT）。
+项目协议：MITNC-1.0（MIT + NO CLAUDE；屏蔽门部分移植自 MTR，MTR 部分仍为 MIT，见 `NOTICE.md`）。

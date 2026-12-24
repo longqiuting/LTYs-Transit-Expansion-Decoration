@@ -1,6 +1,6 @@
 # 第三方来源与许可声明（NOTICE）
 
-本项目本体以 **MIT** 发布（见仓库根 `LICENSE`）。下列文件/实现来自第三方，按各自许可使用。
+本项目本体以 **MITNC-1.0（MIT + NO CLAUDE，仅排除 Anthropic）** 发布（见仓库根 `LICENSE`）。下列文件/实现来自第三方，按各自许可使用。
 
 本文档由脚本核对生成：把本仓库 `assets/` 下每个 `.png` / `.ogg` 与整合包里 78 个模组的资源逐一做 **MD5 比对**（排除我们自己的 jar），再用 MTR 作为「MIT 上游」基准排除间接拷贝。
 
@@ -51,7 +51,7 @@
     落到 `assets/mtrlte/` 下的同名文件（只把 `tcwm:` 改写成 `mtrlte:`，
     blockstate 里引用的 `mtr:block/platform_arrow_1..4` 与 `mtr:block/platform_hk_2`、
     `mtr:block/transparent` 是 MTR 自带的资源，未复制）
-  - 方块类 `decor/RccPlatformBlock.java`、注册类 `decor/RccPlatforms.java` 为本仓库新写（MIT），
+  - 方块类 `decor/RccPlatformBlock.java`、注册类 `decor/RccPlatforms.java` 为本仓库新写（MITNC-1.0），
     只做「继承 MTR 的 `BlockPlatform` + 注册 + 独立创造页签 `mtrlte:rcc_platform`」
 - 这些文件属于 LGPL-3.0 衍生作品（我们做了命名空间与路径修改），其余代码仍为 MIT。
 - 许可证全文：`LICENSES/RCC-LGPL-3.0.txt`

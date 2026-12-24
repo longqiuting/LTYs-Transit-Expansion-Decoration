@@ -7,7 +7,7 @@
   "authors": [
     "厦航在拍车的无名机长 (kigurumiLTY)"
   ],
-  "license": "MIT",
+  "license": "LicenseRef-MITNC-1.0",
   "environment": "*",
   "mixins": [
     "mtrlte.mtrdecor.mixins.json"
