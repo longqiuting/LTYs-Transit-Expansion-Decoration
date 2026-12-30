@@ -94,7 +94,7 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
     private int adsY;
 
     public PidsXiamenConfigScreen(final BlockPos dataPos, final BlockPos partnerPos) {
-        super(tr("gui.mtrlte.pids_xiamen.config_title"));
+        super(tr("gui.mtrlte.pids.config_title"));
         this.dataPos = dataPos;
         this.partnerPos = partnerPos;
         readEntity();
@@ -182,7 +182,7 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
         this.colX = this.width / 2 - this.colW / 2;
 
         // 每一行：标签 12px + 控件 20px + 8px 余量 = 30。标签单独占一行，
-        // 不再「上一行的控件 + 下一行的标签」挤在同一段 y 上（用户报的「按钮与文字重叠」）。
+        // 不再「上一行的控件 + 下一行的标签」挤在同一段 y 上。
         int y = 46;
 
         // 0) 显示线路色带（PSD-LCD 挂板下沿那条 0.5px 的带子）。开关类一律排在最上面。

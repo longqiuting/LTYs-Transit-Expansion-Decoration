@@ -1,6 +1,7 @@
 // 方速端门：普通方块 + 方块实体，玩家手持 MTR 驾驶钥匙右键开 / 关（不接列车）。
 package dev.js.mtrheadlight.xiamen.fangsu;
 
+import dev.js.mtrheadlight.block.WaterResistantBlock;
 import mtr.block.IBlock;
 import mtr.mappings.BlockEntityMapper;
 import net.minecraft.block.AbstractBlock;
@@ -42,7 +43,7 @@ import net.minecraft.world.WorldAccess;
  *
  * <h2>为什么不再继承 MTR 的 {@code BlockPSDAPGDoorBase}</h2>
  * <p>上一版端门和滑动门共用 {@code FangsuPsdDoorBlock}（继承 MTR 的 PSD 门基类），好处是列车进站会自动开、
- * 发车自动关。但端门在站台上是「人工复位」的门 —— 用户要求：<b>手持驾驶钥匙右键开关，不需要和列车联动</b>。
+ * 发车自动关。但端门在站台上是「人工复位」的门 —— <b>手持驾驶钥匙右键开关，不需要和列车联动</b>。
  * 而 MTR 的自动开门是拿<b>它自己的类</b>做 {@code instanceof} 找出来的（javap 3.6.4.2）：
  * <pre>
  *   TrainServer#openDoors:  block instanceof BlockPSDAPGDoorBase → be instanceof TileEntityPSDAPGDoorBase
@@ -75,11 +76,10 @@ import net.minecraft.world.WorldAccess;
  * <table border="1">
  *   <caption>交互</caption>
  *   <tr><th>手上拿的</th><th>结果</th></tr>
- *   <tr><td>MTR 驾驶钥匙（{@code mtr:driver_key}）</td><td>开 / 关（上下两段一起，7 tick 动画）</td></tr>
- *   <tr><td>别的任何东西（含 MTR 刷子）</td><td>不响应（{@link ActionResult#PASS}，让原版继续处理放置 / 使用）</td></tr>
+ *   <tr><td>轨行区 / 站台</td><td>直接操作 / 需司机钥匙</td></tr>
  * </table>
  */
-public class FangsuPsdEndDoorBlock extends HorizontalFacingBlock implements BlockEntityProvider {
+public class FangsuPsdEndDoorBlock extends HorizontalFacingBlock implements BlockEntityProvider, WaterResistantBlock {
 
     /** 开着吗。两段（上 / 下）各存一份，改的时候一起改。 */
     public static final BooleanProperty OPEN = BooleanProperty.of("open");
@@ -156,7 +156,7 @@ public class FangsuPsdEndDoorBlock extends HorizontalFacingBlock implements Bloc
      */
     @Override
     public BlockState getPlacementState(final ItemPlacementContext ctx) {
-        if (!IBlock.isReplaceable(ctx, Direction.UP, 2)) {
+        if (!IBlock.isReplaceable(ctx, Direction.UP, BrtUpper.high(this)?3:2)) {
             return null;
         }
         return getDefaultState()
@@ -174,6 +174,7 @@ public class FangsuPsdEndDoorBlock extends HorizontalFacingBlock implements Bloc
         }
         world.setBlockState(pos.up(), state.with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER),
                 Block.NOTIFY_ALL);
+        if(BrtUpper.high(this)) BrtUpper.complete(world,pos,2);
         world.updateNeighborsAlways(pos, Blocks.AIR);
         state.updateNeighbors(world, pos, Block.NOTIFY_ALL);
     }
@@ -258,19 +259,13 @@ public class FangsuPsdEndDoorBlock extends HorizontalFacingBlock implements Bloc
         return state.contains(OPEN) && state.get(OPEN);
     }
 
-    // ------------------------------------------------------------------ 右键：驾驶钥匙
-
-    /**
-     * 手持 MTR 驾驶钥匙右键 = 开 / 关；<b>其他情况一律不响应</b>（{@link ActionResult#PASS}）。
-     *
-     * <p>两段一起写：上下各有一个方块实体，只写一半会出现「下半扇开了上半扇没开」。
-     * 状态改完 {@code setBlockState} 自己会同步给客户端，客户端渲染器再把进度平滑推过去
-     * （{@link FangsuPsdEndDoorEntity#progress}）。
-     */
     @Override
     public ActionResult onUse(final BlockState state, final World world, final BlockPos pos,
                               final PlayerEntity player, final Hand hand, final BlockHitResult hit) {
-        if (!FangsuPsdInteract.isDriverKey(player.getStackInHand(hand))) {
+        // Model boxes are authored facing south. Measure the centre from the track edge.
+        double[] box = def.closeBoxes().get(0);
+        if (!FangsuPsdInteract.mayOperate(player, player.getStackInHand(hand), pos, state.get(FACING),
+                16 - (box[2] + box[5]) / 2)) {
             return ActionResult.PASS;
         }
         if (world.isClient) {

@@ -1,4 +1,4 @@
-// 余额查询机的渲染器：按 HALF 选 bottom / top 两份原始模型，各画自己那一格。
+// 票务处理机的渲染器：按 HALF 选 bottom / top 两份原始模型，各画自己那一格。
 package dev.js.mtrheadlight.xiamen.machine;
 
 import dev.js.mtrheadlight.client.RenderDistance;
@@ -16,25 +16,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.world.World;
 
-/**
- * 余额查询机（{@code mtrlte:balance_machine_xiamen}）的方块实体渲染器。
- *
- * <h2>两格高怎么画</h2>
- * <p>一个方块 id、两格高（{@code half=lower|upper}），<b>两段各有一个方块实体</b>：
- * 下段画 {@code rawmodels/balance_machine_bottom.json}，上段画 {@code balance_machine_top.json}。
- * 两份模型的局部坐标都是「自己那一格的 0..16」（素材本来就是这么切的），所以这里只按 HALF 选模型，
- * 不需要任何 y 偏移 —— 机器跨格、屏幕斜出去都不会被格边界裁掉（这正是原版 blockstate 模型做不到的）。
- *
- * <h2>朝向</h2>
- * <p>与旧 blockstate 完全一致：{@code facing=south → y=0, west → 90, north → 180, east → 270}
- * （= {@code FACING.asRotation()}，模型原生朝 +Z）。原版的 {@code "y": n} 等价于绕方块中心
- * <b>转 -n 度</b>，所以这里是 {@code rotationDegrees(-FACING.asRotation())}。
- *
- * <h2>渲染层</h2>
- * <p>{@code RenderLayer.getEntityCutout(texture)}：贴图直绑（不进方块图集，
- * 方块模型已经是空的），alpha 裁掉；背面剔除开着，和原版模型渲染同一份 JSON 的效果一致
- * （闸机那边同理，见 {@code XiamenTicketGateRenderer} 里关于零厚度卡片的说明）。
- */
+/** Draw the two halves of the self-service terminal with the same mesh for both saved IDs. */
 public class XiamenBalanceMachineRenderer implements BlockEntityRenderer<XiamenBalanceMachineBlockEntity> {
 
     @Override
@@ -52,7 +34,7 @@ public class XiamenBalanceMachineRenderer implements BlockEntityRenderer<XiamenB
         return RenderDistance.inRange(entity, cameraPos);
     }
 
-    private static final String MODEL_BASE = "balance_machine_";
+    private static final String MODEL_BASE = "brt_processor_";
 
     public XiamenBalanceMachineRenderer(final BlockEntityRendererFactory.Context context) {
     }

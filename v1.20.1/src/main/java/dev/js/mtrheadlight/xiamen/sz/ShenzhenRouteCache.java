@@ -22,6 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.decor.DecorConfig;
 import dev.js.mtrheadlight.xiamen.ShenzhenDirectionArrow;
 import dev.js.mtrheadlight.xiamen.ShenzhenDirectionPanel;
 import dev.js.mtrheadlight.xiamen.ShenzhenRouteMap;
@@ -43,7 +44,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.profiler.Profiler;
 
 /**
- * 深圳专用线路图 / 面板纹理缓存。<b>一张图 = 一个 Identifier</b>。
+ * 厦门、深圳线路图 / 面板纹理缓存。<b>一张图 = 一个 Identifier</b>。
  *
  * <h2>缓存键的构成</h2>
  * <pre>
@@ -104,6 +105,7 @@ public final class ShenzhenRouteCache {
 
     /** 一张注册进 TextureManager 的贴图。 */
     private static final class Entry {
+        final long created = System.currentTimeMillis();
         final Identifier id;
         final NativeImageBackedTexture texture;
 
@@ -113,9 +115,7 @@ public final class ShenzhenRouteCache {
         }
     }
 
-    // ------------------------------------------------------------------
     // 对外入口：两个渲染器各调一个，品牌 / 部件由调用点写死，不做运行期判断。
-    // ------------------------------------------------------------------
 
     /**
      * 吊板（全高）上那块「本站 / 上一站 / 下一站」面板。
@@ -169,6 +169,34 @@ public final class ShenzhenRouteCache {
                 });
     }
 
+    // A missing data snapshot must leave the actual metal exposed while the route loads.
+    public static Identifier headerRoute(boolean shenzhen,long platformId,int direction,float aspect) {
+        return panelRoute(shenzhen,platformId,direction,aspect,true);
+    }
+
+    /** Keep both brands out of the shared MTR async texture key. Fall back while data syncs. */
+    public static Identifier panelRoute(boolean shenzhen, long platformId, int direction,
+                                        float aspectRatio, boolean transparent) {
+        Identifier id = shenzhen ? routeMap(platformId, direction, aspectRatio, transparent)
+                : get(BRAND_XIAMEN, KIND_GLASS, platformId, direction, aspectRatio, transparent,
+                (data, dir, aspect, clear) -> {
+                    XiamenStripPainter.Model model = new XiamenStripPainter.Model();
+                    model.names = data.names;
+                    model.namesEn = data.namesEn;
+                    model.currentIndex = data.currentIndex;
+                    model.lineRgb = data.lineRgb;
+                    model.lineNumber = data.lineNumber;
+                    model.interchanges = data.interchanges;
+                    model.direction = dir;
+                    model.namesBelow = DecorConfig.get().routeStripNamesBelow;
+                    model.transparent = clear;
+                    model.aspectRatio = aspect;
+                    return XiamenStripPainter.paint(model);
+                });
+        return id != null || transparent ? id : ClientData.DATA_CACHE.getRouteMap(platformId, false,
+                direction == 2, aspectRatio, transparent).resourceLocation;
+    }
+
     public static Identifier routeMap(final long platformId, final int direction, final float aspectRatio,
                                       final boolean transparent) {
         return get(BRAND_SHENZHEN, KIND_GLASS, platformId, direction, aspectRatio, transparent,
@@ -188,8 +216,8 @@ public final class ShenzhenRouteCache {
                                             final float aspectRatio, final boolean transparent) {
         return get(BRAND_SHENZHEN, KIND_DIRECTION, platformId, direction, aspectRatio, transparent,
                 (data, dir, aspect, clear) -> ShenzhenDirectionArrow.paint(
-                        data.terminalCjk, data.terminalEn, data.lineRgb, data.lineNumber,
-                        dir, aspect, clear));
+                        data.terminalCjk, data.terminalEn, data.lineRgb, data.directionNumber(),
+                        dir, aspect, clear, data.routeName));
     }
 
     /**
@@ -209,9 +237,7 @@ public final class ShenzhenRouteCache {
                         data.lineRgb, dir, aspect, clear));
     }
 
-    // ------------------------------------------------------------------
     // 缓存主体
-    // ------------------------------------------------------------------
 
     private static Identifier get(final String brand, final char kind, final long platformId,
                                   final int direction, final float aspectRatio, final boolean transparent,
@@ -242,7 +268,7 @@ public final class ShenzhenRouteCache {
 
         final Entry existing = ENTRIES.get(key);
         if (existing != null) {
-            if (stillRegistered(client, existing)) {
+            if (!ClientData.DATA_CACHE.needsRefresh(existing.created) && stillRegistered(client, existing)) {
                 return existing.id;
             }
             // 资源重载把动态贴图关了：旧的作废，下面按同一个 id 重新注册。
@@ -271,6 +297,10 @@ public final class ShenzhenRouteCache {
             final NativeImageBackedTexture texture = new NativeImageBackedTexture(toNativeImage(image));
             client.getTextureManager().registerTexture(id, texture);
             ENTRIES.put(key, new Entry(id, texture));
+            if (kind == KIND_GLASS) {
+                LteLog.LOGGER.info("[lte] route map ready: {} {}x{} stations={}", id,
+                        image.getWidth(), image.getHeight(), data.names.length);
+            }
             return id;
         } catch (final Throwable t) {
             // 任何异常都只让这一帧留白：绝不影响渲染管线，也不会变成紫黑格。
@@ -309,6 +339,7 @@ public final class ShenzhenRouteCache {
      * 清空所有本类注册的贴图。<b>只</b>销毁自己注册的那些 —— MTR 的和别的模组的一律不动。
      */
     public static void clear() {
+        dev.js.mtrheadlight.xiamen.FuzhouService.clear();
         final MinecraftClient client = MinecraftClient.getInstance();
         for (final Entry entry : ENTRIES.values()) {
             destroy(client, entry);
@@ -326,9 +357,7 @@ public final class ShenzhenRouteCache {
         }
     }
 
-    // ------------------------------------------------------------------
     // 生命周期接线（由 XiamenClient 在客户端初始化时调一次）
-    // ------------------------------------------------------------------
 
     /** 挂上「退出 / 断线 / 资源重载 → 清缓存」三个钩子。重复调用无害。 */
     public static synchronized void registerClientEvents() {
@@ -381,9 +410,7 @@ public final class ShenzhenRouteCache {
         }
     }
 
-    // ------------------------------------------------------------------
     // BufferedImage → NativeImage
-    // ------------------------------------------------------------------
 
     /**
      * RGBA 转换：alpha 按「&lt; 64 丢弃、其余不透明」量化 —— 面板走 cutout 渲染层，

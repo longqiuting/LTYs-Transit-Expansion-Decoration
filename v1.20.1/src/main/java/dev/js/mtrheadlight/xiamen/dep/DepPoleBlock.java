@@ -1,6 +1,7 @@
 // 挂顶 DEP 挂杆：一根竖直的细杆（Blockbench 模型里 10 个任意角旋转的叶片），几何由 BER 画。
 package dev.js.mtrheadlight.xiamen.dep;
 
+import dev.js.mtrheadlight.block.WaterResistantBlock;
 import dev.js.mtrheadlight.rawmodel.RawModelJson;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
@@ -47,13 +48,22 @@ import net.minecraft.world.BlockView;
  * {@code (x, z) → (16 − z, x)}）—— 杆只有 0.23 格粗，正对着才好点中。
  * {@link #getCullingShape} 返回空集：杆不是满方块，不然邻居朝我们的面会被按满方块剔除，缝隙里能看穿邻居。
  */
-public class DepPoleBlock extends Block implements BlockEntityProvider {
+public class DepPoleBlock extends Block implements BlockEntityProvider, WaterResistantBlock {
 
     /** 朝向：模型绕方块中心转过去的那个方向（{@code north} = 模型原始朝向 = 0°）。 */
     public static final DirectionProperty FACING = Properties.HORIZONTAL_FACING;
 
     /** 模型读不到时的兜底包围盒（模型空间 0..16）：整格。 */
     private static final float[] FALLBACK_BOX = {0.0F, 0.0F, 0.0F, 16.0F, 16.0F, 16.0F};
+
+    /**
+     * 与 {@code DepOnRoofRenderer#MODEL_YAW_FIX_DEGREES} 同一个数（+90°，绕模型 pivot 的补偿角）。
+     * 写成字面常量而不是引用渲染器：方块类两端都要加载，不能在服务端碰客户端类。
+     */
+    private static final float MODEL_YAW_FIX_DEGREES = 90.0F;
+
+    /** 与 {@code DepPoleRenderer} 相同的「沿挂杆链向下找挂顶 DEP」最大长度。 */
+    private static final int MAX_POLE_CHAIN = 32;
 
     /** 四个朝向的轮廓（构造期按模型包围盒转好，下标 = {@link #blockRotation} / 90）。 */
     private final VoxelShape[] outlines = new VoxelShape[4];
@@ -80,16 +90,29 @@ public class DepPoleBlock extends Block implements BlockEntityProvider {
     }
 
     /**
-     * 与 {@code DepPoleRenderer} 挂在 DEP 下方时完全相同的变换：绕方块中心转 −dep 朝向，
-     * 再绕 DEP 模型偏转中心转 +90°。把模型包围盒的四个 XZ 角变换后取新包围盒。
+     * 与 {@code DepPoleRenderer} 挂在 DEP 下方时完全相同的变换链（见
+     * {@code DepOnRoofRenderer#drawModel} 的矩阵链）：
+     *
+     * <p>{@code MatrixStack} 是后乘 —— 顶点<b>先</b>吃最后写下的变换，所以渲染器那串
+     * {@code translate(C) · NEGATIVE_Y(depY) · translate(-C) · translate(P) · POSITIVE_Y(+90°) ·
+     * translate(-P)}（{@code C} = 方块中心 {@code 0.5}，{@code P} = 模型 pivot
+     * {@code (8, 7.15)/16}）作用在顶点上就是：
+     * <pre>
+     *   v - P  →  绕 Y 转 +90°（POSITIVE_Y）  →  + P  →  - C  →  绕 Y 转 −depY（NEGATIVE_Y）  →  + C
+     * </pre>
+     * <p>旧写法把顺序和 pivot 的加减都写反了（先绕方块中心转 dep 角度、再绕 pivot 转 90°，pivot
+     * 写在旋转之前）：DEP 朝 north / south 时结果直接落在 z ≈ −24 或 x ≈ −24（本格外面一整格），
+     * 框选线偏移后消失、射线也打不到杆。这里按渲染器的顺序逐点复算，四个朝向的包围盒都落在
+     * 0..16 内、与 {@link DepPoleRenderer} 画出来的杆完全重合。
      */
     private static VoxelShape bodyOutline(final float[] b, final int depQuarterTurns) {
-        final float pivotX = 0.5F;
-        final float pivotZ = 7.15F / 16.0F;
+        final double pivotX = DepOnRoofBlock.MODEL_PIVOT_X / 16.0D;
+        final double pivotZ = DepOnRoofBlock.MODEL_PIVOT_Z / 16.0D;
+        final double center = 0.5D;
         final org.joml.Quaternionf q1 = net.minecraft.util.math.RotationAxis.NEGATIVE_Y
                 .rotationDegrees(depQuarterTurns * 90.0F);
         final org.joml.Quaternionf q2 = net.minecraft.util.math.RotationAxis.POSITIVE_Y
-                .rotationDegrees(90.0F);
+                .rotationDegrees(MODEL_YAW_FIX_DEGREES);
         final double x1 = b[0] / 16.0D;
         final double x2 = b[3] / 16.0D;
         final double z1 = b[2] / 16.0D;
@@ -100,16 +123,24 @@ public class DepPoleBlock extends Block implements BlockEntityProvider {
         double maxZ = Double.NEGATIVE_INFINITY;
         for (int c = 0; c < 4; c++) {
             final org.joml.Vector3f p = new org.joml.Vector3f(
-                    (float) ((c == 0 || c == 2 ? x1 : x2) + 0.5D), 0.0F,
-                    (float) ((c < 2 ? z1 : z2) + 0.5D));
-            p.rotate(q1);
-            p.x -= 0.5F;
-            p.z -= 0.5F;
-            p.x += pivotX;
-            p.z += pivotZ;
+                    (float) (c == 0 || c == 2 ? x1 : x2), 0.0F,
+                    (float) (c < 2 ? z1 : z2));
+            // 1) v - P
+            p.x -= (float) pivotX;
+            p.z -= (float) pivotZ;
+            // 2) 绕模型 pivot 转 +90°（POSITIVE_Y，和 DepOnRoofRenderer.drawModel 同一个角）
             p.rotate(q2);
-            p.x -= pivotX;
-            p.z -= pivotZ;
+            // 3) + P
+            p.x += (float) pivotX;
+            p.z += (float) pivotZ;
+            // 4) - C
+            p.x -= (float) center;
+            p.z -= (float) center;
+            // 5) 绕方块中心转 dep 的 blockstate y（NEGATIVE_Y，和 blockRotation 同向）
+            p.rotate(q1);
+            // 6) + C
+            p.x += (float) center;
+            p.z += (float) center;
             minX = Math.min(minX, p.x);
             minZ = Math.min(minZ, p.z);
             maxX = Math.max(maxX, p.x);
@@ -163,11 +194,36 @@ public class DepPoleBlock extends Block implements BlockEntityProvider {
     @Override
     public VoxelShape getOutlineShape(final BlockState state, final BlockView world,
                                       final BlockPos pos, final ShapeContext context) {
-        final BlockState below = world.getBlockState(pos.down());
-        if (below.getBlock() instanceof DepOnRoofBlock && below.contains(DepOnRoofBlock.FACING)) {
-            return this.bodyOutlines[blockRotation(below.get(DepOnRoofBlock.FACING)) / 90];
+        // 与 DepPoleRenderer 同一套判定：沿下方挂杆链找最近的挂顶 DEP（可穿过任意节 dep_pole），
+        // 找到就套它朝向对应的「和 DEP 本体对齐」的轮廓；没有就按自己的 facing 用普通轮廓。
+        final Direction depFacing = world == null || pos == null ? null : findDepBelow(world, pos);
+        if (depFacing != null) {
+            return this.bodyOutlines[blockRotation(depFacing) / 90];
         }
         return this.outlines[blockRotation(state.get(FACING)) / 90];
+    }
+
+    /**
+     * 沿下方找最近的挂顶 DEP（可穿过任意节 {@code dep_pole}），返回它的 {@code facing}；没有返回
+     * {@code null}。
+     *
+     * <p>{@link DepPoleRenderer} 也用这一个方法（渲染器只多包一层 {@code World} 进来），保证
+     * 「模型套 DEP 的变换」和「框选套 DEP 的变换」认的是同一条链、同一个朝向。
+     */
+    static Direction findDepBelow(final BlockView world, final BlockPos pos) {
+        BlockPos below = pos.down();
+        for (int i = 0; i < MAX_POLE_CHAIN; i++) {
+            final BlockState belowState = world.getBlockState(below);
+            if (belowState.getBlock() instanceof DepOnRoofBlock) {
+                return belowState.getOrEmpty(DepOnRoofBlock.FACING).orElse(Direction.NORTH);
+            }
+            if (belowState.getBlock() instanceof DepPoleBlock) {
+                below = below.down();
+                continue;
+            }
+            break;
+        }
+        return null;
     }
 
     /** 空集：装饰挂杆不挡人、不挡车。 */

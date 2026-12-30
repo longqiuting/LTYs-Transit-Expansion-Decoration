@@ -55,6 +55,8 @@
       false
     ]
   },
+  "xiamen_brt_hqu_right": {"name":"厦门BRT华侨大学机柜左","model":"mtrsteamloco:eyecandies/right.obj","textureId":"mtrsteamloco:eyecandies/right.png","flipV":true,"shape":"0,0,0,16,24,1/0,0,0,16,24,1","collisionShape":"0,0,0,16,24,1/0,0,0,16,24,1","translation":[0,0,0.4],"rotation":[0,0,0],"scale":[1,1,1],"mirror":[false,false,false]},
+  "xiamen_brt_hqu_left": {"name":"厦门BRT华侨大学机柜右","model":"mtrsteamloco:eyecandies/left.obj","textureId":"mtrsteamloco:eyecandies/left.png","flipV":true,"shape":"0,0,0,16,24,1/0,0,0,16,24,1","collisionShape":"0,0,0,16,24,1/0,0,0,16,24,1","translation":[0,0,0.4],"rotation":[0,0,0],"scale":[1,1,1],"mirror":[false,false,false]},
   "xiamen_brt_psd_right": {
     "name": "厦门BRT屏蔽门右侧",
     "model": "mtrsteamloco:eyecandies/right.obj",
@@ -226,7 +228,7 @@
   "xiamen_bin": {
     "name": "厦门风格垃圾桶",
     "model": "mtrsteamloco:eyecandies/laji.obj",
-    "textureId": "mtrsteamloco:eyecandies/texturelaji.png",
+    "textureId": "mtrlte:eyecandies/xiamen_bin_brushed.png",
     "flipV": true,
     "shape": "0,0,0,16,16,16/0,0,0,16,16,16",
     "collisionShape": "0,0,0,16,16,16/0,0,0,16,16,16",

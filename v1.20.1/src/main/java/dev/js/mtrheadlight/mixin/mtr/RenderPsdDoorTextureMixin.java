@@ -1,6 +1,11 @@
 package dev.js.mtrheadlight.mixin.mtr;
 
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import dev.js.mtrheadlight.xiamen.XiamenTextures;
+import mtr.render.RenderTrains;
+import net.minecraft.util.Identifier;
+import org.spongepowered.asm.mixin.injection.Slice;
+import java.util.function.BiConsumer;
 import mtr.render.RenderPSDAPGDoor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  *   734: ldc "mtr:textures/block/sign/door_not_in_use.png"       737: new class_2960
  *   769: ldc "mtr:textures/block/apg_door_%s_%s.png"             806: format    809: new class_2960
  * </pre>
- * 每一个 id 都是「{@code String.format} 出字符串 → {@code new Identifier}」两步。
+ * 门扇材质用 String.format 组装。锁门牌使用常量，单独拦截它的绘制。
  *
  * <h2>为什么拦 {@code String.format} 而不是 {@code new Identifier}</h2>
  * <ul>
@@ -43,6 +48,48 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  */
 @Mixin(value = RenderPSDAPGDoor.class, remap = false)
 public abstract class RenderPsdDoorTextureMixin {
+
+    // Keep the replacement lamps stationary. Scope each hook to the corresponding
+    // MTR light texture so other doors, lift doors and the moving skins are untouched.
+    @WrapWithCondition(method = "render", remap = false,
+            slice = @Slice(from = @At(value = "CONSTANT", args = "stringValue=mtr:textures/block/light_%s.png")),
+            at = @At(value = "INVOKE", ordinal = 0, remap = false,
+                    target = "Lmtr/render/RenderTrains;scheduleRender"))
+    private boolean lte$showDefaultLampPsd(Identifier id, boolean flag, RenderTrains.QueuedRenderLayer layer,
+                                            BiConsumer<?, ?> draw) {
+        return !XiamenTextures.hasCustomLamp();
+    }
+
+    @WrapWithCondition(method = "render", remap = false,
+            slice = @Slice(from = @At(value = "CONSTANT", args = "stringValue=mtr:textures/block/apg_door_light_%s.png")),
+            at = @At(value = "INVOKE", ordinal = 0, remap = false,
+                    target = "Lmtr/render/RenderTrains;scheduleRender"))
+    private boolean lte$showDefaultLampApg(Identifier id, boolean flag, RenderTrains.QueuedRenderLayer layer,
+                                            BiConsumer<?, ?> draw) {
+        return !XiamenTextures.hasCustomLamp();
+    }
+
+    // Only suppress the extra MTR square when the active LTED skin has a notice.
+    // The first two occurrences are PSD and APG. The third belongs to lifts.
+    @WrapWithCondition(method = "render", remap = false,
+            slice = @Slice(from = @At(value = "CONSTANT",
+                    args = "stringValue=mtr:textures/block/sign/door_not_in_use.png", ordinal = 0)),
+            at = @At(value = "INVOKE", ordinal = 0, remap = false,
+                    target = "Lmtr/render/RenderTrains;scheduleRender"))
+    private boolean lte$showDefaultNotice(Identifier id, boolean flag, RenderTrains.QueuedRenderLayer layer,
+                                          BiConsumer<?, ?> draw) {
+        return !XiamenTextures.hasLockedPsdPrint();
+    }
+
+    @WrapWithCondition(method = "render", remap = false,
+            slice = @Slice(from = @At(value = "CONSTANT",
+                    args = "stringValue=mtr:textures/block/sign/door_not_in_use.png", ordinal = 1)),
+            at = @At(value = "INVOKE", ordinal = 0, remap = false,
+                    target = "Lmtr/render/RenderTrains;scheduleRender"))
+    private boolean lte$showDefaultNoticeApg(Identifier id, boolean flag, RenderTrains.QueuedRenderLayer layer,
+                                          BiConsumer<?, ?> draw) {
+        return !XiamenTextures.hasLockedPsdPrint();
+    }
 
     @Redirect(
             method = "render",

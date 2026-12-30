@@ -1,0 +1,10 @@
+gradle.projectsEvaluated {
+    rootProject.tasks.register('exportForgeInputs') {
+        dependsOn rootProject.tasks.named('compileJava'), rootProject.tasks.named('prepareLtedTextures')
+        doLast {
+            def out = new File(rootProject.projectDir, '../forge/build/bridge')
+            out.mkdirs()
+            new File(out, 'yarn.txt').setText(rootProject.sourceSets.main.compileClasspath.asPath, 'UTF-8')
+        }
+    }
+}

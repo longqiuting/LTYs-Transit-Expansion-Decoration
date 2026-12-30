@@ -31,8 +31,6 @@ final class PsdLcdAssets {
         final PsdLcdPainter.Assets loaded = new PsdLcdPainter.Assets();
         loaded.logo = image("xiamen_logo.png");
         loaded.nose = image("train_nose.png");
-        loaded.carEnd = image("car_end.png");
-        loaded.carMiddle = image("car_middle.png");
         // 字体：和厦门普通 PIDS 完全同一套（系统黑体，中文 BOLD / 英文 PLAIN）
         loaded.cjk = PsdLcdTypeface.cjk();
         loaded.latin = PsdLcdTypeface.latin();

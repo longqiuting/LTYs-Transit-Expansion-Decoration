@@ -376,13 +376,44 @@ function cornerError(from, to, rotation, target) {
 /** 一组元素 → 一份 vanilla 模型。 */
 function transformGroup(ref, groupName, groupY0) {
   const els = groupElements(ref, groupName);
+  const elements = els.map((el) => convertElement(el, groupY0));
+  // Preserve the exported corners and screen recess. The metal returns on the
+  // ends share a UV projection with the back of the case.
+  const cut = groupY0 > 0;
+  const [lip, , , , body, front, sill] = elements;
+  for (const element of elements) {
+    for (const face of Object.values(element.faces)) face.texture = '#rim';
+  }
+  lip.faces = { north: lip.faces.north, up: lip.faces.up };
+  delete lip.faces.up.cullface;
+  body.faces.south.texture = '#particle';
+  if (cut) {
+    delete body.faces.north;
+    front.faces = { north: front.faces.north };
+    front.faces.north.texture = '#gasket';
+  } else {
+    body.faces.north.texture = '#gasket';
+    front.faces = { north: front.faces.north };
+    front.faces.north.texture = '#skin';
+    front.faces.north.uv = [0,0,16,16];
+  }
+  // Cover the .2-unit reveal between the screen plane and the lip at both ends.
+  // Project from model space so overlapping shell faces sample identical metal.
+  for (const part of cut ? [lip,body] : [lip,body,front]) {
+    const [x, y0, z0] = part.from, [, y1, z1] = part.to;
+    part.faces.east = { uv: [16-z1,16-y1,16-z0,16-y0].map(round4), texture: '#rim' };
+    part.faces.west = { uv: [z0,16-y1,z1,16-y0].map(round4), texture: '#rim' };
+    part.faces.up = { uv: [x,z0,16,z1], texture: '#rim' };
+  }
+  sill.faces = { down: sill.faces.down };
   return {
     format_version: '1.9.0',
     credit: 'LTE - Xiamen PSD-LCD hanging board. Converted from the user\'s Blockbench export '
       + '(psd_lcd_xiamen.json) by tools/psd-lcd-models.js: bake each element\'s own rotation '
       + '(Rz*Ry*Rx about its origin), then mirror z (z -> 16 - z). No coordinate was typed by hand.',
-    textures: { ...TEXTURES },
-    elements: els.map((el) => convertElement(el, groupY0)),
+    textures: { ...TEXTURES, rim: 'mtrlte:block/psd_brushed', gasket: 'mtrlte:block/psd_graphite',
+      skin: 'mtrlte:block/psd_lcd_skin' },
+    elements,
   };
 }
 
@@ -607,6 +638,12 @@ function writeModels(ref = loadRef()) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, modelJson(model), 'utf8');
     written.push(file);
+    const fuzhou = modelPath(state.file.replace('xiamen', 'fuzhou'));
+    fs.writeFileSync(fuzhou, JSON.stringify({
+      parent: 'mtrlte:block/' + state.file.slice(0, -5),
+      textures: { particle: 'mtrlte:block/psd_top_fz', skin: 'mtrlte:block/psd_lcd_skin_fz' },
+    }, null, 2) + '\n', 'utf8');
+    written.push(fuzhou);
   }
   return written;
 }

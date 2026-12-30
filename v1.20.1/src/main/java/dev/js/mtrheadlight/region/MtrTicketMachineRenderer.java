@@ -23,6 +23,8 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.block.entity.BlockEntityRenderer;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.render.model.json.ModelTransformationMode;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
@@ -55,10 +57,34 @@ public class MtrTicketMachineRenderer implements BlockEntityRenderer<MtrTicketMa
     private static final long ERASE_MS = 450L;
     private static final long FADE_MS = 450L;
 
+    private static final TicketScreenText.Spec HK_SIGN = TicketScreenText.spec(
+            SCREEN_X1, SCREEN_X2, SCREEN_Y0, SCREEN_Y1, SCREEN_Z, SCREEN_PX_W);
+    // Shenzhen's vertical display is set back from the sloping touch panel. See gen-shenzhen-ticket.js.
+    private static final Identifier SZ_TOP = RawModelJson.id("shenzhen_ticket_top");
+    private static final Identifier SZ_BOTTOM = RawModelJson.id("shenzhen_ticket_bottom");
+    private static final TicketScreenText.Spec SZ_SIGN = TicketScreenText.spec(
+            1.26F/16, 6.48F/16, 12.55F/16, 15.16F/16, 9.35F/16, 80);
     private final TextRenderer textRenderer;
 
     public MtrTicketMachineRenderer(final BlockEntityRendererFactory.Context context) {
         this.textRenderer = context.getTextRenderer();
+    }
+
+    /** The rolled rails use free quads. Reuse both cached halves for the item and in-hand view. */
+    public static void renderShenzhenItem(ItemStack stack, ModelTransformationMode mode, MatrixStack matrices,
+                                           VertexConsumerProvider consumers, int light, int overlay) {
+        final RawMesh lower = RawModelJson.get(SZ_BOTTOM);
+        final RawMesh upper = RawModelJson.get(SZ_TOP);
+        if (lower == null || upper == null) return;
+        final VertexConsumer buffer = consumers.getBuffer(RawModelRenderer.cutoutLayer(lower));
+        RawModelRenderer.render(matrices, buffer, lower, light, overlay);
+        matrices.push();
+        try {
+            matrices.translate(0, 1, 0);
+            RawModelRenderer.render(matrices, buffer, upper, light, overlay);
+        } finally {
+            matrices.pop();
+        }
     }
 
     @Override
@@ -88,13 +114,15 @@ public class MtrTicketMachineRenderer implements BlockEntityRenderer<MtrTicketMa
 
         final boolean upper = state.contains(XiamenMachineBlock.HALF)
                 && state.get(XiamenMachineBlock.HALF) == DoubleBlockHalf.UPPER;
+        final boolean sz = block.ticketKind() == TicketMachineDefaults.SHENZHEN;
         final MachineConfig forced = DashboardCache.get()
-                .forcedTicketConfig(TicketMachineDefaults.MTR, entity.machineConfigured());
+                .forcedTicketConfig(block.ticketKind(), entity.machineConfigured());
         final boolean off = state.contains(XiamenTicketMachineBlock.UI)
                 && state.get(XiamenTicketMachineBlock.UI).poweredOff();
         final XiamenTicketMachineBlockEntity config = configOf(entity, upper);
 
-        final RawMesh mesh = RawModelJson.get(RawModelJson.id(upper ? MODEL_TOP : MODEL_BOTTOM));
+        final RawMesh mesh = RawModelJson.get(sz
+                ? (upper ? SZ_TOP : SZ_BOTTOM) : RawModelJson.id(upper ? MODEL_TOP : MODEL_BOTTOM));
         if (mesh == null) {
             return;
         }
@@ -109,12 +137,12 @@ public class MtrTicketMachineRenderer implements BlockEntityRenderer<MtrTicketMa
             final VertexConsumer consumer = vertexConsumers.getBuffer(off
                     // 关机态用和开机态一样的背面剔除层：屏幕上方那层透明面背面采到的是不透明 UV，
                     // NoCull 会把背面画出来、把真正的关机屏幕盖掉（透明面看起来像丢了 alpha）
-                    ? RenderLayer.getEntityCutout(new Identifier("mtrlte", OFF_TEXTURE + ".png"))
+                    ? RenderLayer.getEntityCutout(new Identifier("mtrlte", sz ? "textures/block/ticket_machine_shenzhen_off.png" : OFF_TEXTURE + ".png"))
                     : RawModelRenderer.cutoutLayer(mesh));
             RawModelRenderer.render(matrices, consumer, mesh, light, OverlayTexture.DEFAULT_UV);
 
             if (upper && !off) {
-                drawScreenText(matrices, vertexConsumers, config, forced);
+                drawScreenText(matrices, vertexConsumers, config, forced, sz ? SZ_SIGN : HK_SIGN);
             }
         } catch (final Throwable ignored) {
             // 渲染失败不让客户端崩
@@ -141,7 +169,8 @@ public class MtrTicketMachineRenderer implements BlockEntityRenderer<MtrTicketMa
     }
 
     private void drawScreenText(final MatrixStack matrices, final VertexConsumerProvider vertexConsumers,
-                                final XiamenTicketMachineBlockEntity config, final MachineConfig forced) {
+                                final XiamenTicketMachineBlockEntity config, final MachineConfig forced,
+                                final TicketScreenText.Spec spec) {
         final String rawText = forced != null && forced.text() != null && !forced.text().isBlank()
                 ? forced.text() : config.screenText();
         final var sentences = ScreenSentences.parse(rawText);
@@ -151,8 +180,7 @@ public class MtrTicketMachineRenderer implements BlockEntityRenderer<MtrTicketMa
         final TicketScreenText.Style style = new TicketScreenText.Style(
                 new Identifier("mtrlte", "songti"),
                 forced != null ? forced.textColor() : config.screenTextColor());
-        final TicketScreenText.Spec spec = TicketScreenText.spec(SCREEN_X1, SCREEN_X2, SCREEN_Y0, SCREEN_Y1,
-                SCREEN_Z, SCREEN_PX_W);
+
         final long now = System.currentTimeMillis();
 
         final int displayMode = forced != null ? forced.displayMode() : config.screenDisplayMode();
@@ -176,7 +204,7 @@ public class MtrTicketMachineRenderer implements BlockEntityRenderer<MtrTicketMa
                         ScreenSentences.fancyAlpha(elapsed), null);
             } else if (elapsed > ScreenSentences.FIXED_SLOT_MS - ScreenSentences.FANCY_ERASE_MS) {
                 final float visible = ScreenSentences.fancyVisibleTop(elapsed);
-                final TicketScreenText.Wipe wipe = TicketScreenText.wipe(1.0F - visible, SCREEN_PX_W);
+                final TicketScreenText.Wipe wipe = TicketScreenText.wipe(1.0F - visible, spec.pxWidth());
                 TicketScreenText.drawFixed(matrices, vertexConsumers, this.textRenderer, spec, sentence,
                         align, style, fit, 1.0F, wipe);
             } else {

@@ -68,6 +68,7 @@ public final class FangsuTicketUi {
             LteLog.LOGGER.info("[lte] ticket machine: fangsu not installed, vanilla MTR UI only");
             return;
         }
+        if (dev.js.mtrheadlight.machine.CityTickets.usesV2()) return;
         try {
             final Class<?> hooks = Class.forName(HOOKS_CLASS);
             for (final Method candidate : hooks.getMethods()) {

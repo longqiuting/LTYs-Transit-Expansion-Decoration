@@ -1,6 +1,7 @@
 // 挂墙发车倒数器：贴在站台头端的墙上，列车开门后倒计离站秒数。
 package dev.js.mtrheadlight.xiamen.dep;
 
+import dev.js.mtrheadlight.block.WaterResistantBlock;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
@@ -71,7 +72,7 @@ import net.minecraft.world.WorldView;
  * <p>方块本身不发光（{@code luminance} 保持 0）：屏幕的「亮」来自渲染器那层
  * {@code getEntityTranslucentEmissive} 自发光四边形，和厦门 PIDS 一样，不需要给方块打光。
  */
-public class DepOnWallBlock extends HorizontalFacingBlock implements BlockEntityProvider {
+public class DepOnWallBlock extends HorizontalFacingBlock implements BlockEntityProvider, WaterResistantBlock {
 
     /** 模型包围盒（1/16 格）：盒子 4/16 格厚，贴在方块的一侧，上下各留 3 格边。 */
     private static final double MIN_X = 1.0D;

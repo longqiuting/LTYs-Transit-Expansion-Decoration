@@ -88,7 +88,8 @@ public class XiamenTicketMachineRenderer implements BlockEntityRenderer<XiamenTi
                 && state.get(XiamenTicketMachineBlock.UI).poweredOff();
         final XiamenTicketMachineBlockEntity config = configOf(entity, upper);
 
-        final RawMesh mesh = RawModelJson.get(RawModelJson.id(upper ? MODEL_TOP : MODEL_BOTTOM));
+        final boolean brt = block == XiamenMachines.brtTicket;
+        final RawMesh mesh = RawModelJson.get(RawModelJson.id(brt ? "brt_sale_" + (upper ? "top" : "bottom") + (off ? "_off" : "") : upper ? MODEL_TOP : MODEL_BOTTOM));
         if (mesh == null) {
             return;
         }
@@ -100,7 +101,7 @@ public class XiamenTicketMachineRenderer implements BlockEntityRenderer<XiamenTi
                     rotationOf(state.get(XiamenTicketMachineBlock.FACING))));
             matrices.translate(-0.5D, 0.0D, -0.5D);
 
-            final VertexConsumer consumer = vertexConsumers.getBuffer(off
+            final VertexConsumer consumer = vertexConsumers.getBuffer(off && !brt
                     // 关机态同样要剔除背面：屏幕上方透明面的背面采到不透明 UV，NoCull 会把它画出来盖住关机屏幕
                     ? RenderLayer.getEntityCutout(new Identifier("mtrlte", CLOSED_TEXTURE + ".png"))
                     : RawModelRenderer.cutoutLayer(mesh));

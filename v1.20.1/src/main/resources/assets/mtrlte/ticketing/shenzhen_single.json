@@ -1,0 +1,37 @@
+{
+  "width": 512,
+  "height": 320,
+  "background": "mtrlte:ticketing/shenzhen_single.png",
+  "backBackground": "mtrlte:ticketing/shenzhen_single_back.png",
+  "fields": [
+    {
+      "field": "fare",
+      "x": 329,
+      "y": 220,
+      "size": 20,
+      "prefix": "票额 ",
+      "color": "#FFFFFF",
+      "maxWidth": 162
+    }
+  ],
+  "backFields": [
+    {
+      "field": "state",
+      "x": 329,
+      "y": 220,
+      "size": 19,
+      "prefix": "",
+      "color": "#FFFFFF",
+      "maxWidth": 162
+    },
+    {
+      "field": "ticketNumber",
+      "x": 329,
+      "y": 269,
+      "size": 12,
+      "prefix": "",
+      "color": "#FFFFFF",
+      "maxWidth": 162
+    }
+  ]
+}

@@ -1,6 +1,4 @@
-// LTE 的 Forge 侧模块（M4a 工具链验证）。
-// 与 v1.20.1/（Fabric + Loom）完全隔离：各自是独立 root project，互不引用对方的构建脚本。
-// 构建：在仓库根执行  ./gradlew -p forge build   （JAVA_HOME 指向 JDK 17）
+// LTED Forge 1.20.1. See README.md for the shared-source build.
 buildscript {
     repositories {
         // 镜像优先，官方源兜底（本机直连 maven.minecraftforge.net 会读超时）。
@@ -22,7 +20,7 @@ version = project.mod_version
 group = project.maven_group
 
 base {
-    archivesName = project.archives_base_name
+    archivesName = "MTR-LTED-${project.minecraft_version}-forge"
 }
 
 java {
@@ -31,8 +29,6 @@ java {
 }
 
 minecraft {
-    // official = Mojang 官方映射（mojmap）。Forge 1.17+ 的运行期就是 official 名，
-    // 所以这里不能写 yarn / MCP stable。
     mappings channel: 'official', version: "${project.minecraft_version}"
 }
 
@@ -45,43 +41,71 @@ repositories {
 dependencies {
     minecraft "net.minecraftforge:forge:${project.forge_version}"
 
-    // YMTR 的 Forge 版，只做编译期依赖（运行期由已安装的 MTR 提供）。
-    // 这份 jar 本身已按 mojmap 编译（mtr.Items.BRUSH 的类型就是 net.minecraft.world.item.Item），
-    // 不需要 remap，也不需要 architectury（本轮只用到 mtr.Items）。
-    compileOnly files("libs/MTR-forge-1.20.1-3.6.6.1.jar")
+    compileOnly files("libs/MTR-forge-1.20.1-3.6.7.4.jar")
 }
 
-// M4b-3：把 remap-to-mojmap.sh 产出的 200 个 mojmap 反编译源码当「一个源集」整体编。
-// java-gen 是生成物（脚本可重跑覆盖），所以修复也走脚本（tools/fix-java-gen.sh），
-// 不在 java-gen 里手工修改单文件——重跑管线会覆盖。
-// M4b-5：资源不再手工复制。Fabric 树是资源真身（assets 1247 / data 199 条目），
-// 这里把 v1.20.1/src/main/resources 直接并进 Forge 的资源源集，与 forge 自己的
-// META-INF/mods.toml（以及 Forge 独有的 lte_tool 模型、mixin 配置）合并成一个 jar。
-// forge/src/main/resources 里只留「Forge 独有」文件，重复的占位资源已删除，
-// 避免同路径两份。
-sourceSets {
-    main {
-        java {
-            srcDir 'src/main/java-gen'
-        }
-        resources {
-            srcDirs = ['src/main/resources', '../v1.20.1/src/main/resources']
-            // Fabric 专属元数据不能进 Forge jar：
-            //   fabric.mod.json        —— Forge 不认，装了也不会读
-            //   mtrlte.mtrdecor.mixins.json —— 目标是 yarn 名，Forge 侧用 mtrlte.forge.mixins.json
-            exclude 'fabric.mod.json'
-            exclude 'mtrlte.mtrdecor.mixins.json'
-            // 与 Fabric 侧一致：hd/ 只是原图备份，不进 jar（原图由 resourcepacks/lted_hd/ 携带）
-            exclude 'hd/**'
-        }
+// Source bridge. Fabric Loom exports its classpath and the generated HD/base textures.
+// ForgeGradle compiles translated Java, then reobfJar maps Mojang names to SRG.
+def shared = file('../v1.20.1')
+def loomCache = new File(gradle.gradleUserHomeDir, 'caches/fabric-loom/1.20.1')
+def yarn = new File(loomCache, 'net.fabricmc.yarn.1_20_1.1.20.1+build.10-v2/mappings.tiny')
+def moj = providers.gradleProperty('mojangMappings').map { file(it) }.getOrElse(
+        new File(loomCache, 'loom.mappings.1_20_1.layered+hash.40359-v2/mappings.tiny'))
+def exportInputs = tasks.register('exportLtedInputs', Exec) {
+    def win = System.getProperty('os.name').startsWith('Windows')
+    def dist = fileTree(new File(gradle.gradleUserHomeDir, 'wrapper/dists/gradle-8.14-bin')) {
+        include win ? '**/bin/gradle.bat' : '**/bin/gradle'
+    }
+    def loomGradle = providers.gradleProperty('loomGradle').getOrElse(dist.files.find()?.absolutePath ?: 'gradle')
+    def args = [loomGradle, '--no-daemon', '--console=plain', '-I', file('tools/export.gradle'), '-p', shared, 'exportForgeInputs']
+    if (gradle.startParameter.offline) args.add('--offline')
+    commandLine (win ? ['cmd.exe', '/d', '/c'] + args : args)
+    if (System.getenv('LTED_LOOM_JAVA_HOME')) environment 'JAVA_HOME', System.getenv('LTED_LOOM_JAVA_HOME')
+}
+def translate = tasks.register('translateLted', JavaExec) {
+    dependsOn exportInputs
+    inputs.files(fileTree('../common/src/main/java'), fileTree('../v1.20.1/src/main/java'),
+            'tools/SourceBridge.java', 'build/bridge/yarn.txt', yarn, moj)
+    outputs.dir 'build/bridge/raw'
+    mainClass = 'tools/SourceBridge.java'
+    jvmArgs '-Xmx3G', '-Dfile.encoding=UTF-8'
+    args yarn, moj, 'build/bridge/yarn.txt', 'build/bridge/raw', '../v1.20.1/src/main/java', '../common/src/main/java'
+    doFirst { delete 'build/bridge/raw' }
+}
+def adapt = tasks.register('adaptLted', Exec) {
+    dependsOn translate
+    inputs.files('tools/adapt.cjs', 'build/bridge/raw', fileTree('src/main/java-gen') {
+        include '**/Commands.java', '**/RegistrySelfCheck.java', '**/ModMenuIntegration.java'
+    })
+    outputs.dir 'build/generated/ltedForge'
+    commandLine 'node', 'tools/adapt.cjs'
+    doFirst { delete 'build/generated/ltedForge' }
+}
+def mapMixins = tasks.register('mapLtedMixins', Exec) {
+    dependsOn exportInputs, 'extractSrg'
+    inputs.files('tools/refmap.cjs', 'build/extractSrg/output.srg', yarn, '../v1.20.1/build/classes/java/main/lte.refmap.json')
+    outputs.dir 'build/bridge/resources'
+    commandLine 'node', 'tools/refmap.cjs', yarn
+}
+sourceSets.main {
+    java {
+        srcDir 'build/generated/ltedForge'
+        exclude { it.file.absolutePath == file('src/main/java/dev/js/mtrheadlight/xiamen/psl/PslClient.java').absolutePath }
+    }
+    resources {
+        srcDirs = ['../v1.20.1/src/main/resources']
+        exclude 'hd/**', 'assets/**/*.png', 'assets/**/*.gif', 'icon.png', 'fabric.mod.json', 'mtrlte.*.mixins.json'
     }
 }
+tasks.named('compileJava') { dependsOn adapt }
+tasks.named('sourcesJar') { dependsOn adapt }
+tasks.named('jar') { finalizedBy 'reobfJar' }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 17
-    // 全量 200 文件一起编，默认 100 条错误上限不够做分类统计。
-    options.compilerArgs += ['-Xmaxerrs', '5000']
+    // Forge 47 marks vanilla ResourceLocation constructors for removal.
+    options.compilerArgs += ['-Xmaxerrs', '5000', '-Xlint:-removal']
 }
 
 // 诊断用：导出 compileJava 的完整 classpath（M4b-3 全量 javac 分类统计要用）
@@ -94,6 +118,19 @@ tasks.register('printCompileCp') {
 }
 
 processResources {
+    dependsOn mapMixins, exportInputs
+    from('src/main/resources') {
+        include 'META-INF/**', 'pack.mcmeta', 'mtrlte.forge.*json', 'assets/mtrlte/models/item/lte_tool.json'
+    }
+    from('build/bridge/resources')
+    from('../v1.20.1/build/generated/ltedTextures')
+    from('../v1.20.1/tools/pack')
+    from('../v1.20.1/src/main/resources') {
+        include 'mtrlte.vanilla.mixins.json'
+        filter { line -> line.replace('lte.refmap.json', 'lted.refmap.json') }
+    }
+    from('../LICENSES') { into 'META-INF/LICENSES' }
+    inputs.dir('src/forge-lang')
     inputs.property 'version', project.version
     // 两个源集理论上没有同路径文件；万一以后又加了，显式取先出现的（forge 自己的）而不是让构建失败。
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
@@ -154,14 +191,11 @@ jar {
                 // 第三批起是三份配置：MTR（必需，含 PSL 隔离的门覆写/列车跳过）、方速、metropolis
                 // （后两份 required:false + 类存在性插件，没装对应模组时整份跳过）。
                 // 清单属性是逗号分隔的一份字符串。
-                'MixinConfigs'            : 'mtrlte.forge.mixins.json,mtrlte.forge.fangsu.mixins.json,mtrlte.forge.metropolis.mixins.json'
+                'MixinConfigs'            : 'mtrlte.forge.mixins.json,mtrlte.forge.fangsu.mixins.json,mtrlte.forge.metropolis.mixins.json,mtrlte.vanilla.mixins.json'
         ])
     }
 }
 
-// sourcesJar 打的是 sourceSets.main.allSource：资源来自两个源集（forge 自己的 + ../v1.20.1），
-// 深圳那批文件两边都有 → 重复路径会让任务直接失败。与 processResources 同一套策略：
-// 取先出现的（forge 的）那份，不让构建挂掉。
 tasks.named('sourcesJar') {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }

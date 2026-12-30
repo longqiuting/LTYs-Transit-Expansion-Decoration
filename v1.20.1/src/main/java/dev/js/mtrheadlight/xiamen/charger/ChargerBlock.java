@@ -4,6 +4,7 @@ package dev.js.mtrheadlight.xiamen.charger;
 import java.util.List;
 
 import dev.js.mtrheadlight.bind.MtrBalance;
+import dev.js.mtrheadlight.block.WaterResistantBlock;
 import dev.js.mtrheadlight.rawmodel.RawModelJson;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
@@ -95,7 +96,7 @@ import net.minecraft.world.World;
  * 音量 / 音高与 {@code DrinksMachineBlock} 的售货提示<b>逐字一致</b>；只在服务端播，
  * 客户端靠原版声音包同步。拒收（超时买断）不播 —— 那不是一次成功的归还。
  */
-public class ChargerBlock extends HorizontalFacingBlock implements BlockEntityProvider {
+public class ChargerBlock extends HorizontalFacingBlock implements BlockEntityProvider, WaterResistantBlock {
 
     /** 四向（与 {@code HorizontalFacingBlock.FACING} 同一个属性实例）。 */
     public static final DirectionProperty FACING = HorizontalFacingBlock.FACING;
@@ -273,7 +274,7 @@ public class ChargerBlock extends HorizontalFacingBlock implements BlockEntityPr
      * <b>充电宝归玩家</b>，只是提前付了买断价）。
      *
      * <ul>
-     *   <li><b>余额不足</b>：红字提示，<b>不扣、不盖章、物品不动</b>（用户要求：余额不足只红字不扣）；</li>
+     *   <li><b>余额不足</b>：红字提示，<b>不扣、不盖章、物品不动</b>；</li>
      *   <li><b>写不进账本</b>（MTR 记分板缺失等）：同样红字、不盖章，下次再试 —— 与
      *       {@link #rejectOverdue} 的判定逐字一致（{@code after != before - fee} 说明没写成功）；</li>
      *   <li><b>已经买断过 / 已经损坏</b>：一声提示，不重复扣钱。</li>

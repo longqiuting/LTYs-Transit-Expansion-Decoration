@@ -1,6 +1,14 @@
 // Texture namespace switch for renderers that inherit MTR's RenderPSDAPGDoor.
 package dev.js.mtrheadlight.xiamen;
 
+import dev.js.mtrheadlight.xiamen.psl.PslDoorOverride;
+import mtr.block.BlockPSDAPGDoorBase;
+import mtr.block.IBlock;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.enums.DoubleBlockHalf;
+import net.minecraft.state.property.Properties;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -72,6 +80,36 @@ public final class XiamenTextures {
      */
     private static final ThreadLocal<String> ACTIVE_VARIANT = new ThreadLocal<>();
 
+    // Select the skin before MTR queues the moving cuboids. The paired lower leaves
+    // use the same UVs and motion as the unprinted leaves, including telescopic doors.
+    static String doorVariant(World world, BlockPos pos, BlockState state, XiamenLine line) {
+        if (state.get(IBlock.HALF) == DoubleBlockHalf.LOWER) {
+            if (line == XiamenLine.FZ && state.getBlock() instanceof XiamenPsdBlocks.ApgDoor) {
+                var upper = world.getBlockState(pos.up());
+                if (upper.isOf(state.getBlock()) && upper.get(IBlock.HALF) == DoubleBlockHalf.UPPER)
+                    return doorVariant(world, pos.up(), upper, line);
+                return FuzhouService.variant(world, pos);
+            }
+            if ("xiamen".equals(line.brand)) {
+                var facing = state.get(Properties.HORIZONTAL_FACING);
+                boolean left = state.get(IBlock.SIDE) == IBlock.EnumSide.LEFT;
+                var other = world.getBlockState(pos.offset(facing.rotateYClockwise(), left ? 1 : -1));
+                if (other.isOf(state.getBlock()) && other.get(Properties.HORIZONTAL_FACING) == facing
+                        && other.get(IBlock.HALF) == DoubleBlockHalf.LOWER
+                        && other.get(IBlock.SIDE) == (left ? IBlock.EnumSide.RIGHT : IBlock.EnumSide.LEFT))
+                    return line.joinedVariant;
+            }
+            return line.textureVariant();
+        }
+        Boolean forced = PslDoorOverride.get(world, pos);
+        boolean locked = forced != null ? !forced : !state.get(BlockPSDAPGDoorBase.UNLOCKED);
+        if (line == XiamenLine.FZ) {
+            String variant = FuzhouService.variant(world, pos);
+            return locked ? variant + "_locked" : variant;
+        }
+        return locked ? line.lockedVariant : line.textureVariant();
+    }
+
     private XiamenTextures() {
     }
 
@@ -115,9 +153,7 @@ public final class XiamenTextures {
         if (doorLightColor != null) {
             ACTIVE_LIGHT_COLOR.set(doorLightColor);
         }
-        if (variant != null && !variant.isEmpty()) {
-            ACTIVE_VARIANT.set(variant);
-        }
+        ACTIVE_VARIANT.set(variant);
         try {
             body.run();
         } finally {
@@ -150,13 +186,29 @@ public final class XiamenTextures {
      * 给 {@code RenderPsdDoorTextureMixin} 用：把 MTR 刚 {@code String.format} 出来的 id 按当前门的
      * 命名空间改写。没有正在渲染的门 → 原样返回（MTR 自己的门走这条）。
      */
+    public static boolean hasCustomLamp() {
+        return MOD_NAMESPACE.equals(ACTIVE_NAMESPACE.get());
+    }
+
+    public static boolean hasLockedPsdPrint() {
+        String variant = ACTIVE_VARIANT.get();
+        return variant != null && variant.endsWith("_locked") && MOD_NAMESPACE.equals(ACTIVE_NAMESPACE.get());
+    }
+
     public static String resolveActive(final String formatted) {
         final String namespace = ACTIVE_NAMESPACE.get();
         if (namespace == null) {
             return formatted;
         }
         try {
-            return resolve(namespace, formatted, ACTIVE_VARIANT.get(), ACTIVE_LIGHT_COLOR.get());
+            String variant = ACTIVE_VARIANT.get();
+            if (variant != null && variant.startsWith("_fz/")) {
+                if ((formatted.contains("/psd_door_") && formatted.contains("_top_"))
+                        || formatted.contains("/apg_door_top_") || formatted.contains("/apg_door_bottom_"))
+                    return FuzhouService.door(formatted, variant);
+                variant = "_fz";
+            }
+            return resolve(namespace, formatted, variant, ACTIVE_LIGHT_COLOR.get());
         } catch (Throwable t) {
             // 渲染线程上任何异常都不能抛出去。
             return formatted;
@@ -238,6 +290,24 @@ public final class XiamenTextures {
     private static String remap(final String namespace, final String raw, final String variant,
                                 final String lightColor) {
         final String path = raw.substring(PACK_NAMESPACE.length() + 1);
+        if (variant.endsWith("_joined")) {
+            if (path.startsWith("textures/block/psd_door_bottom_")
+                    || path.startsWith("textures/block/psd_door_end_bottom_")
+                    || path.startsWith("textures/block/apg_door_bottom_"))
+                return namespace + ":textures/entity/psd/" +
+                        insertBeforeExtension(path.substring("textures/block/".length()), variant);
+            return remap(namespace, raw, variant.substring(0, variant.length() - "_joined".length()), lightColor);
+        }
+        if (variant.endsWith("_locked")) {
+            if (path.startsWith("textures/block/psd_door_top_")
+                    || path.startsWith("textures/block/psd_door_end_top_")
+                    || path.startsWith("textures/block/apg_door_top_")) {
+                // Direct entity textures do not consume space in the block atlas.
+                return namespace + ":textures/entity/psd/" +
+                        insertBeforeExtension(path.substring("textures/block/".length()), variant);
+            }
+            return remap(namespace, raw, variant.substring(0, variant.length() - "_locked".length()), lightColor);
+        }
         final boolean hasVariant = variant != null && !variant.isEmpty();
         final boolean colored = lightColor != null && !lightColor.isEmpty() && !"orange".equals(lightColor)
                 && isDoorLight(path);

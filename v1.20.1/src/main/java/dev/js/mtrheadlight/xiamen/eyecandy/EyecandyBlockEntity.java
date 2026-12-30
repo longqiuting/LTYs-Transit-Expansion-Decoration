@@ -34,7 +34,7 @@ import net.minecraft.world.World;
  *
  * <h2>关门为什么不等门合上</h2>
  * <p>MTR 的 {@code isOpen()} 是 {@code open > 0}：<b>关门动画全程都还是 true</b>，等到它翻成
- * false 门已经合拢了 —— 用户反馈「门都关上了才闪」就是这个原因。现在用
+ * false 门已经合拢了 —— 「门都关上了才闪」就是这个原因。现在用
  * {@link PsdDoorProbe.Scan#closing}（open 值在变小的那一 tick）当作「开始关门」的信号，
  * 门刚动就起闪；只有布尔状态的端门也在翻成关的那一 tick 起闪（见 {@link PsdDoorProbe}）。
  *
@@ -74,11 +74,32 @@ public class EyecandyBlockEntity extends BlockEntity {
      * <p>2 tick（0.1s）：关门要「提前切入」，扫描间隔就是最坏情况下的提前量误差 ——
      * 布尔状态的端门拿不到 open 中间态，只能等它翻成关的那一 tick，间隔越小越贴近「立刻」。
      * 一次扫描 26 个方块的 {@code getBlockState} + 方块实体读，1 tick 的代价可以忽略；
-     * 从 2 tick 降到 1 tick 是为了把关门的起闪点再往前挪最多 2 tick（用户实测偏晚）。
+     * 从 2 tick 降到 1 tick 是为了把关门的起闪点再往前挪最多 2 tick。
      */
     static final int SCAN_INTERVAL_TICKS = 1;
 
     /** 最后一次看到门的开 / 关（闪完之后停在这个状态）。 */
+    private String advert = "";
+    public String advert() { return advert; }
+    public void setAdvert(String value) {
+        if (!dev.js.mtrheadlight.xiamen.BrtFitting.validAd(value) || advert.equals(value)) return;
+        advert = value;
+        markDirty();
+        if (world != null) world.updateListeners(pos, getCachedState(), getCachedState(), 3);
+    }
+    @Override public void readNbt(net.minecraft.nbt.NbtCompound nbt) {
+        super.readNbt(nbt);
+        String value=nbt.getString("BrtAd");
+        advert=dev.js.mtrheadlight.xiamen.BrtFitting.validAd(value) ? value : "";
+    }
+    @Override public void writeNbt(net.minecraft.nbt.NbtCompound nbt) {
+        super.writeNbt(nbt);
+        if (!advert.isEmpty()) nbt.putString("BrtAd",advert);
+    }
+    @Override public net.minecraft.nbt.NbtCompound toInitialChunkDataNbt() { return createNbt(); }
+    @Override public net.minecraft.network.packet.Packet<net.minecraft.network.listener.ClientPlayPacketListener> toUpdatePacket() {
+        return net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket.create(this);
+    }
     private boolean doorOpen;
 
     /** 有没有拿到过第一次读数（没拿到之前灯是灭的、也不闪）。 */

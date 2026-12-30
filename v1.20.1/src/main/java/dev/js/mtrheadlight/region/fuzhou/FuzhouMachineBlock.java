@@ -212,6 +212,12 @@ public final class FuzhouMachineBlock extends BlockWithEntity {
         }
 
         if (mode == FuzhouMachineBlockEntity.MODE_FANGSU) {
+            if (dev.js.mtrheadlight.machine.CityTickets.usesV2()) {
+                if (player instanceof net.minecraft.server.network.ServerPlayerEntity serverPlayer) {
+                    dev.js.mtrheadlight.machine.FangsuMachines.open(serverPlayer, machinePos);
+                }
+                return ActionResult.SUCCESS;
+            }
             if (world.isClient) {
                 if (dev.js.mtrheadlight.xiamen.machine.FangsuTicketUi.open(
                         net.minecraft.text.Text.translatable("screen.mtrlte.ticket_machine_fuzhou"), pos)) {
@@ -221,10 +227,6 @@ public final class FuzhouMachineBlock extends BlockWithEntity {
                 player.sendMessage(net.minecraft.text.Text.translatable(
                         "message.mtrlte.ticket_machine.client_missing"), true);
                 return ActionResult.SUCCESS;
-            }
-            // 服务端没装方速（客户端装了）：退回原版界面，免得点了没反应
-            if (!dev.js.mtrheadlight.xiamen.machine.FangsuTicketUi.loaded()) {
-                openVanilla(world, player);
             }
             return ActionResult.SUCCESS;
         }

@@ -74,7 +74,6 @@ public class RopeSegmentBlockEntity extends BlockEntity {
 
     private final Map<PairKey, Piece> pieces = new LinkedHashMap<>();
     private VoxelShape shape = VoxelShapes.empty();
-    private VoxelShape collisionShape = VoxelShapes.empty();
     private boolean shapeDirty = true;
 
     public RopeSegmentBlockEntity(final BlockPos pos, final BlockState state) {
@@ -87,30 +86,17 @@ public class RopeSegmentBlockEntity extends BlockEntity {
     public synchronized VoxelShape shape() {
         if (this.shapeDirty) {
             VoxelShape out = VoxelShapes.empty();
-            VoxelShape col = VoxelShapes.empty();
             for (final Piece piece : this.pieces.values()) {
                 out = VoxelShapes.union(out, RopeCollision.fromBoxes(piece.boxes));
-                // 碰撞箱：只把每盒的顶抬到本格局部 y=0.5（即地面以上 1.5 格），玩家跳不过去；框选线仍用原 shape。
-                for (int i = 0; i + 5 < piece.boxes.length; i += 6) {
-                    final float y0 = piece.boxes[i + 1];
-                    final float y1 = Math.max(piece.boxes[i + 4], 0.5F);
-                    col = VoxelShapes.union(col, VoxelShapes.cuboid(
-                            piece.boxes[i], y0, piece.boxes[i + 2],
-                            piece.boxes[i + 3], y1, piece.boxes[i + 5]));
-                }
             }
             this.shape = out;
-            this.collisionShape = col;
             this.shapeDirty = false;
         }
         return this.shape;
     }
 
-    /** 碰撞用形状：在框选形状基础上把顶部抬高到局部 y=0.5（跳不过去）。 */
-    public synchronized VoxelShape collisionShape() {
-        shape();
-        return this.collisionShape;
-    }
+    /** Keep the cable's actual sag, including dips into the lower cell. */
+    public VoxelShape collisionShape() { return shape(); }
 
     /** 写入 / 更新一条 piece；盒子或参数没变返回 {@code false}（不触发同步）。 */
     public synchronized boolean putPiece(final PairKey key, final float[] boxes, final RopeConfig config) {

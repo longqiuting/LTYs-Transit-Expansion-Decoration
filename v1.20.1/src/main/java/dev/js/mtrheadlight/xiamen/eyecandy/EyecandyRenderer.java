@@ -86,6 +86,11 @@ public class EyecandyRenderer implements BlockEntityRenderer<EyecandyBlockEntity
             return;
         }
         final EyecandyEntry entry = block.entry();
+        if (block.hasWarningLight() || entry.key().startsWith("xiamen_brt_railing_")) {
+            dev.js.mtrheadlight.xiamen.BrtRenderer.fixture(entity,entry.key(),state.get(EyecandyBlock.FACING).getOpposite(),
+                    matrices,vertexConsumers,light,overlay);
+            return;
+        }
         // baked：几何已经写成原版方块模型（blockstate 指向它），由区块渲染器画 ——
         // 视距和普通方块一样远；BER 再画一遍就会重影，所以这里直接退出。
         if (entry.bakedModel() != null) {
@@ -112,7 +117,8 @@ public class EyecandyRenderer implements BlockEntityRenderer<EyecandyBlockEntity
             matrices.translate(-0.5F, 0.0F, -0.5F);
         }
         try {
-            RawModelRenderer.render(matrices, consumer, base, light, overlay);
+            if(SharedBike.isBike(entry.key()))BikeRenderer.draw(entry,base,matrices,vertexConsumers,light,overlay,0);
+            else RawModelRenderer.render(matrices, consumer, base, light, overlay);
             if (lightPart != null) {
                 // 点亮的那一段取满亮 lightmap；熄灭的那一段就是一块深色塑料，走普通光照。
                 RawModelRenderer.render(matrices, consumer, lightPart, light, overlay, lit);

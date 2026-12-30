@@ -30,7 +30,7 @@ import net.minecraft.util.Identifier;
  * 方块与物品同 id，属性逐字段照抄 MTR 的 {@code mtr:logo}
  * （{@code requiresTool() + hardness(2.0F) + luminance(10)}，另加 {@code mapColor(IRON_GRAY)}）。
  * 模型是「满方块金属底板 + 外扩 0.05 的四侧 logo 覆盖层」，资源由
- * {@code tools/gen-region-logo-assets.js} 生成，贴图是用户给的那三张原图
+ * {@code tools/gen-region-logo-assets.js} 生成，贴图是玩家给的那三张原图
  * （<b>直拷不缩不重绘</b>，页签图标用的也是同一份字节）。
  *
  * <h2>页签</h2>
@@ -87,11 +87,7 @@ public final class RegionalLogos {
             List.of(FUZHOU_ID, new Identifier(NAMESPACE, "wall_sign_fuzhou")),
             RegionalTabs.SHENZHEN_TAB_ID,
             List.of(SHENZHEN_ID, new Identifier(NAMESPACE, "wall_sign_shenzhen"),
-                    SHENZHEN_NEW_ID, new Identifier(NAMESPACE, "wall_sign_shenzhen_new")),
-            RegionalTabs.MTR_HK_TAB_ID,
-            List.of(MTR_HK_ID, new Identifier(NAMESPACE, "wall_sign_mtr_hk"),
-                    MTR_CORP_ID, new Identifier(NAMESPACE, "wall_sign_mtr_corp"),
-                    KCR_ID, new Identifier(NAMESPACE, "wall_sign_kcr")));
+                    SHENZHEN_NEW_ID, new Identifier(NAMESPACE, "wall_sign_shenzhen_new")));
 
     private RegionalLogos() {
     }

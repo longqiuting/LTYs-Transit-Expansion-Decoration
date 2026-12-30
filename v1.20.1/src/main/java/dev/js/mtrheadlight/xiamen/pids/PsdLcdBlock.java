@@ -4,6 +4,7 @@ package dev.js.mtrheadlight.xiamen.pids;
 
 import java.util.List;
 
+import dev.js.mtrheadlight.block.WaterResistantBlock;
 import mtr.block.IBlock;
 import mtr.mappings.BlockEntityMapper;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -37,13 +38,13 @@ import net.minecraft.world.World;
  *
  * <h2>形态</h2>
  * <ul>
- *   <li><b>吊板（整块，{@code half_cut=false}）</b>：外形就是用户给的 Blockbench 模型（{@code mornal} 组）
+ *   <li><b>吊板（整块，{@code half_cut=false}）</b>：外形就是玩家给的 Blockbench 模型（{@code mornal} 组）
  *       搬进我们的坐标系：6px 厚、整块高（y 0..16，从天花板吊下来）、底面一圈 1px 台阶 +
  *       两段 22.5° 倒角、正面挖一个 <b>0.2px 深的插屏凹槽</b>（窗口 y 1.5..8.5，
  *       见 {@code models/block/psd_lcd_xiamen.json} 与 {@code tools/psd-lcd-models.js}）；</li>
  *   <li><b>吊板（剪过，{@code half_cut=true}）</b>：<b>只剩上半格</b>——剪刀剪掉板子下半截，
  *       板子只占 y 7.5..16，屏幕口跟着上移到 y 9..16（见 {@code models/block/psd_lcd_xiamen_half.json}，
- *       就是用户 json 的 {@code half} 组）。注意这<b>不是</b>「沿宽度切一半」：宽度永远是整格；</li>
+ *       就是模型 json 的 {@code half} 组）。注意这<b>不是</b>「沿宽度切一半」：宽度永远是整格；</li>
  *   <li><b>屏幕</b>：LCD 画面由 BER 画在凹槽底那张面上（离方块外面 10.184px，
  *       {@link PsdLcdLayout#WINDOW_DEPTH_BLOCKS}）；<b>轮廓和碰撞箱都是那块板</b>（两档各一份，
  *       数值照抄 MTR {@code BlockPSDTop}，见 {@link #getCollisionShape}），所以玩家不能穿过吊板、
@@ -66,7 +67,7 @@ import net.minecraft.world.World;
  * 这一格有真正的配置，刷子右键也只打开它的界面（{@link PidsXiamenNet#openScreenAt}）。
  * 其它格的方块实体是空的，渲染器也不画。
  */
-public class PsdLcdBlock extends HorizontalFacingBlock implements BlockEntityProvider {
+public class PsdLcdBlock extends HorizontalFacingBlock implements BlockEntityProvider, WaterResistantBlock {
 
     /** 方块 id（不带命名空间）。 */
     public static final String ID = "psd_lcd_xiamen";
@@ -85,7 +86,7 @@ public class PsdLcdBlock extends HorizontalFacingBlock implements BlockEntityPro
      * {@code mtrlte:block/psd_lcd_xiamen_half}。剪刀右键切换，不损工具（见 {@link #onUse}）。
      *
      * <p>以前这里是三档枚举 {@code half = none|left|right}（沿宽度切一半）—— 那是误解：
-     * 用户要的是「剪完只剩上半格」，宽度永远整格。
+     * 「剪完只剩上半格」，宽度永远整格。
      */
     public static final BooleanProperty HALF_CUT = BooleanProperty.of("half_cut");
 
@@ -114,7 +115,7 @@ public class PsdLcdBlock extends HorizontalFacingBlock implements BlockEntityPro
      * 碰撞箱：<b>就是那块板</b>（和 MTR 吊板一致，见 {@link #outline}）。
      *
      * <h2>为什么不是空的</h2>
-     * <p>以前这里返回 {@code VoxelShapes.empty()}（「挂板不挡路」），用户实机反馈「碰撞箱没有」——
+     * <p>以前这里返回 {@code VoxelShapes.empty()}（「挂板不挡路」），玩家实机反馈「碰撞箱没有」——
      * 板子挂在天花板下面，玩家能直接穿过去、也不能站在上面。
      *
      * <h2>MTR 原版吊板（{@code mtr:psd_top}）的数值</h2>
@@ -134,7 +135,7 @@ public class PsdLcdBlock extends HorizontalFacingBlock implements BlockEntityPro
      *       也就是说 MTR 吊板两种形态各有一个实心箱，不是空的。</li>
      * </ul>
      *
-     * <p>{@code persistent} 那一档（y 从 <b>7.5</b> 起、只剩上半格）就是用户要的「剪过」形态；
+     * <p>{@code persistent} 那一档（y 从 <b>7.5</b> 起、只剩上半格）就是玩家要的「剪过」形态；
      * 我们的模型自己在 z 10…16（MTR 在 z 0…6，同样 6px，只是贴在格子另一侧），所以数值照搬、
      * 只换 z 区间。于是两档正好对上 MTR 的两档：
      * <pre>
@@ -282,6 +283,10 @@ public class PsdLcdBlock extends HorizontalFacingBlock implements BlockEntityPro
     // ------------------------------------------------------------------ 横向连接
 
     /** 这一格是不是我们的挂板。 */
+    static boolean joins(BlockState a, BlockState b) {
+        return isLcd(a) && b.isOf(a.getBlock()) && a.get(FACING) == b.get(FACING);
+    }
+
     public static boolean isLcd(final BlockState state) {
         return state.getBlock() instanceof PsdLcdBlock;
     }
@@ -306,7 +311,7 @@ public class PsdLcdBlock extends HorizontalFacingBlock implements BlockEntityPro
         BlockPos cursor = pos;
         for (int i = 0; i < MAX_SEGMENTS; i++) {
             final BlockPos next = cursor.offset(step);
-            if (!isLcd(world.getBlockState(next))) {
+            if (!joins(world.getBlockState(cursor),world.getBlockState(next))) {
                 return cursor;
             }
             cursor = next;
@@ -325,7 +330,7 @@ public class PsdLcdBlock extends HorizontalFacingBlock implements BlockEntityPro
         BlockPos cursor = anchor;
         while (length < MAX_SEGMENTS) {
             final BlockPos next = cursor.offset(back);
-            if (!isLcd(world.getBlockState(next))) {
+            if (!joins(world.getBlockState(cursor),world.getBlockState(next))) {
                 return length;
             }
             cursor = next;
@@ -358,7 +363,7 @@ public class PsdLcdBlock extends HorizontalFacingBlock implements BlockEntityPro
             return anchor;
         }
         final BlockPos next = anchor.offset(stepOf(facing).getOpposite());
-        return isLcd(world.getBlockState(next)) ? next : anchor;
+        return joins(world.getBlockState(anchor),world.getBlockState(next)) ? next : anchor;
     }
 
     /** 链条里每一格（anchor 在前）。 */

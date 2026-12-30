@@ -6,7 +6,8 @@
   "refmap": "lte.refmap.json",
   "plugin": "dev.js.mtrheadlight.mixin.fangsu.FangsuMixinPlugin",
   "mixins": [
-    "FangsuDoorLockMixin"
+    "FangsuDoorLockMixin",
+    "FangsuTicketPacketsMixin"
   ],
   "injectors": {
     "defaultRequire": 0

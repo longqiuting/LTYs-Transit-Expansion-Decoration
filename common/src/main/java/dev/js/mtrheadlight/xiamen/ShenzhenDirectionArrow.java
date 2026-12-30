@@ -1,18 +1,3 @@
-// 深圳地铁版「往 XX 方向」段：中文「往X」+ 英文「To X」+ 线路色大圆角标（线路号 / 号线 / Line N）
-// + 黑色「粗箭杆 + 粗 V 形 chevron」箭头（与厦门款、线路图、门上面板同一个形状，见 ChevronArrow）。
-// 纯 AWT（不引用 MC / MTR 类型，可离线预览），与 ShenzhenRouteMap /
-// ShenzhenDirectionPanel 是三套独立版式：线路图是站序条带，站名面板是本站/上下站，
-// 这一张是“往终点站方向”。
-//
-// 版式（按用户给的版式图，比例全部以面板高 h 为基准）：
-//   [往沙田]        [ 14 |号线 ]   ➜
-//   [To ShaTian]    [    |Line 14]
-//    · 中文 0.40h 粗体黑；英文 0.28×中文，墨迹紧贴中文下沿、整块居中
-//    · 线路色圆角矩形高 0.55h、大圆角；号码 0.62×矩形高，右侧上下两行小字
-//      「号线」0.32×矩形高、「Line N」0.20×矩形高（中文明显大于英文），按墨迹整体垂直居中
-//    · 箭头：细杆 + 45° 方头 V（臂粗 = 杆粗），按实拍比例：总高 ≈ 0.9×字号、杆粗 ≈ 0.16×总高、
-//      水平长 ≈ 1.10×总高 —— 比“往X”文字略矮、又细又长的一支
-//    · 全体垂直居中（箭头对准文字块中线）；左边距 ≥0.06h，箭头尖端离右边 0.05h
 package dev.js.mtrheadlight.xiamen;
 
 import java.awt.Color;
@@ -31,7 +16,7 @@ import java.awt.image.BufferedImage;
  * <p>版式（右行 / 0 / 2 / 3）：{@code 往沙田 / To ShaTian   14号线 Line 14  ➜}</p>
  * <p>版式（左行 / 1）：整块左右镜像 —— 箭头在最左朝左，色标紧随其后，文字块在最右。</p>
  *
- * <p>方向档位（MTR {@code ARROW_DIRECTION}）：0 = 不画箭头；1 = 左侧朝左（整版镜像）；
+ * <p>方向档位（MTR {@code ARROW_DIRECTION}）：0 = 默认向右；1 = 左侧朝左（整版镜像）；
  * 2 = 右侧朝右；3 = 两端各一个。</p>
  *
  * @see ShenzhenRouteMap 线路图
@@ -53,22 +38,16 @@ public final class ShenzhenDirectionArrow {
     public static final float MARGIN_RIGHT = 0.05f;
 
     /** 中文「往X」字号 ÷ h。 */
-    public static final float CJK_RATIO = 0.40f;
+    public static final float CJK_RATIO = 0.33f;
 
-    /**
-     * 英文「To X」字号 ÷ 中文字号。
-     *
-     * <p><b>0.28</b>：实机 / 版式图看就是中文的 <b>约 1/4 强</b>——中文是主文案，英文是下面
-     * 一行注脚，但不能小到看不出来。（上一轮一版把它压到 0.20 是想解决「英文抢视线」，
-     * 但用户要的是<b>线路号徽标</b>里中英的大小差，不是主文案；主文案已恢复 0.28。）</p>
-     */
-    public static final float EN_RATIO = 0.28f;
+    /** 英文「To X」字号相对于主标题的比例。 */
+    public static final float EN_RATIO = 0.43f;
 
     /** 线路色圆角标高度 ÷ h。 */
-    public static final float BADGE_RATIO = 0.55f;
+    public static final float BADGE_RATIO = 0.52f;
 
     /** 圆角标里号码字号 ÷ 标高。 */
-    public static final float BADGE_NUMBER_RATIO = 0.62f;
+    public static final float BADGE_NUMBER_RATIO = 0.60f;
 
     /**
      * 圆角标里「号线」字号 ÷ 标高。
@@ -81,14 +60,14 @@ public final class ShenzhenDirectionArrow {
     /** 圆角标里 {@code Line N} 字号 ÷ 标高（= 中文的 0.625 倍，也就是 0.50 / 0.80）。 */
     public static final float BADGE_EN_RATIO = 0.20f;
 
-    /** 箭头垂直总高 ÷ 中文字号（实拍：比“往XX”文字略矮一点）。 */
-    public static final float ARROW_HEIGHT_RATIO = 0.90f;
+    /** 箭头垂直总高 ÷ 中文字号。 */
+    public static final float ARROW_HEIGHT_RATIO = 1.33f;
 
     /** 箭杆 / V 臂粗细 ÷ 箭头总高（细杆：0.16×总高，实机看不再糊成一块黑）。 */
     public static final float ARROW_THICK_RATIO = 0.16f;
 
-    /** 箭头水平长度 ÷ 箭头总高（1.10×总高：细而长的一支「➜」，箭杆一直拉到尾端）。 */
-    public static final float ARROW_LEN_RATIO = 1.10f;
+    /** 箭头水平长度 ÷ 箭头总高（1.11×总高：细而长的一支「➜」，箭杆一直拉到尾端）。 */
+    public static final float ARROW_LEN_RATIO = 1.11f;
 
     private ShenzhenDirectionArrow() {
     }
@@ -105,7 +84,7 @@ public final class ShenzhenDirectionArrow {
      * @param terminalEn  终点站英文
      * @param lineRgb     线路色 {@code 0xRRGGBB}
      * @param lineNumber  线路号（{@code 14}；空串时不画圆角标，只留文字 + 箭头）
-     * @param direction   MTR 的 {@code ARROW_DIRECTION} 原值：0 = 不画箭头；1 = 左侧朝左（整版镜像）；
+     * @param direction   MTR 的 {@code ARROW_DIRECTION} 原值：0 = 默认向右；1 = 左侧朝左（整版镜像）；
      *                    2 = 右侧朝右；3 = 两端各一个
      * @param aspectRatio 面板的 宽/高
      */
@@ -123,6 +102,14 @@ public final class ShenzhenDirectionArrow {
                                       final int lineRgb, final String lineNumber,
                                       final int direction, final float aspectRatio,
                                       final boolean transparent) {
+        return paint(terminalCjk, terminalEn, lineRgb, lineNumber, direction, aspectRatio, transparent, "");
+    }
+
+    /** 无编号的线路以实际名称作色标。 */
+    public static BufferedImage paint(final String terminalCjk, final String terminalEn,
+                                      final int lineRgb, final String lineNumber,
+                                      final int direction, final float aspectRatio,
+                                      final boolean transparent, final String routeName) {
         if (!(aspectRatio > 0.05f)) {
             return null;
         }
@@ -152,17 +139,19 @@ public final class ShenzhenDirectionArrow {
 
             final int dir = direction & 0x3;
             final boolean arrowLeft = dir == 1 || dir == 3;
-            final boolean arrowRight = dir == 2 || dir == 3;
+            final boolean arrowRight = dir != 1;
             // 1（向左）时整块布局镜像：箭头在左、色标紧随、文字块在最右。
             final boolean mirrored = dir == 1;
 
             final float h = height;
             final float ml = h * MARGIN_LEFT;
             final float mr = h * MARGIN_RIGHT;
-            final float gapText = h * 0.045f;   // 文字块 → 色标
-            final float gapBadge = h * 0.05f;   // 色标 → 箭头
+            final float gapText = h * 0.07f;   // 文字块 → 色标
+            final float gapBadge = h * 0.12f;   // 色标 → 箭头
 
             final String number = lineNumber == null ? "" : lineNumber.trim();
+            final String label = number.isEmpty() ? XiamenStripPainter.cjkPart(routeName) : number;
+            final boolean numbered = !number.isEmpty();
             final String cjk = terminalCjk == null ? "" : terminalCjk.trim();
             final String en = terminalEn == null ? "" : terminalEn.trim();
             final String line1 = cjk.isEmpty() ? "往 终点站" : "往" + cjk;
@@ -174,11 +163,9 @@ public final class ShenzhenDirectionArrow {
             // ---- 尺寸：先按版式比例，宽度放不下时整体等比缩（最多迭代 4 次）----
             // 方向 3 的两端箭头都跟着整组走：左箭头紧贴文字块左侧、右箭头紧贴色标右侧 ——
             // 不再把左箭头钉死在面板左边距上（实机看就是「左箭头不跟文字块对齐」）。
-            final boolean groupArrow = mirrored ? arrowLeft : arrowRight;
             final boolean fixedLeftArrow = arrowLeft && !mirrored;
             float cjkSize = h * CJK_RATIO;
             float badgeH = h * BADGE_RATIO;
-            // 箭头尺寸跟中文字号走：总高 0.90×字号、杆粗 0.22×总高、水平长 0.55×总高。
             float arrowLen = arrowLength(cjkSize);
             final float avail = Math.max(16f, width - ml - mr);
             float textW = 0f;
@@ -191,12 +178,12 @@ public final class ShenzhenDirectionArrow {
                 final float cjkW = textWidth(g, cjkFont, line1);
                 final float enW = line2.isEmpty() ? 0f : textWidth(g, enFont, line2);
                 textW = Math.max(cjkW, enW);
-                badgeW = number.isEmpty() ? 0f : badgeWidth(g, badgeH, number);
+                badgeW = label.isEmpty() ? 0f : badgeWidth(g, badgeH, label, numbered);
                 arrowLen = arrowLength(cjkSize);
                 lead = fixedLeftArrow ? arrowLen + gapBadge : 0f;
                 groupW = lead + textW
                         + (badgeW > 0f ? gapText + badgeW : 0f)
-                        + (groupArrow ? gapBadge + arrowLen : 0f);
+                        + gapBadge + arrowLen;
                 if (groupW <= avail) {
                     break;
                 }
@@ -212,8 +199,7 @@ public final class ShenzhenDirectionArrow {
             textW = Math.max(cjkFm.stringWidth(line1),
                     line2.isEmpty() ? 0 : enFm.stringWidth(line2));
 
-            // 整组在内容区里居中偏左（0.42），最小值同时满足左边距 0.06h。
-            final float groupX = ml + Math.max(0f, (avail - groupW) * 0.42f);
+            final float groupX = ml + Math.max(0f, (avail - groupW) * 0.5f);
 
             final float cy = h * 0.5f;
 
@@ -222,13 +208,13 @@ public final class ShenzhenDirectionArrow {
             // 英文比中文小一截（{@link #EN_RATIO}），<b>不能拿 enFm.getHeight() 顶行距</b>：那一截是
             // 英文字号自己的整行高，中英字号一差，中间就会空出半行，英文看着像浮在中间。
             // 这里按 GlyphVector 的 visualBounds（= 真实墨迹）堆叠：
-            //   英文墨迹上沿 = 中文墨迹下沿 + 0.10×中文字号   ← 行距只跟中文字号走
+            //   英文墨迹上沿 = 中文墨迹下沿 + 0.19×中文字号   ← 行距只跟中文字号走
             //   整块（中文墨迹上沿 → 英文墨迹下沿）按墨迹垂直居中于 cy
             final FontRenderContext frc = g.getFontRenderContext();
             final Rectangle2D cjkInk = cjkFont.createGlyphVector(frc, line1).getVisualBounds();
             final Rectangle2D enInk = line2.isEmpty() ? null
                     : enFont.createGlyphVector(frc, line2).getVisualBounds();
-            final float inkGap = cjkSize * 0.10f;
+            final float inkGap = cjkSize * 0.19f;
             final float enInkTop = enInk == null ? 0f : (float) -enInk.getMinY();
             // 基线以上 / 以下各多高（相对 line1Baseline 的墨迹范围）
             final float inkAbove = (float) -cjkInk.getMinY();
@@ -255,7 +241,7 @@ public final class ShenzhenDirectionArrow {
                 textLeft = groupX + lead;
                 textRight = textLeft + textW;
                 badgeX = badgeW > 0f ? textRight + gapText : textRight;
-                arrowX = badgeX + badgeW + (groupArrow ? gapBadge : 0f);
+                arrowX = badgeX + badgeW + gapBadge;
             }
 
             // ---- 方向箭头（细杆 + 45° 方头 V，垂直居中于文字块）----
@@ -271,7 +257,7 @@ public final class ShenzhenDirectionArrow {
 
             // ---- 文字块：中文一行 + 英文一行（英文居中对齐中文块）----
             final float cjkW = cjkFm.stringWidth(line1);
-            final float cjkX = mirrored ? textRight - cjkW : textLeft;
+            final float cjkX = textLeft + (textW - cjkW) / 2f;
             g.setColor(new Color(TEXT_DARK));
             g.setFont(cjkFont);
             g.drawString(line1, cjkX, line1Baseline);
@@ -279,12 +265,12 @@ public final class ShenzhenDirectionArrow {
                 g.setColor(new Color(TEXT_GRAY));
                 g.setFont(enFont);
                 final float enW = enFm.stringWidth(line2);
-                g.drawString(line2, cjkX + (cjkW - enW) / 2f, line2Baseline);
+                g.drawString(line2, textLeft + (textW - enW) / 2f, line2Baseline);
             }
 
             // ---- 线路色圆角标：号码 + 号线 / Line N ----
             if (badgeW > 0f) {
-                drawBadge(g, lineColor, badgeX, cy - badgeH / 2f, badgeH, number);
+                drawBadge(g, lineColor, badgeX, cy - badgeH / 2f, badgeH, label, numbered);
             }
         } finally {
             g.dispose();
@@ -293,7 +279,12 @@ public final class ShenzhenDirectionArrow {
     }
 
     /** 线路色圆角标的宽度（大圆角、左右内边距 0.16×标高）。 */
-    private static float badgeWidth(final Graphics2D g, final float badgeH, final String number) {
+    private static float badgeWidth(final Graphics2D g, final float badgeH, final String number,
+                                    final boolean numbered) {
+        if (!numbered) {
+            return textWidth(g, XiamenStripPainter.font().deriveFont(Font.BOLD, badgeH * 0.4f), number)
+                    + badgeH * 0.32f;
+        }
         final Font numFont = XiamenStripPainter.font().deriveFont(Font.BOLD,
                 badgeH * BADGE_NUMBER_RATIO);
         final Font cjkFont = XiamenStripPainter.font().deriveFont(Font.BOLD,
@@ -315,7 +306,7 @@ public final class ShenzhenDirectionArrow {
     private static final String BADGE_EN_PREFIX = "Line ";
 
     /**
-     * 圆角标：左号码（白色粗体）+ 右侧上下两行小字（号线 / Line N）。
+     * 圆角标：左号码（对比色粗体）+ 右侧上下两行小字（号线 / Line N）。
      *
      * <p>两行<b>各自一个字号</b>（中文 0.32×标高、英文 0.20×标高），按 {@code GlyphVector}
      * 的真实墨迹堆叠、整组垂直居中 —— 行距只跟标高走，所以中文放大之后
@@ -323,11 +314,17 @@ public final class ShenzhenDirectionArrow {
      */
     private static void drawBadge(final Graphics2D g, final Color lineColor,
                                   final float x, final float y, final float badgeH,
-                                  final String number) {
-        final float radius = badgeH * 0.30f;
+                                  final String number, final boolean numbered) {
+        final float radius = badgeH * 0.40f;
         g.setColor(lineColor);
-        g.fill(new RoundRectangle2D.Float(x, y, badgeWidth(g, badgeH, number), badgeH,
+        g.fill(new RoundRectangle2D.Float(x, y, badgeWidth(g, badgeH, number, numbered), badgeH,
                 radius, radius));
+        g.setColor(new Color(XiamenStripPainter.contrastText(lineColor.getRGB()), true));
+        if (!numbered) {
+            drawCenteredLabel(g, number, XiamenStripPainter.font().deriveFont(Font.BOLD, badgeH * 0.4f),
+                    x + badgeH * 0.16f, y + badgeH / 2f);
+            return;
+        }
 
         final Font numFont = XiamenStripPainter.font().deriveFont(Font.BOLD,
                 badgeH * BADGE_NUMBER_RATIO);
@@ -340,10 +337,7 @@ public final class ShenzhenDirectionArrow {
         final float numW = numFm.stringWidth(number);
         final float sideX = x + pad + numW + badgeH * 0.12f;
 
-        g.setColor(Color.WHITE);
-        g.setFont(numFont);
-        g.drawString(number, x + pad,
-                y + (badgeH + numFm.getAscent() - numFm.getDescent()) / 2f);
+        drawCenteredLabel(g, number, numFont, x + pad, y + badgeH / 2f);
 
         // 右侧两行：按墨迹（visualBounds）堆叠，整块在标高里垂直居中。
         final FontRenderContext frc = g.getFontRenderContext();
@@ -365,6 +359,12 @@ public final class ShenzhenDirectionArrow {
         g.drawString(enText, sideX, enBaseline);
     }
 
+    private static void drawCenteredLabel(Graphics2D g, String label, Font font, float left, float centerY) {
+        var ink = font.createGlyphVector(g.getFontRenderContext(), label).getVisualBounds();
+        g.setFont(font);
+        g.drawString(label, left, centerY - (float) ink.getCenterY());
+    }
+
     private static float textWidth(final Graphics2D g, final Font font, final String text) {
         return text == null || text.isEmpty() ? 0f : g.getFontMetrics(font).stringWidth(text);
     }
@@ -373,7 +373,7 @@ public final class ShenzhenDirectionArrow {
      * 独立方向箭头（细杆 + 45° 方头 V，{@code rightward = false} 时整支左右镜像）。
      *
      * <p>形状由 {@link ChevronArrow#paintStandalone} 给出，尺寸按<b>文字高度</b>而不是面板高换算：
-     * 垂直总高 0.90×字号、杆粗 / 臂粗 0.16×总高、水平长 1.10×总高 —— 比“往XX”文字略矮、又细又长的一支。</p>
+     * 垂直总高和杆粗均由本类的比例常量控制。</p>
      *
      * @param x        占位区左边缘（右行时箭尖在 {@code x + 长度}，左行时箭尖在 {@code x}）
      * @param cy       箭头垂直中心（调用方传文字块中线，保证居中）

@@ -242,7 +242,6 @@ public class DepOnWallRenderer extends BlockEntityRendererMapper<DepOnWallBlockE
             applyScreenTransform(matrices, facing);
 
             // 只有数字：模型自己那块 LED 板就是底图，不再额外叠一层自发光面
-            //（用户：没有复制一层显示屏在前面，不需要这个功能）。
             if (display != null) {
                 matrices.push();
                 try {
@@ -365,7 +364,7 @@ public class DepOnWallRenderer extends BlockEntityRendererMapper<DepOnWallBlockE
      */
     private static Matrix4f screenBasis() {
         final Vec3d up = new Vec3d(0.0D, 1.0D, 0.0D);
-        // 2026-11-12：按用户要求整体绕 Y 轴转 180° —— 等价于 out 取反（right 随之反号、down 不变），
+        // 2026-11-12：整体绕 Y 轴转 180° —— 等价于 out 取反（right 随之反号、down 不变），
         // 仍然是行列式 +1 的纯旋转，不会产生镜像。
         final Vec3d out = MODEL_SCREEN_NORMAL.multiply(-1.0D);
         final Vec3d right = up.crossProduct(out);

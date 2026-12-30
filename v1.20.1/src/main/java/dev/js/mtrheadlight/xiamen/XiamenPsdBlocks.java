@@ -3,6 +3,7 @@ package dev.js.mtrheadlight.xiamen;
 
 import java.util.function.Consumer;
 
+import dev.js.mtrheadlight.block.WaterResistantBlock;
 import mtr.block.BlockAPGDoor;
 import mtr.block.BlockAPGGlass;
 import mtr.block.BlockAPGGlassEnd;
@@ -18,9 +19,12 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.Items;
+import net.minecraft.state.property.Properties;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
@@ -151,7 +155,7 @@ public final class XiamenPsdBlocks {
          * {@code FACING} 的语义是「门扇贴的那条边」：{@code IBlock.getVoxelShapeByDirection(0,0,0,16,h,4,FACING)}
          * 在 {@code FACING=NORTH} 时是 {@code z 0..4}（北边）。所以玩家朝北放 → 门扇落在北边 =
          * 玩家对面那条边、正面朝北。<b>给这里加 {@code getOpposite()} 就会把门翻到玩家这一侧的内侧</b>
-         * （用户反馈过两次）。厦门整套（门 / 玻璃 / 端部）都走 {@link PsdAPGItem}，那里也是
+         * 厦门整套（门 / 玻璃 / 端部）都走 {@link PsdAPGItem}，那里也是
          * MTR 的 {@code ItemPSDAPGBase} 写法：{@code FACING = getHorizontalPlayerFacing()}。
          */
         @Override
@@ -167,20 +171,24 @@ public final class XiamenPsdBlocks {
 
         @Override
         public Item asItem() {
-            return itemOrAir(XiamenObjects.set(this.line).doorItem);
+            return itemOrAir(this == XiamenObjects.shenzhenLcd ? XiamenObjects.shenzhenLcdItem : XiamenObjects.set(this.line).doorItem);
         }
     }
 
     /** 门扇方块实体 —— MTR 的 {@code setOpen} / {@code getOpen} 就在这里，列车调的就是它。 */
     public static final class TileEntityXiamenPSDDoor extends BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase {
 
+        // Both halves of the LCD sample the upper-left leaf.
+        int lastLcdOpening = -1;
+        boolean lcdClosing;
+
         public TileEntityXiamenPSDDoor(BlockPos pos, BlockState state) {
             super(XiamenObjects.psdDoorEntityType(), pos, state);
         }
     }
 
-    /** 玻璃板（一条链里按 side=left/middle/right/single 自动切换模型）。 */
-    public static final class Glass extends BlockPSDAPGGlassBase implements LineAware {
+    /** 刷子连接同向的同款全高玻璃。上下两块使用相同的边框状态。 */
+    public static class Glass extends BlockPSDAPGGlassBase implements LineAware {
 
         private final XiamenLine line;
 
@@ -198,30 +206,58 @@ public final class XiamenPsdBlocks {
             return itemOrAir(XiamenObjects.set(this.line).glassItem);
         }
 
-        /**
-         * 刷子右键：<b>原样交给 MTR 的 {@code BlockPSDAPGGlassBase#onUse}</b>。
-         *
-         * <p>全高 PSD 玻璃的属性里<b>没有</b> {@code ARROW_DIRECTION}（MTR 只给
-         * {@code BlockAPGGlass} 加了这个属性），刷子在这里唯一的作用就是让这一列玻璃重新连边
-         * （{@code checkHoldingBrush → connectGlass}：把左右相邻玻璃的 {@code side_extended}
-         * 补对）。箭头那套 cycle + 传播只属于吊板（1 格）和半高 APG 玻璃（3 格）。</p>
-         *
-         * <p>以前这里被 {@code UseBlockCallback} 抢在前面返回 SUCCESS，父类的 connectGlass 根本没跑，
-         * 于是「刷一格、旁边的玻璃不再联动」。现在没有任何拦截，onUse 就是唯一入口。</p>
-         */
         @Override
-        public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player,
-                                  Hand hand, BlockHitResult hit) {
-            return super.onUse(state, world, pos, player, hand, hit);
+        public ActionResult onUse(BlockState state,World world,BlockPos pos,
+                PlayerEntity player,Hand hand,
+                BlockHitResult hit) {
+            if (!player.getStackInHand(hand).isOf(mtr.Items.BRUSH.get())) return ActionResult.PASS;
+            return PanelPair.brush(world,pos.up(state.get(IBlock.HALF)==DoubleBlockHalf.UPPER?1:2),player,hit,false);
+        }
+
+        @Override public BlockState getStateForNeighborUpdate(BlockState s, Direction d, BlockState n,
+                                                                WorldAccess w, BlockPos p, BlockPos near) {
+            return PanelPair.afterRemoval(super.getStateForNeighborUpdate(s,d,n,w,p,near),d,n);
         }
     }
 
     /** 端部收口（{@code touching_left} / {@code touching_right}）。 */
-    public static final class GlassEnd extends BlockPSDAPGGlassEndBase implements LineAware {
+    public static final class GlassEnd extends BlockPSDAPGGlassEndBase implements LineAware, net.minecraft.block.BlockEntityProvider {
+        @Override
+        protected void appendProperties(net.minecraft.state.StateManager.Builder<Block, BlockState> builder) {
+            super.appendProperties(builder);
+            builder.add(CornerGlass.OPEN);
+        }
+
+        @Override
+        public CornerGlass createBlockEntity(BlockPos pos, BlockState state) {
+            return new CornerGlass(pos, state);
+        }
+
+        @Override
+        public net.minecraft.util.shape.VoxelShape getOutlineShape(BlockState state, BlockView world,
+                BlockPos pos, net.minecraft.block.ShapeContext context) {
+            return CornerGlass.shape(state, false);
+        }
+
+        @Override
+        public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player,
+                                  Hand hand, BlockHitResult hit) {
+            if (fixedCorner) return ActionResult.PASS;
+            if (!CornerGlass.mayOperate(state, pos, player, hand, hit))
+                return super.onUse(state, world, pos, player, hand, hit);
+            return CornerGlass.use(world, pos, state);
+        }
+
 
         private final XiamenLine line;
 
-        public GlassEnd(final XiamenLine line) {
+        final boolean fixedCorner;
+
+        public GlassEnd(final XiamenLine line) { this(line,false); }
+
+        GlassEnd(XiamenLine line,boolean fixedCorner) {
+            this.fixedCorner=fixedCorner;
+            setDefaultState(getDefaultState().with(CornerGlass.OPEN, false));
             this.line = line;
         }
 
@@ -232,6 +268,7 @@ public final class XiamenPsdBlocks {
 
         @Override
         public Item asItem() {
+            if (fixedCorner) return itemOrAir(Item.BLOCK_ITEMS.get(this));
             return itemOrAir(XiamenObjects.set(this.line).endItem);
         }
     }
@@ -242,9 +279,16 @@ public final class XiamenPsdBlocks {
      * {@code getActualState} 会把方块换回 MTR 自己的 {@code Blocks.PSD_TOP}）、
      * {@code onUse}（MTR 的 {@code setState} 用 {@code instanceof BlockPSDDoor} 判下层方块）。
      */
-    public static final class Top extends BlockPSDTop implements LineAware {
+    public static final class Top extends BlockPSDTop implements LineAware, WaterResistantBlock {
 
         private final XiamenLine line;
+
+        @Override
+        public net.minecraft.util.shape.VoxelShape getOutlineShape(BlockState state, BlockView world,
+                BlockPos pos, net.minecraft.block.ShapeContext context) {
+            if (state.get(AIR_LEFT) || state.get(AIR_RIGHT)) return CornerGlass.shape(state, true);
+            return super.getOutlineShape(state, world, pos, context);
+        }
 
         public Top(final XiamenLine line) {
             this.line = line;
@@ -284,17 +328,38 @@ public final class XiamenPsdBlocks {
             //   getstatic mtr/Items.BRUSH … / getstatic net/minecraft/class_1802.field_8868
             //   后者在 1.20.1 里就是 Items.SHEARS）：
             //   - **MTR 的刷子**（mtr:brush，mtr.Items.BRUSH，不是原版 minecraft:brush）
-            //     → cycle ARROW_DIRECTION，并沿 facing 左右各传播一格；
+            //     → cycle ARROW_DIRECTION，同步到配对的另一半；
             //   - **原版剪刀 Items.SHEARS** → 切换 PERSISTENT：
             //     NONE → 按下方方块给 ARROW(门扇)/ROUTE(玻璃)/BLANK(端部)，
             //     再剪一次 → NONE。之前这里误写成 Items.BARRIER，所以剪刀右键什么都切不了。
             final net.minecraft.item.Item brush = mtr.Items.BRUSH.get();
+            boolean left = state.get(AIR_LEFT), right = state.get(AIR_RIGHT);
+            if ((left || right) && player.getStackInHand(hand).isOf(brush)) {
+                if (StandaloneEnd.fixed(world.getBlockState(pos.down()).getBlock())) return ActionResult.PASS;
+                if (!world.isClient && world.getBlockEntity(pos) instanceof TileEntityXiamenPSDTop top) {
+                    Direction across = state.get(FACING).rotateYClockwise();
+                    double offset = (hit.getPos().x - pos.getX() - .5) * across.getOffsetX()
+                            + (hit.getPos().z - pos.getZ() - .5) * across.getOffsetZ();
+                    top.cycleLabel(left && (!right || offset < 0));
+                    top.markDirty();
+                    world.updateListeners(pos, state, state, Block.NOTIFY_LISTENERS);
+                }
+                return ActionResult.success(world.isClient);
+            }
+            if (player.getStackInHand(hand).isOf(brush) && world.getBlockState(pos.down()).getBlock() instanceof Glass)
+                return PanelPair.brush(world,pos,player,hit,true);
             return IBlock.checkHoldingItem(world, player, item -> {
                 Direction facing = IBlock.getStatePropertySafe(state, FACING);
                 if (item == brush) {
                     world.setBlockState(pos, state.cycle(ARROW_DIRECTION));
-                    this.propagate(world, pos, facing.rotateYClockwise(), ARROW_DIRECTION, 1);
-                    this.propagate(world, pos, facing.rotateYCounterclockwise(), ARROW_DIRECTION, 1);
+                    // Sliding-door headers only share direction with the other sliding leaf.
+                    int step=PanelPair.step(state.get(SIDE_EXTENDED));
+                    var mate=pos.offset(facing.rotateYClockwise(),step);
+                    var other=world.getBlockState(mate);
+                    if (step!=0 && other.isOf(this) && other.get(FACING)==facing && PanelPair.step(other.get(SIDE_EXTENDED))==-step
+                            && world.getBlockState(pos.down()).getBlock() instanceof Door
+                            && world.getBlockState(mate.down()).getBlock() instanceof Door)
+                        world.setBlockState(mate,other.with(ARROW_DIRECTION,state.cycle(ARROW_DIRECTION).get(ARROW_DIRECTION)));
                 } else {
                     boolean shouldBePersistent = IBlock.getStatePropertySafe(state, PERSISTENT) == EnumPersistent.NONE;
                     this.setState(world, pos, shouldBePersistent);
@@ -358,6 +423,8 @@ public final class XiamenPsdBlocks {
             BlockState base = oldState.getBlock() instanceof Top
                     ? oldState
                     : XiamenObjects.set(XiamenObjects.lineOf(blockBelow)).top.getDefaultState();
+            if (blockBelow instanceof Glass && oldState.getBlock() instanceof Top && oldState.get(FACING)==facing)
+                side=PanelPair.headerSide(world,pos,oldState,side);
             BlockState newState = base.with(AIR_LEFT, airLeft).with(AIR_RIGHT, airRight);
             if (facing != null) {
                 newState = newState.with(FACING, facing);
@@ -378,18 +445,40 @@ public final class XiamenPsdBlocks {
      */
     public static final class TileEntityXiamenPSDTop extends BlockPSDTop.TileEntityRouteBase {
 
+        // Two separate 2-bit counters. Zero preserves each side's original inscription.
+        private int labels;
+        int label(boolean left) {
+            return ((labels >> (left ? 0 : 2)) + (left ? 2 : 1)) & 3;
+        }
+        private void cycleLabel(boolean left) {
+            int step = left ? 1 : 4;
+            int mask = 3 * step;
+            labels = (labels & ~mask) | ((labels + step) & mask);
+        }
+        @Override public void readCompoundTag(NbtCompound tag) {
+            super.readCompoundTag(tag);
+            labels = tag.getByte("EndLabels") & 15;
+        }
+        @Override public void writeCompoundTag(NbtCompound tag) {
+            super.writeCompoundTag(tag);
+            // Send zero too, so the fourth click resets an already loaded client.
+            if (labels != 0 || getCachedState().contains(BlockPSDTop.AIR_LEFT)
+                    && (getCachedState().get(BlockPSDTop.AIR_LEFT) || getCachedState().get(BlockPSDTop.AIR_RIGHT)))
+                tag.putByte("EndLabels", (byte) labels);
+        }
+        @Override public NbtCompound toInitialChunkDataNbt() { return createNbt(); }
+        @Override public BlockEntityUpdateS2CPacket toUpdatePacket() { return BlockEntityUpdateS2CPacket.create(this); }
+
         public TileEntityXiamenPSDTop(BlockPos pos, BlockState state) {
             super(XiamenObjects.psdTopEntityType(), pos, state);
         }
     }
 
-    // ------------------------------------------------------------------
     // 半高 APG 屏蔽门（全集）—— 父类与全高 PSD 完全相同，差别只有两处：
     //   1. 放置时不放吊板（{@code BlockPSDTop}），所以整列只有 y+0 / y+1 两格；
     //   2. 门扇渲染器用 MTR 的 type 2（{@code apg_door_*} 贴图）。
     // 这正是 MTR 自己 {@code BlockAPGDoor / BlockAPGGlass / BlockAPGGlassEnd} 的形状
     // （javap：三者都只是 {@code BlockPSDAPG*Base} 的薄壳 + 自己的 asItem / 方块实体）。
-    // ------------------------------------------------------------------
 
     /**
      * APG 门扇（y+0 / y+1，左右两扇对开）。
@@ -404,7 +493,7 @@ public final class XiamenPsdBlocks {
      * 高度（{@code 9/16} 而不是整格）。列车开门的判据仍然是继承链上的
      * {@code BlockPSDAPGDoorBase}，一条都没变。
      */
-    public static final class ApgDoor extends BlockAPGDoor implements LineAware {
+    public static final class ApgDoor extends BlockAPGDoor implements LineAware, WaterResistantBlock {
 
         private final XiamenLine line;
 
@@ -444,28 +533,39 @@ public final class XiamenPsdBlocks {
         }
     }
 
-    /**
-     * APG 玻璃板（{@code side_extended} = left / middle / right / single，JSON 模型）。
-     *
-     * <p><b>父类必须是 MTR 的 {@code BlockAPGGlass}</b>（不是 {@code BlockPSDAPGGlassBase}）——
-     * 玻璃上的线路图<b>不是方块模型画的</b>，而是 MTR 的方块实体渲染器
-     * {@code mtr.render.RenderAPGGlass}（{@code extends RenderRouteBase<BlockAPGGlass.TileEntityAPGGlass>}）
-     * 每帧现画的；而这个 BER 只挂在 {@code BlockEntityTypes.APG_GLASS_TILE_ENTITY} 上。要吃到它，
-     * 方块必须
-     * <ol>
-     *   <li>{@code extends BlockAPGGlass}（它 {@code implements EntityBlockMapper}、并且多一个
-     *       {@code ARROW_DIRECTION} 属性 —— {@code RenderRouteBase.render} 无条件读这个属性来定箭头朝向，
-     *       刷子右键切换也靠它）；</li>
-     *   <li>有自己的方块实体，且父类为 {@code BlockPSDTop.TileEntityRouteBase}
-     *       （线路图的数据入口 {@code getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE)} 就在那里）。</li>
-     * </ol>
-     *
-     * <p>以前这里继承的是 {@code BlockPSDAPGGlassBase}：那个基类<b>根本没有方块实体</b>
-     * （{@code javap}：只有一个 {@code use} 和 {@code connectGlass}），所以玻璃是纯静态模型，
-     * 线路图自然一格都没有。顺带一提 {@code BlockPSDAPGBase#isAPG()} 是用
-     * {@code instanceof BlockAPGGlass} 判的，继承基类还会让上段的选中框高度错成整格。
-     */
-    public static final class ApgGlass extends BlockAPGGlass implements LineAware {
+    // Only Fuzhou needs a panel on an isolated bay. Keep MTR's side and arrow
+    // properties independent so a multi-bay join can still use its normal propagation.
+    static final net.minecraft.state.property.BooleanProperty SINGLE_MAP =
+            net.minecraft.state.property.BooleanProperty.of("single_map");
+
+    static final class FuzhouGlass extends ApgGlass {
+        FuzhouGlass() {
+            super(XiamenLine.FZ);
+            setDefaultState(getDefaultState().with(SINGLE_MAP,false));
+        }
+        @Override protected void appendProperties(net.minecraft.state.StateManager.Builder<Block, BlockState> builder) {
+            super.appendProperties(builder);
+            builder.add(SINGLE_MAP);
+        }
+    }
+
+    static final class FuzhouEnd extends ApgEnd {
+        FuzhouEnd(boolean fixed) {
+            super(XiamenLine.FZ,fixed);
+            setDefaultState(getDefaultState().with(SINGLE_MAP,false));
+        }
+        @Override protected void appendProperties(net.minecraft.state.StateManager.Builder<Block, BlockState> builder) {
+            super.appendProperties(builder);
+            builder.add(SINGLE_MAP);
+        }
+    }
+
+    private static ActionResult toggleMap(BlockState state, World world, BlockPos pos, PlayerEntity player) {
+        return IBlock.checkHoldingBrush(world,player,() -> world.setBlockState(pos,state.cycle(SINGLE_MAP)));
+    }
+
+    /** Keep the APG hitbox and use the same two-column brush rule as full-height panes. */
+    public static class ApgGlass extends BlockAPGGlass implements LineAware, WaterResistantBlock {
 
         private final XiamenLine line;
 
@@ -476,12 +576,7 @@ public final class XiamenPsdBlocks {
             this(line, false);
         }
 
-        /**
-         * @param plain {@code true} 时这一块是「无线路图」的纯玻璃 ——
-         *              {@link XiamenApgGlassRenderer} 看到它就一点都不画（getRenderType → NONE、
-         *              renderAdditional 直接 return），只剩 blockstate 里的透明玻璃模型。
-         *              其余（属性、方块实体、放置、连边、掉落）与同线路的普通玻璃逐项相同。
-         */
+        /** The Shenzhen plain variant keeps its model but skips the panel renderer. */
         public ApgGlass(final XiamenLine line, final boolean plain) {
             this.line = line;
             this.plain = plain;
@@ -510,41 +605,17 @@ public final class XiamenPsdBlocks {
                     : itemOrAir(XiamenObjects.set(this.line).apgGlassItem);
         }
 
-        /**
-         * 刷子右键：一次只前进 1 档，并沿 facing 左右各传播 3 格（MTR 自己的半高玻璃也是 3 格）。
-         *
-         * <p>两条路径，和 MTR 的 {@code BlockAPGGlass#onUse}（javap 3.6.4.2 / 1.20.1）一致：</p>
-         * <ul>
-         *   <li><b>点在面板那一条</b>（上半格、局部 y &gt; 0.21875，也就是线路图所在的那条）：
-         *       只 cycle + 传播，父类不参与 —— 父类在同一块上也会 cycle，两边都跑就一次跳 2 档；</li>
-         *   <li><b>点在下半格 / 玻璃主体</b>：先让父类跑一遍（{@code checkHoldingBrush → connectGlass}，
-         *       把相邻玻璃的 {@code side_extended} 补对 —— 这就是「刷一格、旁边的玻璃跟着连」），
-         *       再 cycle + 传播。父类在这一支里只连边、不动箭头，所以不会双跳。</li>
-         * </ul>
-         *
-         * <p>传播走 {@code IBlock#propagate}：判据是 {@code state.getBlock() == this}，
-         * 所以只会传给同一条线路、同一款方块，厦门 / 深圳 / 各条线之间不会串。</p>
-         */
-        @Override
-        public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player,
-                                  Hand hand, BlockHitResult hit) {
-            final double hitY = hit.getPos().y;
-            final boolean panelHit = IBlock.getStatePropertySafe(state, HALF) == DoubleBlockHalf.UPPER
-                    && hitY - Math.floor(hitY) > 0.21875;
-            if (!panelHit) {
-                // 连边（不改箭头）；返回值不重要，真正决定这次交互的是下面的 checkHoldingBrush。
-                super.onUse(state, world, pos, player, hand, hit);
-            }
-            return IBlock.checkHoldingBrush(world, player, () -> {
-                final BlockState now = world.getBlockState(pos);
-                if (!now.contains(ARROW_DIRECTION)) {
-                    return;
-                }
-                final Direction facing = IBlock.getStatePropertySafe(now, FACING);
-                world.setBlockState(pos, now.cycle(ARROW_DIRECTION));
-                this.propagate(world, pos, facing.rotateYClockwise(), ARROW_DIRECTION, 3);
-                this.propagate(world, pos, facing.rotateYCounterclockwise(), ARROW_DIRECTION, 3);
-            });
+        @Override public BlockState getStateForNeighborUpdate(BlockState s, Direction d, BlockState n,
+                                                                WorldAccess w, BlockPos p, BlockPos near) {
+            return PanelPair.afterRemoval(super.getStateForNeighborUpdate(s,d,n,w,p,near),d,n);
+        }
+
+        @Override public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player,
+                                            Hand hand, BlockHitResult hit) {
+            if (!player.getStackInHand(hand).isOf(mtr.Items.BRUSH.get())) return ActionResult.PASS;
+            boolean upper=state.get(HALF)==DoubleBlockHalf.UPPER;
+            boolean panel=upper && hit.getPos().y-pos.getY() > (line==XiamenLine.FZ ? 4.75/16 : .21875);
+            return PanelPair.brush(world,upper?pos:pos.up(),player,hit,panel);
         }
     }
 
@@ -565,11 +636,52 @@ public final class XiamenPsdBlocks {
      * <p>父类是 MTR 的 {@code BlockAPGGlassEnd}（{@code BlockPSDAPGGlassEndBase} 的薄壳 + 自己的
      * asItem），同样是为了让 {@code isAPG()} 为 {@code true}（端部选中框高度）。
      */
-    public static final class ApgEnd extends BlockAPGGlassEnd implements LineAware {
+    public static class ApgEnd extends BlockAPGGlassEnd implements LineAware, WaterResistantBlock, net.minecraft.block.BlockEntityProvider {
+        @Override
+        protected void appendProperties(net.minecraft.state.StateManager.Builder<Block, BlockState> builder) {
+            super.appendProperties(builder);
+            builder.add(CornerGlass.OPEN);
+        }
+
+        @Override
+        public CornerGlass createBlockEntity(BlockPos pos, BlockState state) {
+            return new CornerGlass(pos, state);
+        }
+
+        @Override
+        public net.minecraft.util.shape.VoxelShape getOutlineShape(BlockState state, BlockView world,
+                BlockPos pos, net.minecraft.block.ShapeContext context) {
+            return CornerGlass.shape(state, false);
+        }
+
+        @Override
+        public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player,
+                                  Hand hand, BlockHitResult hit) {
+            if (!fixedCorner && player.getStackInHand(hand).isOf(mtr.Items.BRUSH.get())) {
+                var across=state.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).rotateYClockwise();
+                double side=(hit.getPos().x-pos.getX()-.5)*across.getOffsetX()+(hit.getPos().z-pos.getZ()-.5)*across.getOffsetZ();
+                if(!state.contains(SINGLE_MAP) || state.get(HALF)==DoubleBlockHalf.LOWER || Math.abs(side)>.34)
+                    return CornerGlass.cycleCaption(state,world,pos,player,hit);
+            }
+            if (state.contains(SINGLE_MAP) && state.get(HALF)==DoubleBlockHalf.UPPER
+                    && hit.getPos().y-pos.getY()>4.75/16 && player.getStackInHand(hand).isOf(mtr.Items.BRUSH.get()))
+                return toggleMap(state,world,pos,player);
+            if (fixedCorner) return ActionResult.PASS;
+            if (!CornerGlass.mayOperate(state, pos, player, hand, hit))
+                return super.onUse(state, world, pos, player, hand, hit);
+            return CornerGlass.use(world, pos, state);
+        }
+
 
         private final XiamenLine line;
 
-        public ApgEnd(final XiamenLine line) {
+        final boolean fixedCorner;
+
+        public ApgEnd(final XiamenLine line) { this(line,false); }
+
+        ApgEnd(XiamenLine line,boolean fixedCorner) {
+            this.fixedCorner=fixedCorner;
+            setDefaultState(getDefaultState().with(CornerGlass.OPEN, false));
             this.line = line;
         }
 
@@ -580,6 +692,7 @@ public final class XiamenPsdBlocks {
 
         @Override
         public Item asItem() {
+            if (fixedCorner) return itemOrAir(Item.BLOCK_ITEMS.get(this));
             return itemOrAir(XiamenObjects.set(this.line).apgEndItem);
         }
     }

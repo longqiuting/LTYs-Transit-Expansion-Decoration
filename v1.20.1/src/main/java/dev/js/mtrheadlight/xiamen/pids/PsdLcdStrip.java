@@ -34,12 +34,18 @@ public final class PsdLcdStrip {
     private static boolean warned;
 
 
-    /** 上一次算出来的结果（渲染器每帧、每块板都问，别每帧都去扫 ClientData.ROUTES 并排序）。 */
-    private static long cachedPlatform = Long.MIN_VALUE;
+    // 同一帧可能交替画多个站台，分别缓存，避免每次切换都重扫全部线路。
+    private record Colors(long at, int[] values) {}
+    private static final java.util.Map<Long, Colors> CACHE = new java.util.LinkedHashMap<>(32, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<Long, Colors> entry) {
+            return size() > 128;
+        }
+    };
 
-    private static int[] cachedColors;
-
-    private static long cachedAt;
+    static void clearCache() {
+        CACHE.clear();
+    }
 
     /** 缓存有效期（毫秒）：线路色的改动（MTR 里改线色 / 加线）最多半秒后生效。 */
     private static final long CACHE_MS = 500L;
@@ -54,15 +60,11 @@ public final class PsdLcdStrip {
      * 拿不到的时候会 warning 一次（渲染器每帧都问，不能刷日志）。
      */
     public static int[] colors(final long platformId) {
-        final long now = System.currentTimeMillis();
-        final int[] cached = cachedColors;
-        if (cached != null && cachedPlatform == platformId && now - cachedAt < CACHE_MS) {
-            return cached;
-        }
+        final long now = net.minecraft.util.Util.getMeasuringTimeMs();
+        final Colors hit = CACHE.get(platformId);
+        if (hit != null && now - hit.at < CACHE_MS) return hit.values;
         final int[] out = compute(platformId);
-        cachedPlatform = platformId;
-        cachedColors = out;
-        cachedAt = now;
+        CACHE.put(platformId, new Colors(now, out));
         return out;
     }
 

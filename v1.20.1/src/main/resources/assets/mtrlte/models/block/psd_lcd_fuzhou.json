@@ -1,0 +1,7 @@
+{
+  "parent": "mtrlte:block/psd_lcd_xiamen",
+  "textures": {
+    "particle": "mtrlte:block/psd_top_fz",
+    "skin": "mtrlte:block/psd_lcd_skin_fz"
+  }
+}

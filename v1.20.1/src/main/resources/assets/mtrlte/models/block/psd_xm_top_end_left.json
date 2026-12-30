@@ -1,0 +1,57 @@
+{
+	"parent": "block/block",
+	"textures": {
+		"light": "mtrlte:block/psd_side_light",
+		"particle": "mtrlte:item/psd_glass_1"
+	},
+	"elements": [
+		{
+			"from": [ 4, 0, 13.75 ],
+			"to": [ 6, 16, 16 ],
+			"faces": {
+				"down": {
+					"texture": "#bottom",
+					"cullface": "down"
+				},
+				"up": {
+					"texture": "#top",
+					"cullface": "up"
+				},
+				"east": {
+					"uv": [ 0, 0, 2.25, 16 ],
+					"texture": "#front"
+				},
+				"west": {
+					"uv": [ 13.75, 0, 16, 16 ],
+					"texture": "#back"
+				},
+				"south": {
+					"texture": "#light",
+					"cullface": "south"
+				}
+			}
+		},
+		{
+			"from": [ 4, 0, 8 ],
+			"to": [ 6, 16, 13.75 ],
+			"faces": {
+				"down": {
+					"texture": "#bottom",
+					"cullface": "down"
+				},
+				"up": {
+					"texture": "#top",
+					"cullface": "up"
+				},
+				"east": {
+					"uv": [ 2.25, 0, 9.125, 16 ],
+					"texture": "#front"
+				},
+				"west": {
+					"uv": [ 6.875, 0, 13.75, 16 ],
+					"texture": "#back"
+				}
+			}
+		}
+	]
+}

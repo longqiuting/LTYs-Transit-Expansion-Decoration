@@ -134,10 +134,10 @@ public class XiamenEmergencyButton extends HorizontalFacingBlock {
     /** 与四份模型一一对应：薄片贴墙侧、贴图朝外。 */
     private static VoxelShape shapeFor(final Direction facing) {
         return switch (facing) {
-            case NORTH -> Block.createCuboidShape(5.5, 0.0, 15.8, 10.5, 16.0, 16.0);
-            case EAST -> Block.createCuboidShape(0.0, 0.0, 5.5, 0.2, 16.0, 10.5);
-            case WEST -> Block.createCuboidShape(15.8, 0.0, 5.5, 16.0, 16.0, 10.5);
-            default -> Block.createCuboidShape(5.5, 0.0, 0.0, 10.5, 16.0, 0.2);
+            case NORTH -> Block.createCuboidShape(5.5, 0.0, 15.12, 10.5, 16.0, 16.0);
+            case EAST -> Block.createCuboidShape(0.0, 0.0, 5.5, 0.88, 16.0, 10.5);
+            case WEST -> Block.createCuboidShape(15.12, 0.0, 5.5, 16.0, 16.0, 10.5);
+            default -> Block.createCuboidShape(5.5, 0.0, 0.0, 10.5, 16.0, 0.88);
         };
     }
 

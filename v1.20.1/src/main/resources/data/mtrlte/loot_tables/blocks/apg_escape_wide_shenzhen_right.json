@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "mtrlte:apg_escape_wide_shenzhen_right",
+              "properties": {
+                "part": "0",
+                "raised": "false"
+              }
+            }
+          ],
+          "name": "mtrlte:apg_escape_wide_shenzhen_right"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

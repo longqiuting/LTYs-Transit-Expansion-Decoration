@@ -24,7 +24,7 @@ import net.minecraft.util.math.Box;
  */
 public class PsdLcdBlockEntity extends PidsXiamenBlockEntity {
 
-    /** 固定两行到站（构造期就会被 {@code IPIDS.TileEntityPIDS} 虚调用，所以必须是常量）。 */
+    /** 厦门两行，福州三行（构造期就会被 {@code IPIDS.TileEntityPIDS} 虚调用，所以必须是常量）。 */
     private static final int ARRIVALS = 2;
 
     public PsdLcdBlockEntity(final BlockPos pos, final BlockState state) {
@@ -33,7 +33,7 @@ public class PsdLcdBlockEntity extends PidsXiamenBlockEntity {
 
     @Override
     public int getMaxArrivals() {
-        return ARRIVALS;
+        return getCachedState()!=null && getCachedState().isOf(PsdLcdObjects.fuzhou) ? 3 : ARRIVALS;
     }
 
     /**

@@ -1,10 +1,16 @@
 // 方速屏蔽门方块 —— 继承 MTR 的 BlockPSDAPGDoorBase，只把「几何 / 碰撞 / 右键」换成方速那一套。
 package dev.js.mtrheadlight.xiamen.fangsu;
 
+import dev.js.mtrheadlight.xiamen.BrtFitting;
+import net.minecraft.block.Block;
+import net.minecraft.state.StateManager;
+import net.minecraft.state.property.BooleanProperty;
+import net.minecraft.item.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.block.WaterResistantBlock;
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.block.BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase;
 import mtr.block.IBlock;
@@ -79,7 +85,7 @@ import net.minecraft.world.WorldAccess;
  * 配置界面「其他 → 门音响」（{@link dev.js.mtrheadlight.decor.DecorConfig#fangsuDoorSound}，全局）
  * 与方块实体 NBT 里的单块开关（刷子切）。
  */
-public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase {
+public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase implements WaterResistantBlock {
 
     /** 上 / 下两段（索引与 {@link DoubleBlockHalf} 的 LOWER/TOP 对应关系见 {@link #halfIndex}）。 */
     private static final int HALVES = 2;
@@ -96,13 +102,18 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase {
     private final VoxelShape[][] outline;
 
     private Item item;
+    static final BooleanProperty PAIRED=BooleanProperty.of("paired");
+    FangsuPsdDoorBlock partner;
+    final boolean left;
+    @Override protected void appendProperties(StateManager.Builder<Block,BlockState> b){super.appendProperties(b);b.add(PAIRED);}
 
     public FangsuPsdDoorBlock(final FangsuPsdDef def) {
         this.def = def;
+        left=def.id().endsWith("_left");
         // 默认态就是「解锁」：BooleanProperty 的候选顺序是 true,false，父类的 appendProperties
         // 加了 UNLOCKED，所以 getDefaultState() 已经是 unlocked=true —— 这里显式写一次，防止
         // 哪天父类改了顺序导致列车不开门。
-        setDefaultState(getDefaultState().with(UNLOCKED, true));
+        setDefaultState(getDefaultState().with(UNLOCKED,true).with(PAIRED,false).with(SIDE,left?IBlock.EnumSide.LEFT:IBlock.EnumSide.RIGHT));
 
         this.collision = new VoxelShape[HALVES][FACINGS];
         this.outline = new VoxelShape[HALVES][FACINGS];
@@ -169,32 +180,74 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase {
      *
      * <p>上半段由父类的 {@code onPlaced} 按同一个 {@code FACING} 补，这里只改下半段的朝向。
      */
-    @Override
-    public BlockState getPlacementState(final ItemPlacementContext context) {
-        final BlockState state = super.getPlacementState(context);
-        return state == null ? null : state.with(FACING, FangsuPsdPlacement.facingOf(context));
+    // Older saves contain individual leaves. Only new pairs own a horizontal neighbour.
+    BlockPos anchor(BlockState s,BlockPos pos) {
+        BlockPos root=s.get(HALF)==DoubleBlockHalf.LOWER?pos:pos.down();
+        return !left && s.get(PAIRED)?root.offset(s.get(FACING).rotateYCounterclockwise()):root;
+    }
+    private BlockState leaf(Direction facing){
+        return getDefaultState().with(FACING,facing).with(HALF,DoubleBlockHalf.LOWER).with(PAIRED,true);
+    }
+    @Override public ItemStack getPickStack(BlockView w,BlockPos p,BlockState s){
+        return (left || partner==null?this:partner).asItem().getDefaultStack();
+    }
+    private BlockState cabinet(Direction f,boolean platformLeft) {
+        String key="xiamen_brt_"+(def().id().contains("_hqu_")?"hqu_":"psd_")+(platformLeft?"right":"left");
+        var box=dev.js.mtrheadlight.xiamen.eyecandy.EyecandyBlocks.block(key);
+        return box==null?null:box.getDefaultState().with(FACING,f.getOpposite());
+    }
+    @Override public BlockState getPlacementState(ItemPlacementContext ctx) {
+        if(partner==null || super.getPlacementState(ctx)==null)return null;
+        Direction f=FangsuPsdPlacement.facingOf(ctx);
+        BlockPos base=ctx.getBlockPos(),other=base.offset(left?f.rotateYClockwise():f.rotateYCounterclockwise());
+        int height=BrtUpper.high(this)?4:2;
+        for(int i=0;i<height;i++) {
+            if(i>0 && !BrtFitting.room(ctx,base.up(i)) || !BrtFitting.room(ctx,other.up(i)))return null;
+            if(i<2 && !ctx.getWorld().canPlace(partner.leaf(f).with(HALF,i==0?DoubleBlockHalf.LOWER:DoubleBlockHalf.UPPER),other.up(i),ShapeContext.absent()))return null;
+        }
+        if(height==2)for(boolean platformLeft:new boolean[]{true,false}) {
+            BlockPos p=(platformLeft==left?base:other).offset(platformLeft?f.rotateYCounterclockwise():f.rotateYClockwise());
+            var box=cabinet(f,platformLeft);
+            if(box==null || !ctx.getWorld().isChunkLoaded(p))return null;
+            if(ctx.getWorld().getBlockState(p)==box)continue;
+            if(!BrtFitting.room(ctx,p)||!BrtFitting.room(ctx,p.up())||!ctx.getWorld().canPlace(box,p,ShapeContext.absent()))return null;
+        }
+        return leaf(f);
+    }
+    @Override public void onPlaced(World w,BlockPos pos,BlockState state,net.minecraft.entity.LivingEntity placer,ItemStack stack) {
+        if(w.isClient)return;
+        Direction f=state.get(FACING);
+        BlockPos other=pos.offset(left?f.rotateYClockwise():f.rotateYCounterclockwise());
+        var second=partner.leaf(f);
+        w.setBlockState(other,second,NOTIFY_ALL);
+        w.setBlockState(pos.up(),state.with(HALF,DoubleBlockHalf.UPPER),NOTIFY_ALL);
+        w.setBlockState(other.up(),second.with(HALF,DoubleBlockHalf.UPPER),NOTIFY_ALL);
+        if(BrtUpper.high(this))for(var base:new BlockPos[]{pos,other}) {
+            BrtUpper.complete(w,base,2);
+            BrtFitting.attach(w,base,f);
+        } else for(boolean platformLeft:new boolean[]{true,false}) {
+            BlockPos p=(platformLeft==left?pos:other).offset(platformLeft?f.rotateYCounterclockwise():f.rotateYClockwise());
+            var box=cabinet(f,platformLeft);
+            if(box!=null && w.getBlockState(p).isAir())w.setBlockState(p,box.with(BrtCabinet.ATTACHED,true),NOTIFY_ALL);
+        }
+    }
+    @Override public void onBreak(World w,BlockPos p,BlockState s,PlayerEntity player){
+        if(!w.isClient && player.isCreative()){
+            BlockPos base=anchor(s,p);
+            if(!base.equals(p) && w.getBlockState(base).isOf(left || !s.get(PAIRED)?this:partner))
+                w.setBlockState(base,net.minecraft.block.Blocks.AIR.getDefaultState(),NOTIFY_ALL|SKIP_DROPS);
+        }
+        // Avoid the MTR creative handler deleting a neighbour of an unpaired legacy leaf.
+        if(!player.isCreative())super.onBreak(w,p,s,player);
     }
 
-    /**
-     * 邻居更新：<b>只保留父类「上下段必须成对」那一条</b>，去掉另一条自毁判断。
-     *
-     * <p>父类（javap，3.6.4.2）是：
-     * <pre>
-     *   if (direction == IBlock.getSideDirection(state)) {        // 门线方向上的邻居
-     *       if (!neighborState.isOf(this)) return Blocks.AIR;     // ← 不是同一种方块就自毁
-     *   }
-     *   ... super(...) → 上下段配对检查
-     * </pre>
-     * 那条判断是给 MTR 自己的整列放置写的（{@code PsdAPGItem} 会按邻居把 {@code SIDE} 算成
-     * left / middle / right / single，整列都是<b>同一个方块</b>）。方速的门是玩家一扇一扇摆的，
-     * 左右两扇本来就是<b>两个不同 id 的方块</b>（{@code ..._left} / {@code ..._right}），
-     * 只要旁边摆的不是同一个 id 就会被判成「该消失」，所以这里必须去掉 —— 否则门放下后
-     * 一有邻居变化就变成空气。
-     */
     @Override
     public BlockState getStateForNeighborUpdate(final BlockState state, final Direction direction,
                                                 final BlockState neighborState, final WorldAccess world,
                                                 final BlockPos pos, final BlockPos neighborPos) {
+        if(state.get(PAIRED) && direction==IBlock.getSideDirection(state)
+                && (!neighborState.isOf(partner) || !neighborState.get(PAIRED) || neighborState.get(FACING)!=state.get(FACING)
+                    || neighborState.get(HALF)!=state.get(HALF)))return net.minecraft.block.Blocks.AIR.getDefaultState();
         final boolean upper = IBlock.getStatePropertySafe(state, HALF) == DoubleBlockHalf.UPPER;
         if ((upper ? direction == Direction.DOWN : direction == Direction.UP) && !neighborState.isOf(this)) {
             return net.minecraft.block.Blocks.AIR.getDefaultState();
@@ -207,7 +260,8 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase {
     @Override
     public VoxelShape getCollisionShape(final BlockState state, final BlockView world, final BlockPos pos,
                                         final ShapeContext context) {
-        if (isOpen(world, pos)) {
+        BlockPos base=anchor(state,pos);
+        if (isOpen(world,base) || state.get(PAIRED) && isOpen(world,base.offset(state.get(FACING).rotateYClockwise()))) {
             return VoxelShapes.empty();
         }
         return this.collision[halfIndex(state)][shapeQuarterTurns(state)];
@@ -257,7 +311,7 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase {
      * {@code shape.open} 里右扇展开后落在 x 14..16（东）；模型的门扇贴 z 0..2（北），
      * {@code shape.close} 却写 15..16（南）—— x 和 z 同时反号，正好是绕 Y 的 180°。
      *
-     * <p>照模型转（north=0）就会出现用户反馈的现象：门扇画在方块一侧、碰撞盒在另一侧，
+     * <p>照模型转（north=0）就会出现门扇画在方块一侧、碰撞盒在另一侧的现象，
      * 看着「模型镜像了」。
      *
      * <p>{@link #buildShape} 里的每一步是 {@code (x,z) → (16-z, x)}，即 −90°；下表的数字就是步数。
@@ -335,13 +389,25 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase {
         if (!FangsuPsdInteract.isBrush(player.getStackInHand(hand))) {
             return super.onUse(state, world, pos, player, hand, hit);
         }
-        if (player.isSneaking()) {
-            return super.onUse(state, world, pos, player, hand, hit);
-        }
+
         if (world.isClient) {
             return ActionResult.SUCCESS;
         }
-        final Boolean on = toggleColumnDoorSound(world, pos, state);
+        var base=anchor(state,pos);
+        Direction across=state.get(FACING).rotateYClockwise();
+        int width=state.get(PAIRED)?2:1;
+        for(int i=0;i<width;i++)for(int y=0;y<2;y++)if(!world.canPlayerModifyAt(player,base.offset(across,i).up(y)))return ActionResult.FAIL;
+        if(player.isSneaking()){
+            boolean unlocked=!state.get(UNLOCKED);
+            for(int i=0;i<width;i++)for(int y=0;y<2;y++){
+                var target=base.offset(across,i).up(y);var leaf=world.getBlockState(target);
+                if(leaf.isOf(this)||leaf.isOf(partner))world.setBlockState(target,leaf.with(UNLOCKED,unlocked),NOTIFY_ALL);
+            }
+            player.sendMessage(Text.translatable(unlocked?"gui.mtr.psd_apg_door_unlocked":"gui.mtr.psd_apg_door_locked"),true);
+            return ActionResult.CONSUME;
+        }
+        final Boolean on = toggleColumnDoorSound(world, base, world.getBlockState(base));
+        if(width==2 && on!=null)for(int y=0;y<2;y++)if(world.getBlockEntity(base.offset(across).up(y)) instanceof FangsuPsdDoorEntity other)other.setDoorSoundEnabled(on);
         if (on != null) {
             // 动作栏（第二个参数 true = overlay，聊天栏不刷屏）；只在服务端发，这一遍不会重复。
             player.sendMessage(Text.translatable(on.booleanValue()
@@ -388,8 +454,8 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase {
         /**
          * 全行程耗时（tick）。<b>调速度就改 {@link FangsuPsdProgress#MOVE_TICKS}</b>。
          *
-         * <p>MTR 自己那套是按帧推进（60 fps ≈ 0.57 s），方速是 500 ms。原来这里写 15 tick（0.75 s），
-         * 用户反馈「太慢」；7 tick = 0.35 s，90° 摆过去的手感和真实端门更接近。
+         * <p>MTR 自己那套是按帧推进（60 fps ≈ 0.57 s），方速是 500 ms。原先 15 tick（0.75 s）偏慢；
+         * 7 tick = 0.35 s，90° 摆过去的手感和真实端门更接近。
          * 改动会影响全部变体（端门 + 滑动门），因为插值器是共用的。
          */
         public static final float MOVE_TICKS = FangsuPsdProgress.MOVE_TICKS;
@@ -440,8 +506,18 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase {
          * @param ticks      {@code world.getTime()}
          * @param tickDelta  当前帧的 partialTick
          */
+        public boolean lampOn(long time) {
+            int value=getOpenValue();
+            return value>0 && (value>=MAX_OPEN_VALUE || time/5%2==0);
+        }
+
+        int pairedValue(BlockState state) {
+            if(world==null || !state.get(PAIRED))return getOpenValue();
+            var adjacent=world.getBlockEntity(pos.offset(IBlock.getSideDirection(state)));
+            return adjacent instanceof FangsuPsdDoorEntity e ? Math.max(getOpenValue(),e.getOpenValue()) : getOpenValue();
+        }
         public float progress(final long ticks, final float tickDelta) {
-            return this.animation.update(this.getOpenValue() / (float) MAX_OPEN_VALUE, ticks, tickDelta);
+            return this.animation.update(pairedValue(getCachedState()) / (float) MAX_OPEN_VALUE, ticks, tickDelta);
         }
 
         // -------------------------------------------------------------- 开关门音效
@@ -503,7 +579,7 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase {
                 return 0;
             }
             final long ticks = world.getTime();
-            final int now = this.getOpenValue();
+            final int now = pairedValue(getCachedState());
             final int before = this.lastOpen;
             final boolean fresh = before == NO_OPEN_SEEN || ticks - this.lastOpenTick > STALE_TICKS;
             this.lastOpen = now;
@@ -514,7 +590,7 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase {
 
             final boolean opening = before == 0 && now > 0;
             // 关门取「第一次变小」而不是「归零」：MTR 的 open 值是一格一格降下去的，
-            // 等它变成 0 时门已经合上了（用户实测：关门声比门晚一拍）。
+            // 等它变成 0 时门已经合上了。
             final boolean closing = before > 0 && now < before && !this.closingFired;
             if (closing) {
                 this.closingFired = true;

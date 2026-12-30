@@ -1,0 +1,81 @@
+{
+  "textures": {
+    "particle": "#steel",
+    "ink": "minecraft:block/black_concrete",
+    "blue": "minecraft:block/blue_concrete",
+    "steel": "mtrlte:block/recycling_steel",
+    "sign": "mtrlte:block/recycling_sign",
+    "lid": "mtrlte:block/recycling_lid",
+    "front": "mtrlte:block/recycling_front"
+  },
+  "elements": [
+    {
+      "from": [
+        0.5,
+        3,
+        0
+      ],
+      "to": [
+        15.5,
+        12,
+        0.48
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#steel"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#steel"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sign"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#steel"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#steel"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#steel"
+        }
+      }
+    }
+  ]
+}

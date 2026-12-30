@@ -1,4 +1,4 @@
-// 厦门售票机 / 余额查询机的共同底座：两格高、四向、拆一半 = 拆整块。
+// 厦门售票机 / 票务处理机的共同底座：两格高、四向、拆一半 = 拆整块。
 package dev.js.mtrheadlight.xiamen.machine;
 
 import java.util.List;
@@ -28,19 +28,11 @@ import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldAccess;
 import net.minecraft.world.WorldView;
+import net.minecraft.world.explosion.Explosion;
 
 /**
- * 厦门售票机 / 余额查询机的基类：<b>一个方块 id、两格高</b>（{@code half=lower|upper}），
+ * 厦门售票机 / 票务处理机的基类：<b>一个方块 id、两格高</b>（{@code half=lower|upper}），
  * 下段是物品形态、上段没有物品。
- *
- * <h2>两段各画各的</h2>
- * <ul>
- *   <li><b>售票机</b>：两段的几何完全不同，靠 blockstate 的 {@code half} 各指一份原版模型
- *       （{@code block/ticket_machine_xiamen_bottom} / {@code _top}）；</li>
- *   <li><b>余额查询机</b>：同样是两段各一份，但改由 {@code XiamenBalanceMachineRenderer} 在运行时画
- *       {@code rawmodels/balance_machine_{bottom,top}.json}（素材里屏幕是 {@code x:-12.5} 的斜面，
- *       原版模型格式的一个元素只能单轴旋转，而且上段局部坐标最高 16.91）。</li>
- * </ul>
  *
  * <h2>为什么是「一个 id + HALF」而不是「两个 id」</h2>
  * <p>这既和 MTR 的 {@code BlockTicketMachine} / 方速的 {@code com.fangsu.blocks.BlockTicketMachine}
@@ -48,7 +40,7 @@ import net.minecraft.world.WorldView;
  * 玩家手里只有一件物品，中键选取、掉落、刷子切换都只需要看一个方块。
  *
  * <h2>模型空间与 {@code facing}</h2>
- * <p>两份 Blockbench 模型都是<b>正面朝 +Z（south）</b>导出的（售票机的斜操作台、查询机的斜屏都在
+ * <p>两份 Blockbench 模型都是<b>正面朝 +Z（south）</b>导出的（售票机的斜操作台、处理机的操作面板都在
  * z 正方向那一侧）。所以 blockstate 的旋转是
  * <pre>
  *   facing=south → y=0     facing=west  → y=90
@@ -65,6 +57,10 @@ import net.minecraft.world.WorldView;
  * </ul>
  * 之所以不用「战利品表 + {@code half=lower} 条件」那一套：上段被拆时邻居更新会先把下段变成空气，
  * 那条路径要么不掉、要么和 {@code breakBlock} 的掉落叠成 2 个。手写一处掉落可以保证恒为 1 个。
+ *
+ * <p><b>被爆炸摧毁</b>同理（战利品表是空池，{@code onBreak} 只在玩家拆除时触发）：走
+ * {@link #onDestroyedByExplosion} 也补掉 1 个整机，所有继承本类的两格机器（厦门售票机、
+ * 票务处理机、港铁售票机、资料取阅栏）共用这一处逻辑。
  *
  * <h2>不遮挡邻居</h2>
  * <p>{@code nonOpaque()} + {@link #getCullingShape} 返回空集：模型不是满方块（售票机下段正面还有
@@ -144,15 +140,57 @@ public abstract class XiamenMachineBlock extends HorizontalFacingBlock {
      * 每 90° 都是 {@code (x, z) → (16 - z, x)}，与 blockstate 的 {@code y} 同一套约定。
      */
     private static VoxelShape rotatedBox(final double[] b, final int yRotation) {
+        return rotatedBox(b, yRotation, 0, 16);
+    }
+
+    /** Match a 45-degree front bevel with four half-unit collision steps. */
+    protected final void setLowerChamfer(double[] bounds, double cut) {
+        for (int i = 0; i < lowerShapes.length; i++) {
+            VoxelShape shape = rotatedBox(bounds, i * 90, 0, 16 - cut);
+            for (int step = 0; step < 4; step++) {
+                double[] slice = bounds.clone();
+                slice[3] -= cut * (step + 0.5) / 4;
+                double y = 16 - cut + step * cut / 4;
+                shape = VoxelShapes.union(shape, rotatedBox(slice, i * 90, y, y + cut / 4));
+            }
+            lowerShapes[i] = shape;
+        }
+    }
+
+    protected final void setUpperBounds(double[] bounds, double minY, double maxY) {
+        for (int i = 0; i < upperShapes.length; i++) {
+            upperShapes[i] = rotatedBox(bounds, i * 90, minY, maxY);
+        }
+    }
+
+    protected final void setUpperProfile(double back, double... depths) {
+        setCabinetProfile(true, 0, 16, back, depths);
+    }
+
+    /** Precompute a cabinet half from horizontal strips ordered bottom to top. */
+    protected final void setCabinetProfile(boolean upper, double x0, double x1, double back, double... depths) {
+        VoxelShape[] target = upper ? upperShapes : lowerShapes;
+        final double dy = 16.0 / depths.length;
+        for (int i = 0; i < target.length; i++) {
+            VoxelShape shape = VoxelShapes.empty();
+            for (int j = 0; j < depths.length; j++) {
+                final double[] strip = {x0, x1, back, depths[j]};
+                shape = VoxelShapes.union(shape, rotatedBox(strip, i * 90, j * dy, (j + 1) * dy));
+            }
+            target[i] = shape;
+        }
+    }
+
+    private static VoxelShape rotatedBox(final double[] b, final int yRotation, double y0, double y1) {
         final double minX = b[0];
         final double maxX = b[1];
         final double minZ = b[2];
         final double maxZ = b[3];
         return switch (((yRotation % 360) + 360) % 360) {
-            case 90 -> box(16.0D - maxZ, 16.0D - minZ, 0.0D, 16.0D, minX, maxX);
-            case 180 -> box(16.0D - maxX, 16.0D - minX, 0.0D, 16.0D, 16.0D - maxZ, 16.0D - minZ);
-            case 270 -> box(minZ, maxZ, 0.0D, 16.0D, 16.0D - maxX, 16.0D - minX);
-            default -> box(minX, maxX, 0.0D, 16.0D, minZ, maxZ);
+            case 90 -> box(16.0D - maxZ, 16.0D - minZ, y0, y1, minX, maxX);
+            case 180 -> box(16.0D - maxX, 16.0D - minX, y0, y1, 16.0D - maxZ, 16.0D - minZ);
+            case 270 -> box(minZ, maxZ, y0, y1, 16.0D - maxX, 16.0D - minX);
+            default -> box(minX, maxX, y0, y1, minZ, maxZ);
         };
     }
 
@@ -161,7 +199,7 @@ public abstract class XiamenMachineBlock extends HorizontalFacingBlock {
      *
      * <p>售票机仍然是原版 blockstate 模型（{@code assets/mtrlte/blockstates/ticket_machine_xiamen.json}），
      * 那边的四个变体必须与这里一模一样；
-     * 余额查询机改走方块实体渲染器（{@code XiamenBalanceMachineRenderer}），它用的是同一套映射
+     * 票务处理机改走方块实体渲染器（{@code XiamenBalanceMachineRenderer}），它用的是同一套映射
      * （{@code rotationDegrees(-FACING.asRotation())} = 原版 {@code "y"} 的等价写法）。
      */
     public static int blockRotation(final Direction facing) {
@@ -298,6 +336,30 @@ public abstract class XiamenMachineBlock extends HorizontalFacingBlock {
             }
         }
         super.onBreak(world, pos, state, player);
+    }
+
+    /**
+     * 被爆炸摧毁时也掉 1 个整机（战利品表是空池、{@link #onBreak} 只在玩家拆除时触发，
+     * 不补这一刀整台就凭空没了）。
+     *
+     * <p>1.20.1 的 {@code Explosion#affectWorld} 逐格先 {@code removeBlock} 再回调本方法：
+     * 先清掉的那一格触发的邻居更新会把另一半一起变成空气，所以循环走到另一半时它已经是空气、
+     * 不会再进来。这里再按「另一半还在不在」判一次重（{@link #isHalf} 精确按 half 判断，
+     * 避免把叠放在头顶 / 脚下的另一台机器误当成自己的另一半），保证炸到任一半都恰好掉 1 个，
+     * 不双掉（掉落就在被炸掉的那一格）。玩家拆除走 {@link #onBreak}，两条路径不会叠。
+     */
+    @Override
+    public void onDestroyedByExplosion(final World world, final BlockPos pos, final Explosion explosion) {
+        super.onDestroyedByExplosion(world, pos, explosion);
+        if (world.isClient) {
+            return;
+        }
+        final boolean partnerPresent =
+                isHalf(world.getBlockState(pos.up()), DoubleBlockHalf.UPPER)
+                        || isHalf(world.getBlockState(pos.down()), DoubleBlockHalf.LOWER);
+        if (!partnerPresent) {
+            dropStack(world, pos, new ItemStack(this));
+        }
     }
 
     /** 这一格是不是本方块的那一半。 */

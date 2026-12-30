@@ -86,7 +86,7 @@ public final class RailingWallBlocks {
                     box(0, 14, -0.5, 3, 22, 16.5))),
 
             // 内转角：只有一小截 L 形短臂，落在方块的一个角上（3x3 格）。
-            // 2026-11-12 用户换了新模型：几何下移到 y=19..20（旧模型是 20..21）。
+            // 2026-11-12 玩家换了新模型：几何下移到 y=19..20（旧模型是 20..21）。
             new Variant("railing_wall_corner", "railing_stair_corner_on_wall", boxes(
                     box(0, 19, 13, 3, 22, 16))),
             new Variant("railing_wall_corner_mirror", "railing_stair_corner_mirror_on_wall", boxes(
@@ -115,20 +115,30 @@ public final class RailingWallBlocks {
         }
         registered = true;
 
+        var segments = new ArrayList<RailingWallBlock>();
         for (final Variant variant : VARIANTS) {
             // 一条失败只跳过这一条：注册（Registry.register）就在创建的同一条语句里，
             // 中途抛异常也只会留下这一块孤儿 Block，不会连带别的变体。
             try {
                 final Identifier id = new Identifier("mtrlte", variant.id());
                 final RailingWallBlock block = Registry.register(Registries.BLOCK, id,
-                        new RailingWallBlock(settings(), variant.boxes()));
-                ITEMS.add(Registry.register(Registries.ITEM, id, new BlockItem(block, new Item.Settings())));
+                        variant.id().contains("_stair") || variant.id().contains("_start")
+                                ? new StairRail(settings(),variant.boxes(),variant.id().endsWith("_mirror"),variant.id().contains("_start"))
+                                : variant.id().contains("_end") ? new StairRail.Landing(settings(),variant.boxes(),variant.id().endsWith("_mirror"))
+                                : new RailingWallBlock(settings(), variant.boxes()));
+                segments.add(block);
+                ITEMS.add(Registry.register(Registries.ITEM, id, new dev.js.mtrheadlight.xiamen.StationStair.RailItem(block)));
             } catch (Throwable t) {
                 LteLog.LOGGER.error("[lte] railing wall variant {} failed to register - skipping it", variant.id(), t);
                 RegistrySelfCheck.purgePending("railing wall " + variant.id());
             }
         }
 
+        if (segments.size()==VARIANTS.size()) {
+            var id = new Identifier("mtrlte", "railing_wall_auto");
+            var selector=new AutoRailing(segments);
+            ITEMS.add(0,Registry.register(Registries.ITEM,id,new dev.js.mtrheadlight.xiamen.StationStair.Selector(selector::choose)));
+        }
         ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, GENERIC_DECOR_TAB_ID))
                 .register(entries -> ITEMS.forEach(entries::add));
 

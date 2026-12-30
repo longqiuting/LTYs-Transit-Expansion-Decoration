@@ -4,6 +4,7 @@ package dev.js.mtrheadlight.xiamen.eyecandy;
 import java.util.ArrayList;
 import java.util.List;
 
+import dev.js.mtrheadlight.block.WaterResistantBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockState;
@@ -40,7 +41,7 @@ import net.minecraft.world.World;
  * {@link #getPlacementState} 取 {@code getHorizontalPlayerFacing().getOpposite()}，
  * 也就是「物件落到玩家对面那条边」，与屏蔽门 / 栏杆那套手感一致（obj 原始几何贴在方块 +z（南）面上，
  * 取反后玩家朝北放 → {@code facing=SOUTH} → 绕方块中心 180° → 几何落到北边）。
- * <b>没有刷子交互</b>：用户明确说过「刷子旋转没什么用，玩家放置的时候自然就转向了」，
+ * <b>没有刷子交互</b>：玩家明确说过「刷子旋转没什么用，玩家放置的时候自然就转向了」，
  * 所以朝向只在放置那一刻定一次，之后没有任何旋转手段（以前那套四向 {@code rotation} + MTR 刷子
  * 右键循环已经删掉，也不要再加回来）。
  *
@@ -65,7 +66,7 @@ import net.minecraft.world.World;
  * 机器夜里是亮的）。目前只有 {@code xiamen_metro_pm_kiosk}（P+M 查询机）写了 7 级，其余 58 件一个
  * 字段都没有 → 不碰 settings → 和以前一样不发光。
  */
-public class EyecandyBlock extends Block implements BlockEntityProvider {
+public class EyecandyBlock extends Block implements BlockEntityProvider, WaterResistantBlock {
 
     /**
      * 朝向。语义 = <b>绕方块中心转过去的那个方向</b>（{@link #blockRotation} 取它算角度），
@@ -83,6 +84,7 @@ public class EyecandyBlock extends Block implements BlockEntityProvider {
      * 一次性的开销，换来 {@link #shapeFor} 只做一次数组下标。
      */
     private final VoxelShape[] shapes;
+    private final VoxelShape[] guards;
 
     /** 有没有碰撞（桥墩没有，只有轮廓）。 */
     private final boolean collides;
@@ -99,6 +101,11 @@ public class EyecandyBlock extends Block implements BlockEntityProvider {
         this.entry = entry;
         this.collides = collides;
         this.shapes = new VoxelShape[4];
+        this.guards=entry.key().contains("railing")?new VoxelShape[4]:null;
+        if(guards!=null) {
+            var raised=boxes.stream().map(b->new double[]{b[0],0,b[2],b[3],Math.max(24,b[4]),b[5]}).toList();
+            for(int i=0;i<4;i++)guards[i]=shapeOf(raised,i*90);
+        }
         for (int i = 0; i < this.shapes.length; i++) {
             this.shapes[i] = shapeOf(boxes, i * 90);
         }
@@ -123,6 +130,17 @@ public class EyecandyBlock extends Block implements BlockEntityProvider {
      * <p>是的话渲染器会把它拆成「底座 + 一盏灯」画，并且方块实体开始跑
      * {@link EyecandyBlockEntity} 的状态机（见 {@link #getTicker}）。
      */
+    @Override
+    public net.minecraft.util.ActionResult onUse(BlockState state, World world, BlockPos pos,
+            net.minecraft.entity.player.PlayerEntity player, net.minecraft.util.Hand hand, net.minecraft.util.hit.BlockHitResult hit) {
+        if (SharedBike.isBike(entry.key()) && hand==net.minecraft.util.Hand.MAIN_HAND)
+            return SharedBike.take(world,pos,state,player,entry.key());
+        if (hasWarningLight() && hand == net.minecraft.util.Hand.MAIN_HAND && player.getMainHandStack().isOf(mtr.Items.BRUSH.get())) {
+            return dev.js.mtrheadlight.xiamen.BrtFitting.openAd(world, pos, player);
+        }
+        return net.minecraft.util.ActionResult.PASS;
+    }
+
     public boolean hasWarningLight() {
         return EyecandyBlocks.isWarningLight(this.entry.key());
     }
@@ -192,6 +210,7 @@ public class EyecandyBlock extends Block implements BlockEntityProvider {
     @Override
     public VoxelShape getCollisionShape(final BlockState state, final BlockView world, final BlockPos pos,
                                         final ShapeContext context) {
+        if(guards!=null)return guards[blockRotation(state.get(FACING))/90];
         return this.collides ? shapeFor(state) : VoxelShapes.empty();
     }
 

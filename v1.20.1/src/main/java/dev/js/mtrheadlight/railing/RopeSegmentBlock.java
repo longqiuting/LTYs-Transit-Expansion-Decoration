@@ -3,6 +3,7 @@
 // 语言名「隔离栏绳索」让 Jade 等显示名字而不是空气。
 package dev.js.mtrheadlight.railing;
 
+import dev.js.mtrheadlight.block.WaterResistantBlock;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
@@ -27,13 +28,13 @@ import net.minecraft.world.BlockView;
  *   <li><b>不可破坏</b>：硬度 -1（生存挖不动），并配合 {@code RopeFenceBlocks} 里注册的
  *       {@code PlayerBlockBreakEvents.BEFORE} 拦掉创造模式拆除与爆炸/活塞（{@code strength(-1, 3600000)} +
  *       {@code PistonBehavior.BLOCK}）；</li>
- *   <li><b>碰撞 / 框选</b>：{@link #getCollisionShape} / {@link #getOutlineShape} 返回 BE 里的同一份
+ *   <li><b>碰撞 / 框选</b>：{@link #getCollisionShape} / {@link #getOutlineShape} 共用 BE 缓存的绳索
  *       局部形状（照方速 {@code CellGeometry.outlineBoxes}：1/32 子格精确多边形裁切 + 二维贪心
  *       矩形合并）；方块 settings 照方速 {@code BlockCurvedPlatform}：{@code suffocates} 与
  *       {@code blockVision} 都恒为 false。</li>
  * </ul>
  */
-public class RopeSegmentBlock extends Block implements BlockEntityProvider {
+public class RopeSegmentBlock extends Block implements BlockEntityProvider, WaterResistantBlock {
 
     public RopeSegmentBlock() {
         super(AbstractBlock.Settings.create()
@@ -42,6 +43,7 @@ public class RopeSegmentBlock extends Block implements BlockEntityProvider {
                 .sounds(BlockSoundGroup.METAL)
                 .dropsNothing()
                 .noBlockBreakParticles()
+                .dynamicBounds()
                 .nonOpaque()
                 .pistonBehavior(PistonBehavior.BLOCK)
                 // 方速 BlockCurvedPlatform：method_26243((s,w,p)->false) / method_26245((s,w,p)->false)
@@ -49,12 +51,7 @@ public class RopeSegmentBlock extends Block implements BlockEntityProvider {
                 .blockVision((state, world, pos) -> false));
     }
 
-    private static VoxelShape collisionAt(final BlockView world, final BlockPos pos) {
-        if (world != null && pos != null && world.getBlockEntity(pos) instanceof RopeSegmentBlockEntity be) {
-            return be.collisionShape();
-        }
-        return VoxelShapes.empty();
-    }
+    @Override public boolean isTransparent(BlockState state, BlockView world, BlockPos pos) { return true; }
 
     private static VoxelShape shapeAt(final BlockView world, final BlockPos pos) {
         if (world != null && pos != null && world.getBlockEntity(pos) instanceof RopeSegmentBlockEntity be) {
@@ -68,7 +65,7 @@ public class RopeSegmentBlock extends Block implements BlockEntityProvider {
     @Override
     public VoxelShape getCollisionShape(final BlockState state, final BlockView world, final BlockPos pos,
                                         final ShapeContext context) {
-        return collisionAt(world, pos);
+        return shapeAt(world, pos);
     }
 
     @Override

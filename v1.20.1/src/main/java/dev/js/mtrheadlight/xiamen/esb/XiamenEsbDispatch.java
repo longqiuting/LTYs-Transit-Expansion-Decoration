@@ -6,7 +6,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -45,8 +44,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>绑到同一站台的所有紧急按钮天然共用一份状态 —— 按任意一块等于按整个站台的控制盘，
  *       再按任意一块（包括别的按钮）就放行该站台扣住的车；不需要 UseBlockCallback 拦截，也不需要
  *       额外的「联动包」，因为状态本来就不挂在方块上。同站别的站台不受影响。</li>
- *   <li>退出重进存档后 {@code getOrCreate} 把名单读回来：报警音接着响，
- *       再点按钮照样对当初扣住的车发 RESUME。</li>
+ *   <li>读档后先核验实际调度状态，只有仍在紧急制动或扣停的车才恢复提示。</li>
  * </ul>
  *
  * <h2>只停「途经本站台」的列车</h2>
@@ -108,6 +106,12 @@ public final class XiamenEsbDispatch {
 
     private static int tickCounter;
 
+    static void reset() {
+        PENDING.clear();
+        tickCounter = 0;
+        XiamenEsbNet.reset();
+    }
+
     /** 运行期 MTR 没有 {@code mtr.dispatch.*}（3.6.7 之前）时置位：按钮降级成「只提示、不扣车」。 */
     private static volatile boolean dispatchMissing;
 
@@ -129,11 +133,12 @@ public final class XiamenEsbDispatch {
             return false;
         }
         final XiamenEsbState state = XiamenEsbState.get(server);
-        if (state.findByButton(world.getRegistryKey(), pos) != null) {
-            return true;
+        var entry = state.findByButton(world.getRegistryKey(), pos);
+        if (entry == null) {
+            var resolved = XiamenEsbStations.resolve(world, pos);
+            if (resolved != null) entry = state.find(world.getRegistryKey(), resolved.platformId());
         }
-        final XiamenEsbStations.Resolved resolved = XiamenEsbStations.resolve(world, pos);
-        return resolved != null && state.find(world.getRegistryKey(), resolved.platformId()) != null;
+        return entry != null && !entry.awaitingVerification;
     }
 
     /**
@@ -163,6 +168,10 @@ public final class XiamenEsbDispatch {
             }
         }
         if (engaged != null) {
+            if (engaged.awaitingVerification) {
+                player.sendMessage(Text.literal("§e正在核验列车紧急停车状态，请稍后重试"), false);
+                return;
+            }
             release(player, world, engaged);
             return;
         }
@@ -192,6 +201,8 @@ public final class XiamenEsbDispatch {
         engagement.buttons.add(pos);
 
         final XiamenEsbState.Key key = engagement.key();
+        // A new press supersedes any unfinished release for the same platform.
+        PENDING.remove(key);
         // 一次按下最多当场发 2 条，其余排队由 tick 每 tick 发 1 条：
         // MTR 的调度会连锁重算路径/广播快照，10 台车同一 tick 发出去会卡住整个服务端。
         int immediate = 0;
@@ -247,6 +258,11 @@ public final class XiamenEsbDispatch {
                     pos, Integer.valueOf(engaged.buttons.size()), Long.valueOf(engaged.platformId));
             return;
         }
+        PENDING.remove(engaged.key());
+        if (engaged.awaitingVerification) {
+            state.remove(engaged);
+            return;
+        }
         if (player == null) {
             // 没有玩家可用（命令 / 爆炸拆除）：调度接口需要一个玩家做审计，不发 RESUME，
             // 只解除报警音并留日志，免得静默改列车状态。
@@ -273,18 +289,31 @@ public final class XiamenEsbDispatch {
         if (state.isEmpty() || tickCounter % ALARM_PERIOD_TICKS != 0) {
             return;
         }
-        final List<XiamenEsbState.Engagement> all = new ArrayList<>(state.all());
-        for (final XiamenEsbState.Engagement engagement : all) {
+        final Map<ServerWorld, Map<Long, Boolean>> snapshots = new HashMap<>();
+        for (final XiamenEsbState.Engagement engagement : state.all()) {
             final ServerWorld world = server.getWorld(engagement.dimension);
             if (world == null) {
                 continue;
             }
-            if (pruneLostTrains(world, state, engagement)) {
-                continue;
+            if (!engagement.trains.isEmpty()) {
+                final boolean restoring = engagement.awaitingVerification;
+                final int before = engagement.trains.size();
+                final var snapshot = snapshots.computeIfAbsent(world, XiamenEsbDispatch::dispatchSnapshot);
+                if (snapshot != null) engagement.reconcile(snapshot, tickCounter >= 400);
+                if (before != engagement.trains.size()) state.touch();
+                if (engagement.trains.isEmpty() && pendingCount(engagement.key()) == 0) {
+                    state.remove(engagement);
+                    if (!restoring) XiamenEsbNet.cleared(server, engagement.dimension, engagement.platformId);
+                    LteLog.LOGGER.info("[lte] esb: cleared inactive platform {} without dispatch", engagement.platformId);
+                    continue;
+                }
+                if (engagement.awaitingVerification) continue;
+                if (restoring) XiamenEsbNet.engaged(server, engagement.dimension, engagement.platformId,
+                        rebuildAlertText(server, engagement));
             }
             for (final BlockPos pos : engagement.buttons) {
-                if (world.isChunkLoaded(pos.getX() >> 4, pos.getZ() >> 4)
-                        && XiamenEsbObjects.isButton(world.getBlockState(pos).getBlock())) {
+                final var chunk = world.getChunkManager().getWorldChunk(pos.getX() >> 4, pos.getZ() >> 4);
+                if (chunk != null && XiamenEsbObjects.isButton(chunk.getBlockState(pos).getBlock())) {
                     world.playSound(null, pos, XiamenEmergencyButton.bell(),
                             SoundCategory.BLOCKS, 1.4F, 1.0F);
                 }
@@ -294,71 +323,24 @@ public final class XiamenEsbDispatch {
 
     // ---------------------------------------------------------------- 内部
 
-    /**
-     * 站台里已经没有对应列车了（车被删 / 换了车底 / 存档换图）→ 把这条扣车清掉，
-     * 免得报警音为一个不存在的车永远响下去。
-     */
-    private static boolean pruneLostTrains(final ServerWorld world, final XiamenEsbState state,
-                                           final XiamenEsbState.Engagement engagement) {
-        if (engagement.trains.isEmpty()) {
-            return false;
-        }
-        // 服务端刚起来 / 刚读档那 20 秒里 MTR 的列车还没建完，别急着判「车不存在」。
-        if (tickCounter < 400) {
-            return false;
-        }
-        final Set<Long> alive = new HashSet<>();
+    // One snapshot per dimension per alarm interval. Ordinary dispatch HOLD is not an ESB stop.
+    @Nullable
+    private static Map<Long, Boolean> dispatchSnapshot(final ServerWorld world) {
         try {
             final RailwayData data = RailwayData.getInstance(world);
-            if (data == null || data.sidings == null) {
-                return false;
-            }
+            if (data == null || data.sidings == null) return null;
+            final Map<Long, Boolean> trains = new HashMap<>();
             for (final Siding siding : data.sidings) {
-                if (siding == null || siding.getTrains() == null) {
-                    continue;
-                }
+                if (siding == null || siding.getTrains() == null) continue;
                 for (final TrainServer train : siding.getTrains()) {
-                    if (train != null) {
-                        alive.add(Long.valueOf(train.id));
-                    }
+                    if (train != null) trains.put(train.id, train.isDispatchControlling());
                 }
             }
-        } catch (final Throwable t) {
-            LteLog.LOGGER.debug("[lte] esb: cannot list trains while pruning", t);
-            return false;
+            return trains;
+        } catch (RuntimeException | LinkageError error) {
+            LteLog.LOGGER.debug("[lte] esb: dispatch state unavailable", error);
+            return null;
         }
-        if (alive.isEmpty()) {
-            // 这一维度的 MTR 数据还没起来（或整条线被拆了）—— 不拿空集合去清状态。
-            return false;
-        }
-        final List<Long> lost = new ArrayList<>();
-        for (final Long trainId : engagement.trains) {
-            if (trainId != null && !alive.contains(trainId)) {
-                lost.add(trainId);
-            }
-        }
-        if (lost.isEmpty()) {
-            return false;
-        }
-        for (final Long trainId : lost) {
-            engagement.trains.remove(trainId);
-            LteLog.LOGGER.info("[lte] esb: train {} no longer exists; dropped from platform {}",
-                    trainId, Long.valueOf(engagement.platformId));
-        }
-        state.touch();
-        if (engagement.trains.isEmpty()) {
-            // 扣住的车一辆都不在了：整条扣车作废（报警音也停），这就是「自动清理」。
-            state.remove(engagement);
-            PENDING.remove(engagement.key());
-            final MinecraftServer pruneServer = world.getServer();
-            if (pruneServer != null) {
-                XiamenEsbNet.cleared(pruneServer, engagement.dimension, engagement.platformId);
-            }
-            LteLog.LOGGER.info("[lte] esb: no train left for platform {}; engagement cleared",
-                    Long.valueOf(engagement.platformId));
-            return true;
-        }
-        return false;
     }
 
     private static void release(final ServerPlayerEntity player, final ServerWorld world,
@@ -413,6 +395,12 @@ public final class XiamenEsbDispatch {
             }
             final Pending pending = queue.peek();
             if (pending == null) {
+                it.remove();
+                continue;
+            }
+            final var active = state.find(key.dimension(), key.platformId());
+            if (pending.action() == TrainDispatchAction.EMERGENCY_STOP
+                    ? active == null || active.awaitingVerification : active != null) {
                 it.remove();
                 continue;
             }
@@ -536,7 +524,7 @@ public final class XiamenEsbDispatch {
             for (final TrainServer train : siding.getTrains()) {
                 if (train == null || !train.isOnRoute() || !routePassesPlatform(train.path, platformIds, platformRails)) {
                     // 不在运行图里的车（车厂停放 / 已下班）不参与：MTR 会以 TRAIN_OFF_ROUTE 拒绝，
-                    // 白白触发一次调度计算，用户也看不到效果。
+                    // 白白触发一次调度计算，玩家也看不到效果。
                     continue;
                 }
                 String name = null;
@@ -620,29 +608,31 @@ public final class XiamenEsbDispatch {
         maxY = Math.min(world.getTopY() - 1, maxY);
 
         int budget = BUTTON_SCAN_BUDGET;
-        for (int x = minX; x <= maxX; x += 16) {
+        final BlockPos.Mutable candidate = new BlockPos.Mutable();
+        for (int x = minX & ~15; x <= maxX; x += 16) {
             // 只在已加载的区块里找：getBlockState 对未加载区块会去建/加载区块，扫描不能那么干。
-            for (int z = minZ; z <= maxZ; z += 16) {
-                if (!world.isChunkLoaded(x >> 4, z >> 4)) {
+            for (int z = minZ & ~15; z <= maxZ; z += 16) {
+                final var chunk = world.getChunkManager().getWorldChunk(x >> 4, z >> 4);
+                if (chunk == null) {
                     continue;
                 }
                 final int xEnd = Math.min(x + 15, maxX);
                 final int zEnd = Math.min(z + 15, maxZ);
-                for (int bx = x; bx <= xEnd; bx++) {
-                    for (int bz = z; bz <= zEnd; bz++) {
+                for (int bx = Math.max(x, minX); bx <= xEnd; bx++) {
+                    for (int bz = Math.max(z, minZ); bz <= zEnd; bz++) {
                         for (int by = minY; by <= maxY; by++) {
                             if (--budget <= 0) {
                                 LteLog.LOGGER.warn("[lte] esb: button scan hit the budget; other ESB buttons may be missed");
                                 return found;
                             }
-                            final BlockPos candidate = new BlockPos(bx, by, bz);
-                            if (!XiamenEsbObjects.isButton(world.getBlockState(candidate).getBlock())) {
+                            candidate.set(bx, by, bz);
+                            if (!XiamenEsbObjects.isButton(chunk.getBlockState(candidate).getBlock())) {
                                 continue;
                             }
                             // 只收同一个站台的按钮：同站别的站台、隔壁车站的按钮都不联动。
                             final XiamenEsbStations.Resolved other = XiamenEsbStations.resolve(world, candidate);
                             if (other != null && other.platformId() == platformId) {
-                                found.add(candidate);
+                                found.add(candidate.toImmutable());
                             }
                         }
                     }
@@ -710,6 +700,6 @@ public final class XiamenEsbDispatch {
 
     /** 当前是否有任何扣车（其它模块 / 调试用）。 */
     public static boolean isAnyEngaged(@Nullable final MinecraftServer server) {
-        return server != null && !XiamenEsbState.get(server).isEmpty();
+        return server != null && XiamenEsbState.get(server).all().stream().anyMatch(e -> !e.awaitingVerification);
     }
 }

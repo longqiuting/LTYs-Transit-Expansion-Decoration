@@ -1,0 +1,93 @@
+{
+  "parent": "mtr:block/escalator_step_landing",
+  "textures": {
+    "particle": "mtr:block/escalator",
+    "steel": "mtrlte:block/escalator_steel",
+    "rubber": "mtrlte:block/black",
+    "details": "mtrlte:block/escalator_details"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#particle",
+          "uv": [
+            0,
+            2.375,
+            4,
+            6.375
+          ]
+        },
+        "south": {
+          "texture": "#particle",
+          "uv": [
+            0,
+            2.375,
+            4,
+            6.375
+          ]
+        },
+        "west": {
+          "texture": "#particle",
+          "uv": [
+            0,
+            2.375,
+            4,
+            6.375
+          ]
+        },
+        "east": {
+          "texture": "#particle",
+          "uv": [
+            0,
+            2.375,
+            4,
+            6.375
+          ]
+        },
+        "down": {
+          "texture": "#particle",
+          "uv": [
+            0,
+            2.375,
+            4,
+            6.375
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        13.68,
+        24.34,
+        13.47
+      ],
+      "to": [
+        15.7,
+        26.46,
+        13.47
+      ],
+      "faces": {
+        "south": {
+          "texture": "#details",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

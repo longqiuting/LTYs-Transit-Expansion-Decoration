@@ -46,8 +46,7 @@ import net.minecraft.util.math.RotationAxis;
  *
  * <h2>渲染层</h2>
  * <p>{@code RenderLayer.getEntityCutout(贴图)}（按贴图缓存，见 {@link RawModelRenderer#cutoutLayer}）：
- * 贴图直绑、不进方块图集（blockstate 模型是空壳），alpha &lt; 0.1 裁掉。灯带那份网格的四边形在
- * 注册期被标成 {@code fullBright}（贴图名 {@code ltg.png}），画出来是亮的。
+ * 贴图直绑、不进方块图集（blockstate 模型是空壳），alpha &lt; 0.1 裁掉。浅灰金属随环境光照。
  */
 final class FangsuPsdDraw {
 

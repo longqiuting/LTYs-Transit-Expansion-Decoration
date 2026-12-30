@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mtrlte:eyecandy_xiamen_brt_hqu_right"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "mtrlte:eyecandy_xiamen_brt_hqu_right",
+          "properties": {
+            "attached": "false"
+          }
+        }
+      ]
+    }
+  ]
+}

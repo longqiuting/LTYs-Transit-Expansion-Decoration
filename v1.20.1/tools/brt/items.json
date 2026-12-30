@@ -1,0 +1,204 @@
+{
+  "brt_direction_left": [
+    "sign",
+    "@direction_left"
+  ],
+  "brt_station_left": [
+    "sign",
+    "@station_left"
+  ],
+  "brt_map_left": [
+    "sign",
+    "@map_left"
+  ],
+  "fangsu_psd/screendoor_low_left": [
+    "screendoor_low_left",
+    "screendoor_low_left_pane"
+  ],
+  "fangsu_psd/screendoor_hqu_left": [
+    "screendoor_hqu_left",
+    "screendoor_hqu_left_pane"
+  ],
+  "fangsu_psd/screendoor_high_left": [
+    "screendoor_high_left",
+    "screendoor_high_left_pane"
+  ],
+  "brt_end_left": [
+    "end_frame_left",
+    "end_left",
+    "end_left_pane"
+  ],
+  "brt_end_wall": [
+    "end_wall",
+    "end_wall_pane"
+  ],
+  "brt_corner_left": [
+    "corner_front_left",
+    "corner_front_left_pane",
+    "return_post_left",
+    "return_wall_left",
+    "return_wall_left_pane"
+  ],
+  "brt_corner_gate_left": [
+    "corner_front_left",
+    "corner_front_left_pane",
+    "return_post_left",
+    "return_gate_left",
+    "return_gate_left_pane"
+  ],
+  "eyecandy_xiamen_brt_hqu_right": [
+    "hqu_right",
+    "hqu_right_off"
+  ],
+  "eyecandy_xiamen_brt_psd_right": [
+    "psd_right",
+    "psd_right_off"
+  ],
+  "brt_direction_right": [
+    "sign",
+    "@direction_right"
+  ],
+  "brt_station_right": [
+    "sign",
+    "@station_right"
+  ],
+  "brt_map_right": [
+    "sign",
+    "@map_right"
+  ],
+  "fangsu_psd/screendoor_low_right": [
+    "screendoor_low_right",
+    "screendoor_low_right_pane"
+  ],
+  "fangsu_psd/screendoor_hqu_right": [
+    "screendoor_hqu_right",
+    "screendoor_hqu_right_pane"
+  ],
+  "fangsu_psd/screendoor_high_right": [
+    "screendoor_high_right",
+    "screendoor_high_right_pane"
+  ],
+  "brt_end_right": [
+    "end_frame_right",
+    "end_right",
+    "end_right_pane"
+  ],
+  "brt_corner_right": [
+    "corner_front_right",
+    "corner_front_right_pane",
+    "return_post_right",
+    "return_wall_right",
+    "return_wall_right_pane"
+  ],
+  "brt_corner_gate_right": [
+    "corner_front_right",
+    "corner_front_right_pane",
+    "return_post_right",
+    "return_gate_right",
+    "return_gate_right_pane"
+  ],
+  "eyecandy_xiamen_brt_hqu_left": [
+    "hqu_left",
+    "hqu_left_off"
+  ],
+  "eyecandy_xiamen_brt_psd_left": [
+    "psd_left",
+    "psd_left_off"
+  ],
+  "eyecandy_xiamen_brt_railing_left": [
+    "railing_left",
+    "rail_pane"
+  ],
+  "eyecandy_xiamen_brt_railing_right": [
+    "railing_right",
+    "rail_pane"
+  ],
+  "eyecandy_xiamen_brt_railing_middle": [
+    "railing_middle",
+    "rail_pane"
+  ],
+  "eyecandy_xiamen_brt_railing_middle_plain": [
+    "railing_middle_plain",
+    "rail_pane"
+  ],
+  "eyecandy_xiamen_brt_railing_corner": [
+    "railing_corner",
+    "rail_corner_pane"
+  ],
+  "fangsu_psd/screendoor_high_glass": [
+    "glass_left_door",
+    "glass_right_glass",
+    "glass_inner_left",
+    "glass_inner_right"
+  ],
+  "brt_fascia": [
+    "fascia",
+    "@destination",
+    "lamp_off"
+  ],
+  "brt_grille": [
+    "grille"
+  ],
+  "brt_grille_warning": [
+    "grille_warning"
+  ],
+  "brt_perforated": [
+    "perforated"
+  ],
+  "ticket_processor_brt": [
+    "processor_bottom",
+    "processor_top"
+  ],
+  "ticket_machine_brt": [
+    "sale_bottom",
+    "sale_top"
+  ],
+  "ticket_gate_brt_in": [
+    "barrier_closed",
+    "@tripod"
+  ],
+  "ticket_gate_brt_fan_in": [
+    "fan_barrier_closed",
+    "fan_barrier_outer",
+    "fan_barrier_inner"
+  ],
+  "ticket_gate_brt_out": [
+    "barrier_closed",
+    "@tripod"
+  ],
+  "ticket_gate_brt_fan_out": [
+    "fan_barrier_closed",
+    "fan_barrier_outer",
+    "fan_barrier_inner"
+  ],
+  "ticket_gate_brt_side": [
+    "barrier_side"
+  ],
+  "ticket_gate_brt_fan_side": [
+    "fan_barrier_side"
+  ],
+  "brt_perforated_start": [
+    "perforated_start"
+  ],
+  "brt_perforated_start_mirror": [
+    "perforated_start_mirror"
+  ],
+  "brt_perforated_middle": [
+    "perforated_middle"
+  ],
+  "brt_perforated_middle_mirror": [
+    "perforated_middle_mirror"
+  ],
+  "brt_perforated_end": [
+    "perforated_end"
+  ],
+  "brt_perforated_end_mirror": [
+    "perforated_end_mirror"
+  ],
+  "brt_grille_corner": [
+    "grille_corner"
+  ],
+  "brt_perforated_corner": [
+    "perforated_corner"
+  ]
+}

@@ -3,6 +3,8 @@ package dev.js.mtrheadlight.xiamen;
 
 import dev.js.mtrheadlight.LteLog;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
+import net.minecraft.world.chunk.WorldChunk;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.minecraft.client.render.RenderLayer;
@@ -22,10 +24,7 @@ import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
  *       {@code TileEntityRouteBase}（为了能用自己注册的 BlockEntityType），所以注册时要做一次
  *       不检查的向下转型；运行期 {@code RenderRouteBase} 只按 {@code TileEntityRouteBase} 调
  *       {@code getPlatformId}，是安全的。</li>
- *   <li>半高 APG 玻璃：<b>MTR 自己的 {@code RenderAPGGlass}</b> —— 和吊板<b>同一个</b>
- *       {@code RenderRouteBase} 基类和同一份 {@code RouteMapGenerator} 数据，只是几何参数不同
- *       （{@code z=4/16, topPadding=8/16, bottomPadding=4/16, sidePadding=8/16}），
- *       并且只画在<b>上段</b>（下段 {@code getRenderType} 直接返回 {@code NONE}）。</li>
+ *   <li>半高 APG 玻璃由 XiamenApgGlassRenderer 在上半块两面绘制。</li>
  * </ul>
  *
  * <p>渲染层与 MTR 自己的 {@code MTRClient} 一致：屏蔽门那一族（门 / 玻璃 / 端部 / 吊板）都是
@@ -54,11 +53,10 @@ public final class XiamenClient implements ClientModInitializer {
             LteLog.LOGGER.error("[lte] could not register the xiamen door renderer", t);
         }
 
-        // 2) 吊板渲染器 —— MTR 的 RenderPSDTop + 一层作用域标记（只让我们的吊板用厦门版线路图）。
+        // 2) 吊板。保留 MTR 站名和色条，线路图用当前方块实体的顶点缓冲绘制。
         try {
             BlockEntityRendererRegistry.register(XiamenObjects.psdTopEntityType(), context ->
-                    (BlockEntityRenderer<XiamenPsdBlocks.TileEntityXiamenPSDTop>) (Object)
-                            new XiamenPsdTopRenderer(context.getRenderDispatcher()));
+                    XiamenPsdTopRenderer.create(context.getRenderDispatcher()));
         } catch (Throwable t) {
             LteLog.LOGGER.error("[lte] could not register the xiamen psd top renderer", t);
         }
@@ -74,21 +72,8 @@ public final class XiamenClient implements ClientModInitializer {
             LteLog.LOGGER.error("[lte] could not register the xiamen apg door renderer", t);
         }
 
-        // 4) 半高 APG 玻璃渲染器 —— <b>MTR 自己的 RenderAPGGlass</b>（线路图 + 色带 + 站名 + 箭头），
-        //    外面套一层作用域标记，保证只有我们的玻璃用厦门版线路图。
-        //    它写死泛型参数 BlockAPGGlass.TileEntityAPGGlass，而我们的方块实体继承的是
-        //    TileEntityRouteBase（为了能用自己注册的 BlockEntityType），所以注册时做一次不检查的
-        //    向下转型 —— 和上面 RenderPSDTop 同一个道理：RenderRouteBase 只会按
-        //    TileEntityRouteBase 调 getPlatformId()，运行期是安全的。
-        try {
-            BlockEntityRendererRegistry.register(XiamenObjects.apgGlassEntityType(), context ->
-                    (BlockEntityRenderer<XiamenPsdBlocks.TileEntityXiamenAPGGlass>) (Object)
-                            new XiamenApgGlassRenderer(context.getRenderDispatcher()));
-            LteLog.LOGGER.info("[lte] xiamen apg glass route map renderer registered: {}",
-                    XiamenApgGlassRenderer.class.getName());
-        } catch (Throwable t) {
-            LteLog.LOGGER.error("[lte] could not register the xiamen apg glass renderer", t);
-        }
+        BlockEntityRendererRegistry.register(XiamenObjects.apgGlassEntityType(),
+                context -> new XiamenApgGlassRenderer());
 
         // 5) 方块渲染层（照 MTR 的 MTRClient：PSD_DOOR / APG_GLASS / PSD_TOP 全部是 cutout）。
         //    五条线路各 7 个方块，逐个挂 —— 失败只跳过它自己。
@@ -102,6 +87,18 @@ public final class XiamenClient implements ClientModInitializer {
             put(set.apgGlass, line + " apg glass");
             put(set.apgEnd, line + " apg end");
         }
+        BlockEntityRendererRegistry.register(CornerGlass.type, context -> new CornerRenderer());
+        // Pre-upgrade APG ends have no block entity in the chunk packet. Restore the
+        // client-side animation on load. The chunk predicate skips unrelated sections.
+        ClientChunkEvents.CHUNK_LOAD.register((world, chunk) -> chunk.forEachBlockMatchingPredicate(
+                state -> state.getBlock() instanceof XiamenPsdBlocks.ApgEnd
+                        || state.getBlock() instanceof XiamenPsdBlocks.GlassEnd
+                        || (state.getBlock() instanceof XiamenPsdBlocks.ApgGlass glass && !glass.isPlain()
+                            && state.get(mtr.block.IBlock.HALF)==net.minecraft.block.enums.DoubleBlockHalf.UPPER),
+                (pos, state) -> chunk.getBlockEntity(pos.toImmutable(), WorldChunk.CreationType.IMMEDIATE)));
+        ReturnWall.forEach(wall -> put(wall, "end wall"));
+        StandaloneEnd.forEachPart(part -> put(part, "end gate"));
+        put(XiamenObjects.shenzhenLcd, "shenzhen LCD door");
         put(XiamenObjects.logo(), "logo");
         // 深圳半高玻璃「无线路图」版：同普通玻璃一样是 cutout（贴图中间 alpha=0）。
         if (XiamenObjects.plainApgGlass() != null) {

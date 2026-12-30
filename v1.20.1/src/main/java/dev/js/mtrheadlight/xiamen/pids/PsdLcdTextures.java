@@ -8,6 +8,8 @@
 package dev.js.mtrheadlight.xiamen.pids;
 
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
+import java.awt.image.SinglePixelPackedSampleModel;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -38,7 +40,8 @@ public final class PsdLcdTextures {
         int width;
         int height;
         String hash = "";
-        BufferedImage last;
+        RegionalPidsPainter.Board regionalBoard;
+        int generation;
         /** 上一帧的 ARGB 像素（脏矩形比较用；不再对 BufferedImage 反复 getRGB）。 */
         int[] lastPixels;
         /** 滚动标语那张小贴图上一帧画到第几像素（用它决定「这一帧要不要重画 / 重传」）。 */
@@ -116,7 +119,7 @@ public final class PsdLcdTextures {
         }
         final int w = image.getWidth();
         final int h = image.getHeight();
-        final int[] pixels = image.getRGB(0, 0, w, h, null, 0, w);
+        final int[] pixels = argbPixels(image);
         final int[] old = entry.lastPixels;
         // 脏矩形：只把变化的像素写进贴图。以前是全图两次 getRGB + 最多 29 万次 setColor，
         // 一次上传 50ms 左右，站在屏前面每帧一次就把帧率打到个位数。
@@ -161,7 +164,21 @@ public final class PsdLcdTextures {
             entry.texture.upload();
         }
         entry.lastPixels = pixels;
-        entry.last = image;
+    }
+
+    // PsdLcdPainter 每次返回一张新图，移交后不再修改。只保留其像素数组供下次比较。
+    private static int[] argbPixels(BufferedImage image) {
+        final int w = image.getWidth(), h = image.getHeight();
+        final var raster = image.getRaster();
+        if (image.getType() == BufferedImage.TYPE_INT_ARGB && raster.getParent() == null
+                && raster.getSampleModelTranslateX() == 0 && raster.getSampleModelTranslateY() == 0
+                && raster.getSampleModel() instanceof SinglePixelPackedSampleModel layout
+                && layout.getScanlineStride() == w
+                && raster.getDataBuffer() instanceof DataBufferInt buffer && buffer.getOffset() == 0) {
+            final int[] data = buffer.getData();
+            if (data.length == w * h) return data;
+        }
+        return image.getRGB(0, 0, w, h, null, 0, w);
     }
 
     /**

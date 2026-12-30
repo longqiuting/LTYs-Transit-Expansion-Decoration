@@ -24,6 +24,7 @@ public final class FangsuPsdClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        dev.js.mtrheadlight.xiamen.BrtRenderer.register();
         if (FangsuPsdBlocks.entityType() != null) {
             try {
                 BlockEntityRendererRegistry.register(FangsuPsdBlocks.entityType(),

@@ -186,6 +186,8 @@ public final class XiamenObjects {
     /** 深圳纯玻璃（{@link #PLAIN_APG_GLASS_ID}）：一个方块 + 一个同 id 物品。 */
     private static XiamenPsdBlocks.ApgGlass plainApgGlass;
     private static Item plainApgGlassItem;
+    static XiamenPsdBlocks.Door shenzhenLcd;
+    static Item shenzhenLcdItem;
     private static boolean registered;
 
     private XiamenObjects() {
@@ -206,9 +208,7 @@ public final class XiamenObjects {
         return lineOf(block).textureVariant();
     }
 
-    // ------------------------------------------------------------------
     // 1 号线兼容入口（老的调用点仍然按「不带后缀」这一套走）
-    // ------------------------------------------------------------------
 
     public static XiamenPsdBlocks.Door psdDoor() {
         return set(XiamenLine.L1).door;
@@ -315,13 +315,24 @@ public final class XiamenObjects {
                 RegistrySelfCheck.purgePending("xiamen " + line);
             }
         }
+        ReturnWall.register();
+        StandaloneEnd.registerSets();
+        BrtEnd.register();
+        CornerGlass.register();
         logo = registerLogo(LOGO_ID);
         registerShenzhenPlainGlass();
+        Identifier lcdId = new Identifier(NAMESPACE, "psd_door_shenzhen_lcd");
+        shenzhenLcd = Registry.register(Registries.BLOCK, lcdId, new XiamenPsdBlocks.Door(XiamenLine.SZ));
+        shenzhenLcdItem = Registry.register(Registries.ITEM, lcdId,
+                new PsdAPGItem(shenzhenLcd, PsdAPGItem.Kind.DOOR, new Item.Settings()));
+        Block[] doors = blocksOf(s -> s.door);
+        Block[] allDoors = java.util.Arrays.copyOf(doors, doors.length + 1);
+        allDoors[doors.length] = shenzhenLcd;
 
         // 一个 BE 类型对五条线路的同种方块（老存档的 BE id 不变）。
         psdDoorEntityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, PSD_DOOR_BE_ID,
                 FabricBlockEntityTypeBuilder.create(XiamenPsdBlocks.TileEntityXiamenPSDDoor::new,
-                        blocksOf(s -> s.door)).build());
+                        allDoors).build());
         psdTopEntityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, PSD_TOP_BE_ID,
                 FabricBlockEntityTypeBuilder.create(XiamenPsdBlocks.TileEntityXiamenPSDTop::new,
                         blocksOf(s -> s.top)).build());
@@ -333,6 +344,9 @@ public final class XiamenObjects {
                         apgGlassBlocks()).build());
 
         // 页签图标是一个只画图标的物品（见 TabIcons 的类注释），不是这一页里的门扇 / 玻璃。
+        ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP,
+                dev.js.mtrheadlight.region.RegionalTabs.FUZHOU_TAB_ID))
+                .register(entries -> addSet(entries, set(XiamenLine.FZ)));
         TabIcons.register();
 
         Registry.register(Registries.ITEM_GROUP, CORE_TAB_ID,
@@ -386,8 +400,11 @@ public final class XiamenObjects {
     private static void addSet(final net.minecraft.item.ItemGroup.Entries entries,
                                final LineSet set) {
         entries.add(set.door);
+        if (set.line == XiamenLine.SZ) entries.add(shenzhenLcdItem);
         entries.add(set.glass);
         entries.add(set.end);
+        StandaloneEnd.addItems(entries,set.line,false);
+        entries.add(ReturnWall.of(set.line, false));
         entries.add(set.apgDoor);
         entries.add(set.apgGlass);
         // 深圳那一套在半高玻璃后面紧跟「无线路图」版（仅名称 / 画面不同）。
@@ -395,6 +412,8 @@ public final class XiamenObjects {
             entries.add(plainApgGlass);
         }
         entries.add(set.apgEnd);
+        StandaloneEnd.addItems(entries,set.line,true);
+        entries.add(ReturnWall.of(set.line, true));
     }
 
     /**
@@ -438,7 +457,7 @@ public final class XiamenObjects {
         for (int i = 0; i < lines.length; i++) {
             blocks[i] = pick.apply(set(lines[i]));
         }
-        return blocks;
+        return java.util.Arrays.stream(blocks).filter(java.util.Objects::nonNull).toArray(Block[]::new);
     }
 
     /** 一条线路的 7 个方块 + 6 个物品。 */
@@ -450,7 +469,7 @@ public final class XiamenObjects {
         set.doorItem = Registry.register(Registries.ITEM, set.doorId,
                 new PsdAPGItem(set.door, PsdAPGItem.Kind.DOOR, new Item.Settings()));
 
-        set.glass = new XiamenPsdBlocks.Glass(line);
+        set.glass = line == XiamenLine.FZ ? new CornerGlass.Fixed() : new XiamenPsdBlocks.Glass(line);
         Registry.register(Registries.BLOCK, set.glassId, set.glass);
         set.glassItem = Registry.register(Registries.ITEM, set.glassId,
                 new PsdAPGItem(set.glass, PsdAPGItem.Kind.GLASS, new Item.Settings()));
@@ -470,12 +489,12 @@ public final class XiamenObjects {
         set.apgDoorItem = Registry.register(Registries.ITEM, set.apgDoorId,
                 new PsdAPGItem(set.apgDoor, PsdAPGItem.Kind.APG_DOOR, new Item.Settings()));
 
-        set.apgGlass = new XiamenPsdBlocks.ApgGlass(line);
+        set.apgGlass = line==XiamenLine.FZ ? new XiamenPsdBlocks.FuzhouGlass() : new XiamenPsdBlocks.ApgGlass(line);
         Registry.register(Registries.BLOCK, set.apgGlassId, set.apgGlass);
         set.apgGlassItem = Registry.register(Registries.ITEM, set.apgGlassId,
                 new PsdAPGItem(set.apgGlass, PsdAPGItem.Kind.APG_GLASS, new Item.Settings()));
 
-        set.apgEnd = new XiamenPsdBlocks.ApgEnd(line);
+        set.apgEnd = line==XiamenLine.FZ ? new XiamenPsdBlocks.FuzhouEnd(false) : new XiamenPsdBlocks.ApgEnd(line);
         Registry.register(Registries.BLOCK, set.apgEndId, set.apgEnd);
         set.apgEndItem = Registry.register(Registries.ITEM, set.apgEndId,
                 new PsdAPGItem(set.apgEnd, PsdAPGItem.Kind.APG_END, new Item.Settings()));

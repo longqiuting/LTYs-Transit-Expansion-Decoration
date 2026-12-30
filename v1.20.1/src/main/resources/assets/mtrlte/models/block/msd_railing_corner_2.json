@@ -1,8 +1,8 @@
 {
   "credit": "Converted from railing_stair_corner_2.json (MSD addon, MIT)",
   "textures": {
-    "particle": "mtrlte:block/railing",
-    "railing": "mtrlte:block/railing"
+    "particle": "mtrlte:block/railing_plain",
+    "railing": "mtrlte:block/railing_plain"
   },
   "elements": [
     {

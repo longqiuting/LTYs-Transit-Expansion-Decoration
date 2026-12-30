@@ -136,6 +136,7 @@ public final class RawModelRenderer {
             final float[][] uv = quad.uv();
             final float[] n = quad.normal();
             for (int i = 0; i < 4; i++) {
+                final float[] vertexNormal=quad.vertexNormals()==null?n:quad.vertexNormals()[i];
                 consumer.vertex(entry.getPositionMatrix(),
                                 (pos[i][0] + n[0] * inflate) / 16.0F,
                                 (pos[i][1] + n[1] * inflate) / 16.0F,
@@ -144,7 +145,7 @@ public final class RawModelRenderer {
                         .texture(uv[i][0], uv[i][1])
                         .overlay(overlay)
                         .light(quadLight)
-                        .normal(entry.getNormalMatrix(), n[0], n[1], n[2])
+                        .normal(entry.getNormalMatrix(), vertexNormal[0], vertexNormal[1], vertexNormal[2])
                         .next();
             }
         }

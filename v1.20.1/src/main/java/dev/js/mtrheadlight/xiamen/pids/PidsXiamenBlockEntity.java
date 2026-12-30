@@ -82,7 +82,7 @@ public class PidsXiamenBlockEntity extends IPIDS.TileEntityPIDS {
 
     @Override
     public int getMaxArrivals() {
-        return PidsXiamenLayout.rowsOf(this.kind == PidsXiamenBlock.Kind.BRT);
+        return this.kind == null ? PidsXiamenLayout.rowsOf(false) : this.kind.rows();
     }
 
     @Override

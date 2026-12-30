@@ -75,18 +75,33 @@ public final class XiamenPlatformDoorType {
     /** 属性表里的取值名（blockstate JSON 的 {@code "door_type"} 就是它）。 */
     private static final String PSD = "psd";
 
+    public static boolean brtDoor(Block block) {
+        return block instanceof BrtEnd || block instanceof dev.js.mtrheadlight.xiamen.fangsu.FangsuPsdDoorBlock
+                || dev.js.mtrheadlight.xiamen.fangsu.BrtUpper.high(block);
+    }
+
     private XiamenPlatformDoorType() {
     }
 
     /** 上方这一格是不是本模组的「全高屏蔽门」一族（门扇 / 玻璃 / 端部）。 */
     public static boolean isFullHeightFamily(Block above) {
-        return above instanceof XiamenPsdBlocks.Door
+        return above instanceof BrtEnd || dev.js.mtrheadlight.xiamen.fangsu.BrtUpper.high(above)
+                || above instanceof XiamenPsdBlocks.Door
                 || above instanceof XiamenPsdBlocks.Glass
-                || above instanceof XiamenPsdBlocks.GlassEnd;
+                || above instanceof XiamenPsdBlocks.GlassEnd
+                || above instanceof EscapeDoor door && !door.low;
+    }
+
+    public static boolean isLowEscape(Block above) {
+        return above instanceof EscapeDoor door && door.low
+                || above instanceof BrtFitting fitting && fitting.kind.startsWith("grille")
+                || above instanceof dev.js.mtrheadlight.xiamen.eyecandy.EyecandyBlock fixture
+                    && (fixture.hasWarningLight() || fixture.entry().key().startsWith("xiamen_brt_railing_"))
+                || above instanceof dev.js.mtrheadlight.xiamen.fangsu.FangsuPsdDoorBlock && !isFullHeightFamily(above);
     }
 
     /**
-     * 站台方块的 actual state：门型固定为 {@code psd}，facing 取门自己的朝向，side 按 MTR 的
+     * 站台方块的 actual state：全高为 psd，半高逃生门为 apg，facing 取门自己的朝向，side 按 MTR 的
      * 邻接规则重算（否则会拿站台自己的朝向去探邻格，箭头方向会错）。
      */
     public static BlockState actualState(BlockView world, BlockPos pos, BlockState state) {
@@ -95,14 +110,17 @@ public final class XiamenPlatformDoorType {
 
         Direction facing = IBlock.getStatePropertySafe(above, Properties.HORIZONTAL_FACING);
 
+        if(above.getBlock() instanceof dev.js.mtrheadlight.xiamen.eyecandy.EyecandyBlock) facing=facing.getOpposite();
         final boolean isDoor = above.getBlock() instanceof BlockPSDAPGDoorBase;
         final BlockState counterClockwise = world.getBlockState(abovePos.offset(facing.rotateYCounterclockwise()));
         final BlockState clockwise = world.getBlockState(abovePos.offset(facing.rotateYClockwise()));
-        final boolean isDoorCounterClockwise = counterClockwise.getBlock() instanceof BlockPSDAPGDoorBase;
-        final boolean isDoorClockwise = clockwise.getBlock() instanceof BlockPSDAPGDoorBase;
+        final boolean isDoorCounterClockwise = counterClockwise.getBlock() instanceof BlockPSDAPGDoorBase && !brtDoor(counterClockwise.getBlock());
+        final boolean isDoorClockwise = clockwise.getBlock() instanceof BlockPSDAPGDoorBase && !brtDoor(clockwise.getBlock());
 
         final int side;
-        if (isDoor && isDoorClockwise) {
+        if (brtDoor(above.getBlock())) {
+            side = 0;
+        } else if (isDoor && isDoorClockwise) {
             side = 2;
         } else if (isDoor && isDoorCounterClockwise) {
             side = 3;
@@ -116,7 +134,7 @@ public final class XiamenPlatformDoorType {
             side = 0;
         }
 
-        return withDoorType(state, PSD)
+        return withDoorType(state, isLowEscape(above.getBlock())?"apg":PSD)
                 .with(Properties.HORIZONTAL_FACING, facing)
                 .with(BlockPlatform.SIDE, side);
     }

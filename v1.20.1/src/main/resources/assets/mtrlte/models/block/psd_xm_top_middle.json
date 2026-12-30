@@ -1,0 +1,30 @@
+{
+	"parent": "block/block",
+	"textures": {
+		"particle": "mtrlte:item/psd_glass_1"
+	},
+	"elements": [
+		{
+			"from": [ 2, 0, 0 ],
+			"to": [ 4, 16, 16 ],
+			"faces": {
+				"down": {
+					"texture": "#bottom",
+					"cullface": "down"
+				},
+				"up": {
+					"texture": "#top",
+					"cullface": "up"
+				},
+				"east": {
+					"uv": [ 2.375, 0, 16, 16 ],
+					"texture": "#front"
+				},
+				"west": {
+					"uv": [ 0, 0, 13.625, 16 ],
+					"texture": "#back"
+				}
+			}
+		}
+	]
+}

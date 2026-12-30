@@ -1,6 +1,7 @@
 // 时钟方块本体：任意位置可放、空碰撞箱、薄板轮廓、刷子开配置、红石充能状态。
 package dev.js.mtrheadlight.clock;
 
+import dev.js.mtrheadlight.block.WaterResistantBlock;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
@@ -56,7 +57,7 @@ import net.minecraft.world.World;
  * <p>手持刷子右键打开配置界面。判定必须用 {@code mtr.Items.BRUSH.get()} —— 原版
  * {@code Items.BRUSH} 是另一件物品，MTR 的刷子才是玩家手里那个。
  */
-public final class ClockBlock extends Block implements BlockEntityProvider {
+public final class ClockBlock extends Block implements BlockEntityProvider, WaterResistantBlock {
 
     /** 钟面朝向（6 向：钟面法线方向 = 这一面朝外）。 */
     public static final DirectionProperty FACING = Properties.FACING;

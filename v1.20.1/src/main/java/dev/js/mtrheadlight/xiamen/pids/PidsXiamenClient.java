@@ -98,7 +98,10 @@ public final class PidsXiamenClient implements ClientModInitializer {
         // 断线清空：别把上一台服务器的广告集带到下一台。
         try {
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT
-                    .register((handler, client) -> PidsAdSetCache.clear());
+                    .register((handler, client) -> {
+                        PidsAdSetCache.clear();
+                        AdAnimations.clear();
+                    });
         } catch (Throwable ignored) {
             // 清不掉最多是「上一台的那套还在」，下次收到快照就覆盖。
         }
@@ -122,6 +125,7 @@ public final class PidsXiamenClient implements ClientModInitializer {
         public CompletableFuture<Void> apply(final Void data, final ResourceManager manager,
                                              final Profiler profiler, final Executor executor) {
             try {
+                RegionalPids.reload();
                 PidsXiamenAds.invalidate();
             } catch (Throwable t) {
                 LteLog.LOGGER.warn("[lte] xiamen pids ads: could not invalidate the cache", t);

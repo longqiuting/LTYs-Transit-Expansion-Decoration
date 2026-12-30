@@ -1,3 +1,1 @@
-{
-	"parent": "mtrlte:block/marble_floor"
-}
+{"parent":"minecraft:item/generated","textures":{"layer0":"mtrlte:item/flat_marble_floor"}}

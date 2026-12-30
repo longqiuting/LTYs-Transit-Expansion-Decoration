@@ -1,0 +1,388 @@
+{
+  "variants": {
+    "facing=south,left=false,right=false,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_0",
+      "y": 0
+    },
+    "facing=south,left=true,right=false,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_1",
+      "y": 0
+    },
+    "facing=south,left=false,right=true,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_2",
+      "y": 0
+    },
+    "facing=south,left=true,right=true,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_3",
+      "y": 0
+    },
+    "facing=south,left=false,right=false,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_4",
+      "y": 0
+    },
+    "facing=south,left=true,right=false,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_5",
+      "y": 0
+    },
+    "facing=south,left=false,right=true,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_6",
+      "y": 0
+    },
+    "facing=south,left=true,right=true,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_7",
+      "y": 0
+    },
+    "facing=south,left=false,right=false,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_8",
+      "y": 0
+    },
+    "facing=south,left=true,right=false,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_9",
+      "y": 0
+    },
+    "facing=south,left=false,right=true,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_10",
+      "y": 0
+    },
+    "facing=south,left=true,right=true,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_11",
+      "y": 0
+    },
+    "facing=south,left=false,right=false,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_12",
+      "y": 0
+    },
+    "facing=south,left=true,right=false,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_13",
+      "y": 0
+    },
+    "facing=south,left=false,right=true,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_14",
+      "y": 0
+    },
+    "facing=south,left=true,right=true,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_15",
+      "y": 0
+    },
+    "facing=west,left=false,right=false,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_0",
+      "y": 90
+    },
+    "facing=west,left=true,right=false,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_1",
+      "y": 90
+    },
+    "facing=west,left=false,right=true,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_2",
+      "y": 90
+    },
+    "facing=west,left=true,right=true,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_3",
+      "y": 90
+    },
+    "facing=west,left=false,right=false,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_4",
+      "y": 90
+    },
+    "facing=west,left=true,right=false,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_5",
+      "y": 90
+    },
+    "facing=west,left=false,right=true,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_6",
+      "y": 90
+    },
+    "facing=west,left=true,right=true,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_7",
+      "y": 90
+    },
+    "facing=west,left=false,right=false,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_8",
+      "y": 90
+    },
+    "facing=west,left=true,right=false,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_9",
+      "y": 90
+    },
+    "facing=west,left=false,right=true,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_10",
+      "y": 90
+    },
+    "facing=west,left=true,right=true,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_11",
+      "y": 90
+    },
+    "facing=west,left=false,right=false,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_12",
+      "y": 90
+    },
+    "facing=west,left=true,right=false,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_13",
+      "y": 90
+    },
+    "facing=west,left=false,right=true,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_14",
+      "y": 90
+    },
+    "facing=west,left=true,right=true,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_15",
+      "y": 90
+    },
+    "facing=north,left=false,right=false,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_0",
+      "y": 180
+    },
+    "facing=north,left=true,right=false,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_1",
+      "y": 180
+    },
+    "facing=north,left=false,right=true,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_2",
+      "y": 180
+    },
+    "facing=north,left=true,right=true,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_3",
+      "y": 180
+    },
+    "facing=north,left=false,right=false,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_4",
+      "y": 180
+    },
+    "facing=north,left=true,right=false,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_5",
+      "y": 180
+    },
+    "facing=north,left=false,right=true,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_6",
+      "y": 180
+    },
+    "facing=north,left=true,right=true,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_7",
+      "y": 180
+    },
+    "facing=north,left=false,right=false,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_8",
+      "y": 180
+    },
+    "facing=north,left=true,right=false,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_9",
+      "y": 180
+    },
+    "facing=north,left=false,right=true,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_10",
+      "y": 180
+    },
+    "facing=north,left=true,right=true,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_11",
+      "y": 180
+    },
+    "facing=north,left=false,right=false,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_12",
+      "y": 180
+    },
+    "facing=north,left=true,right=false,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_13",
+      "y": 180
+    },
+    "facing=north,left=false,right=true,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_14",
+      "y": 180
+    },
+    "facing=north,left=true,right=true,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_15",
+      "y": 180
+    },
+    "facing=east,left=false,right=false,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_0",
+      "y": 270
+    },
+    "facing=east,left=true,right=false,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_1",
+      "y": 270
+    },
+    "facing=east,left=false,right=true,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_2",
+      "y": 270
+    },
+    "facing=east,left=true,right=true,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_3",
+      "y": 270
+    },
+    "facing=east,left=false,right=false,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_4",
+      "y": 270
+    },
+    "facing=east,left=true,right=false,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_5",
+      "y": 270
+    },
+    "facing=east,left=false,right=true,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_6",
+      "y": 270
+    },
+    "facing=east,left=true,right=true,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_7",
+      "y": 270
+    },
+    "facing=east,left=false,right=false,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_8",
+      "y": 270
+    },
+    "facing=east,left=true,right=false,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_9",
+      "y": 270
+    },
+    "facing=east,left=false,right=true,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_10",
+      "y": 270
+    },
+    "facing=east,left=true,right=true,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_11",
+      "y": 270
+    },
+    "facing=east,left=false,right=false,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_12",
+      "y": 270
+    },
+    "facing=east,left=true,right=false,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_13",
+      "y": 270
+    },
+    "facing=east,left=false,right=true,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_14",
+      "y": 270
+    },
+    "facing=east,left=true,right=true,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_15",
+      "y": 270
+    },
+    "facing=up,left=false,right=false,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_0",
+      "x": 90
+    },
+    "facing=up,left=true,right=false,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_1",
+      "x": 90
+    },
+    "facing=up,left=false,right=true,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_2",
+      "x": 90
+    },
+    "facing=up,left=true,right=true,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_3",
+      "x": 90
+    },
+    "facing=up,left=false,right=false,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_4",
+      "x": 90
+    },
+    "facing=up,left=true,right=false,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_5",
+      "x": 90
+    },
+    "facing=up,left=false,right=true,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_6",
+      "x": 90
+    },
+    "facing=up,left=true,right=true,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_7",
+      "x": 90
+    },
+    "facing=up,left=false,right=false,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_8",
+      "x": 90
+    },
+    "facing=up,left=true,right=false,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_9",
+      "x": 90
+    },
+    "facing=up,left=false,right=true,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_10",
+      "x": 90
+    },
+    "facing=up,left=true,right=true,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_11",
+      "x": 90
+    },
+    "facing=up,left=false,right=false,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_12",
+      "x": 90
+    },
+    "facing=up,left=true,right=false,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_13",
+      "x": 90
+    },
+    "facing=up,left=false,right=true,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_14",
+      "x": 90
+    },
+    "facing=up,left=true,right=true,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_15",
+      "x": 90
+    },
+    "facing=down,left=false,right=false,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_0",
+      "x": 270
+    },
+    "facing=down,left=true,right=false,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_1",
+      "x": 270
+    },
+    "facing=down,left=false,right=true,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_2",
+      "x": 270
+    },
+    "facing=down,left=true,right=true,top=false,bottom=false": {
+      "model": "mtrlte:block/mirror_3",
+      "x": 270
+    },
+    "facing=down,left=false,right=false,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_4",
+      "x": 270
+    },
+    "facing=down,left=true,right=false,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_5",
+      "x": 270
+    },
+    "facing=down,left=false,right=true,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_6",
+      "x": 270
+    },
+    "facing=down,left=true,right=true,top=true,bottom=false": {
+      "model": "mtrlte:block/mirror_7",
+      "x": 270
+    },
+    "facing=down,left=false,right=false,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_8",
+      "x": 270
+    },
+    "facing=down,left=true,right=false,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_9",
+      "x": 270
+    },
+    "facing=down,left=false,right=true,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_10",
+      "x": 270
+    },
+    "facing=down,left=true,right=true,top=false,bottom=true": {
+      "model": "mtrlte:block/mirror_11",
+      "x": 270
+    },
+    "facing=down,left=false,right=false,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_12",
+      "x": 270
+    },
+    "facing=down,left=true,right=false,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_13",
+      "x": 270
+    },
+    "facing=down,left=false,right=true,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_14",
+      "x": 270
+    },
+    "facing=down,left=true,right=true,top=true,bottom=true": {
+      "model": "mtrlte:block/mirror_15",
+      "x": 270
+    }
+  }
+}

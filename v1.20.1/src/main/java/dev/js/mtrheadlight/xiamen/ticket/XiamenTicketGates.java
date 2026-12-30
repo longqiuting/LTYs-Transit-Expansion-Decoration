@@ -1,9 +1,10 @@
-// 六个闸机方块（厦门地铁 / 厦门BRT × 进站 / 出站 的本体，加两款共用侧壳）的注册点：方块 + 物品 + 方块实体类型 + 创造页签。
+// 各款闸机方块（厦门地铁 / 厦门BRT × 进站 / 出站 的本体，加两款共用侧壳）的注册点：方块 + 物品 + 方块实体类型 + 创造页签。
 package dev.js.mtrheadlight.xiamen.ticket;
 
 import java.util.List;
 
 import dev.js.mtrheadlight.LteLog;
+import dev.js.mtrheadlight.region.RegionalTabs;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
@@ -17,44 +18,7 @@ import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
 
-/**
- * 闸机的注册入口：<b>4 台闸机本体 + 2 款侧壳，共 6 个方块</b>，全部共用一个方块实体类型。
- *
- * <table border="1">
- *   <caption>四台闸机本体</caption>
- *   <tr><th>本体 id</th><th>原始模型（rawmodels/*）</th><th>配套侧壳</th><th>{@code isEntrance}</th></tr>
- *   <tr><td>{@code mtrlte:ticket_gate_xiamen_in}</td>
- *       <td>{@code ticket_barrier_closed / _open}</td><td>{@code ticket_gate_xiamen_side}</td><td>{@code true}</td></tr>
- *   <tr><td>{@code mtrlte:ticket_gate_xiamen_out}</td><td>同上（<b>进出共用</b>）</td>
- *       <td>{@code ticket_gate_xiamen_side}</td><td>{@code false}</td></tr>
- *   <tr><td>{@code mtrlte:ticket_gate_brt_in}</td>
- *       <td>{@code brt_barrier_closed / _open}</td><td>{@code ticket_gate_brt_side}</td><td>{@code true}</td></tr>
- *   <tr><td>{@code mtrlte:ticket_gate_brt_out}</td><td>同上（<b>进出共用</b>）</td>
- *       <td>{@code ticket_gate_brt_side}</td><td>{@code false}</td></tr>
- * </table>
- *
- * <h2>为什么进出共用一套模型</h2>
- * <p>地面上看，进站闸机和出站闸机长得一模一样（厦门地铁的实际闸机就是同一款），差别只在判定：
- * 同一张 {@code OPEN} 状态图，两端靠 {@code isEntrance} 决定走 {@code onEnter} 还是 {@code onExit}。
- *
- * <h2>侧壳为什么只有两款（不再分进 / 出）</h2>
- * <p>侧壳是一只<b>纯柜体</b>：没有 {@code OPEN}、没有判定、也不参与开合，进站闸机旁边和出站闸机旁边
- * 摆的是同一只柜子。所以侧壳按「素材」分两款就够 —— {@link Side}：地铁一款
- * （{@code rawmodels/ticket_barrier_side.json}）、BRT 一款（{@code brt_barrier_side.json}），
- * 四台本体共用。<b>侧壳也是独立方块 + 独立物品</b>：自己摆在通道另一侧，不跟本体联动
- * （一个方块塞不下两个柜体 —— 碰撞 / 框选 / 破坏都只能按格算）。
- *
- * <h2>几何从哪来</h2>
- * <p>直接读 Blockbench 导出的原始 JSON（{@code assets/mtrlte/rawmodels/*.json}），
- * 由 {@link XiamenTicketGateRenderer} 运行时逐元素旋转绘制 —— 素材里的
- * {@code -11.5 / -3.25 / 3.25 / 44} 这类任意角和 BRT 的三轴旋转都能原样表达。
- * 方块本身只剩一份空模型（{@code mtrlte:block/empty}），blockstate 只负责状态与朝向。
- * 物品模型则是真正的原版 block model（{@code models/block/ticket_gate_*_item.json}，
- * 由 {@code tools/gen-ticket-gate-item-models.js} 生成）—— 方块不存几何，物品必须自带一份。
- *
- * <p>由 {@code LteServerDecor} 在厦门售票机 / 余额查询机之后调用；六个物品进「厦门风格物件」页签
- * （{@link XiamenObjects#CORE_TAB_ID}）。
- */
+/** All fare gates share the same ticket checks, renderer and block entity type. */
 public final class XiamenTicketGates {
 
     /** 一款侧壳：一只柜体，四台本体按素材（地铁 / BRT）共用。 */
@@ -90,8 +54,15 @@ public final class XiamenTicketGates {
     /** 厦门BRT 的侧壳。 */
     public static final Side BRT_SIDE = new Side("ticket_gate_brt_side", "brt_barrier_side");
 
-    /** 两款侧壳（注册 + 客户端的遍历顺序）。 */
-    private static final List<Side> SIDES = List.of(XIAMEN_SIDE, BRT_SIDE);
+    /** 配套侧壳（注册 + 客户端的遍历顺序）。 */
+    static final String BRT_FAN="brt_fan_barrier";
+    private static final Side BRT_FAN_SIDE = new Side("ticket_gate_brt_fan_side", BRT_FAN+"_side");
+    private static final Side FUZHOU_SIDE = new Side("ticket_gate_fuzhou_side","fuzhou_barrier_side");
+    private static final Side FUZHOU_GLASS_SIDE = new Side("ticket_gate_fuzhou_glass_side","fuzhou_glass_barrier_side");
+    private static final Side SHENZHEN_SIDE = new Side("ticket_gate_shenzhen_side","shenzhen_barrier_side");
+    static final String MODERN="xiamen_l46_barrier";
+    private static final Side MODERN_SIDE = new Side("ticket_gate_xiamen_l46_side",MODERN+"_side");
+    private static final List<Side> SIDES = List.of(XIAMEN_SIDE,MODERN_SIDE,BRT_SIDE,BRT_FAN_SIDE,FUZHOU_SIDE,FUZHOU_GLASS_SIDE,SHENZHEN_SIDE);
 
     /** 一台闸机本体：id + 进 / 出 + 用哪一套素材 + 用哪款侧壳。 */
     public static final class Gate {
@@ -134,24 +105,42 @@ public final class XiamenTicketGates {
     private static final List<Gate> GATES = List.of(
             new Gate("ticket_gate_xiamen_in", true, "ticket_gate_xiamen", "ticket_barrier", XIAMEN_SIDE),
             new Gate("ticket_gate_xiamen_out", false, "ticket_gate_xiamen", "ticket_barrier", XIAMEN_SIDE),
+            new Gate("ticket_gate_xiamen_l46_in", true, "ticket_gate_xiamen_l46", MODERN, MODERN_SIDE),
+            new Gate("ticket_gate_xiamen_l46_out", false, "ticket_gate_xiamen_l46", MODERN, MODERN_SIDE),
             new Gate("ticket_gate_brt_in", true, "ticket_gate_brt", "brt_barrier", BRT_SIDE),
-            new Gate("ticket_gate_brt_out", false, "ticket_gate_brt", "brt_barrier", BRT_SIDE));
+            new Gate("ticket_gate_brt_out", false, "ticket_gate_brt", "brt_barrier", BRT_SIDE),
+            new Gate("ticket_gate_brt_fan_in", true, "ticket_gate_brt_fan", BRT_FAN, BRT_FAN_SIDE),
+            new Gate("ticket_gate_brt_fan_out", false, "ticket_gate_brt_fan", BRT_FAN, BRT_FAN_SIDE),
+            new Gate("ticket_gate_fuzhou_in", true, "ticket_gate_fuzhou", "fuzhou_barrier", FUZHOU_SIDE),
+            new Gate("ticket_gate_fuzhou_out", false, "ticket_gate_fuzhou", "fuzhou_barrier", FUZHOU_SIDE),
+            new Gate("ticket_gate_fuzhou_glass_in", true, "ticket_gate_fuzhou_glass", "fuzhou_glass_barrier", FUZHOU_GLASS_SIDE),
+            new Gate("ticket_gate_fuzhou_glass_out", false, "ticket_gate_fuzhou_glass", "fuzhou_glass_barrier", FUZHOU_GLASS_SIDE),
+            new Gate("ticket_gate_shenzhen_in", true, "ticket_gate_shenzhen", "shenzhen_barrier", SHENZHEN_SIDE),
+            new Gate("ticket_gate_shenzhen_out", false, "ticket_gate_shenzhen", "shenzhen_barrier", SHENZHEN_SIDE));
 
-    /** 六个闸机方块共用的方块实体类型（渲染器按方块实例选模型）。 */
+    /** 各款闸机方块共用的方块实体类型（渲染器按方块实例选模型）。 */
     private static final Identifier ENTITY_ID = new Identifier(XiamenObjects.NAMESPACE, "ticket_gate");
 
     private static BlockEntityType<XiamenTicketGateBlockEntity> entityType;
     private static boolean registered;
 
+    private static void addTo(Identifier tab, Side... sides) {
+        var styles=List.of(sides);
+        ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP,tab)).register(entries -> {
+            for (Gate gate:GATES) if (styles.contains(gate.side)) entries.add(gate.item);
+            for (Side side:styles) entries.add(side.item);
+        });
+    }
+
     private XiamenTicketGates() {
     }
 
-    /** 四台闸机本体（客户端挂渲染器时按它遍历）。 */
+    /** 各款闸机本体（客户端挂渲染器时按它遍历）。 */
     public static List<Gate> gates() {
         return GATES;
     }
 
-    /** 两款侧壳。 */
+    /** 配套侧壳。 */
     public static List<Side> sides() {
         return SIDES;
     }
@@ -161,7 +150,7 @@ public final class XiamenTicketGates {
         return entityType;
     }
 
-    /** 音效 + 6 个方块 + 6 个物品 + 方块实体类型 + 创造页签条目，{@code main} 入口（{@code LteServerDecor}）调一次。 */
+    /** 音效 + 方块 + 物品 + 方块实体类型 + 创造页签条目，{@code main} 入口（{@code LteServerDecor}）调一次。 */
     public static void register() {
         if (registered) {
             return;
@@ -190,23 +179,13 @@ public final class XiamenTicketGates {
             side.item = Registry.register(Registries.ITEM, side.id, new BlockItem(side.block, new Item.Settings()));
         }
 
-        // 方块实体类型：六个方块共用一个（服务端也要注册 —— 方块实体的创建/保存走的是它）。
+        // 方块实体类型：各款方块共用一个（服务端也要注册 —— 方块实体的创建/保存走的是它）。
         entityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, ENTITY_ID,
-                FabricBlockEntityTypeBuilder.create(XiamenTicketGateBlockEntity::new, blocks).build());
+                FabricBlockEntityTypeBuilder.create(XiamenTicketGateBlockEntity::create, blocks).build());
 
-        try {
-            ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, XiamenObjects.CORE_TAB_ID))
-                    .register(entries -> {
-                        for (final Gate gate : GATES) {
-                            entries.add(gate.item);
-                        }
-                        for (final Side side : SIDES) {
-                            entries.add(side.item);
-                        }
-                    });
-        } catch (Throwable t) {
-            LteLog.LOGGER.warn("[lte] ticket gates could not be added to the core tab", t);
-        }
+        addTo(XiamenObjects.CORE_TAB_ID, XIAMEN_SIDE, MODERN_SIDE, BRT_SIDE, BRT_FAN_SIDE);
+        addTo(RegionalTabs.FUZHOU_TAB_ID, FUZHOU_SIDE, FUZHOU_GLASS_SIDE);
+        addTo(RegionalTabs.SHENZHEN_TAB_ID, SHENZHEN_SIDE);
 
         for (final Gate gate : GATES) {
             LteLog.LOGGER.info("[lte] ticket gate {} (entrance={}, rawmodel={}_*, side={})",

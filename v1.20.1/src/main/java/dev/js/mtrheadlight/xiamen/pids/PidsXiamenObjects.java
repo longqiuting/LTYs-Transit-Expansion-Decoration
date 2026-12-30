@@ -1,6 +1,7 @@
 // 厦门 PIDS 的注册：两块方块 + 两个物品 + 一个方块实体类型 + 创造页签条目。
 package dev.js.mtrheadlight.xiamen.pids;
 
+import dev.js.mtrheadlight.region.RegionalTabs;
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.xiamen.XiamenObjects;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
@@ -109,13 +110,21 @@ public final class PidsXiamenObjects {
         brt = register(PidsXiamenBlock.Kind.BRT);
         brtItem = registerItem(PidsXiamenBlock.Kind.BRT, brt);
 
+        // A separate metal extension per half allows different ceiling heights.
+        Identifier extensionId = new Identifier(NAMESPACE, "pids_regional_pole");
+        Block extension = Registry.register(Registries.BLOCK, extensionId,
+                new RegionalPole(AbstractBlock.Settings.create().nonOpaque().strength(1.0F)));
+        final Item regionalPoleItem = Registry.register(Registries.ITEM, extensionId, new BlockItem(extension,new Item.Settings()));
+
+        final PidsXiamenBlock fuzhou = registerRegional(PidsXiamenBlock.Kind.FUZHOU, RegionalTabs.FUZHOU_TAB_ID, regionalPoleItem);
+        final PidsXiamenBlock shenzhen = registerRegional(PidsXiamenBlock.Kind.SHENZHEN, RegionalTabs.SHENZHEN_TAB_ID, regionalPoleItem);
         pole = Registry.register(Registries.BLOCK, new Identifier(NAMESPACE, POLE_ID),
                 new PidsXiamenPoleBlock(AbstractBlock.Settings.create().strength(1.0F)));
         poleItem = Registry.register(Registries.ITEM, new Identifier(NAMESPACE, POLE_ID),
                 new BlockItem(pole, new Item.Settings()));
 
         entityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, ENTITY_ID,
-                FabricBlockEntityTypeBuilder.create(PidsXiamenBlockEntity::new, metro, brt).build());
+                FabricBlockEntityTypeBuilder.create(PidsXiamenBlockEntity::new, metro, brt, fuzhou, shenzhen).build());
 
         // 进「厦门风格物件」页签，排在已有的屏蔽门之后。
         try {
@@ -134,6 +143,17 @@ public final class PidsXiamenObjects {
                 new Identifier(NAMESPACE, PidsXiamenBlock.Kind.BRT.id()),
                 new Identifier(NAMESPACE, POLE_ID),
                 ENTITY_ID);
+    }
+
+    private static PidsXiamenBlock registerRegional(final PidsXiamenBlock.Kind kind, final Identifier tab, final Item regionalPoleItem) {
+        final PidsXiamenBlock block = register(kind);
+        final Item item = registerItem(kind, block);
+        ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, tab))
+                .register(entries -> {
+                    entries.add(item);
+                    entries.add(regionalPoleItem);
+                });
+        return block;
     }
 
     private static PidsXiamenBlock register(final PidsXiamenBlock.Kind kind) {

@@ -54,7 +54,6 @@ const BLOCK_SOURCES = {
   ticket_barrier: '厦门地铁闸机/ticket_barrier.png',
   amtr_ticket: '厦门地铁售票机/amtr_ticket.png',
   amtr_ticket_closed: '厦门地铁售票机/amtr_ticket_closed.png',
-  balance_machine: '厦门地铁余额查询机/balance_machine.png',
   liquid_scanner: '液体检测机/liquid_scanner.png',
   charger: '共享充电宝机器/机器/charger.png',
   dep_on_wall: '挂墙发车倒数器/dep_on_wall.png',

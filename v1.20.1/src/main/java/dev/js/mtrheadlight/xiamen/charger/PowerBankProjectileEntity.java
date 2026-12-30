@@ -171,7 +171,7 @@ public class PowerBankProjectileEntity extends ThrownEntity implements FlyingIte
     /**
      * 「把充电宝当投掷物扔出去」的结算（<b>服务端权威</b>，命中 / 落地那一刻只做一次）。
      *
-     * <p>规则（用户定的「扔出去 = 损坏 + 按买断价扣款」）：
+     * <p>规则：
      * <ol>
      *   <li>飞出去的那一份在 {@code PowerBankItem#use} 里已经盖了 {@code damaged}：
      *       <b>从此不可归还</b>（机器拒收），也永远不会再按租期计费；</li>

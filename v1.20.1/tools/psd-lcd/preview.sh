@@ -23,7 +23,7 @@ BUILDW="$(win "$OUT/psd-lcd-classes")"
 
 mkdir -p "$OUT/psd-lcd-classes"
 "$JAVAC" -encoding UTF-8 -d "$BUILDW" \
-    "$MODW/src/main/java/dev/js/mtrheadlight/xiamen/XiamenStripPainter.java" \
+    "$MODW/../common/src/main/java/dev/js/mtrheadlight/xiamen/XiamenStripPainter.java" \
     "$MODW/src/main/java/dev/js/mtrheadlight/xiamen/pids/PsdLcdTypeface.java" \
     "$MODW/src/main/java/dev/js/mtrheadlight/xiamen/pids/TextFit.java" \
     "$MODW/src/main/java/dev/js/mtrheadlight/xiamen/pids/PidsXiamenColumns.java" \

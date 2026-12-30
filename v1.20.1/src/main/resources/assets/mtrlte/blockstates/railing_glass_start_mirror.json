@@ -1,19 +1,64 @@
 {
-	"variants": {
-		"facing=west": {
-			"model": "mtrlte:block/railing_stair_glass_start_mirror"
-		},
-		"facing=north": {
-			"model": "mtrlte:block/railing_stair_glass_start_mirror",
-			"y": 90
-		},
-		"facing=east": {
-			"model": "mtrlte:block/railing_stair_glass_start_mirror",
-			"y": 180
-		},
-		"facing=south": {
-			"model": "mtrlte:block/railing_stair_glass_start_mirror",
-			"y": 270
-		}
-	}
+  "variants": {
+    "facing=west,on_stair=false,at_foot=false": {
+      "model": "mtrlte:block/railing_stair_glass_start_mirror"
+    },
+    "facing=west,on_stair=false,at_foot=true": {
+      "model": "mtrlte:block/railing_stair_glass_flat"
+    },
+    "facing=west,on_stair=true,at_foot=false": {
+      "model": "mtrlte:block/railing_stair_glass_start_mirror_mounted"
+    },
+    "facing=west,on_stair=true,at_foot=true": {
+      "model": "mtrlte:block/railing_stair_glass_start_mirror_mounted"
+    },
+    "facing=north,on_stair=false,at_foot=false": {
+      "model": "mtrlte:block/railing_stair_glass_start_mirror",
+      "y": 90
+    },
+    "facing=north,on_stair=false,at_foot=true": {
+      "model": "mtrlte:block/railing_stair_glass_flat",
+      "y": 90
+    },
+    "facing=north,on_stair=true,at_foot=false": {
+      "model": "mtrlte:block/railing_stair_glass_start_mirror_mounted",
+      "y": 90
+    },
+    "facing=north,on_stair=true,at_foot=true": {
+      "model": "mtrlte:block/railing_stair_glass_start_mirror_mounted",
+      "y": 90
+    },
+    "facing=east,on_stair=false,at_foot=false": {
+      "model": "mtrlte:block/railing_stair_glass_start_mirror",
+      "y": 180
+    },
+    "facing=east,on_stair=false,at_foot=true": {
+      "model": "mtrlte:block/railing_stair_glass_flat",
+      "y": 180
+    },
+    "facing=east,on_stair=true,at_foot=false": {
+      "model": "mtrlte:block/railing_stair_glass_start_mirror_mounted",
+      "y": 180
+    },
+    "facing=east,on_stair=true,at_foot=true": {
+      "model": "mtrlte:block/railing_stair_glass_start_mirror_mounted",
+      "y": 180
+    },
+    "facing=south,on_stair=false,at_foot=false": {
+      "model": "mtrlte:block/railing_stair_glass_start_mirror",
+      "y": 270
+    },
+    "facing=south,on_stair=false,at_foot=true": {
+      "model": "mtrlte:block/railing_stair_glass_flat",
+      "y": 270
+    },
+    "facing=south,on_stair=true,at_foot=false": {
+      "model": "mtrlte:block/railing_stair_glass_start_mirror_mounted",
+      "y": 270
+    },
+    "facing=south,on_stair=true,at_foot=true": {
+      "model": "mtrlte:block/railing_stair_glass_start_mirror_mounted",
+      "y": 270
+    }
+  }
 }

@@ -12,7 +12,7 @@ import net.minecraft.item.Items;
  * {@code .get()} 会抛 NPE，右键就整片失效。这里把异常吃掉，判定退化成「都不是」，
  * 门仍然能放、能开（只是少了那个工具）。
  */
-final class FangsuPsdInteract {
+public final class FangsuPsdInteract {
 
     private FangsuPsdInteract() {
     }
@@ -29,8 +29,19 @@ final class FangsuPsdInteract {
      * {@code public static final mtr.RegistryObject<Item> DRIVER_KEY;}；物品 id 由 MTR 的
      * {@code en_us.json} 里 {@code "item.mtr.driver_key": "Driver Key"} 反推为 {@code mtr:driver_key}。
      */
-    static boolean isDriverKey(final ItemStack stack) {
+    public static boolean isDriverKey(final ItemStack stack) {
         return matches(stack, safe("driver_key"));
+    }
+
+    // Facing points out of the platform. The centre of the closed panel stays the
+    // reference even while the player is looking at the narrow edge of an open leaf.
+    public static boolean mayOperate(net.minecraft.entity.player.PlayerEntity player, ItemStack stack,
+                                     net.minecraft.util.math.BlockPos pos, net.minecraft.util.math.Direction track,
+                                     double depth) {
+        if (isDriverKey(stack)) return true;
+        double outward = (player.getX() - pos.getX() - .5) * track.getOffsetX()
+                       + (player.getZ() - pos.getZ() - .5) * track.getOffsetZ();
+        return outward * 16 > 8 - depth;
     }
 
     private static Item safe(final String which) {

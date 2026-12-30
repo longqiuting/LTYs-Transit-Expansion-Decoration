@@ -162,15 +162,16 @@ public final class ShenzhenDirectionPanel {
             final String rightEn = mirrored ? prevEn : nextEn;
             final int rightRgb = mirrored ? TEXT_GRAY : TEXT_DARK;
 
-            // 文字框以圆圈中心为准左右居中
-            drawFit(g, leftCjk, base, height * 0.16f, width * 0.26f,
-                    leftX - width * 0.13f + width * 0.035f, height * 0.42f, height * 0.52f, leftRgb, true);
-            drawFit(g, leftEn, basePlain, height * 0.085f, width * 0.24f,
-                    leftX - width * 0.12f + width * 0.035f, height * 0.52f, height * 0.59f, leftRgb, true);
-            drawFit(g, rightCjk, base, height * 0.175f, width * 0.26f,
-                    rightX - width * 0.13f - width * 0.035f, height * 0.40f, height * 0.51f, rightRgb, true);
-            drawFit(g, rightEn, basePlain, height * 0.09f, width * 0.24f,
-                    rightX - width * 0.12f - width * 0.035f, height * 0.51f, height * 0.58f, rightRgb, true);
+            // The bilingual station names share the marker and caption centre, also when mirrored.
+            float nameWidth = width * .214f;
+            drawFit(g, leftCjk, base, height * .175f, nameWidth,
+                    leftX - nameWidth/2, height * .40f, height * .51f, leftRgb, true);
+            drawFit(g, leftEn, basePlain, height * .09f, nameWidth,
+                    leftX - nameWidth/2, height * .51f, height * .58f, leftRgb, true);
+            drawFit(g, rightCjk, base, height * .175f, nameWidth,
+                    rightX - nameWidth/2, height * .40f, height * .51f, rightRgb, true);
+            drawFit(g, rightEn, basePlain, height * .09f, nameWidth,
+                    rightX - nameWidth/2, height * .51f, height * .58f, rightRgb, true);
 
             // 圆下方的「上一站 / 下一站」（跟着镜像一起换边）
             drawFit(g, mirrored ? "下一站" : "上一站", base, height * 0.075f, width * 0.16f,

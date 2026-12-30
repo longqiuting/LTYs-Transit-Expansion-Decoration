@@ -9,6 +9,9 @@
   - [售票机](/guide/ticket-machine)
   - [显示屏与广告](/guide/pids)
   - [发车倒数器 / 屏蔽门 / 站台设备](/guide/station)
+  - [厦门 BRT 站台搭建](/guide/brt)
+  - [楼梯、扶手与半砖扶梯](/guide/stairs)
+  - [票卡、闸机与共享单车](/guide/fares)
 - **权限与支持**
   - [操作权限](/guide/permissions)
   - [已知限制与反馈](/guide/faq)

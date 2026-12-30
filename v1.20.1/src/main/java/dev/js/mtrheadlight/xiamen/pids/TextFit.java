@@ -40,7 +40,7 @@ public final class TextFit {
     private TextFit() {
     }
 
-    /** 缩放下限：再小就不是「缩字」而是「糊字」了（用户定的 62%）。 */
+    /** 缩放下限：再小就不是「缩字」而是「糊字」了。 */
     public static final float MIN_SCALE = 0.62F;
 
     /** 截断用的省略号（一个全角字符，屏上量得出来）。 */

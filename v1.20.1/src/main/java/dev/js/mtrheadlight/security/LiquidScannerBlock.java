@@ -2,6 +2,7 @@ package dev.js.mtrheadlight.security;
 
 import java.util.List;
 
+import dev.js.mtrheadlight.block.WaterResistantBlock;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
@@ -129,7 +130,7 @@ import net.minecraft.world.World;
  * 贴图里 alpha=0 的区域（扫描口中间、机器四周留白）必须走 {@code cutout}，
  * 否则会被画成黑块 —— 见 {@link SecurityClient}。
  */
-public final class LiquidScannerBlock extends HorizontalFacingBlock implements BlockEntityProvider {
+public final class LiquidScannerBlock extends HorizontalFacingBlock implements BlockEntityProvider, WaterResistantBlock {
 
     /**
      * 正面操作面板上的两盏结果灯（第三盏 {@code working} 是常亮的电源/工作指示，不参与结果）。

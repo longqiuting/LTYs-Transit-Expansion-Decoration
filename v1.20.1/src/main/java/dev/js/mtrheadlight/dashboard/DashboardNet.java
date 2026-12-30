@@ -22,6 +22,14 @@ public final class DashboardNet {
     /** C2S：整份保存。 */
     public static final byte KIND_SAVE = 1;
 
+    /**
+     * 整份保存包（C2S 自定义载荷）的硬上限：原版 1.20.1
+     * {@code CustomPayloadC2SPacket.MAX_PAYLOAD_SIZE = 32767} 字节，超了构造包时直接抛异常。
+     * 客户端发包前按编码后的整包长度检查，超限就拒绝保存并保留旧配置（不发、不覆盖本地镜像），
+     * 不让自己静默丢改动。
+     */
+    public static final int MAX_SAVE_PACKET_BYTES = 32767;
+
     private static boolean registered;
 
     private DashboardNet() {

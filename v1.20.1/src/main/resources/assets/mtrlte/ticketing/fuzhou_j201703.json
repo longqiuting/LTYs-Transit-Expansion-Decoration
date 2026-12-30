@@ -1,0 +1,18 @@
+{
+  "width": 512,
+  "height": 320,
+  "background": "mtrlte:ticketing/fuzhou_j201703.png",
+  "backBackground": "mtrlte:ticketing/fuzhou_j201703_back.png",
+  "fields": [],
+  "backFields": [
+    {
+      "field": "rights",
+      "x": 26,
+      "y": 292,
+      "size": 15,
+      "prefix": "剩余次数  ",
+      "color": "#1B4548",
+      "maxWidth": 200
+    }
+  ]
+}

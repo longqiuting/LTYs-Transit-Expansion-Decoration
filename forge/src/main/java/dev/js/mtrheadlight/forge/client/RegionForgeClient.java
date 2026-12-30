@@ -34,8 +34,7 @@ public final class RegionForgeClient {
 
     public static void init(final IEventBus modBus) {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(RegionForgeClient::onInteractionKey);
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(RegionForgeClient::onClientTick);
-        Net.onDisconnect(RegionForgeClient::clearCaches);
+
     }
 
     /**
@@ -49,7 +48,7 @@ public final class RegionForgeClient {
         }
         final Minecraft client = Minecraft.getInstance();
         try {
-            if (FuzhouMachineCopy.tryCopy(client)) {
+            if (FuzhouMachineCopy.tryCopy(client) || dev.js.mtrheadlight.xiamen.pids.PidsCopy.tryCopy(client)) {
                 event.setCanceled(true);
                 return;
             }
@@ -62,25 +61,4 @@ public final class RegionForgeClient {
     }
 
     /** LED 点阵贴图：每 tick 顺手回收过期的那几张（真实回收在 sweep 里做节流）。 */
-    private static void onClientTick(final TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
-        try {
-            FuzhouLedTextures.sweep();
-        } catch (final Throwable t) {
-            LteLog.LOGGER.debug("[lte] led texture sweep failed", t);
-        }
-    }
-
-    /** 断线 / 换存档：动态贴图与颜色缓存整表释放。 */
-    private static void clearCaches() {
-        try {
-            FuzhouLedTextures.clear();
-            DestinationColors.clear();
-            HkDestinationLightRenderer.clear();
-        } catch (final Throwable t) {
-            LteLog.LOGGER.debug("[lte] client cache clear failed", t);
-        }
-    }
 }

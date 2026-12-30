@@ -1,0 +1,20 @@
+{
+  "multipart": [
+    {"when":{"facing":"north","half":"lower","touching_left":"air|none","touching_right":"air|none"},"apply":{"model":"mtrlte:block/psd_glass_bottom_single_1_l4","y":90}},
+    {"when":{"OR":[{"facing":"north","half":"lower","touching_left":"door"},{"facing":"north","half":"lower","touching_right":"door"}]},"apply":{"model":"mtrlte:block/psd_glass_bottom_single_1_l4_recessed","y":90}},
+    {"when":{"facing":"north","half":"upper","touching_left":"air|none","touching_right":"air|none"},"apply":{"model":"mtrlte:block/psd_glass_top_single_1_l4","y":90}},
+    {"when":{"OR":[{"facing":"north","half":"upper","touching_left":"door"},{"facing":"north","half":"upper","touching_right":"door"}]},"apply":{"model":"mtrlte:block/psd_glass_top_single_1_l4_recessed","y":90}},
+    {"when":{"facing":"east","half":"lower","touching_left":"air|none","touching_right":"air|none"},"apply":{"model":"mtrlte:block/psd_glass_bottom_single_1_l4","y":180}},
+    {"when":{"OR":[{"facing":"east","half":"lower","touching_left":"door"},{"facing":"east","half":"lower","touching_right":"door"}]},"apply":{"model":"mtrlte:block/psd_glass_bottom_single_1_l4_recessed","y":180}},
+    {"when":{"facing":"east","half":"upper","touching_left":"air|none","touching_right":"air|none"},"apply":{"model":"mtrlte:block/psd_glass_top_single_1_l4","y":180}},
+    {"when":{"OR":[{"facing":"east","half":"upper","touching_left":"door"},{"facing":"east","half":"upper","touching_right":"door"}]},"apply":{"model":"mtrlte:block/psd_glass_top_single_1_l4_recessed","y":180}},
+    {"when":{"facing":"south","half":"lower","touching_left":"air|none","touching_right":"air|none"},"apply":{"model":"mtrlte:block/psd_glass_bottom_single_1_l4","y":270}},
+    {"when":{"OR":[{"facing":"south","half":"lower","touching_left":"door"},{"facing":"south","half":"lower","touching_right":"door"}]},"apply":{"model":"mtrlte:block/psd_glass_bottom_single_1_l4_recessed","y":270}},
+    {"when":{"facing":"south","half":"upper","touching_left":"air|none","touching_right":"air|none"},"apply":{"model":"mtrlte:block/psd_glass_top_single_1_l4","y":270}},
+    {"when":{"OR":[{"facing":"south","half":"upper","touching_left":"door"},{"facing":"south","half":"upper","touching_right":"door"}]},"apply":{"model":"mtrlte:block/psd_glass_top_single_1_l4_recessed","y":270}},
+    {"when":{"facing":"west","half":"lower","touching_left":"air|none","touching_right":"air|none"},"apply":{"model":"mtrlte:block/psd_glass_bottom_single_1_l4"}},
+    {"when":{"OR":[{"facing":"west","half":"lower","touching_left":"door"},{"facing":"west","half":"lower","touching_right":"door"}]},"apply":{"model":"mtrlte:block/psd_glass_bottom_single_1_l4_recessed"}},
+    {"when":{"facing":"west","half":"upper","touching_left":"air|none","touching_right":"air|none"},"apply":{"model":"mtrlte:block/psd_glass_top_single_1_l4"}},
+    {"when":{"OR":[{"facing":"west","half":"upper","touching_left":"door"},{"facing":"west","half":"upper","touching_right":"door"}]},"apply":{"model":"mtrlte:block/psd_glass_top_single_1_l4_recessed"}}
+  ]
+}

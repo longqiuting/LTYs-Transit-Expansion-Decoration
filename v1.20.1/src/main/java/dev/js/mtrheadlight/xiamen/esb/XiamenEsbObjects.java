@@ -88,6 +88,8 @@ public final class XiamenEsbObjects {
         try {
             net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK
                     .register(XiamenEsbDispatch::tick);
+            net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED
+                    .register(server -> XiamenEsbDispatch.reset());
         } catch (final Throwable t) {
             LteLog.LOGGER.warn("[lte] emergency button alarm ticker unavailable", t);
         }

@@ -73,7 +73,7 @@ public final class LogoObjects {
     private static boolean registered;
 
     /**
-     * 「厦门风格物件」页签最前面那几件，<b>按用户点名的顺序</b>：
+     * 「厦门风格物件」页签最前面那几件，<b>顺序</b>：
      * 厦门 logo → 角美 logo → 厦门贴墙标识 → 角美贴墙标识 → 四件站外标志（挂墙 / 杆上 × 厦门 / 角美）。
      *
      * <p>LTE 的两件（{@code lte_logo} / {@code wall_sign_lte}）<b>不在这一页</b>：它们与厦门无关，
@@ -93,7 +93,7 @@ public final class LogoObjects {
     /**
      * 「厦门风格物件」页签<b>末尾</b>那几件：留空。
      *
-     * <p>上一版把厦门 / 角美两个贴墙标识放在这里（页签最末），用户反馈「放错位置了，要放到两个 logo 块的后面」，
+     * <p>上一版把厦门 / 角美两个贴墙标识放在这里（页签最末），「放错位置了，要放到两个 logo 块的后面」，
      * 于是它们被挪进了 {@link #CORE_TAB_FRONT}。列表留着（{@link #pinCoreTabOrder()} 仍然会按它重排），
      * 以后有要压到最末的东西往这里加就行。
      */
@@ -159,7 +159,7 @@ public final class LogoObjects {
     }
 
     /**
-     * 把「厦门风格物件」页签重排成用户要的样子：
+     * 把「厦门风格物件」页签重排成玩家要的样子：
      * <b>最前排</b> {@link #CORE_TAB_FRONT}（两个 logo → 四件站外标志），
      * <b>末尾</b> {@link #CORE_TAB_TAIL}（厦门 / 角美两个贴墙标识）。
      *

@@ -40,6 +40,7 @@ final class ShenzhenRouteData {
     final String terminalCjk;
     final String terminalEn;
     final String lineNumber;
+    final String routeName;
 
     /** 门上方面板：本站（可能多线共站，用 ／ 连起来）。 */
     final String currentCjk;
@@ -52,7 +53,7 @@ final class ShenzhenRouteData {
 
     private ShenzhenRouteData(final String[] names, final String[] namesEn, final int currentIndex,
                               final int lineRgb, final XiamenStripPainter.Interchange[] interchanges,
-                              final String terminalCjk, final String terminalEn, final String lineNumber,
+                              final String terminalCjk, final String terminalEn, final String lineNumber, final String routeName,
                               final String currentCjk, final String currentEn,
                               final String prevCjk, final String prevEn,
                               final String nextCjk, final String nextEn) {
@@ -64,6 +65,7 @@ final class ShenzhenRouteData {
         this.terminalCjk = terminalCjk;
         this.terminalEn = terminalEn;
         this.lineNumber = lineNumber;
+        this.routeName = routeName;
         this.currentCjk = currentCjk;
         this.currentEn = currentEn;
         this.prevCjk = prevCjk;
@@ -112,7 +114,17 @@ final class ShenzhenRouteData {
             namesEn[i] = XiamenStripPainter.enPart(raw);
         }
         final Route route = XiamenRouteStyle.findRoute(platformId, primary.routeName);
-        final int lineRgb = XiamenRouteStyle.lineColor(cfg, route, primary.routeName);
+        final int lineRgb = route == null && (primary.routeColor & 0xffffff) != 0
+                && XiamenRouteStyle.overrideColor(cfg, null, primary.routeName) == null
+                ? primary.routeColor & 0xffffff : XiamenRouteStyle.lineColor(cfg, route, primary.routeName);
+        // A platform snapshot may omit the second language. Only use the matching terminal of this route.
+        if (namesEn[count - 1].isEmpty() && route != null && route.platformIds != null
+                && route.platformIds.size() == count) {
+            final var last = ClientData.DATA_CACHE.platformIdToStation.get(route.platformIds.get(count - 1).platformId);
+            if (last != null && names[count - 1].equals(XiamenStripPainter.cjkPart(last.name))) {
+                namesEn[count - 1] = XiamenStripPainter.enPart(last.name);
+            }
+        }
         final XiamenStripPainter.Interchange[] swaps =
                 interchanges(cfg, all, stations, primary.routeName, route);
 
@@ -162,9 +174,23 @@ final class ShenzhenRouteData {
 
         return new ShenzhenRouteData(names, namesEn, primary.currentStationIndex, lineRgb, swaps,
                 names[count - 1], namesEn[count - 1],
-                XiamenRouteStyle.lineNumber(route, primary.routeName),
+                XiamenRouteStyle.lineNumber(route, primary.routeName), primary.routeName,
                 cjk.toString(), en.toString(), prevCjk, prevEn, nextCjk, nextEn);
     }
+
+    /** 兼容全角编号以及双竖线后的英文 Line N，避免把内部备注里的数字当线路号。 */
+    String directionNumber() {
+        if (!lineNumber.isEmpty()) return lineNumber;
+        if (routeName == null) return "";
+        String name = java.text.Normalizer.normalize(routeName, java.text.Normalizer.Form.NFKC);
+        String digits = XiamenRouteStyle.lineNumber(null, name);
+        if (!digits.isEmpty()) return digits;
+        var match = ENGLISH_LINE.matcher(name);
+        return match.find() ? match.group(1) : "";
+    }
+
+    private static final java.util.regex.Pattern ENGLISH_LINE =
+            java.util.regex.Pattern.compile("(?i)\\bLine\\s*([0-9]+)\\b");
 
     private static int clamp(final int index, final int size) {
         return Math.max(0, Math.min(size - 1, index));

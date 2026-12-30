@@ -27,6 +27,8 @@ public record MachineConfig(int mode, int colorSource, int custom, int line, int
     public static final int CAP_MODE = 1;
     public static final int CAP_COLOR = 2;
     public static final int CAP_LED = 4;
+    // Gate configuration uses the mode field for the local free-passage flag only.
+    public static final int CAP_GATE = 8;
 
     public static final String DEFAULT_TEXT = "正常服务";
     public static final String DEFAULT_CN = "无票据打印";

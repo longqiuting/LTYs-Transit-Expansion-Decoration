@@ -38,7 +38,7 @@ package dev.js.mtrheadlight.xiamen.pids;
  * {@code x 7..169}、标语框 {@code x 178..501 y 199..227}；BRT 底图里卡片色
  * {@code #222E46} 的连通域 → {@code x 9..167}，卡 {@code y 9..70 / 78..147 / 156..225}，
  * 广告卡 {@code x 178..504 y 9..176}，标语卡 {@code y 185..225}。
- * 广告区量出来是 {@code 176..501} / {@code 178..504}；用户要求「广告图左移」，
+ * 广告区量出来是 {@code 176..501} / {@code 178..504}；广告图左移时，
  * 地铁版把左边界拉到 170（贴住左栏外沿），BRT 版的图片本来就贴着卡片边框、没有再左的余地。
  * 文字位置再按参考图里每行字的亮像素带（{@code pngbands}）对位。
  */
@@ -64,8 +64,8 @@ public final class PidsXiamenLayout {
 
     /** 屏幕左上角沿「屏幕朝外」方向外移多少（格）。 */
     public static final float ANCHOR_OUT = 0.4797F;
-    /** 屏幕左上角沿 facing 往回缩多少（格）。= 0.5 − 0.02（贴图从 z=0.02 起）。 */
-    public static final float ANCHOR_ALONG = 0.48F;
+    /** 屏幕左上角沿 facing 往回缩多少（格）。= 0.5 − 0.0625 − 0.02（贴图从 z=0.02 起）。 */
+    public static final float ANCHOR_ALONG = 0.4175F;
     /** 屏幕左上角的高度（格）。 */
     public static final float ANCHOR_Y = 0.8467F;
 
@@ -76,7 +76,7 @@ public final class PidsXiamenLayout {
      * 文字层相对底图往观察者方向推的距离（px）。
      *
      * <p><b>为什么只有 0.7px</b>：0.7 / 261.1 ≈ 0.0027 格 ≈ 2.7mm，肉眼看就是贴在屏面上。
-     * 上一版是 7px（≈2.7cm），站在屏前斜看会明显「浮」在屏幕外面 —— 用户报的「文字/广告凸出」。
+     * 上一版是 7px（≈2.7cm），站在屏前斜看会明显「浮」在屏幕外面 —— 玩家报的「文字/广告凸出」。
      * 文字只需要比底图多一点点深度余量（底图画在它之前，且不写深度，顺序上已经压住了）。
      */
     public static final float TEXT_LAYER_Z = -0.7F;
@@ -288,7 +288,7 @@ public final class PidsXiamenLayout {
     /** 地铁版：蓝底白框、三个到站框。 */
     public static final Metro METRO = new Metro(
             METRO_CLOCK,
-            // 广告区：<b>用户标出来的粉色矩形</b>（桌面 `厦门地铁pids示例1.png`，脚本量的是
+            // 广告区：<b>参考图上的粉色矩形</b>（脚本量的是
             // 粉色像素 bbox = x 179..511、y 33..197，所以矩形取 x1/y1 各 +1 当开区间）。
             // 左 179 正好和下面标语框的白色边框内侧对齐（图上那句「和下面标语边框对齐」），
             // 上 33 是线路徽章条（最后一行 32）下面第一行，下 198 是标语框白色上边框（199）上面一行。

@@ -2,8 +2,8 @@
 	"format_version": "1.9.0",
 	"credit": "Made by ZiYueCommentary, made with Blockbench.",
 	"textures": {
-		"0": "mtrlte:block/black",
-		"particle": "mtrlte:block/black"
+		"0": "mtrlte:block/pids_matte_bezel",
+		"particle": "mtrlte:block/pids_matte_bezel"
 	},
 	"elements": [
 		{

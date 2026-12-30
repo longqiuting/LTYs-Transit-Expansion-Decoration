@@ -1,0 +1,27 @@
+{
+  "width": 512,
+  "height": 320,
+  "background": "mtrlte:ticketing/xiamen_ic.png",
+  "backBackground": "mtrlte:ticketing/xiamen_ic_back.png",
+  "fields": [
+    {
+      "field": "ticketNumber",
+      "x": 27,
+      "y": 303,
+      "size": 17,
+      "prefix": "No. ",
+      "color": "#FFDC8B",
+      "maxWidth": 300
+    },
+    {
+      "field": "balance",
+      "x": 361,
+      "y": 303,
+      "size": 17,
+      "prefix": "余额 ",
+      "color": "#FFFFFF",
+      "maxWidth": 140
+    }
+  ],
+  "backFields": []
+}

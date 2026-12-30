@@ -381,7 +381,7 @@ public final class XiamenRouteStrip {
      * 的替代品：<b>写当前站名</b>（中英文两行、水平居中），并且<b>不画任何方向小箭头</b>。
      *
      * <p>MTR 自己那张是 {@code RouteMapGenerator#generateDirectionArrow}：左边一个线路色圆 +
-     * 圆内站台号，目的地从圆的右边左对齐，两侧还有小黑箭头。实拍吊板三者都没有（v4 用户纠正：
+     * 圆内站台号，目的地从圆的右边左对齐，两侧还有小黑箭头。实拍吊板三者都没有（v4 玩家纠正：
      * 这块位置写的是<b>当前站</b>，不是“往 XX”），所以整块重画（{@link XiamenDirectionPanel}）。
      * 站名仍按 {@code PlatformRouteDetails} 的 {@code currentStationIndex} 索引
      * {@code stationDetails}，不自己拼字符串。</p>

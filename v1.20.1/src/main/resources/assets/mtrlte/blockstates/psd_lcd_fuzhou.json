@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,half_cut=false": {
+      "model": "mtrlte:block/psd_lcd_fuzhou"
+    },
+    "facing=east,half_cut=false": {
+      "model": "mtrlte:block/psd_lcd_fuzhou",
+      "y": 90
+    },
+    "facing=south,half_cut=false": {
+      "model": "mtrlte:block/psd_lcd_fuzhou",
+      "y": 180
+    },
+    "facing=west,half_cut=false": {
+      "model": "mtrlte:block/psd_lcd_fuzhou",
+      "y": 270
+    },
+    "facing=north,half_cut=true": {
+      "model": "mtrlte:block/psd_lcd_fuzhou_half"
+    },
+    "facing=east,half_cut=true": {
+      "model": "mtrlte:block/psd_lcd_fuzhou_half",
+      "y": 90
+    },
+    "facing=south,half_cut=true": {
+      "model": "mtrlte:block/psd_lcd_fuzhou_half",
+      "y": 180
+    },
+    "facing=west,half_cut=true": {
+      "model": "mtrlte:block/psd_lcd_fuzhou_half",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "mtrlte:item/brt_corner_gate_left"
+  }
+}

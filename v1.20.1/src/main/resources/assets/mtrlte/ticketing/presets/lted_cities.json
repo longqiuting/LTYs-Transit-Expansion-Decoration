@@ -1,0 +1,552 @@
+{
+  "name": "LTED · 厦门 / 深圳 / 福州城市票卡",
+  "networks": {},
+  "unions": {},
+  "products": {
+    "mtrlte:xiamen_single": {
+      "name": "厦门地铁单程票",
+      "kind": "SINGLE",
+      "price": 2,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/xiamen_single.json",
+      "pointToPointOnly": false
+    },
+    "mtrlte:xiamen_multi": {
+      "name": "厦门地铁多次卡",
+      "kind": "ITINERARY",
+      "price": 50,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/xiamen_multi.json",
+      "ordered": true,
+      "legs": [
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20}
+      ]
+    },
+    "mtrlte:shenzhen_single": {
+      "name": "深圳地铁单程票",
+      "kind": "SINGLE",
+      "price": 2,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/shenzhen_single.json",
+      "pointToPointOnly": false
+    },
+    "mtrlte:shenzhen_multi": {
+      "name": "深圳地铁多次卡",
+      "kind": "ITINERARY",
+      "price": 50,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/shenzhen_multi.json",
+      "ordered": true,
+      "legs": [
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20}
+      ]
+    },
+    "mtrlte:fuzhou_single": {
+      "name": "福州地铁单程票",
+      "kind": "SINGLE",
+      "price": 2,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/fuzhou_single.json",
+      "pointToPointOnly": false
+    },
+    "mtrlte:fuzhou_multi": {
+      "name": "福州地铁多次卡",
+      "kind": "ITINERARY",
+      "price": 50,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/fuzhou_multi.json",
+      "ordered": true,
+      "legs": [
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20}
+      ]
+    },
+    "mtrlte:xiamen_ic": {
+      "name": "厦门 e 通卡",
+      "kind": "IC",
+      "price": 0,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/xiamen_ic.json",
+      "initialBalance": 0
+    },
+    "mtrlte:shenzhen_day": {
+      "name": "深圳地铁旅游票 · 一日票",
+      "kind": "DAY",
+      "price": 20,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/shenzhen_day.json",
+      "validDays": 1
+    },
+    "mtrlte:xiamen_day1": {
+      "name": "厦门地铁 · 鼓浪屿·日光岩一日票",
+      "kind": "DAY",
+      "price": 20,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/xiamen_day1.json",
+      "validDays": 1
+    },
+    "mtrlte:xiamen_day3": {
+      "name": "厦门地铁 · 鼓浪屿·八卦楼三日票",
+      "kind": "DAY",
+      "price": 60,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/xiamen_day3.json",
+      "validDays": 3
+    },
+    "mtrlte:xiamen_day7": {
+      "name": "厦门地铁 · 鼓浪屿·海天堂构七日票",
+      "kind": "DAY",
+      "price": 140,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/xiamen_day7.json",
+      "validDays": 7
+    },
+    "mtrlte:xiamen_minnan15": {
+      "name": "厦门地铁 · 闽南古厝 15 次卡",
+      "kind": "ITINERARY",
+      "price": 75,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/xiamen_minnan15.json",
+      "ordered": true,
+      "legs": [
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20}
+      ]
+    },
+    "mtrlte:xiamen_minnan30": {
+      "name": "厦门地铁 · 闽南古厝 30 次卡",
+      "kind": "ITINERARY",
+      "price": 150,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/xiamen_minnan30.json",
+      "ordered": true,
+      "legs": [
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20}
+      ]
+    },
+    "mtrlte:xiamen_minnan50": {
+      "name": "厦门地铁 · 闽南古厝 50 次卡",
+      "kind": "ITINERARY",
+      "price": 250,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/xiamen_minnan50.json",
+      "ordered": true,
+      "legs": [
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20}
+      ]
+    },
+    "mtrlte:shenzhen_day_birds": {
+      "name": "深圳地铁 · 飞鸟一日票",
+      "kind": "DAY",
+      "price": 20,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/shenzhen_day_birds.json",
+      "validDays": 1
+    },
+    "mtrlte:shenzhen_day_gold": {
+      "name": "深圳地铁 · 黄花一日票",
+      "kind": "DAY",
+      "price": 20,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/shenzhen_day_gold.json",
+      "validDays": 1
+    },
+    "mtrlte:shenzhen_day_kapok": {
+      "name": "深圳地铁 · 木棉一日票",
+      "kind": "DAY",
+      "price": 20,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/shenzhen_day_kapok.json",
+      "validDays": 1
+    },
+    "mtrlte:fuzhou_j201601_1": {
+      "name": "福州地铁 · 鼓岭纪念单程票",
+      "kind": "SINGLE",
+      "price": 2,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/fuzhou_j201601_1.json",
+      "pointToPointOnly": false
+    },
+    "mtrlte:fuzhou_j201601_2": {
+      "name": "福州地铁 · 乌龙江纪念单程票",
+      "kind": "SINGLE",
+      "price": 2,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/fuzhou_j201601_2.json",
+      "pointToPointOnly": false
+    },
+    "mtrlte:fuzhou_j201601_3": {
+      "name": "福州地铁 · 船政文化纪念单程票",
+      "kind": "SINGLE",
+      "price": 2,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/fuzhou_j201601_3.json",
+      "pointToPointOnly": false
+    },
+    "mtrlte:fuzhou_j201601_4": {
+      "name": "福州地铁 · 三坊七巷纪念单程票",
+      "kind": "SINGLE",
+      "price": 2,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/fuzhou_j201601_4.json",
+      "pointToPointOnly": false
+    },
+    "mtrlte:fuzhou_j201601_5": {
+      "name": "福州地铁 · 金牛山福道纪念单程票",
+      "kind": "SINGLE",
+      "price": 2,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/fuzhou_j201601_5.json",
+      "pointToPointOnly": false
+    },
+    "mtrlte:fuzhou_j201602": {
+      "name": "福州地铁 · 猴年生肖纪念单程票",
+      "kind": "SINGLE",
+      "price": 2,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/fuzhou_j201602.json",
+      "pointToPointOnly": false
+    },
+    "mtrlte:fuzhou_j201603": {
+      "name": "福州地铁 · 城轨协会五周年纪念单程票",
+      "kind": "SINGLE",
+      "price": 2,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/fuzhou_j201603.json",
+      "pointToPointOnly": false
+    },
+    "mtrlte:fuzhou_j201701": {
+      "name": "福州地铁 · 鸡年生肖 30 次卡",
+      "kind": "ITINERARY",
+      "price": 100,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/fuzhou_j201701.json",
+      "ordered": true,
+      "legs": [
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20}
+      ]
+    },
+    "mtrlte:fuzhou_j201702": {
+      "name": "福州地铁 · 福州蓝 15 次卡",
+      "kind": "ITINERARY",
+      "price": 50,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/fuzhou_j201702.json",
+      "ordered": true,
+      "legs": [
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20}
+      ]
+    },
+    "mtrlte:fuzhou_j201703": {
+      "name": "福州地铁 · 马真精神 30 次卡",
+      "kind": "ITINERARY",
+      "price": 100,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/fuzhou_j201703.json",
+      "ordered": true,
+      "legs": [
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20}
+      ]
+    },
+    "mtrlte:fuzhou_j201704": {
+      "name": "福州地铁 · 滨海新城 45 次卡",
+      "kind": "ITINERARY",
+      "price": 150,
+      "networks": [
+        "fangsu:default_mtr"
+      ],
+      "style": "mtrlte:ticketing/fuzhou_j201704.json",
+      "ordered": true,
+      "legs": [
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20},
+        {"network": "fangsu:default_mtr", "from": "", "to": "", "allowance": 20}
+      ]
+    }
+  }
+}

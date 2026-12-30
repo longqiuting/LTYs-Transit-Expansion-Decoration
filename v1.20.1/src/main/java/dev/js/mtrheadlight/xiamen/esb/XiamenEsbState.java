@@ -100,6 +100,19 @@ public final class XiamenEsbState extends PersistentState {
         public String byName = "";
         /** 没有 YMTR 调度接口（MTR 3.6.7 之前）时的降级状态：只显示提示 + 响报警音，不扣车。 */
         public boolean dispatchUnsupported;
+        // Only a live dispatch can restore an alarm. Never serialize this flag.
+        boolean awaitingVerification;
+
+        /** Unknown trains may still be loading. Never issue a command while reconciling. */
+        void reconcile(Map<Long, Boolean> controlling, boolean graceExpired) {
+            boolean confirmed = false;
+            for (var it = trains.iterator(); it.hasNext();) {
+                Boolean active = controlling.get(it.next());
+                if (Boolean.TRUE.equals(active)) confirmed = true;
+                else if (active != null || graceExpired) it.remove();
+            }
+            if (confirmed) awaitingVerification = false;
+        }
 
         public Engagement(final RegistryKey<World> dimension, final long platformId) {
             this.dimension = dimension;
@@ -233,6 +246,12 @@ public final class XiamenEsbState extends PersistentState {
                 }
                 engagement.byName = tag.getString(TAG_BY_NAME);
                 engagement.dispatchUnsupported = tag.getBoolean(TAG_DISPATCH_UNSUPPORTED);
+                // A prompt-only press has no train to recover after a restart.
+                if (engagement.dispatchUnsupported || engagement.trains.isEmpty()) {
+                    markDirty();
+                    continue;
+                }
+                engagement.awaitingVerification = true;
                 this.entries.put(engagement.key(), engagement);
             } catch (final Throwable t) {
                 LteLog.LOGGER.warn("[lte] esb: skipping unreadable engagement entry #{}", Integer.valueOf(i), t);

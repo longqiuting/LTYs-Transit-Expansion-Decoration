@@ -47,11 +47,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = BlockPlatform.class, remap = false)
 public abstract class BlockPlatformDoorTypeMixin {
 
+    // Vanilla also paints the two queue strips on bare platform next to a sliding door.
+    @Inject(method = "getActualState", at = @At("RETURN"), cancellable = true, remap = false)
+    private void lte$clearBrtQueue(BlockView world, BlockPos pos, BlockState state, CallbackInfoReturnable<BlockState> cir) {
+        BlockState result=cir.getReturnValue();
+        int side=result.get(BlockPlatform.SIDE);
+        if(side!=1 && side!=4)return;
+        var dir=result.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).rotateYClockwise();
+        if(XiamenPlatformDoorType.brtDoor(world.getBlockState(pos.up().offset(dir,side==1?1:-1)).getBlock()))
+            cir.setReturnValue(result.with(BlockPlatform.SIDE,0));
+    }
+
     @Inject(method = "getActualState", at = @At("HEAD"), cancellable = true, remap = false)
     private void lte$resolveXiamenPsdDoorType(final BlockView world, final BlockPos pos, final BlockState state,
                                               final CallbackInfoReturnable<BlockState> cir) {
         // 原方法看的是 pos.up()（字节码 14: BlockPos.method_10084 = up()）—— 门的下段就贴在站台顶面。
-        if (!XiamenPlatformDoorType.isFullHeightFamily(world.getBlockState(pos.up()).getBlock())) {
+        var above=world.getBlockState(pos.up()).getBlock();
+        if (!XiamenPlatformDoorType.isFullHeightFamily(above) && !XiamenPlatformDoorType.isLowEscape(above)) {
             return;
         }
         cir.setReturnValue(XiamenPlatformDoorType.actualState(world, pos, state));

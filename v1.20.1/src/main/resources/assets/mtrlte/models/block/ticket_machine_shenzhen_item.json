@@ -1,0 +1,6 @@
+{
+  "parent": "builtin/entity",
+  "textures": {
+    "particle": "mtrlte:block/ticket_machine_shenzhen"
+  }
+}

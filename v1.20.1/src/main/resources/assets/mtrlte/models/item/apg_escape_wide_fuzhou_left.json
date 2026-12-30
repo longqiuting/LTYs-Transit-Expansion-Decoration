@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mtrlte:item/apg_escape_wide_fuzhou_left"
+  }
+}

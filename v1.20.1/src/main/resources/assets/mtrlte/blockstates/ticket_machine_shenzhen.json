@@ -1,0 +1,76 @@
+{
+  "variants": {
+    "facing=north,half=lower,ui=fangsu": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=north,half=lower,ui=vanilla": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=north,half=lower,ui=eco": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=north,half=upper,ui=fangsu": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=north,half=upper,ui=vanilla": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=north,half=upper,ui=eco": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=east,half=lower,ui=fangsu": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=east,half=lower,ui=vanilla": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=east,half=lower,ui=eco": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=east,half=upper,ui=fangsu": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=east,half=upper,ui=vanilla": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=east,half=upper,ui=eco": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=south,half=lower,ui=fangsu": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=south,half=lower,ui=vanilla": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=south,half=lower,ui=eco": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=south,half=upper,ui=fangsu": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=south,half=upper,ui=vanilla": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=south,half=upper,ui=eco": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=west,half=lower,ui=fangsu": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=west,half=lower,ui=vanilla": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=west,half=lower,ui=eco": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=west,half=upper,ui=fangsu": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=west,half=upper,ui=vanilla": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    },
+    "facing=west,half=upper,ui=eco": {
+      "model": "mtrlte:block/ticket_machine_shenzhen_particle"
+    }
+  }
+}

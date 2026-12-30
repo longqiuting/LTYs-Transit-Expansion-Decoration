@@ -218,7 +218,7 @@ public class DepOnRoofRenderer extends BlockEntityRendererMapper<DepOnRoofBlockE
      *       {@link #applyScreenTransform} 里写的都是 {@code x' = x·cos − z·sin}）。
      *       两套约定差正好 90°：素材的牌框是 135°，折回代码这套就是 45°；
      *       牌面从「西南」转到「东南」，<b>正好落在数字层和牌框碰撞箱假定的那一面</b>。
-     *       少了这一步，就是用户看到的「碰撞箱和数字都对，模型偏了 90°」。
+     *       少了这一步，就是玩家看到的「碰撞箱和数字都对，模型偏了 90°」。
      *       工具核对：{@code node tools/verify-dep-orient.js}（牌面 / 牌框 / 挂杆逐项对）。</li>
      *   <li><b>blockstate 的 {@code y}</b>：和挂墙版同一个表达式，四个朝向都走
      *       {@link DepOnRoofBlock#blockRotation(Direction)}。</li>

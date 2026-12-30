@@ -203,7 +203,7 @@ public final class PidsXiamenAdsScreen extends ScreenMapper {
      * <p><b>1.20.1 的坑</b>：{@code PackScreen.close()} 只做两件事 ——
      * {@code organizer.apply()}（把包栈落盘并回调构造时传进去的 applier）和关掉目录监听，
      * <b>它自己不切屏</b>。所以「完成」/ ESC 之后停在哪，完全由那个 applier 决定：
-     * 我们原来的 applier 只刷新了资源包，结果界面永远退不出去（用户报的「完成按钮失效、ESC 也没用」）。
+     * 我们原来的 applier 只刷新了资源包，结果界面永远退不出去。
      * 现在在 applier 里把玩家送回本界面（{@code setScreen} 会重新跑 {@code init()}，
      * 于是分类表按新包重读一遍）。
      */

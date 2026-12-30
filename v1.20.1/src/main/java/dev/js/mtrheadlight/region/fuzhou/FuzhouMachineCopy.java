@@ -54,6 +54,12 @@ public final class FuzhouMachineCopy {
     }
 
     private static void copyToHeldItem(final ServerPlayerEntity player, final BlockPos pos) {
+        if (!player.isAlive() || player.isSpectator() || !pos.isWithinDistance(player.getPos(),8)
+                || !player.getWorld().isChunkLoaded(pos)) return;
+        if (player.getWorld().getBlockEntity(pos) instanceof dev.js.mtrheadlight.xiamen.ticket.XiamenTicketGateBlockEntity gate) {
+            gate.copySettings(player);
+            return;
+        }
         // 不写死方向：把「同一方块类型的六个相邻格」都试一遍 —— 竖着两格（售票机）和
         // 横着两格（MTR 那些左右分段的方块）都能认到带数据的那一半
         FuzhouMachineBlockEntity machine = null;
@@ -151,6 +157,14 @@ public final class FuzhouMachineCopy {
         }
         // 上下两格都要认：方块实体只在上半段，但玩家经常点下半段
         final BlockPos hitPos = hit.getBlockPos();
+        if (client.world.getBlockEntity(hitPos) instanceof dev.js.mtrheadlight.xiamen.ticket.XiamenTicketGateBlockEntity gate) {
+            if (gate.machineConfig().caps()==0) return false;
+            if (!client.player.isCreative() && !client.player.getMainHandStack().isOf(gate.getCachedState().getBlock().asItem())) return false;
+            var request=PacketByteBufs.create();
+            request.writeBlockPos(hitPos);
+            ClientPlayNetworking.send(CHANNEL_COPY,request);
+            return true;
+        }
         BlockPos machinePos = null;
         for (final BlockPos candidate : neighbours(client.world, hitPos)) {
             final boolean isFuzhou = client.world.getBlockEntity(candidate) instanceof FuzhouMachineBlockEntity;

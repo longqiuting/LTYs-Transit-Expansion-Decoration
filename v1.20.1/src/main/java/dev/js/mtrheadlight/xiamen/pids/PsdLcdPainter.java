@@ -1,39 +1,6 @@
-// 厦门地铁「屏蔽门顶板 LCD 挂板」（PSD-LCD）的整屏绘制：纯 Java2D，一个 MC 类都不 import。
-//
-// 渲染器（PsdLcdRenderer）和离线预览（tools/psd-lcd/PsdLcdPreview.java）都调本类的
-// paint()，所以「游戏里看到的」和「预览图」是同一份代码画的，不会各画各的。
-//
-// 坐标系（改版式之前先读这段）：
-//   · **x 一律按「占屏宽的比例」给**（0 = 左边缘，1 = 右边缘）；
-//   · **y 和所有尺寸（字高 / 卡片宽高 / 描边）按「占排版高 h 的比例」给**。
-// 数值全部是从设计稿 `厦门地铁PSD-LCD示意.png`（5383×779 = 6.910:1）上**逐像素量**出来的
-// 归一化包围盒（量法见 temp/probe-design/DesignProbe6.java），不是估的：
-//   java ... DesignProbe6 "C:/Users/AD/Desktop/厦门地铁PSD-LCD示意.png"
-// 量出来的比例表在 docs/psd-lcd-geometry.md。
-//
-// 为什么 x 按宽、y 按高：设计稿是 6.91:1，而挂板按段数变宽（3 段 6.86:1、4 段 9.14:1、
-// 13 段 29.7:1）。设计稿里每块的位置是「贴着横向某个比例」的（左卡片贴左边、广告区贴右边），
-// 所以横向位置跟着宽度走；而字高、卡片大小跟高度走 —— 屏再宽，字也不会被拉成胖头鱼。
-//
-// 版式（x 占屏宽 / y 占排版高，设计稿量到的值）：
-//
-//   ┌───────────────────────────────────────────────────────┬──────────┐
-//   │┌────┐ 开往   终点站   X  分钟   [X号线]   当前站       │          │
-//   ││ M  │ Bound  Dest     min                        广告区（整高）  │
-//   ││date│ 下一趟 终点站   X  分钟   ┌─车头─┬1车┬2车┬3车┐  │          │
-//   ││星期│ Next   Dest     min       └──────┴───┴───┴───┘  │          │
-//   │└────┘ ┌──── 标语（框 + 字都位图里）────┐              │          │
-//   └───────────────────────────────────────────────────────┴──────────┘
-//     0.10  0.16    0.20  0.32 0.37  0.44   0.57…0.69      0.72      1.0
-//
-// 素材：
-//   · M 标志 = textures/gui/psd_lcd/xiamen_logo.png（600×600，白 M + 红 ∧）
-//   · 编组行的车头 / 单雪花卡片 / 双雪花卡片 = train_nose.png / car_end.png / car_middle.png
-//   · 广告区：优先画厦门 PIDS 那套广告图（PidsXiamenAds → 同一条资源链），拿不到就画
-//     设计稿那种洋红块 + 居中「广告位」 —— 广告区**永远是独立的一块**，不能省。
-//
-// 字体：和厦门普通 PIDS / 线路条带**同一套**（XiamenStripPainter#font()：SimHei →
-// 微软雅黑 → Noto Sans SC 的 BOLD；拉丁行同族 PLAIN），见 PsdLcdTypeface。
+// 厦门 PSD-LCD。两段及以上按实拍分左右两班车，中间显示线路、本站和编组。
+// 单段屏保留紧凑双行布局。横坐标以屏宽计，字高及图标尺寸以排版高度计。
+// 游戏和离线预览共用这一绘制器，广告与标语在游戏中分层更新。
 package dev.js.mtrheadlight.xiamen.pids;
 
 import java.awt.BasicStroke;
@@ -52,8 +19,7 @@ import java.util.List;
 /**
  * 整屏排版 + 绘制。宽高的单位：x 用「屏宽」，y / 尺寸用「排版高 h」，见类注释。
  *
- * <p><b>所有东西都画进这一张位图</b>：文字、图标、线路徽标、编组卡片、标语条、广告区。
- * 渲染器那边没有任何额外的文字 / 标语 / 广告 quad，所以屏上不可能出现两遍同样的内容。
+ * <p>游戏中广告和标语文字独立更新。预览时可将两层合成到同一张图。
  */
 public final class PsdLcdPainter {
 
@@ -88,24 +54,24 @@ public final class PsdLcdPainter {
     private static final float CARD_X1 = 0.0995F;
     private static final float CARD_Y0 = 0.0193F;
     private static final float CARD_Y1 = 0.9756F;
-    private static final float CARD_R = 0.0480F;
+    private static final float CARD_R = 0.029F;
     private static final float CARD_SW = 0.0090F;
 
     /** 卡片里四行字的中线（比卡片几何中线略偏左，设计稿就是这样）。 */
-    private static final float CARD_TEXT_CX = 0.0477F;
+    private static final float CARD_TEXT_CX = 0.05F;
     /** M 标志：墨迹中线 + 墨迹上沿 + 墨迹高（等比缩放，不拉伸）。 */
     private static final float LOGO_CX = 0.0499F;
-    private static final float LOGO_TOP = 0.0405F;
-    private static final float LOGO_H = 0.2980F;
+    private static final float LOGO_TOP = 0.041F;
+    private static final float LOGO_H = 0.312F;
 
     private static final float DATE_TOP = 0.4223F;
-    private static final float DATE_INK = 0.0436F;
+    private static final float DATE_INK = 0.058F;
     private static final float WDZH_TOP = 0.5558F;
-    private static final float WDZH_INK = 0.0834F;
+    private static final float WDZH_INK = 0.072F;
     private static final float WDEN_TOP = 0.6919F;
-    private static final float WDEN_INK = 0.0680F;
-    private static final float CLOCK_TOP = 0.8395F;
-    private static final float CLOCK_INK = 0.0680F;
+    private static final float WDEN_INK = 0.071F;
+    private static final float CLOCK_TOP = 0.831F;
+    private static final float CLOCK_INK = 0.087F;
 
     // ---- 两行到站（第一行的中线 + 第二行整体往下挪多少）
     private static final float ROW1_CY = 0.3723F;
@@ -124,7 +90,7 @@ public final class PsdLcdPainter {
      *
      * <p>为什么两列之间必须有一段「几何上的间隙」：以前标签按 {@code LBL_X + 0.10·屏宽} 画、
      * 站名固定居中在 {@link #DEST_CX}，两者没有任何共同的列边界。「下一趟开往」是 5 个全角字，
-     * 一长就压到站名上 —— 实机截图里中英两行都糊成「下一趟开往第一码头」「Next trainfirst warf」。
+     * 一长就压到站名上 —— 实机效果里中英两行都糊成「下一趟开往第一码头」「Next trainfirst warf」。
      * 现在标签列宽由**实测**得出（{@link #arrivalColumns}），站名从标签列右缘 + 这个间隙起。
      */
     public static final float LABEL_GAP_RATIO = PidsXiamenColumns.LABEL_GAP_RATIO;
@@ -230,7 +196,7 @@ public final class PsdLcdPainter {
      * <p>为什么这么靠右：第二行的「已到站 / 即将进站」是从字数那边左对齐写起的四字文案，
      * y 带 {@code ROW1_CY + ROW_DY + NUM_TOP … + NUM_INK} = 0.561…0.738 正好落在编组行的
      * y 带（0.449…0.687）里，x 又一直铺到 {@link #NUM_COL_R} 0.4322 —— 行槽只要从 0.3158
-     * 起就<b>一定</b>会压掉「站」字（实机截图就是这个：第 2 行「即将进站」右半被车头盖住）。
+     * 起就<b>一定</b>会压掉「站」字。
      *
      * <p>以前这里只守到 0.388（只让开「分钟 / min」那一列 ~0.379）。数字档位没有单位，
      * 状态档位又没有数字，两者共用 0.3051…0.4322 这一整块，所以守卫线必须让到状态文案的右缘。
@@ -257,7 +223,7 @@ public final class PsdLcdPainter {
      * 比正方形略高，车号和座椅花纹都还看得清。
      *
      * <p>这个数定在 32% 是量出来的：2 段 + 6 节刚好需要 34%（不降级，6 节全画），
-     * 1 段 + 6 节需要 28.5%（降到下限后放得下 4 节，尾部补 …）—— 正好是用户说的
+     * 1 段 + 6 节需要 28.5%（降到下限后放得下 4 节，尾部补 …）—— 正好是玩家说的
      * 「段数少到实在放不下才减少显示节数」。
      */
     private static final float CAR_MIN_SCALE = 0.3200F;
@@ -271,9 +237,7 @@ public final class PsdLcdPainter {
     /** 车头素材的原始像素尺寸（没有素材时按它算占位宽，几何不跟着资源走）。 */
     private static final float NOSE_PX_W = 74.0F;
     private static final float NOSE_PX_H = 180.0F;
-    /** 素材里「车」字的墨迹位置（占卡片宽 / 高的比例）。 */
-    private static final float CAR_TEXT_LEFT = 697.0F / CARD_PX_W;
-    private static final float CAR_TEXT_INK_H = 205.0F / CARD_PX_H;
+    // 单块屏编组过长时，省略号与车号垂直居中。
     private static final float CAR_TEXT_CY = 786.5F / CARD_PX_H;
 
     /**
@@ -289,21 +253,21 @@ public final class PsdLcdPainter {
     /** 标语条（圆角描边胶囊）：框和字都画在位图里。 */
     private static final float TICK_X0 = 0.0999F;
     private static final float TICK_X1 = 0.7171F;
-    private static final float TICK_Y0 = 0.8280F;
-    private static final float TICK_Y1 = 0.9756F;
+    private static final float TICK_Y0 = 0.842F;
+    private static final float TICK_Y1 = 0.985F;
     private static final float TICK_SW = 0.0075F;
     /** 标语字高 ÷ 条高。 */
-    private static final float TICK_SIZE_RATIO = 0.52F;
+    private static final float TICK_SIZE_RATIO = 0.5F;
 
     // ---- 广告区：0.7197 屏宽 → 右边缘，整屏高；没有广告图时整块留空（不画占位块）
     private static final float AD_X0 = 0.7197F;
 
     // ================================================================ 颜色
 
-    public static final int COLOR_BG = 0xFF0206E0;
+    public static final int COLOR_BG = 0xFF0022CC;
     public static final int COLOR_WHITE = 0xFFFFFFFF;
-    public static final int COLOR_CARD_STROKE = 0xFFF4F6FF;
-    public static final int COLOR_TICK_STROKE = 0xFFE6EAFF;
+    public static final int COLOR_CARD_STROKE = 0xFFB9EEFF;
+    public static final int COLOR_TICK_STROKE = 0xFFB9EEFF;
 
     /** 量字用的 FRC：关掉抗锯齿量墨迹，得到的是「这个字号下字形的真实轮廓」。 */
     private static final FontRenderContext FRC = new FontRenderContext(null, true, true);
@@ -347,10 +311,16 @@ public final class PsdLcdPainter {
         public BufferedImage logo;
         /** 车头（train_nose.png，74×180，圆头朝左 = 线路前进方向）。 */
         public BufferedImage nose;
-        /** 头/尾车卡片（car_end.png，单雪花）。 */
-        public BufferedImage carEnd;
-        /** 中间车卡片（car_middle.png，双雪花）。 */
-        public BufferedImage carMiddle;
+        private BufferedImage measuredLogo;
+        private int[] logoBounds;
+
+        private int[] logoBounds() {
+            if (logo != measuredLogo) {
+                logoBounds = inkBox(logo);
+                measuredLogo = logo;
+            }
+            return logoBounds;
+        }
         public Font cjk;
         public Font latin;
         public Font digits;
@@ -441,8 +411,7 @@ public final class PsdLcdPainter {
         if (g == null || c == null) {
             return;
         }
-        // h = 排版高。面板比设计稿更窄（只有 1~2 段）时按 6.91:1 收窄，内容上下居中留边，
-        // 而不是让左卡片和右侧一组叠在一起 —— 「滑到底也看不到」这种挤爆的排版比留边难看得多。
+        // 单块屏的内容按 MIN_CONTENT_ASPECT 居中，其余屏使用整块高度。
         // 注意：**只收窄、不拉伸** —— 位图本身的宽高比永远等于模型窗口的宽高比。
         final float h = layoutHeight(width, height);
         final float offY = (height - h) * 0.5F;
@@ -463,18 +432,22 @@ public final class PsdLcdPainter {
             logo(g, assets, width, h);
             cardTexts(g, c, assets, width, h);
 
-            // ---- 两行到站（列几何一次解出：标签列宽 = 四条标签实测最宽值，两行共用）
-            final ArrivalColumns arrivalCols = arrivalColumns(c.boundLabel(), c.boundSub(),
-                    c.nextLabel(), c.nextSub(), assets, width, h);
-            row(g, c, assets, width, h, ROW1_CY, arrivalCols, c.boundLabel(), c.boundSub(),
-                    c.dest1(), c.dest1En(), c.count1(), c.unitZh(), c.unitEn());
-            row(g, c, assets, width, h, ROW1_CY + ROW_DY, arrivalCols, c.nextLabel(), c.nextSub(),
-                    c.dest2(), c.dest2En(), c.count2(), c.unitZh2(), c.unitEn2());
+            if (width >= 4.1f * height && assets != null) {
+                widePanel(g,c,assets,width,h);
+            } else {
+                // ---- 两行到站（列几何一次解出：标签列宽 = 四条标签实测最宽值，两行共用）
+                final ArrivalColumns arrivalCols = arrivalColumns(c.boundLabel(), c.boundSub(),
+                        c.nextLabel(), c.nextSub(), assets, width, h);
+                row(g, c, assets, width, h, ROW1_CY, arrivalCols, c.boundLabel(), c.boundSub(),
+                        c.dest1(), c.dest1En(), c.count1(), c.unitZh(), c.unitEn());
+                row(g, c, assets, width, h, ROW1_CY + ROW_DY, arrivalCols, c.nextLabel(), c.nextSub(),
+                        c.dest2(), c.dest2En(), c.count2(), c.unitZh2(), c.unitEn2());
 
-            // ---- 右侧一组
-            badge(g, c, assets, width, h);
-            station(g, c, assets, width, h);
-            cars(g, c, assets, width, h);
+                // ---- 右侧一组
+                badge(g, c, assets, width, h);
+                station(g, c, assets, width, h);
+                cars(g, c, assets, width, h);
+            }
 
             // ---- 标语条：框只要有字就画；字一律由渲染器滚动（预览时按 tickerPhase 烘进来）
             paintTicker(g, c, assets, width, height, tickerPhase);
@@ -526,7 +499,7 @@ public final class PsdLcdPainter {
      * {@link #adBlock} 用的是同一个函数**，所以「位图里空出来的那块」和「quad 盖上去的那块」
      * 不可能差一个像素 —— 换广告时看不出接缝，也不会把底下的底色露出一条。
      *
-     * <p>广告是<b>非等比拉伸铺满</b>这块矩形的（用户定的：允许变形、不允许留边 / 裁剪），
+     * <p>广告是<b>非等比拉伸铺满</b>这块矩形的，
      * 所以这里没有宽高比适配：w/h 就是区域的宽高。
      */
     public static float[] adRect(final float width, final float height) {
@@ -554,7 +527,7 @@ public final class PsdLcdPainter {
     /**
      * 广告区：{@link #AD_X0}（0.7197 屏宽）→ 右边缘，整屏高。
      *
-     * <p><b>允许非等比拉伸</b>（用户定的）：广告图直接拉伸铺满这块矩形，<b>不再按 cover 保比例</b>
+     * <p><b>允许非等比拉伸</b>：广告图直接拉伸铺满这块矩形，<b>不再按 cover 保比例</b>
      * —— 保比例时宽图会裁掉上下、高图会裁掉左右，屏上看着就像「广告没落在它那块区域里」。
      * 现在图被拉伸到恰好等于区域，四边严丝合缝（允许变形，不允许越界 / 留边）。
      *
@@ -605,6 +578,142 @@ public final class PsdLcdPainter {
 
     // ================================================================ 左卡片
 
+    // Full-size Xiamen panels have one arrival on each side of the formation.
+    // Use separate lower fields, keeping the train clear of both countdowns.
+    private static void widePanel(Graphics2D g, Content c, Assets a, float w, float h) {
+        final Font zh=a.cjk(), en=a.latin();
+        String name=c.lineZh()==null?"":c.lineZh().trim();
+        if ((c.lineColor()>>>24)!=0 && (!name.isEmpty() || !blank(c.lineEn()))) {
+            String number=name.replaceAll("[^0-9]", "");
+            float bx=.302f*w, by=.06f*h, bw=Math.min(.039f*w,.248f*h), bh=.211f*h;
+            if(number.isEmpty()) { bx=.318f*w; bw=.079f*w; }
+            g.setColor(new Color(0x47001041,true));
+            g.fill(new Rectangle2D.Float(bx-bw/2+.008f*h,by+.009f*h,bw,bh));
+            g.setColor(argb(c.lineColor()));
+            g.fill(new Rectangle2D.Float(bx-bw/2,by,bw,bh));
+            if (!number.isEmpty()) {
+                line(g,number,en,"6",.11f*h,.105f*h,bx,Align.CENTER,bw*.91f,COLOR_WHITE);
+                line(g,"号线",zh.deriveFont(Font.PLAIN),"号线",.087f*h,.071f*h,.341f*w,Align.CENTER,.038f*w,COLOR_WHITE);
+                line(g,c.lineEn(),en,"Line 6",.221f*h,.05f*h,.341f*w,Align.CENTER,.038f*w,COLOR_WHITE);
+            } else {
+                line(g,name,zh,"线路",.09f*h,.072f*h,bx,Align.CENTER,.073f*w,COLOR_WHITE);
+                line(g,c.lineEn(),en,"Line",.196f*h,.049f*h,bx,Align.CENTER,.073f*w,COLOR_WHITE);
+            }
+        }
+        line(g,c.stationZh(),zh,"官任",.037f*h,.169f*h,.421f*w,Align.CENTER,.113f*w,COLOR_WHITE);
+        line(g,c.stationEn(),en.deriveFont(Font.BOLD),"Guanren",.239f*h,.066f*h,.421f*w,Align.CENTER,.118f*w,COLOR_WHITE);
+        boolean hasContext= !blank(c.stationZh()) || !blank(c.stationEn()) || !name.isEmpty() || !blank(c.dest1());
+        if (hasContext || !blank(c.count1()) || !blank(c.dest1En()))
+            arrival(g,a,w,h,false,c.boundLabel(),c.boundSub(),c.dest1(),c.dest1En(),c.count1(),c.unitZh(),c.unitEn());
+        if (hasContext || !blank(c.count2()) || !blank(c.dest2()) || !blank(c.dest2En()))
+            arrival(g,a,w,h,true,c.nextLabel(),c.nextSub(),c.dest2(),c.dest2En(),c.count2(),c.unitZh2(),c.unitEn2());
+        formation(g,c.carNumbers(),a,w,h);
+    }
+
+    private static boolean blank(String s) { return s==null || s.isBlank(); }
+
+    private static void arrival(Graphics2D g, Assets a, float w,float h,boolean next,String label,String sub,
+                                String dest,String english,String count,String unit,String unitEn) {
+        float x=(next?.538f:.118f)*w, destX=(next?.632f:.209f)*w;
+        Font zh=a.cjk().deriveFont(Font.PLAIN), en=a.latin();
+        line(g,label,zh,"开往",.312f*h,.058f*h,x,Align.LEFT,.051f*w,COLOR_WHITE);
+        line(g,sub,en,"Bound for",.404f*h,.045f*h,x,Align.LEFT,.051f*w,COLOR_WHITE);
+        boolean missing=blank(dest)&&blank(english);
+        line(g,missing?"---":dest,a.cjk(),"终点",(missing?.326f:.283f)*h,.087f*h,destX,Align.CENTER,.075f*w,COLOR_WHITE);
+        line(g,missing?"---":english,en,"Guanren",(missing?.416f:.401f)*h,.049f*h,destX,Align.CENTER,.075f*w,COLOR_WHITE);
+        if (!blank(count) && !count.codePoints().allMatch(Character::isDigit)) {
+            line(g,count,a.cjk(),"已到站",.595f*h,.106f*h,(next?.644f:.178f)*w,Align.CENTER,.108f*w,COLOR_WHITE);
+            return;
+        }
+        float unitX=(next?.655f:.198f)*w, numberX=(next?.627f:.163f)*w;
+        float digitHeight = Math.min(.14f*h,.02f*w);
+        line(g,blank(count)?"---":count,a.digits(),"0",blank(count)?.649f*h:.649f*h-digitHeight/2,digitHeight,
+                numberX,Align.CENTER,.049f*w,COLOR_WHITE);
+        line(g,blank(unit)?"分钟":unit,zh,"分钟",.610f*h,.044f*h,unitX,Align.LEFT,.031f*w,COLOR_WHITE);
+        line(g,blank(unitEn)?"min":unitEn,en,"min",.681f*h,.04f*h,unitX,Align.LEFT,.031f*w,COLOR_WHITE);
+    }
+
+    private static void formation(Graphics2D g,List<String> cars,Assets a,float w,float h) {
+        if(cars==null || cars.isEmpty()) return;
+        int n=Math.min(CAR_CAP,cars.size());
+        float nose=a.nose==null?0:.088f*h, gap=.012f*h;
+        float cw=Math.min(.457f*h,(.344f*w-2*nose-gap*(n+1))/n);
+        float height = Math.min(.232f*h, Math.max(.16f*h, cw*.7f));
+        float y = .652f*h - height*.5f;
+        nose = Math.min(nose, height*.38f);
+        float run=n*cw+(n-1)*gap, start=.410f*w-run/2;
+        if (a.nose!=null) {
+            drawScaled(g,a.nose,start-gap-nose,y,nose,height);
+            var mirror=g.getTransform();
+            g.translate(2*.410f*w,0);
+            g.scale(-1,1);
+            drawScaled(g,a.nose,start-gap-nose,y,nose,height);
+            g.setTransform(mirror);
+        }
+        for(int i=0;i<n;i++) {
+            float x=start+i*(cw+gap);
+            coach(g,a,x,y,cw,height,cars.get(i),i==0||i==cars.size()-1);
+        }
+    }
+
+    private static void coach(Graphics2D g,Assets a,float x,float y,float w,float h,String number,boolean end) {
+        // The source screen uses a seated passenger and 宽松 for the comfortable state.
+        // End cars have one snowflake and the other cars have two, independent of occupancy.
+        var saved=g.getTransform();
+        g.translate(x,y);
+        float r=.088f*h;
+        g.setColor(new Color(0x67eaff));
+        g.fill(new RoundRectangle2D.Float(0,0,w,h,r,r));
+        g.setColor(new Color(0x0061d7));
+        g.fill(new RoundRectangle2D.Float(.014f*h,.014f*h,w-.028f*h,h-.028f*h,r,r));
+        g.setColor(new Color(0xe3fcff));
+        g.fill(new RoundRectangle2D.Float(w*.025f,.048f*h,.95f*w,.528f*h,r,r));
+        int green=0xff00895f;
+        boolean compact=w<h*1.10f;
+        float seatW=compact?.91f*w:.51f*w;
+        g.setColor(argb(green));
+        g.setStroke(new BasicStroke(.018f*h));
+        g.draw(new RoundRectangle2D.Float(w*.045f,.073f*h,seatW,.47f*h,r,r));
+        var seat=g.getTransform();
+        g.translate(.045f*w+seatW/2,.308f*h);
+        double size=Math.min(h,seatW*2);
+        g.scale(size,size);
+        g.fill(new java.awt.geom.Ellipse2D.Float(.026f,-.179f,.078f,.078f));
+        g.setStroke(new BasicStroke(.044f,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
+        var rider=new java.awt.geom.Path2D.Float();
+        rider.moveTo(.051f,-.064f); rider.lineTo(.002f,.026f); rider.lineTo(-.085f,.026f); rider.lineTo(-.14f,.13f);
+        g.draw(rider);
+        g.setStroke(new BasicStroke(.014f));
+        rider.reset(); rider.moveTo(-.065f,.078f);rider.lineTo(.034f,.078f);rider.lineTo(.112f,-.065f);g.draw(rider);
+        g.setTransform(seat);
+        Font font=a.cjk().deriveFont(Font.PLAIN);
+        if(!compact) line(g,"宽松",a.cjk(),"宽松",.204f*h,.21f*h,.763f*w,Align.CENTER,.365f*w,green);
+        if (compact) {
+            // At high car counts keep each number readable and show cooling by the snowflake count.
+            line(g,number,font,"1",.667f*h,Math.min(.207f*h,.38f*w),.28f*w,Align.CENTER,.52f*w,COLOR_WHITE);
+        } else {
+            line(g,number+"车厢",font,"1车厢",.676f*h,Math.min(.205f*h,.133f*w),.03f*w,Align.LEFT,.436f*w,COLOR_WHITE);
+        }
+        int flakes=end?1:2;
+        float radius=Math.min(.103f*h,(compact?.092f:.048f)*w);
+        for(int i=0;i<flakes;i++) {
+            g.translate(w*(compact ? (end?.747f:.845f)-i*.207f : .656f-i*.113f),.78f*h);
+            g.setStroke(new BasicStroke(.013f*h));
+            g.setColor(Color.WHITE);
+            for(int k=0;k<6;k++) {
+                g.rotate(Math.PI/3);
+                g.draw(new java.awt.geom.Line2D.Float(0,0,0,radius));
+                g.draw(new java.awt.geom.Line2D.Float(-radius*.32f,radius*.91f,0,radius*.61f));
+                g.draw(new java.awt.geom.Line2D.Float(radius*.32f,radius*.91f,0,radius*.61f));
+            }
+            g.setTransform(seat);
+        }
+        if (!compact) line(g,end?"弱冷":"强冷",font,"强冷",.676f*h,Math.min(.205f*h,.116f*w),.97f*w,Align.RIGHT,.24f*w,COLOR_WHITE);
+        g.setTransform(saved);
+        g.setStroke(new BasicStroke(1));
+    }
+
+
     private static void card(final Graphics2D g, final float w, final float h) {
         final float x0 = CARD_X0 * w;
         final float x1 = CARD_X1 * w;
@@ -628,7 +737,7 @@ public final class PsdLcdPainter {
         // 一旦资源包把 logo 换成别家的图（同样 600×600、但墨迹大小/位置不同），
         // 缩放和锚点就全错 —— 表现就是「标志偏大 / 偏出卡片」。
         // 现在按 alpha 扫出真实墨迹框，原版图与资源包图都按自己的墨迹对齐。
-        final int[] box = inkBox(image);
+        final int[] box = assets.logoBounds();
         final float inkW = Math.max(1.0F, box[2] - box[0]);
         final float inkH = Math.max(1.0F, box[3] - box[1]);
         // 宽也要夹在卡片里：窄屏（1 段）时内容盒被压到 3.9:1，卡片只有 0.0975 屏宽，而 M 标
@@ -857,12 +966,8 @@ public final class PsdLcdPainter {
         final float cy = cyH * h;
         final int white = COLOR_WHITE;
 
-        // 这一行取不到到站（没有排班 / 线路表还没同步）→ **整行留空**：连「开往 / Bound for」
-        // 标签也不画，那块就是底图的蓝色（不摆占位字）。
-        if ((dest == null || dest.isBlank()) && (destEn == null || destEn.isBlank())
-                && (count == null || count.isBlank())) {
-            return;
-        }
+        final boolean missing = blank(dest) && blank(destEn) && blank(count);
+        if (missing && blank(c.stationZh()) && blank(c.stationEn()) && blank(c.lineZh())) return;
 
         // 标签列：左缘 LBL_X、宽 = 四条标签的实测最宽值（cols.labelW）。
         // 标签被压在自己这一列里 —— 再长也只在列内缩字 / 截断，绝不会压到站名上。
@@ -874,6 +979,14 @@ public final class PsdLcdPainter {
         // 终点站：在 [nameX, nameRight] 这一列里居中（不再无条件对齐设计稿中线 DEST_CX）。
         // 短站名居中在列里；长站名只缩不放（下限 62%），缩到底才截断 —— 绝不压进右边那一列。
         final float nameW = Math.max(1.0F, cols.nameW());
+        if (missing) {
+            line(g, "---", cjk, "终点", cy - .04f*h, DEST_INK*h, cols.nameCenter(), Align.CENTER, nameW, white);
+            line(g, "---", latin, "Station", cy + .045f*h, DESTEN_INK*h, cols.nameCenter(), Align.CENTER, nameW, white);
+            line(g, "---", digits, "0", cy, NUM_INK*h, NUM_RIGHT*w, Align.RIGHT, columnWidth(Column.COUNT,w), white);
+            line(g, "分钟", cjk, "分钟", cy + UNITZH_TOP*h, UNITZH_INK*h, UNIT_X*w, Align.LEFT, .045f*w, white);
+            line(g, "min", latin, "min", cy + UNITEN_TOP*h, UNITEN_INK*h, UNIT_X*w, Align.LEFT, .045f*w, white);
+            return;
+        }
         line(g, dest, cjk, "华侨大学", cy + DEST_TOP * h, DEST_INK * h,
                 cols.nameCenter(), Align.CENTER, nameW, white);
         line(g, destEn, latin, "Huaqiao University", cy + DESTEN_TOP * h, DESTEN_INK * h,
@@ -1159,25 +1272,8 @@ public final class PsdLcdPainter {
                     row.cardY0() + (row.cardH() - row.noseH()) * 0.5F, row.noseW(), row.noseH());
         }
         for (int i = 0; i < row.shown(); i++) {
-            // 首尾车 = 单雪花素材，中间车 = 双雪花素材（素材自己画好座椅 / 雪花）
-            final BufferedImage card = (i == 0 || i == row.shown() - 1)
-                    ? assets.carEnd : assets.carMiddle;
             final float cx = row.cardsX0() + i * (row.cardW() + row.gap());
-            if (card != null) {
-                // 宽度可压、高度不变 ⇒ 卡片被横向压扁（用户允许）
-                drawScaled(g, card, cx, row.cardY0(), row.cardW(), row.cardH());
-            }
-            // 车号：素材上只有「车 ❄」，编号由这里补在「车」的左边。
-            // 字号按**固定**的片高算（CAR_TEXT_INK_H），不跟卡片宽走 —— 节数再多编号也一样大。
-            final String number = numbers.get(i);
-            if (number != null && !number.isEmpty()) {
-                final float inkH = row.cardH() * CAR_TEXT_INK_H;
-                final float textRight = Math.max(cx + row.cardW() * 0.02F,
-                        cx + row.cardW() * CAR_TEXT_LEFT - row.cardW() * 0.025F);
-                final float inkCy = row.cardY0() + row.cardH() * CAR_TEXT_CY;
-                line(g, number, assets.cjk(), "1", inkCy - inkH * 0.5F, inkH,
-                        textRight, Align.RIGHT, 0.0F, COLOR_WHITE);
-            }
+            coach(g, assets, cx, row.cardY0(), row.cardW(), row.cardH(), numbers.get(i), i == 0 || i == numbers.size()-1);
         }
         if (row.degraded() && row.ellipsisW() > 0.0F) {
             // 尾部「…」：三个白点，占满它自己那一槽、和车号同一条中线 —— 不压上一张卡、也不越出 right。
@@ -1377,7 +1473,7 @@ public final class PsdLcdPainter {
         final float tx1 = bar[2];
         final float ty0 = bar[1] - offY;
         final float ty1 = bar[3] - offY;
-        final float radius = (ty1 - ty0) * 0.5F;
+        final float radius = (ty1 - ty0) * 0.19F;
         g.setColor(argb(COLOR_TICK_STROKE));
         g.setStroke(new BasicStroke(Math.max(1.0F, TICK_SW * h), BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
         g.draw(new RoundRectangle2D.Float(tx0 + TICK_SW * h * 0.5F, ty0 + TICK_SW * h * 0.5F,

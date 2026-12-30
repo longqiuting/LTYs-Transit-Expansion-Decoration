@@ -1,3 +1,1 @@
-{
-  "parent": "mtrlte:block/xiamen_logo"
-}
+{"parent":"minecraft:item/generated","textures":{"layer0":"mtrlte:item/flat_xiamen_logo"}}

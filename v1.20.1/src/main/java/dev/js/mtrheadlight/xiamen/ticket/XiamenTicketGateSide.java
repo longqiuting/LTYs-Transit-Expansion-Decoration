@@ -8,6 +8,10 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.HorizontalFacingBlock;
 import net.minecraft.block.ShapeContext;
 import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.DirectionProperty;
@@ -42,17 +46,7 @@ import net.minecraft.world.World;
  * {@code FACING} 摆成与本体的 {@code FACING} 相同。渲染时 {@link XiamenTicketGateRenderer} 把侧壳的模型
  * 往本体那一格平移一格，于是两份素材回到同一个局部坐标系里严丝合缝 —— 两份素材本来就是同一套局部坐标。
  *
- * <h2>碰撞 / 框选</h2>
- * <p>都不是满方块（模型只占本地 x 12..16 那 4/16 的一条），所以：
- * <ul>
- *   <li>轮廓 = 柜体本身（{@code x 12..16}，高度按素材取 17）；</li>
- *   <li>碰撞 = 同样那条，高度取 {@code 24}（1.5 格）—— 与 JCM 侧柜（{@code TicketBarrier1Decor}，
- *       {@code getVoxelShapeByDirection(12, 0, 0, 16, 24, 16, facing)}）逐位一致，玩家跳不上柜顶；</li>
- *   <li>{@link #getCullingShape} 返回空集：不是满方块，否则邻居朝我们的面会被当成「被挡住」而剔除，
- *       缝隙里能看穿邻居（{@code eyecandy} 那边踩过这个坑）。</li>
- * </ul>
- * 挡杆（关门时横在通道上的那根）<b>不</b>在这里，它是本体的碰撞。
- *
+ * <p>侧壳和主机使用相同的柜体轮廓。关闭通道的碰撞墙仅由主机提供。
  * <h2>破坏</h2>
  * <p>侧壳有自己的物品与掉落表（{@code data/mtrlte/loot_tables/blocks/ticket_gate_*_side.json}），
  * 拆下来就是它自己那件物品 —— 跟本体完全独立，两侧可以分别摆、分别拆。
@@ -62,12 +56,7 @@ public class XiamenTicketGateSide extends Block implements BlockEntityProvider {
     /** 与本体的 {@code FACING} 同源（{@code HorizontalFacingBlock.FACING} == {@code Properties.HORIZONTAL_FACING}）。 */
     public static final DirectionProperty FACING = HorizontalFacingBlock.FACING;
 
-    /** 柜体在本地坐标里的范围（与素材一致）：x 12..16、z 整格；轮廓高 17（BRT 柜体顶 17.27），
-     *  碰撞取 24（1.5 格）—— 与 JCM 侧柜 {@code TicketBarrier1Decor} 的 {@code 12,0,0 → 16,24,16} 一致。 */
     private static final double CABINET_X1 = 12.0D;
-
-    private static final double OUTLINE_TOP = 17.0D;
-
     private static final double COLLISION_TOP = 24.0D;
 
     /** 用哪一份原始模型：{@code ticket_barrier_side} / {@code brt_barrier_side}。 */
@@ -93,6 +82,29 @@ public class XiamenTicketGateSide extends Block implements BlockEntityProvider {
         return sideFacing.rotateYClockwise();
     }
 
+    // Only the matching cabinet of the same lane can forward a tap to the actual gate.
+    @Override public void onPlaced(World w,BlockPos p,BlockState state,net.minecraft.entity.LivingEntity placer,
+                                   net.minecraft.item.ItemStack stack) {
+        super.onPlaced(w,p,state,placer,stack);
+        XiamenTicketGateBlockEntity.restore(w,p,placer,stack);
+    }
+
+    @Override
+    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player,
+                              Hand hand, BlockHitResult hit) {
+        if (ModernGateEntity.matches(state) && player.getStackInHand(hand).isOf(mtr.Items.BRUSH.get())) {
+            return XiamenTicketGateBlockEntity.configure(world,pos,player);
+        }
+        Direction facing = state.get(FACING);
+        BlockPos main = pos.offset(mainOf(facing));
+        BlockState target = world.getBlockState(main);
+        if (target.getBlock() instanceof XiamenTicketGate gate && target.get(FACING) == facing
+                && rawModel.equals(gate.rawModel() + "_side")) {
+            return gate.onUse(target, world, main, player, hand, hit);
+        }
+        return ActionResult.PASS;
+    }
+
     @Override
     protected void appendProperties(final StateManager.Builder<Block, BlockState> builder) {
         builder.add(FACING);
@@ -100,27 +112,27 @@ public class XiamenTicketGateSide extends Block implements BlockEntityProvider {
 
     @Override
     public BlockState getPlacementState(final ItemPlacementContext context) {
-        // 正常不会走这里（侧壳跟着本体一起放，FACING 抄本体的），但 /setblock 之类的场合兜一个合理值。
-        // 朝向统一成「面朝玩家」：getHorizontalPlayerFacing().getOpposite()。
-        return this.getDefaultState().with(FACING, context.getHorizontalPlayerFacing().getOpposite());
+        // Raw local x=12..16 is the player's right edge when facing north.
+        // Match the main cabinet so its outline, collision and reader all rotate together.
+        return this.getDefaultState().with(FACING, context.getHorizontalPlayerFacing());
     }
 
     /** 与本体同一个方块实体类型（渲染器按方块类型分辨「本体 / 侧壳」）。 */
     @Override
     public BlockEntity createBlockEntity(final BlockPos pos, final BlockState state) {
-        return new XiamenTicketGateBlockEntity(pos, state);
+        return XiamenTicketGateBlockEntity.create(pos, state);
     }
 
     @Override
     public VoxelShape getOutlineShape(final BlockState state, final BlockView world, final BlockPos pos,
                                       final ShapeContext context) {
-        return IBlock.getVoxelShapeByDirection(CABINET_X1, 0.0D, 0.0D, 16.0D, OUTLINE_TOP, 16.0D, state.get(FACING));
+        return IBlock.getVoxelShapeByDirection(CABINET_X1, 0.0D, -4.1D, 16.0D, 18.0D, 20.1D, state.get(FACING));
     }
 
     @Override
     public VoxelShape getCollisionShape(final BlockState state, final BlockView world, final BlockPos pos,
                                         final ShapeContext context) {
-        return IBlock.getVoxelShapeByDirection(CABINET_X1, 0.0D, 0.0D, 16.0D, COLLISION_TOP, 16.0D, state.get(FACING));
+        return IBlock.getVoxelShapeByDirection(CABINET_X1, 0.0D, -4.1D, 16.0D, COLLISION_TOP, 20.1D, state.get(FACING));
     }
 
     /** 空集：不是满方块，别让邻居朝我们的面被剔除。 */

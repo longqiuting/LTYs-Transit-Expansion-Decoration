@@ -39,10 +39,15 @@ public final class RegionalMachines {
 
     private static MtrTicketMachineBlock ticket;
     private static Item ticketItem;
+    private static Item shenzhenTicketItem;
     private static net.minecraft.block.entity.BlockEntityType<MtrTicketMachineBlockEntity> ticketEntityType;
     private static boolean registered;
 
     private RegionalMachines() {
+    }
+
+    public static Item shenzhenTicketItem() {
+        return shenzhenTicketItem;
     }
 
     public static MtrTicketMachineBlock ticket() {
@@ -65,9 +70,15 @@ public final class RegionalMachines {
         ticketItem = Registry.register(Registries.ITEM, MTR_TICKET_ID,
                 new BlockItem(ticket, new Item.Settings()));
 
+        final Identifier szId = new Identifier(NAMESPACE, "ticket_machine_shenzhen");
+        final MtrTicketMachineBlock shenzhen = Registry.register(Registries.BLOCK, szId,
+                new MtrTicketMachineBlock(settings(), dev.js.mtrheadlight.machine.TicketMachineDefaults.SHENZHEN));
+        shenzhenTicketItem = Registry.register(Registries.ITEM, szId, new BlockItem(shenzhen, new Item.Settings()));
+        ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, RegionalTabs.SHENZHEN_TAB_ID))
+                .register(entries -> entries.add(shenzhenTicketItem));
         ticketEntityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, MTR_TICKET_ENTITY_ID,
                 net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder
-                        .create(MtrTicketMachineBlockEntity::new, ticket).build());
+                        .create(MtrTicketMachineBlockEntity::new, ticket, shenzhen).build());
 
         try {
             ItemGroupEvents.modifyEntriesEvent(

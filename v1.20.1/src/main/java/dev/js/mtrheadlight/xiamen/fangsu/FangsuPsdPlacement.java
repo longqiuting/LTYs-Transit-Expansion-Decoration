@@ -23,8 +23,8 @@ import net.minecraft.util.math.Direction;
  * 玻璃板 {@link FangsuPsdGlassBlock}）各自实现 {@code getPlacementState}，朝向约定必须
  * <b>一字不差</b>地相同 —— 否则同一排门放下去，门扇和玻璃板会朝两个方向。所以取值只在这里写一次。
  *
- * <p><b>要改朝向就改这一行</b>（历史：曾经是 {@code getOpposite()}，那会让整扇门翻到玩家这一侧，
- * 用户反馈「模型和碰撞箱都翻到内侧来了」，已在 2026-11-13 改回与 MTR 一致）。
+ * <p><b>要改朝向就改这一行</b>（历史：曾经是 {@code getOpposite()}，会让整扇门翻到玩家这一侧，
+ * 出现「模型和碰撞箱都翻到内侧来了」，已在 2026-11-13 改回与 MTR 一致）。
  */
 final class FangsuPsdPlacement {
 

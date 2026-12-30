@@ -218,6 +218,13 @@ public final class RawModelJson {
     }
 
     private static void parseElement(final JsonObject raw, final List<RawMesh.Quad> out) {
+        // 可选的自由四边形与普通元素共用缓存、贴图和渲染路径。
+        if (raw.has("lted_quads")) {
+            for (final JsonElement face : raw.getAsJsonArray("lted_quads")) {
+                out.add(readMeshQuad(face.getAsJsonArray()));
+            }
+            return;
+        }
         if (!raw.has("from") || !raw.has("to") || !raw.has("faces")) {
             return;
         }
@@ -257,6 +264,25 @@ public final class RawModelJson {
                 out.add(quad);
             }
         }
+    }
+
+    /** [明暗, 顶点0, …, 顶点3]，各顶点为 [x,y,z,u,v]，坐标与 UV 同为 16 单位制。 */
+    private static RawMesh.Quad readMeshQuad(final JsonArray face) {
+        final float[][] p = new float[4][3];
+        final float[][] uv = new float[4][2];
+        for (int i = 0; i < 4; i++) {
+            final JsonArray v = face.get(i + 1).getAsJsonArray();
+            for (int j = 0; j < 3; j++) p[i][j] = v.get(j).getAsFloat();
+            uv[i][0] = v.get(3).getAsFloat() * UV_TO_UNIT;
+            uv[i][1] = v.get(4).getAsFloat() * UV_TO_UNIT;
+        }
+        final float ax = p[1][0] - p[0][0], ay = p[1][1] - p[0][1], az = p[1][2] - p[0][2];
+        final float bx = p[2][0] - p[0][0], by = p[2][1] - p[0][1], bz = p[2][2] - p[0][2];
+        final float nx = ay*bz - az*by, ny = az*bx - ax*bz, nz = ax*by - ay*bx;
+        final float length = (float) Math.sqrt(nx*nx + ny*ny + nz*nz);
+        if (!(length > 0)) throw new IllegalArgumentException("Degenerate LTED quad");
+        return new RawMesh.Quad(p, uv, new float[]{nx/length, ny/length, nz/length},
+                face.get(0).getAsFloat(), false);
     }
 
     /** {@code faces.<dir>.rotation}：0 / 90 / 180 / 270 → 0..3 档（别的值按 90 取整，缺省 0）。 */

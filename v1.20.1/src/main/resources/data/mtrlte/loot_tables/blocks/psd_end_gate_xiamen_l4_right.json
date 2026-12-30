@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "mtrlte:psd_end_gate_xiamen_l4_right",
+              "properties": {
+                "part": "0"
+              }
+            }
+          ],
+          "name": "mtrlte:psd_end_gate_xiamen_l4_right"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

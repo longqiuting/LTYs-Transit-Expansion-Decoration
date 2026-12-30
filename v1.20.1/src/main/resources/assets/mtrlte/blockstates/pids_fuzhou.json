@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mtrlte:block/pids_regional"
+    },
+    "facing=east": {
+      "model": "mtrlte:block/pids_regional",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mtrlte:block/pids_regional",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mtrlte:block/pids_regional",
+      "y": 270
+    }
+  }
+}

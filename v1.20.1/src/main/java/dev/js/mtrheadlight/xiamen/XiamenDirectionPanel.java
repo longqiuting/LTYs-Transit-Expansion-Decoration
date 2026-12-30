@@ -24,7 +24,7 @@ import java.awt.image.BufferedImage;
  * <ul>
  *   <li><b>写当前站名</b>，中英文两行，在整幅宽度里水平居中；</li>
  *   <li>没有站台号圆；</li>
- *   <li><b>没有任何箭头</b>（v7 用户明确要求：“删掉所有黑色小箭头”）：MTR 的
+ *   <li><b>没有任何箭头</b>：MTR 的
  *       {@code ARROW_DIRECTION} 四个形态（0/1/2/3）<b>画出来完全一样</b> ——
  *       {@code hasLeft / hasRight} 仍然照收，但<b>只用于日志</b>，不再画一笔；</li>
  *   <li>v5：<b>英文行自己再按宽度收一次</b>（v4 只缩中文，长站名时英文会顶出面板两边），
@@ -47,7 +47,7 @@ public final class XiamenDirectionPanel {
     /**
      * 中文行字号上限 / 高度：<b>0.385</b>（v5）。
      *
-     * <p>v4 是 0.46 —— 用户反馈“吊板上的站名太大”，v5 缩 16%，两行都跟着小一档，
+     * <p>v4 是 0.46；因为「吊板上的站名太大」，v5 缩 16%，两行都跟着小一档，
      * 站名上下也自然多出留白（吊板玻璃边框不会贴着字）。</p>
      */
     public static final float CJK_RATIO = 0.385f;
@@ -121,7 +121,7 @@ public final class XiamenDirectionPanel {
 
             final int pad = Math.max(2, Math.round(height * PAD_RATIO));
 
-            // ---- v7：不画任何方向箭头（用户指定“删掉所有黑色小箭头”）----
+            // ---- v7：不画任何方向箭头----
             // MTR 的 ARROW_DIRECTION（0/1/2/3）仍旧按原样传进来，但图上不再占位置：
             // 文字区 = 整幅宽度（左右各留 pad），四个形态画出来完全一样。
 

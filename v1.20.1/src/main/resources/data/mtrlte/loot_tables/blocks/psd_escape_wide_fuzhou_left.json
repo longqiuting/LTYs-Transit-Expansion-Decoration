@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "mtrlte:psd_escape_wide_fuzhou_left",
+              "properties": {
+                "part": "0",
+                "raised": "false"
+              }
+            }
+          ],
+          "name": "mtrlte:psd_escape_wide_fuzhou_left"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

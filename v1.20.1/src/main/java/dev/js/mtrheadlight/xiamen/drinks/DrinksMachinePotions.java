@@ -45,7 +45,7 @@ public final class DrinksMachinePotions {
      * <p>第一个值是写进方块实体 NBT 的 id：<b>不要改已有的 id</b>，老存档里存的是它。
      */
     public enum Preset {
-        /** 默认池（需求点名的那 7 种）。 */
+        /** 默认池。 */
         MIXED("mixed", "message.mtrlte.drinks_machine.preset.mixed",
                 Potions.LONG_SWIFTNESS,
                 Potions.LONG_REGENERATION,

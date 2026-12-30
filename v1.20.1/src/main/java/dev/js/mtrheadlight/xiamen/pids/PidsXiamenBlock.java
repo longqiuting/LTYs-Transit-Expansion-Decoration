@@ -7,6 +7,7 @@ import mtr.mappings.BlockEntityMapper;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.ShapeContext;
 import net.minecraft.block.HorizontalFacingBlock;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -57,7 +58,17 @@ public class PidsXiamenBlock extends BlockPIDSBaseHorizontal {
     public enum Kind {
 
         METRO("pids_xiamen_metro", "block/pids_xiamen_metro"),
-        BRT("pids_xiamen_brt", "block/pids_xiamen_brt");
+        BRT("pids_xiamen_brt", "block/pids_xiamen_brt"),
+        FUZHOU("pids_fuzhou", "block/pids_fuzhou"),
+        SHENZHEN("pids_shenzhen", "block/pids_shenzhen");
+
+        public boolean regional() {
+            return this == FUZHOU || this == SHENZHEN;
+        }
+
+        public int rows() {
+            return this == SHENZHEN ? 2 : PidsXiamenLayout.rowsOf(this == BRT);
+        }
 
         private final String id;
         private final String texturePath;
@@ -81,6 +92,63 @@ public class PidsXiamenBlock extends BlockPIDSBaseHorizontal {
         public Identifier itemTexture() {
             return new Identifier(PidsXiamenObjects.NAMESPACE, this.texturePath.replace("block/", "item/"));
         }
+    }
+
+    // Facing points to the other half. The casing runs from the seam to 10.5/16,
+    // with one socket and one centred rod in each cell. Match pids_regional.json.
+    private static final VoxelShape MOUNT = VoxelShapes.union(
+            Block.createCuboidShape(7,13.5,7,9,14,9),
+            Block.createCuboidShape(7.5,14,7.5,8.5,16,8.5));
+    private static final VoxelShape NORTH_HALF = VoxelShapes.union(MOUNT, Block.createCuboidShape(6.4,0,0,9.6,13.5,10.5));
+    private static final VoxelShape SOUTH_HALF = VoxelShapes.union(MOUNT, Block.createCuboidShape(6.4,0,5.5,9.6,13.5,16));
+    private static final VoxelShape WEST_HALF = VoxelShapes.union(MOUNT, Block.createCuboidShape(0,0,6.4,10.5,13.5,9.6));
+    private static final VoxelShape EAST_HALF = VoxelShapes.union(MOUNT, Block.createCuboidShape(5.5,0,6.4,16,13.5,9.6));
+
+    private static VoxelShape xiamenShape(Direction f){
+        var result=MOUNT;
+        for(int i=0;i<7;i++){
+            double w=2+.83*(i+1),lo=2*i,hi=lo+2;
+            result=VoxelShapes.union(result,switch(f){
+                case EAST->Block.createCuboidShape(1,lo,8-w,16,hi,8+w);
+                case WEST->Block.createCuboidShape(0,lo,8-w,15,hi,8+w);
+                case SOUTH->Block.createCuboidShape(8-w,lo,1,8+w,hi,16);
+                default->Block.createCuboidShape(8-w,lo,0,8+w,hi,15);
+            });
+        }
+        return result.simplify();
+    }
+    private static final VoxelShape XIAMEN_NS=xiamenShape(Direction.NORTH),XIAMEN_SN=xiamenShape(Direction.SOUTH),
+            XIAMEN_EW=xiamenShape(Direction.EAST),XIAMEN_WE=xiamenShape(Direction.WEST);
+    private VoxelShape regionalShape(BlockState state) {
+        if(!kind.regional())return switch(state.get(HorizontalFacingBlock.FACING)) {
+            case EAST -> XIAMEN_EW;
+            case WEST -> XIAMEN_WE;
+            case SOUTH -> XIAMEN_SN;
+            default -> XIAMEN_NS;
+        };
+        return switch (state.get(HorizontalFacingBlock.FACING)) {
+            case EAST -> EAST_HALF;
+            case WEST -> WEST_HALF;
+            case SOUTH -> SOUTH_HALF;
+            default -> NORTH_HALF;
+        };
+    }
+
+    // Same 4/16 targeting width as the Xiamen extension pole. Leave the casing and collision unchanged.
+    private static final VoxelShape POLE_TARGET=Block.createCuboidShape(6,13.5,6,10,16,10);
+    private static final java.util.Map<VoxelShape,VoxelShape> TARGETS=new java.util.IdentityHashMap<>();
+    static {
+        for(var body:new VoxelShape[]{NORTH_HALF,SOUTH_HALF,EAST_HALF,WEST_HALF,XIAMEN_NS,XIAMEN_SN,XIAMEN_EW,XIAMEN_WE})
+            TARGETS.put(body,VoxelShapes.union(body,POLE_TARGET));
+    }
+    @Override
+    public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+        return TARGETS.get(regionalShape(state));
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+        return regionalShape(state);
     }
 
     private final Kind kind;
@@ -130,6 +198,9 @@ public class PidsXiamenBlock extends BlockPIDSBaseHorizontal {
     @Override
     public ActionResult onUse(final BlockState state, final World world, final BlockPos pos,
                               final PlayerEntity player, final Hand hand, final BlockHitResult hit) {
+        // Let the extension item place on either socket without requiring sneak.
+        if (player.getStackInHand(hand).getItem() instanceof net.minecraft.item.BlockItem item
+                && (item.getBlock() instanceof RegionalPole || item.getBlock() instanceof PidsXiamenPoleBlock)) return ActionResult.PASS;
         if (player.isHolding(mtr.Items.BRUSH.get())) {
             if (world.isClient) {
                 // 客户端只负责「已处理」：界面是服务端发包叫开的，客户端自己开只会读到旧数据。

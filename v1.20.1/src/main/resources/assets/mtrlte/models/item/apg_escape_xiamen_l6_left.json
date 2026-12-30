@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mtrlte:item/apg_escape_xiamen_l6_left"
+  }
+}

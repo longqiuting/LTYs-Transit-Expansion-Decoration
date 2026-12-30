@@ -9,7 +9,7 @@ import net.minecraft.client.util.math.MatrixStack;
  *
  * <h2>坐标</h2>
  * <p>单位是 <b>像素</b>：x ∈ [-8, 8]（沿门宽）、y ∈ [0, 16]（向上，格底为 0）、
- * z ∈ [-8, 8]（<b>+z 朝外</b>，即朝轨道一侧）。这个空间与 MTR 的
+ * z ∈ [-8, 8]（<b>+z 朝外</b>，即朝站台一侧）。这个空间与 MTR 的
  * {@code StoredMatrixTransformations}（translate(0.5,0,0.5) + rotateY(-facing.asRotation())
  * + rotateX(180)）在 y/z 上是同一套，只是省掉了 180° 翻转，所以 MTR 的模型数字可以直接照抄
  * （x 不翻、y 与 z 取反，见 {@link UvSet#box}）。
@@ -19,7 +19,7 @@ import net.minecraft.client.util.math.MatrixStack;
  * 一个 (w,h,d) 的盒子在贴图上占 2(d+w) × (d+h) 个「单位」，正面 / 背面 / 四条边
  * 各自落在不同的小矩形里。资源包里的 {@code psd_door_*_1.png} 就是按这个布局画的
  * （例：{@code psd_door_top_left_1.png} 576×288 = 36×18 单位 × 16 倍，左半张是盒子 +z 面、
- * 右半张是 -z 面 —— 哪一半朝轨道见 {@link UvSet#box} 的 180° 翻转说明）。
+ * 右半张是 -z 面 —— 哪一半朝站台见 {@link UvSet#box} 的 180° 翻转说明）。
  * MTR 的 {@code RenderPSDAPGDoor$ModelSingleCube} 也是这个算法：
  * {@code new ModelSingleCube(36, 18, 0, 0, 0, 16, 16, 2)} —— 前两个参数就是 2(d+w) 与 (d+h)。
  */
@@ -48,7 +48,7 @@ public final class PsdQuads {
          * <p><b>注意 180° 翻转</b>：MTR 的 {@code lambda$render$0} 在
          * {@code translate(x+0.5, y, z+0.5) → rotateY(-facing)} 之后还有一步
          * {@code rotateXDegrees(180)}，把 y、z 都取反。我们的几何直接在「翻转后」的空间里写
-         * （+z 朝轨道、y 向上），所以 <b>盒子的 +z 面成了我们的 -z 面、+y 面成了 -y 面</b>：
+         * （+z 朝站台、y 向上），所以 <b>盒子的 +z 面成了我们的 -z 面、+y 面成了 -y 面</b>：
          * 六个面在这里按翻转关系重新配对，这样画出来的每张面才和 MTR 一模一样
          * （两侧图集并不镜像对称，实测同一张图左右两半的 meanAbsDiff≈51/255，配错会画反）。
          *
@@ -64,12 +64,12 @@ public final class PsdQuads {
             float aw = u4;
             float ah = d + h;
             return new UvSet(
-                    new Uv(u3 / aw, u4 / aw, d / ah, (d + h) / ah), // 我们的 +z（朝轨道）← 盒子的 -z 面（图集右半）
-                    new Uv(u1 / aw, u2 / aw, d / ah, (d + h) / ah), // 我们的 -z（朝站台内）← 盒子的 +z 面（图集左半）
+                    new Uv(u3 / aw, u4 / aw, d / ah, (d + h) / ah), // 我们的 +z（朝站台）← 盒子的 -z 面（图集右半）
+                    new Uv(u1 / aw, u2 / aw, d / ah, (d + h) / ah), // 我们的 -z（朝轨道）← 盒子的 +z 面（图集左半）
                     new Uv(0.0F, u1 / aw, d / ah, (d + h) / ah),    // +x 窄边
                     new Uv(u2 / aw, u3 / aw, d / ah, (d + h) / ah), // -x 窄边
-                    new Uv(u3 / aw, u4 / aw, 0.0F, d / ah),         // 我们的 +y（上檐）← 盒子的 -y 面
-                    new Uv(u1 / aw, u2 / aw, 0.0F, d / ah));        // 我们的 -y（下檐）← 盒子的 +y 面
+                    new Uv(u1 / aw, u2 / aw, 0.0F, d / ah),         // 我们的 +y（上檐）← 盒子的 -y 面
+                    new Uv(u2 / aw, (u2+w) / aw, 0.0F, d / ah));        // 我们的 -y（下檐）← 盒子的 +y 面
         }
     }
 
@@ -109,7 +109,7 @@ public final class PsdQuads {
                              float z0, float z1, Uv uv, boolean positive, int light, int overlay) {
         MatrixStack.Entry entry = matrices.peek();
         float nx = positive ? 1.0F : -1.0F;
-        if (positive) {
+        if (!positive) {
             vertex(entry, vc, x, y0, z0, uv.u0(), uv.v1(), nx, 0, 0, light, overlay);
             vertex(entry, vc, x, y0, z1, uv.u1(), uv.v1(), nx, 0, 0, light, overlay);
             vertex(entry, vc, x, y1, z1, uv.u1(), uv.v0(), nx, 0, 0, light, overlay);

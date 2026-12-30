@@ -99,12 +99,12 @@ public final class PidsStationIndex {
         return SOURCES.get(Long.valueOf(platformId));
     }
 
-    /** 已经记住了多少个站台（诊断用）。 */
+    /** 已经记住了多少个站台。 */
     public static int size() {
         return STATIONS.size();
     }
 
-    /** 解析失败的累计次数（诊断用）。 */
+    /** 解析失败的累计次数。 */
     public static int misses() {
         return misses;
     }

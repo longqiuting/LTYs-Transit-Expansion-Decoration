@@ -16,38 +16,7 @@ import net.minecraft.registry.RegistryKeys;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.util.Identifier;
 
-/**
- * 装饰方块：{@code mtrlte:marble_floor}（大理石地板）与 {@code mtrlte:marble_platform}（大理石站台）。
- *
- * <h2>两个方块、两种做法</h2>
- * <ul>
- *   <li><b>大理石地板</b>：就是一个整格方块 {@link Block}。没有属性、没有方块实体、没有邻居推导，
- *       模型 {@code marble_floor.json} 顶面用 {@code floor_hangzhou_floor}、四个侧面用
- *       {@code floor_hangzhou}（素材给的两张贴图各司其职）。</li>
- *   <li><b>大理石站台</b>：{@link MarblePlatformBlock} <b>继承 MTR 的 {@code mtr.block.BlockPlatform}</b>，
- *       于是四向朝向、{@code door_type}、{@code side}（站台箭头）以及「列车认出这是站台」全部由 MTR 提供。
- *       把屏蔽门放在它上面，{@code side} 被父类算成 1..4，blockstate 就叠上对应的箭头模型
- *       —— 这就是「屏蔽门放上去显示箭头」的实现方式。</li>
- * </ul>
- *
- * <h2>贴图 / 模型命名</h2>
- * <pre>
- *   textures/block/floor_hangzhou.png        站台侧面、地板侧面（素材包里这张是 1744×1744，
- *                                            真正的大理石只在左上 872×872 那一块，模型的 uv 只用 0..8）
- *   textures/block/floor_hangzhou_floor.png  地板顶面（整张 872×872 都是料）
- *   textures/block/warning.png               站台顶面上那条黄色警戒带（素材包缺这张，见下）
- *   textures/block/platform_arrow.png        箭头（照抄 MTR 的 mtr:block/platform_arrow）
- * </pre>
- * <p><b>warning.png 是补出来的</b>：素材 {@code platform.json} 里那条警戒带引用了名为 {@code warning}
- * 的贴图，但素材目录里没有这张图（MTR 自己也只在整块顶面贴图 {@code platform_hk_1} 里画黄线，
- * 没有单独一张）。模型的这张脸 uv 是 {@code [16,3,0,0]}，也就是只取贴图<b>最上面 3/16 那一条</b>，
- * 所以按那个比例画了一张 16×16 的安全黄 + 45° 黑斜纹，落在这条 3 像素高的带子上就是一串黑色短斜杠。
- *
- * <h2>进哪个创造页签</h2>
- * <p>两个物品都进 {@code mtrlte:core}（「厦门风格物件」），排在墙上扶手 / 玻璃扶手之后。页签由
- * {@link XiamenObjects#register()} 建，所以 {@code LteServerDecor} 里本类的调用排在它后面
- * （页签不存在时 {@code modifyEntriesEvent} 会抛异常，这里也包了一层 try/catch）。
- */
+/** Station flooring, MTR-compatible platforms and escalators. */
 public final class DecorBlocks {
 
     /** 模组命名空间。 */
@@ -63,7 +32,13 @@ public final class DecorBlocks {
     private static Item marbleFloorItem;
     private static MarblePlatformBlock marblePlatform;
     private static Item marblePlatformItem;
+    static MarblePlatformBlock brtPlatform;
+    static StationEscalator lowered, metal, loweredMetal, raised, raisedMetal;
     private static boolean registered;
+
+    public static boolean isLoweredStep(net.minecraft.block.BlockState state) {
+        return state.contains(StationEscalator.BRIDGE) && state.getBlock() instanceof mtr.block.BlockEscalatorStep;
+    }
 
     private DecorBlocks() {
     }
@@ -109,15 +84,36 @@ public final class DecorBlocks {
         marblePlatformItem = Registry.register(Registries.ITEM, MARBLE_PLATFORM_ID,
                 new BlockItem(marblePlatform, new Item.Settings()));
 
+        var floorId = new Identifier(NAMESPACE, "brt_floor");
+        var platformId = new Identifier(NAMESPACE, "brt_platform");
+        Block brtFloor = Registry.register(Registries.BLOCK, floorId, new Block(stoneSettings()));
+        brtPlatform = Registry.register(Registries.BLOCK, platformId,
+                new MarblePlatformBlock(stoneSettings().strength(2.0F, 6.0F)));
+        var floorItem = Registry.register(Registries.ITEM, floorId, new BlockItem(brtFloor, new Item.Settings()));
+        var platformItem = Registry.register(Registries.ITEM, platformId, new BlockItem(brtPlatform, new Item.Settings()));
+        lowered = StationEscalator.register(true);
+        metal = StationEscalator.register(false);
+        loweredMetal = StationEscalator.register(true,true);
+        raised = StationEscalator.registerRaised(false);
+        raisedMetal = StationEscalator.registerRaised(true);
+
         try {
             ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP,
                             XiamenObjects.GENERIC_DECOR_TAB_ID))
                     .register(entries -> {
                         entries.add(marbleFloorItem);
                         entries.add(marblePlatformItem);
+                        entries.add(floorItem);
+                        entries.add(platformItem);
+                    });
+            ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP,new Identifier("mtr","mtr_escalators_lifts")))
+                    .register(entries -> {
+                        entries.add(lowered);
+                        entries.add(metal);
+                        entries.add(loweredMetal);
                     });
         } catch (Throwable t) {
-            LteLog.LOGGER.warn("[lte] marble blocks could not be added to the generic decor tab", t);
+            LteLog.LOGGER.warn("[lte] station decor could not be added to creative tabs", t);
         }
 
         LteLog.LOGGER.info("[lte] decor: {} / {}", MARBLE_FLOOR_ID, MARBLE_PLATFORM_ID);

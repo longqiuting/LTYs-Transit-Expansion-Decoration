@@ -1,3 +1,1 @@
-{
-  "parent": "mtrlte:block/liquid_scanner_green"
-}
+{"parent":"minecraft:item/generated","textures":{"layer0":"mtrlte:item/flat_liquid_scanner"}}

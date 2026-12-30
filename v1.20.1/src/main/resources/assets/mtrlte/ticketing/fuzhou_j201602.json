@@ -1,0 +1,18 @@
+{
+  "width": 512,
+  "height": 320,
+  "background": "mtrlte:ticketing/fuzhou_j201602.png",
+  "backBackground": "mtrlte:ticketing/fuzhou_j201602_back.png",
+  "fields": [],
+  "backFields": [
+    {
+      "field": "fare",
+      "x": 26,
+      "y": 292,
+      "size": 15,
+      "prefix": "票额  ",
+      "color": "#1B4548",
+      "maxWidth": 200
+    }
+  ]
+}

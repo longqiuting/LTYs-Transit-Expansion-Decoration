@@ -1,4 +1,3 @@
-// 厦门地铁售票机：右键出票，刷子右键循环「方速界面 → 原版 MTR 界面 → 节能关机」。
 package dev.js.mtrheadlight.xiamen.machine;
 
 import net.minecraft.block.AbstractBlock;
@@ -21,47 +20,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
 
-/**
- * 厦门地铁售票机 {@code mtrlte:ticket_machine_xiamen}（两格高，下段有物品）。
- *
- * <h2>三种运行状态，一套方块</h2>
- * <table border="1">
- *   <caption>同一台机器，三种状态（刷子循环切换）</caption>
- *   <tr><th></th><th>方速（fangsu）</th><th>原版（vanilla）</th><th>节能关机（eco）</th></tr>
- *   <tr><td>谁开界面</td><td><b>纯客户端</b>：{@code ClientHooks.openTicketMachineScreen(Text, BlockPos)}</td>
- *       <td><b>服务端</b>：{@code PacketTrainDataGuiServer.openTicketMachineScreenS2C(World, ServerPlayerEntity)}</td>
- *       <td><b>不开界面</b>：只回一句操作栏「售票机已关机」</td></tr>
- *   <tr><td>用车站在哪</td><td>界面自己按 <b>pos</b> 找最近车站（{@code MtrUtil.getStationAt}），
- *       <b>不校验</b>这个 pos 上是不是方速自己的方块</td>
- *       <td>不用 pos，MTR 的界面只认玩家</td>
- *       <td>—</td></tr>
- *   <tr><td>贴图</td><td colspan="2">{@code amtr_ticket.png}（模型 {@code block/ticket_machine_xiamen_{bottom,top}}）</td>
- *       <td>{@code amtr_ticket_closed.png}（模型 {@code block/ticket_machine_xiamen_{bottom,top}_closed}，
- *       只是换贴图的子模型，几何一模一样）</td></tr>
- * </table>
- * <p>所以两种界面都能对着<b>我们自己的方块</b>开，不需要 mixin、不需要往世界里塞隐形方速方块，
- * 也不需要在编译期依赖方速（{@link FangsuTicketUi} 是纯反射）。
- *
- * <h2>状态存在方块状态里（{@code ui}）</h2>
- * <p>只用方块实体存是不够的：方速界面要在<b>客户端</b>开，而客户端读不到服务端方块实体的数据。
- * 方块状态本来就双向同步，所以「这台机器处在哪个状态」直接做成
- * {@code ui=fangsu|vanilla|eco} 属性，上段跟着下段走，刷子切换时两格一起改。
- * 关机态也复用这一个属性（{@code ui=eco} 就是断电），它同时决定 blockstate 选哪套模型 ——
- * 换句话说<b>贴图切换不需要额外发包</b>，状态一变客户端自然换成关机贴图。
- *
- * <p>默认值 = 服务端有没有装方速（{@link #defaultUi()}），也就是「装了方速就默认方速界面（开机）」。
- *
- * <h2>刷子循环</h2>
- * <pre>
- *   方速界面 ──刷子──▶ 原版界面 ──刷子──▶ 节能关机 ──刷子──▶ 方速界面（恢复默认）
- * </pre>
- * <ul>
- *   <li><b>空手 / 任意物品右键</b> → 按 {@code ui} 开对应界面；关机态只回一句提示；</li>
- *   <li><b>MTR 刷子右键</b> → 按上表循环一步（服务端权威），操作栏提示切换后的状态；</li>
- *   <li>没装方速时跳过方速这一档（提示「未检测到方速」），落回原版界面；</li>
- *   <li>客户端没装方速但方块是 {@code ui=fangsu} 时，给出「用刷子切到原版」的提示，而不是点了没反应。</li>
- * </ul>
- */
+/** 刷子配置上下两格的 ui 模式。方速 v2 由服务端打开方速原生购票界面，旧版保留客户端入口。 */
 public class XiamenTicketMachineBlock extends XiamenMachineBlock implements BlockEntityProvider {
 
     /** 这台机器用哪套界面 / 是不是关机。 */
@@ -71,7 +30,7 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock implements Bloc
     private static final double[] LOWER_BOX = {0.0D, 16.0D, 0.0D, 16.0D};
     private static final double[] UPPER_BOX = {0.0D, 16.0D, 0.0D, 16.0D};
 
-    /** 售票界面 / 电源状态（刷子循环：方速 → 原版 → 节能关机 → 方速）。 */
+    /** 售票界面 / 电源状态。 */
     public enum TicketUi implements StringIdentifiable {
         /** 方速的售票界面（装了就默认用它，也就是「开机」的默认档）。 */
         FANGSU("fangsu"),
@@ -237,9 +196,13 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock implements Bloc
             return ActionResult.SUCCESS;
         }
 
-        // ③ 方速界面：纯客户端，服务端什么都不做。
-        // 没装方速时直接走原版界面（uiOf 已把 fangsu 映射成 vanilla）。
-        if (state.get(UI) == TicketUi.FANGSU && FangsuTicketUi.loaded()) {
+        if (uiOf(state) == TicketUi.FANGSU) {
+            if (dev.js.mtrheadlight.machine.CityTickets.usesV2()) {
+                if (player instanceof net.minecraft.server.network.ServerPlayerEntity serverPlayer) {
+                    dev.js.mtrheadlight.machine.FangsuMachines.open(serverPlayer, base);
+                }
+                return ActionResult.SUCCESS;
+            }
             if (world.isClient) {
                 if (FangsuTicketUi.open(Text.translatable(screenTitleKey()), base)) {
                     return ActionResult.SUCCESS;
@@ -248,10 +211,6 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock implements Bloc
                 // 不返回 PASS —— 否则手里的方块会被顺手放在机器上。
                 player.sendMessage(Text.translatable("message.mtrlte.ticket_machine.client_missing"), true);
                 return ActionResult.SUCCESS;
-            }
-            // 服务端自己都没装方速（客户端装了、服务端没装）：退回原版界面，免得点了没反应。
-            if (!FangsuTicketUi.loaded()) {
-                openVanilla(world, player);
             }
             return ActionResult.SUCCESS;
         }

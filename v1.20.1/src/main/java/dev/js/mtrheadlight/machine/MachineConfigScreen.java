@@ -1,4 +1,4 @@
-// 售票机通用配置面板：按 PPT 重排（模式 / 文案 + 文字颜色 / 排版 / 外观颜色）。
+// 售票机通用配置面板：按设计稿重排（模式 / 文案 + 文字颜色 / 排版 / 外观颜色）。
 package dev.js.mtrheadlight.machine;
 
 import dev.js.mtrheadlight.ColorPickerScreen;
@@ -23,7 +23,7 @@ import java.util.function.Consumer;
 /**
  * 售票机配置面板（所有款式共用）。
  *
- * <p>版式对照 PPT：模式三键一列；文案输入框下接一行「选择颜色」+ 色块（文字颜色）；
+ * <p>版式对照设计稿：模式三键一列；文案输入框下接一行「选择颜色」+ 色块（文字颜色）；
  * 排版（固定 / 滚动 / 华丽，截断 / 缩放放在标签行右侧）与对齐；有外观颜色的款式（福州）
  * 最下面再给一行「选择颜色」+ 色块（面板颜色）。
  */
@@ -68,7 +68,7 @@ public final class MachineConfigScreen extends Screen {
 
     public MachineConfigScreen(final BlockPos pos, final MachineConfig config,
                                final int kind, final boolean configured) {
-        super(Text.literal("售票机配置"));
+        super(kind<0 ? Text.translatable("screen.mtrlte.gate.title") : Text.literal("售票机配置"));
         this.pos = pos;
         this.config = config;
         this.routes = List.of();
@@ -96,7 +96,8 @@ public final class MachineConfigScreen extends Screen {
         final boolean led = this.config.supports(MachineConfig.CAP_LED);
         final boolean color = this.config.supports(MachineConfig.CAP_COLOR);
 
-        final boolean showMode = this.virtualSave == null;
+        final boolean gate=this.config.supports(MachineConfig.CAP_GATE);
+        final boolean showMode = this.virtualSave == null && (gate || this.config.supports(MachineConfig.CAP_MODE));
         // 窗口矮（如 GUI 缩放 4/5）时收紧行高与间距，保证整个面板（含取消按钮）都落在窗口里。
         final boolean compact = this.height < 312;
         final int rowH = compact ? 16 : BTN_H;
@@ -170,7 +171,13 @@ public final class MachineConfigScreen extends Screen {
 
         // 模式：全局强制覆盖页不显示（只改方块状态，盖不动方块自身的售票交互）
         this.modeButtons.clear();
-        if (showMode) {
+        if (gate) {
+            var button=ButtonWidget.builder(gateLabel(),b->{
+                config=config.with(config.mode()==1?0:1,config.colorSource(),config.custom(),config.line(),config.text(),false);
+                b.setMessage(gateLabel());
+            }).dimensions(left,panelY+modeBtnRel,CONTENT_W,btnH).build();
+            addDrawableChild(button);
+        } else if (showMode) {
             final String[] modeNames = {"方速", "MTR 原版", "关机"};
             for (int i = 0; i < 3; i++) {
                 final int value = i;
@@ -216,7 +223,7 @@ public final class MachineConfigScreen extends Screen {
                 this.addDrawableChild(button);
             }
 
-            // 排版后的第三行：缩放 / 截断 / 跨区（PPT 顺序）
+            // 排版后的第三行：缩放 / 截断 / 跨区
             final String[] fitNames = {"缩放", "截断", "跨区"};
             final int[] fitValues = {MachineConfig.FIT_SCALE, MachineConfig.FIT_TRUNCATE,
                     MachineConfig.FIT_OVERFLOW};
@@ -320,6 +327,9 @@ public final class MachineConfigScreen extends Screen {
     }
 
     private int stationColorRgb() {
+        if (this.kind<0 && this.pos!=null && this.config.stationId()!=0) {
+            for (var station:mtr.client.ClientData.STATIONS) if (station.id==this.config.stationId() && (station.color&0xffffff)!=0) return station.color&0xFFFFFF;
+        }
         final int chosen = this.config.stationColor() & 0xFFFFFF;
         if (chosen != 0) {
             return chosen;
@@ -334,10 +344,18 @@ public final class MachineConfigScreen extends Screen {
         } catch (final Throwable ignored) {
             // 车站色取不到就用白色兜底
         }
-        return 0xFFFFFF;
+        return this.kind<0 && this.pos!=null ? this.config.custom() : 0xFFFFFF;
     }
 
     private int lineColorRgb() {
+        if (this.kind<0 && this.pos!=null) {
+            if (this.config.lineId()!=0) {
+                for (var route:mtr.client.ClientData.ROUTES) if (route.id==this.config.lineId()) return route.color&0xFFFFFF;
+            } else if (this.client!=null && this.client.world!=null) {
+                int rgb=dev.js.mtrheadlight.pole.PoleColors.resolveLine(this.client.world,this.pos);
+                return rgb==0?this.config.custom():rgb;
+            }
+        }
         final int chosen = this.config.line() & 0xFFFFFF;
         if (chosen != 0) {
             return chosen;
@@ -353,6 +371,11 @@ public final class MachineConfigScreen extends Screen {
             // 线路色取不到就用白色兜底
         }
         return 0xFFFFFF;
+    }
+
+    private Text gateLabel() {
+        return Text.translatable("screen.mtrlte.lted.toggle",Text.translatable("screen.mtrlte.gate.free"),
+                Text.translatable(config.mode()==1?"config.on":"config.off"));
     }
 
     private void refresh() {
@@ -410,7 +433,10 @@ public final class MachineConfigScreen extends Screen {
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2,
                 this.panelY + 10, 0xFFFFFF);
         if (this.modeLabelY >= 0) {
-            context.drawTextWithShadow(this.textRenderer, Text.literal("模式"), this.contentX, this.modeLabelY, 0xAAAAAA);
+            Text modeLabel=config.supports(MachineConfig.CAP_GATE)
+                    ? Text.translatable(DashboardCache.live().gatesAlwaysOpen()?"screen.mtrlte.gate.global":"screen.mtrlte.gate.local")
+                    : Text.literal("模式");
+            context.drawTextWithShadow(this.textRenderer,modeLabel,this.contentX,this.modeLabelY,0xAAAAAA);
         }
         if (this.config.supports(MachineConfig.CAP_LED)) {
             context.drawTextWithShadow(this.textRenderer, Text.literal("文案"), this.contentX, this.textLabelY, 0xAAAAAA);

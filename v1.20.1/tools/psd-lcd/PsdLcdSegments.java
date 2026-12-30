@@ -65,8 +65,6 @@ public final class PsdLcdSegments {
                 ImageIO.read(new File(tex, "xiamen_logo.png")),
                 PsdLcdTypeface.cjk(), PsdLcdTypeface.latin(), PsdLcdTypeface.digits());
         assets.nose = ImageIO.read(new File(tex, "train_nose.png"));
-        assets.carEnd = ImageIO.read(new File(tex, "car_end.png"));
-        assets.carMiddle = ImageIO.read(new File(tex, "car_middle.png"));
         final BufferedImage ad = ImageIO.read(
                 new File(mod, "src/main/resources/assets/mtrlte/advertisements/scenery1.png"));
 

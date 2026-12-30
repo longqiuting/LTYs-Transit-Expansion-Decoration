@@ -67,7 +67,12 @@ public final class RopeIconPickScreen extends Screen {
     private int previewH;
 
     public RopeIconPickScreen(final Screen parent, final Consumer<Identifier> onPick) {
-        super(Text.literal("选择图标"));
+        this(parent,onPick,Text.literal("选择图标"),null);
+    }
+
+    public RopeIconPickScreen(Screen parent, Consumer<Identifier> onPick, Text title, Identifier current) {
+        super(title);
+        this.selected = current;
         this.parent = parent;
         this.onPick = onPick;
     }

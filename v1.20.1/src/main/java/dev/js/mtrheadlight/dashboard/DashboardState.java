@@ -38,6 +38,10 @@ public final class DashboardState extends PersistentState {
                 .getOrCreate(DashboardState::new, DashboardState::new, ID);
     }
 
+    public DashboardSettings.BikeRates bikeRates(){return data.bikeRates();}
+
+    public boolean gatesAlwaysOpen() { return data.gatesAlwaysOpen(); }
+
     /** 当前值的副本。 */
     public DashboardSettings get() {
         return this.data.copy();

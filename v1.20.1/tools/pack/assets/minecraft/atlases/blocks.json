@@ -1,0 +1,16 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:filter",
+      "pattern": {
+        "namespace": "^mtrlte$",
+        "path": "^block/(book|brt_barrier|charger|drinks_machine|fuzhou_ticket_machine_off|ticket_machine_shenzhen_off|brt_gates|brt_machines|brt_station|pids_xiamen_brt|pids_xiamen_metro)$"
+      }
+    },
+    {
+      "type": "minecraft:directory",
+      "source": "lted_preview",
+      "prefix": "block/"
+    }
+  ]
+}

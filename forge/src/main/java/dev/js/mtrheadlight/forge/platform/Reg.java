@@ -58,6 +58,21 @@ public final class Reg {
 
     private static final Map<ResourceLocation, TabContents> TAB_CONTENTS = new LinkedHashMap<>();
 
+    public static <T extends BlockEntity> BlockEntityType<T> deferBlockEntity(ResourceLocation id, BlockEntityType<T> type) {
+        BLOCK_ENTITIES.register(id.getPath(), () -> type);
+        return type;
+    }
+
+    public static CreativeModeTab deferTab(ResourceLocation id, CreativeModeTab tab) {
+        TABS.register(id.getPath(), () -> tab);
+        return tab;
+    }
+
+    public static SoundEvent deferSound(ResourceLocation id, SoundEvent event) {
+        SOUNDS.register(id.getPath(), () -> event);
+        return event;
+    }
+
     private Reg() {
     }
 

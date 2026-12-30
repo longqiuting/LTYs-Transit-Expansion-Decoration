@@ -139,20 +139,30 @@ public final class RailingGlassBlocks {
         }
         registered = true;
 
+        var segments = new ArrayList<RailingWallBlock>();
         for (final Variant variant : VARIANTS) {
             // 一条失败只跳过这一条：注册就在创建的同一条语句里，不会连带别的变体。
             try {
                 final Identifier id = new Identifier("mtrlte", variant.id());
                 final RailingWallBlock block = Registry.register(Registries.BLOCK, id,
-                        new RailingWallBlock(settings(), variant.boxes()));
+                        variant.id().contains("_stair") || variant.id().contains("_start")
+                                ? new StairRail(settings(),variant.boxes(),variant.id().endsWith("_mirror"),variant.id().contains("_start"))
+                                : variant.id().contains("_end") ? new StairRail.Landing(settings(),variant.boxes(),variant.id().endsWith("_mirror"))
+                                : new RailingWallBlock(settings(), variant.boxes()));
                 BLOCKS.add(block);
-                ITEMS.add(Registry.register(Registries.ITEM, id, new BlockItem(block, new Item.Settings())));
+                segments.add(block);
+                ITEMS.add(Registry.register(Registries.ITEM, id, new dev.js.mtrheadlight.xiamen.StationStair.RailItem(block)));
             } catch (Throwable t) {
                 LteLog.LOGGER.error("[lte] railing glass variant {} failed to register - skipping it", variant.id(), t);
                 RegistrySelfCheck.purgePending("railing glass " + variant.id());
             }
         }
 
+        if (segments.size()==VARIANTS.size()) {
+            var id = new Identifier("mtrlte", "railing_glass_auto");
+            var selector=new AutoRailing(segments);
+            ITEMS.add(0,Registry.register(Registries.ITEM,id,new dev.js.mtrheadlight.xiamen.StationStair.Selector(selector::choose)));
+        }
         ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, GENERIC_DECOR_TAB_ID))
                 .register(entries -> ITEMS.forEach(entries::add));
 

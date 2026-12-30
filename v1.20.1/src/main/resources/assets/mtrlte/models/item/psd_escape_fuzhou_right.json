@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mtrlte:item/psd_escape_fuzhou_right"
+  }
+}

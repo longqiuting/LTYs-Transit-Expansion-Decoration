@@ -18,7 +18,11 @@ public final class Env {
     }
 
     public static boolean isModLoaded(String modId) {
-        return ModList.get().isLoaded(modId);
+        // Mixin configuration runs before FML constructs the runtime ModList.
+        ModList active = ModList.get();
+        if (active != null) return active.isLoaded(modId);
+        var loading = net.minecraftforge.fml.loading.LoadingModList.get();
+        return loading != null && loading.getModFileById(modId) != null;
     }
 
     /** 模组元数据版本（拿不到时返回 {@code "?"}，与 Fabric 侧 {@code orElse("?")} 一致）。 */

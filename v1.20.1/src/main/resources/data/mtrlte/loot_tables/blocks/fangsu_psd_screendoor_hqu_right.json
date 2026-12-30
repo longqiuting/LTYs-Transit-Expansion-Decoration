@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mtrlte:fangsu_psd_screendoor_hqu_right",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "mtrlte:fangsu_psd_screendoor_hqu_right",
+              "properties": {
+                "half": "lower",
+                "paired": "false"
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

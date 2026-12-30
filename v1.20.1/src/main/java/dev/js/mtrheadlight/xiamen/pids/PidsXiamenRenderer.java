@@ -25,6 +25,7 @@ import mtr.data.ScheduleEntry;
 import mtr.data.Station;
 import mtr.data.TrainClient;
 import mtr.mappings.BlockEntityRendererMapper;
+import mtr.path.PathData;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.HorizontalFacingBlock;
 import net.minecraft.client.MinecraftClient;
@@ -80,7 +81,6 @@ import net.minecraft.world.World;
  * 画在 partner 格。整块屏横跨两格，所以第二面的锚点用 partner 格中心算。
  * 只有「存数据的那一半」（{@code facing ∈ {SOUTH, WEST}}）才会走到这里，
  * 否则同一块屏会被画两遍（而且镜像）—— 见 {@link PidsXiamenBlock#canStoreData}。
- * 帧内重复绘制的计数见 {@link #countDraw}。
  *
  * <h2>渲染状态：一个全局 GL 状态都不碰</h2>
  * <p>{@code RenderLayer} / {@code TextRenderer} 各自 start/end，矩阵的 push/pop 都在
@@ -109,11 +109,6 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
 
 
     private static boolean warned;
-    private static boolean warnedDouble;
-    private static long countedTick = -1L;
-
-    /** 本 tick 每格被画了几次（= 两半都画了就会 > 1）。 */
-    private static final Map<BlockPos, Integer> DRAWN_THIS_TICK = new HashMap<>();
 
     /** 已经打过「广告画在哪」诊断的版式（地铁 / BRT 各一次，别每帧刷日志）。 */
     private static final Set<PidsXiamenBlock.Kind> AD_LOGGED =
@@ -179,26 +174,37 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
         }
 
         final PidsXiamenBlock.Kind kind = block.kind();
-        final boolean partner = world.getBlockState(pos.offset(facing)).getBlock() instanceof PidsXiamenBlock;
+        final boolean partner = world.getBlockState(pos.offset(facing)).isOf(block);
 
         // 到站 / 时钟 / 日期 / 广告：两面共用，一帧只算一次。
-        final List<ScheduleEntry> schedules = schedulesFor(entity, pos);
+        final SchedulesCache snapshot = scheduleSnapshot(entity, pos);
+        final List<ScheduleEntry> schedules = snapshot.list;
         final long gameTick = (long) MTRClient.getGameTick();
         // 广告表先问全局覆盖：全局配置 → 其他 →「厦门 PIDS」里选了某一张，就所有屏都只播它
         // （单张 = 不轮播）；没选则用这块屏自己勾的分类（PidsXiamenBlockEntity#getAds）。
         final List<PidsXiamenAds.Ad> ads = PidsXiamenSettings.applyAdOverride(entity.getAds(), entity.hasOwnAdSelection());
         // 编组节数（只有地铁版式有那条编组带；读不到 = 0 → 叠加层整张透明，条区只剩底图的青蓝色）。
-        final int cars = kind == PidsXiamenBlock.Kind.METRO
-                ? consistOf(resolveStation(pos), schedules.isEmpty() ? 0L : schedules.get(0).routeId)
+        // 只认「本屏自己站台的那一班」：schedules 是按本屏 platformIds（没绑过 = 本站最近站台）
+        // 过滤出来的，ScheduleEntry.trainCars 就是那班车实际的节数（见 consistFor 的注释）。
+        // 翻页后编组带要跟「当前页第一行」那一班走（与 entryAt(row=0) 同一算法）——
+        // 以前永远传 schedules.get(0)，翻到第 2 页起编组带和到站行就不是同一班车了。
+        final ScheduleEntry shown = kind != PidsXiamenBlock.Kind.BRT
+                ? entryOnPage(schedules, entity.getDisplayPage(), kind.rows())
+                : null;
+        final int cars = kind != PidsXiamenBlock.Kind.BRT
+                ? consistFor(snapshot.station, snapshot.targets, shown)
                 : 0;
-        final Screen screen = new Screen(kind, schedules, entity.getDisplayPage(),
-                slideOf(client.textRenderer, kind, gameTick, entity.getAdvertisementIndex(), ads),
-                gameTick, formatTime(world), formatIsoDate(world), formatBrtDate(world), cars);
-
-        countDraw(pos, kind, facing, partner);
-
-        // 叠加层贴图的回收（30 秒没人用就注销；同节数的屏共用一张，不随方块实体增长）
-        PidsXiamenConsistTextures.sweep();
+        final String clock = formatTime(world);
+        final String date = kind == PidsXiamenBlock.Kind.BRT ? formatBrtDate(world) : formatIsoDate(world);
+        final boolean showAd = kind != PidsXiamenBlock.Kind.SHENZHEN || entity.hasOwnAdSelection()
+                || PidsXiamenSettings.isAdOverridden(false);
+        final Slide slide = showAd ? slideOf(client.textRenderer, kind, gameTick, entity.getAdvertisementIndex(), ads)
+                : Slide.NONE;
+        final Identifier base = kind.regional()
+                ? RegionalPids.texture(world, snapshot.station, snapshot.targets, kind, entity.getDisplayPage(),
+                        schedules, clock, date, cars, slide.ad() != null)
+                : kind.screenTexture();
+        final Screen screen = new Screen(kind, schedules, entity.getDisplayPage(), slide, gameTick, clock, date, cars, base);
 
         try {
             // 第一面：本格，屏幕朝 facing.rotateYClockwise()。
@@ -224,11 +230,15 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
                             final Screen screen) {
         matrices.push();
         try {
+            if (kind.regional()) {
+                renderRegional(matrices, vertexConsumers, textConsumers, textRenderer, screenFacing, cellDx, cellDz, screen);
+                return;
+            }
             applyScreenTransform(matrices, screenFacing, cellDx, cellDz);
 
             // 1) 底图（框、标志、徽章条都在里面）
             step("base", () -> drawQuad(matrices,
-                    vertexConsumers.getBuffer(MoreRenderLayers.getLight(kind.screenTexture(), false)),
+                    vertexConsumers.getBuffer(MoreRenderLayers.getLight(screen.base(), false)),
                     0.0F, 0.0F, PidsXiamenLayout.SCREEN_WIDTH, PidsXiamenLayout.SCREEN_HEIGHT));
 
             // 1.5) 编组条叠加层：只盖住顶部那条编组（地铁才有；BRT 底图里没有那条带）。
@@ -292,6 +302,36 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
      * @param cellDx       这一面屏所在格相对本格的偏移（x）
      * @param cellDz       这一面屏所在格相对本格的偏移（z）
      */
+    // Twin-sided vertical panel, 20 by 12.5 model units centred over the block seam.
+    private static void renderRegional(MatrixStack matrices, VertexConsumerProvider consumers,
+            VertexConsumerProvider.Immediate textConsumers, TextRenderer font, Direction facing,
+            float dx, float dz, Screen screen) {
+        Direction out = facing.rotateYClockwise();
+        matrices.translate(.5 + dx + out.getOffsetX() * .104 - facing.getOffsetX() * (2.0/16),
+                13.0/16, .5 + dz + out.getOffsetZ() * .104 - facing.getOffsetZ() * (2.0/16));
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(90 - facing.asRotation()));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(180));
+        float scale = 20f / (16 * 480);
+        matrices.scale(scale,scale,scale);
+        drawQuad(matrices, consumers.getBuffer(MoreRenderLayers.getLight(screen.base(), false)),0,0,480,300);
+        matrices.translate(0,0,-.65);
+        Slide slide = screen.slide();
+        if (slide.ad()!=null) drawAdvertisement(matrices,consumers,screen.kind(),slide);
+        List<PidsXiamenTicker.Message> caption = captionOf(slide.ad());
+        if (slide.ad()!=null && slide.ad().text()!=null
+                && slide.ad().text().getContent() instanceof net.minecraft.text.TranslatableTextContent key
+                && "ticker.mtrlte.ad_welcome".equals(key.getKey())) caption=null;
+        if (screen.kind()==PidsXiamenBlock.Kind.SHENZHEN && slide.ad()==null) return;
+        if (caption==null) {
+            String key = screen.kind()==PidsXiamenBlock.Kind.SHENZHEN
+                    ? "ticker.mtrlte.ad_welcome_shenzhen" : "ticker.mtrlte.ad_welcome_fuzhou";
+            caption=List.of(new PidsXiamenTicker.Message(Text.translatable(key).getString(),0xFFFFFFFF,0));
+        }
+        matrices.translate(0,0,-.4);
+        PidsXiamenTicker.draw(matrices,font,textConsumers,tickerOf(screen.kind()),.52F,
+                slide.ad()==null ? screen.gameTick() : slide.tick(),caption);
+    }
+
     private static void applyScreenTransform(final MatrixStack matrices, final Direction screenFacing,
                                              final float cellDx, final float cellDz) {
         final Direction outward = screenFacing.rotateYClockwise();
@@ -309,7 +349,7 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
         // 绕屏长轴倾斜，贴合模型上 ±22.5° 的那块斜面（两面同号，因为 +X 也跟着反了）。
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(PidsXiamenLayout.SCREEN_TILT_X));
         final float inverse = 1.0F / PidsXiamenLayout.SCREEN_SCALE_DIVISOR;
-        matrices.scale(inverse, inverse, inverse);
+        matrices.scale(inverse - .125f/PidsXiamenLayout.SCREEN_WIDTH, inverse, inverse);
     }
 
     /**
@@ -445,7 +485,7 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
         final PidsXiamenLayout.TextStyle date = clock.date();
         final PidsXiamenLayout.TextStyle time = clock.time();
         drawFlow(matrices, textRenderer, immediate, card, clock.padRatio(), clock.gapRatio(),
-                line(date, card, kind == PidsXiamenBlock.Kind.BRT ? screen.dateBrt() : screen.dateIso()),
+                line(date, card, screen.date()),
                 line(time, card, screen.clock()));
     }
 
@@ -689,7 +729,7 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
             return Slide.NONE;
         }
         final PidsXiamenLayout.Rect bar = tickerOf(kind);
-        final float sizeRatio = tickerTextOf(kind).sizeRatio();
+        final float sizeRatio = kind.regional() ? .52F : tickerTextOf(kind).sizeRatio();
 
         // 时间线按「旋转后的顺序」铺：第 0 段 = ads[adIndex mod count]。
         final PidsXiamenAds.Ad[] order = new PidsXiamenAds.Ad[count];
@@ -747,7 +787,7 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
      * 直接拉伸；为真时按原图比例缩进去，居中留白 —— 默认是假，也就是「贴边」）。
      *
      * <p>贴图走 {@link MoreRenderLayers#getLight}——<b>和底图同一层</b>：beacon 层按贴图原色画、
-     * 不过光照贴图，所以广告和底图一样满亮（用户报的「广告不够亮」就是之前用
+     * 不过光照贴图，所以广告和底图一样满亮（玩家报的「广告不够亮」就是之前用
      * {@code getEntityCutoutNoCull} 吃了光照贴图那一档）。天津的广告也是这条层。
      *
      * <p>哪一张、播到哪儿由 {@link #slideOf} 定（标语滚完才换）。
@@ -929,10 +969,14 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
     }
 
     private static PidsXiamenLayout.Rect adOf(final PidsXiamenBlock.Kind kind) {
+        if (kind == PidsXiamenBlock.Kind.FUZHOU) return new PidsXiamenLayout.Rect(142.5F,2.5F,477.5F,189.5F);
+        if (kind == PidsXiamenBlock.Kind.SHENZHEN) return new PidsXiamenLayout.Rect(249,60,474,166);
         return kind == PidsXiamenBlock.Kind.BRT ? PidsXiamenLayout.BRT.ad() : PidsXiamenLayout.METRO.ad();
     }
 
     private static PidsXiamenLayout.Rect tickerOf(final PidsXiamenBlock.Kind kind) {
+        if (kind == PidsXiamenBlock.Kind.FUZHOU) return new PidsXiamenLayout.Rect(145,273,474,298);
+        if (kind == PidsXiamenBlock.Kind.SHENZHEN) return new PidsXiamenLayout.Rect(249,166,474,183);
         return kind == PidsXiamenBlock.Kind.BRT
                 ? PidsXiamenLayout.BRT.ticker() : PidsXiamenLayout.METRO.ticker();
     }
@@ -964,8 +1008,8 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
 
     /** 一帧算一次的东西，两面共用。 */
     private record Screen(PidsXiamenBlock.Kind kind, List<ScheduleEntry> schedules, int displayPage,
-                          Slide slide, long gameTick, String clock, String dateIso, String dateBrt,
-                          int cars) {
+                          Slide slide, long gameTick, String clock, String date,
+                          int cars, Identifier base) {
     }
 
     /** 倒计时（PSD-LCD 挂板复用，所以是包内可见）。 */
@@ -1010,8 +1054,19 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
     /** 第 {@code row} 行对应哪条到站（考虑翻页）。 */
     private static ScheduleEntry entryAt(final Screen screen, final int row) {
         final int index = row + screen.displayPage()
-                * PidsXiamenLayout.rowsOf(screen.kind() == PidsXiamenBlock.Kind.BRT);
+                * screen.kind().rows();
         return index >= 0 && index < screen.schedules().size() ? screen.schedules().get(index) : null;
+    }
+
+    /**
+     * 当前页第一行的到站（= {@link #entryAt} 的 {@code row = 0}）—— 编组带按它取车，
+     * 保证翻页后编组带与到站行永远是同一班。页码越界返回 {@code null}
+     * （该页本来就没有到站行，编组带也不该借别班的车）。
+     */
+    private static ScheduleEntry entryOnPage(final List<ScheduleEntry> schedules, final int displayPage,
+                                             final int rows) {
+        final int index = displayPage * rows;
+        return index >= 0 && index < schedules.size() ? schedules.get(index) : null;
     }
 
     /** 终点站：MTR 给的是「中文|英文」，拆成两行。 */
@@ -1046,82 +1101,410 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
     }
 
     /** 时刻表查询缓存：同一格 500ms 内只算一次（PIDS 每帧都问，PSD-LCD 每 150ms 问一次）。 */
-    private record SchedulesCache(long at, List<ScheduleEntry> list) {
+    record SchedulesCache(long at, Station station, Set<Long> targets, List<ScheduleEntry> list) {
     }
 
-    private static final java.util.Map<Long, SchedulesCache> SCHEDULES = new java.util.HashMap<>();
+    private static final Map<Long, SchedulesCache> SCHEDULES = new java.util.LinkedHashMap<>(64, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, SchedulesCache> entry) {
+            return size() > 256;
+        }
+    };
+
+    /**
+     * 三个静态缓存（{@link #SCHEDULES} / {@link #LIVE_CARS} / {@link #STATION_CARS}）最近一次看到的世界。
+     * 用弱引用避免断线后把旧 {@code ClientWorld} 钉在内存里；只是身份比较（{@code ==}）。
+     */
+    private static java.lang.ref.WeakReference<World> cacheWorld;
+
+    /**
+     * 清掉到站 / 编组的静态缓存。断线（客户端 tick 的主线程清理）与换世界（{@link #syncCacheWorld}）
+     * 各清一次，避免上一世界的时刻表 / 列车编组在新区间里最多残留 250/500ms。
+     */
+    public static void clearCaches() {
+        SCHEDULES.clear();
+        LIVE_CARS.clear();
+        STATION_CARS.clear();
+        PsdLcdStrip.clearCache();
+        cacheWorld = null;
+    }
+
+    /** 世界变了（换存档 / 切维度 / 重连）就先清缓存，再记下新世界。必须在读缓存之前调。 */
+    private static void syncCacheWorld(final World world) {
+        if (world == null) {
+            return;
+        }
+        final World last = cacheWorld == null ? null : cacheWorld.get();
+        if (last == world) {
+            return;
+        }
+        clearCaches();
+        cacheWorld = new java.lang.ref.WeakReference<>(world);
+    }
 
     static List<ScheduleEntry> schedulesFor(final PidsXiamenBlockEntity entity, final BlockPos pos) {
-        final long now = System.currentTimeMillis();
+        return scheduleSnapshot(entity, pos).list;
+    }
+
+    // 站台绑定、到站表和编组使用同一份站台集合，避免每帧重复查站和寻找最近站台。
+    static SchedulesCache scheduleSnapshot(PidsXiamenBlockEntity entity, BlockPos pos) {
+        syncCacheWorld(entity == null ? null : entity.getWorld());
+        final long now = net.minecraft.util.Util.getMeasuringTimeMs();
         final long id = pos.asLong();
         final SchedulesCache hit = SCHEDULES.get(id);
-        if (hit != null && now - hit.at <= 500L) {
-            return hit.list;
-        }
+        if (hit != null && now - hit.at <= 500L) return hit;
         final Station station = resolveStation(pos);
-        final List<ScheduleEntry> list = station == null ? Collections.emptyList()
-                : getSchedules(entity, station, pos, new HashMap<>());
-        if (SCHEDULES.size() > 256) {
-            SCHEDULES.clear();
-        }
-        SCHEDULES.put(id, new SchedulesCache(now, list));
-        return list;
+        final Set<Long> targets = targetPlatforms(entity, station, pos);
+        final SchedulesCache fresh = new SchedulesCache(now, station, targets, getSchedules(targets));
+        SCHEDULES.put(id, fresh);
+        return fresh;
     }
 
     /** 「拿不到编组」的告警只打一次（这条路径每帧都走，不能刷屏）。 */
     private static boolean carsWarned;
 
     /**
-     * 编组节数：MTR 里「这一站 / 这条线」正在跑的那列车有多少节（和 PSD-LCD 吊板同一套算法）。
+     * 编组节数 —— <b>只读本屏自己的站台 / 下一班车</b>（PIDS 与 PSD-LCD 共用）。
      *
-     * <p>三条入口：
+     * <h2>旧实现为什么串站台 / 读错编组</h2>
+     * 旧版按<b>车站</b>扫 {@code ClientData.TRAINS}：{@code train.getThisStation()} 是车站级的
+     * （同一车站多股道 / 多站台，反向车、另一条线的车都算「在这一站」）；最后又退到「这条线路
+     * 任意一列在跑的车」并取<b>最大</b>节数。结果：
+     * <ul>
+     *   <li>同站多站台：本屏站台没车时读到别的站台（别的线路 / 反向）列车的编组；</li>
+     *   <li>同线路多套编组：取最大节数 = 读到别的车次的编组；</li>
+     *   <li>线路号取的是本屏时刻表第一条，但列车匹配完全没按站台过滤。</li>
+     * </ul>
+     *
+     * <h2>现在取什么</h2>
      * <ol>
-     *   <li>停在这个站、并且跑这条线的那列车；</li>
-     *   <li>停在这个站的任意一列车（跨线车 / 折返车）；</li>
-     *   <li>这条线路上任意一列在跑的车。</li>
+     *   <li><b>本屏时刻表那条班次的 {@code ScheduleEntry.trainCars}</b>：{@code schedules} 本来就是
+     *       {@link #getSchedules} 按本屏 {@code platformIds}（没绑过时是本车站里离屏最近的站台）
+     *       过滤、排序出来的；每条 {@code ScheduleEntry} 的 {@code trainCars} 是服务端按<b>那列车</b>
+     *       的 {@code Train#trainCars} 填的（MTR 自己的 PIDS 显示车厢数用的也是这个字段）。
+     *       站台、线路、车次三者都对得上，MTR 列车与方速列车走的是同一条 TrainServer 路径；</li>
+     *   <li>时刻表还没到（车没发车 / 客户端还没收到调度）时，按<b>本屏站台集合</b>找实时列车
+     *       （{@link #liveCarsAtPlatforms}）—— 只认 {@code path} 里 {@code savedRailBaseId}
+     *       是本屏站台的列车，不再用车站级 {@code getThisStation()}；</li>
+     *   <li>连站台都解析不出来（没绑平台、附近也没站台）才退回旧的车站级扫描（降级路径）。</li>
      * </ol>
      *
-     * <p>三条都落空（单机存档还没发车 / 客户端还没同步列车）时返回 <b>0</b>：
-     * 渲染器据此把编组条整块<b>留空</b>（只有面板底色，不画底带 / 卡片 / 车号）——
-     * 不猜节数、也不退回固定的 4 节。
+     * <p>都落空返回 <b>0</b>：渲染器据此把编组条整块<b>留空</b>（不猜节数、也不去别的站台借编组）。
+     *
+     * @param shown 这一屏要显示的那条到站（PIDS = <b>当前页第一条</b>，即 {@code entryAt(row=0)}；
+     *              PSD-LCD = 当前页第一条），可以为 {@code null}（没有到站数据）
      */
-    private static int consistOf(final Station station, final long routeId) {
+    static int consistFor(final PidsXiamenBlockEntity entity, final Station station,
+                          final BlockPos pos, final ScheduleEntry shown) {
+        if (shown != null && shown.trainCars > 0) return shown.trainCars;
         try {
-            int atStationAny = 0;
-            int onRouteAny = 0;
-            for (final TrainClient train : ClientData.TRAINS) {
-                if (train == null || train.trainCars <= 0) {
-                    continue;
-                }
-                final Route route = train.getThisRoute();
-                final boolean onRoute = routeId > 0L && route != null && route.id == routeId;
-                if (onRoute && train.trainCars > onRouteAny) {
-                    onRouteAny = train.trainCars;
-                }
-                if (station == null || train.getThisStation() == null
-                        || train.getThisStation().id != station.id) {
-                    continue;
-                }
-                if (onRoute) {
-                    return train.trainCars;
-                }
-                atStationAny = Math.max(atStationAny, train.trainCars);
+            return consistFor(station, targetPlatforms(entity, station, pos), shown);
+        } catch (RuntimeException unavailable) {
+            // 站台表刷新期间保留屏幕其他内容，下一次更新再查编组。
+            return 0;
+        }
+    }
+
+    static int consistFor(Station station, Set<Long> targets, ScheduleEntry shown) {
+        // ① 本班车自己的编组
+        if (shown != null && shown.trainCars > 0) {
+            return shown.trainCars;
+        }
+        final long routeId = shown == null ? 0L : shown.routeId;
+        try {
+            // ② 本屏站台集合（与 getSchedules 完全同一套判定）
+            final int fromPlatform = liveCarsAtPlatforms(targets, routeId);
+            if (fromPlatform > 0) {
+                return fromPlatform;
             }
-            if (atStationAny > 0) {
-                return atStationAny;
+            if (!targets.isEmpty()) {
+                // 站台已知、只是现在没车：留空，绝不跨站台 / 跨车次借编组。
+                return 0;
             }
-            if (onRouteAny > 0) {
-                return onRouteAny;
+            // ③ 站台未知：退回旧的车站级算法（降级路径）
+            final int degraded = liveCarsAtStation(station, routeId);
+            if (degraded > 0) {
+                return degraded;
             }
         } catch (final Throwable t) {
-            // 列车表正在被服务端包改写：这一帧按「拿不到」处理，下一帧再试。
+            // 列车表 / 站台表正在被服务端包改写：这一帧按「拿不到」处理，下一帧再试。
         }
         if (!carsWarned) {
             carsWarned = true;
-            LteLog.LOGGER.warn("[lte] xiamen pids: no live train for this platform, "
-                    + "leaving the consist strip blank");
+            LteLog.LOGGER.warn("[lte] xiamen pids: no train on this platform for the consist strip, "
+                    + "leaving it blank");
         }
         return 0;
+    }
+
+    /**
+     * 本屏「这一帧按哪些站台出到站 / 编组」—— {@link #getSchedules} 与 {@link #consistFor}
+     * 共用的唯一判定：绑过（{@code platformIds} 非空）就用绑定的（但必须仍是<b>当前车站</b>的站台），
+     * 否则用本车站里离屏最近的站台。
+     * 返回空集 = 站台未知（站表没同步 / 附近没有站台），调用方走降级路径。
+     *
+     * <p>configured 先和当前车站的站台表取交集：方块上存的 {@code platformIds} 可能是别的车站、
+     * 已被拆掉 / 改号的旧站台（例如复制方块 / 改了车站归属之后）。以前直接原样返回 configured，
+     * 到站列表因为 {@link #getSchedules} 只在当前车站站台里匹配而变空，但 {@link #consistFor}
+     * 会拿这串陈旧 id 走实时车扫描（{@link #liveCarsAtPlatforms}），把别的车站的列车编组读出来。
+     * 现在只保留属于本站的 id；交集为空（全是陈旧/异站绑定）就当作未配置，回退到本站最近站台；
+     * 站台表为空则按站台未知返回空集。
+     */
+    static Set<Long> targetPlatforms(final PidsXiamenBlockEntity entity, final Station station,
+                                     final BlockPos pos) {
+        if (station == null) {
+            return Collections.emptySet();
+        }
+        final Map<Long, Platform> stationIdToPlatforms =
+                ClientData.DATA_CACHE.requestStationIdToPlatforms(station.id);
+        if (stationIdToPlatforms == null || stationIdToPlatforms.isEmpty()) {
+            return Collections.emptySet();
+        }
+        final Set<Long> configured = entity == null ? null : entity.getPlatformIds();
+        if (configured != null && !configured.isEmpty()) {
+            final Set<Long> matched = new HashSet<>();
+            for (final Long id : configured) {
+                if (id != null && stationIdToPlatforms.containsKey(id)) {
+                    matched.add(id);
+                }
+            }
+            if (!matched.isEmpty()) {
+                return Set.copyOf(matched);
+            }
+            // 交集为空：配置的站台全都不属于当前车站 → 当作未配置，下面按本站最近站台回退。
+        }
+        final long close = RailwayData.getClosePlatformId(
+                new HashSet<>(stationIdToPlatforms.values()), ClientData.DATA_CACHE, pos);
+        return close == 0L || !stationIdToPlatforms.containsKey(close)
+                ? Collections.emptySet() : Collections.singleton(close);
+    }
+
+    /**
+     * 在本屏站台集合里找实时列车（<b>股道级，不跨站台</b>）：
+     * <ol>
+     *   <li>正停在这些站台上的车（同线路优先，其次任意线路 —— 跨线车 / 折返车）；</li>
+     *   <li><b>尚未驶过</b>这些站台、{@code path} 前方会停这些站台的车：同线路优先，其次任意线路；
+     *       同档里取离车头最近的一列（不再取「全线最大节数」——那是读错编组的另一处）。
+     *       {@code routeId = 0}（时刻表为空 / 线路未知）时一样按站台集合匹配，
+     *       不再被 {@code onRoute} 恒假挡在门外。</li>
+     * </ol>
+     *
+     * <p>结果按「站台集合 + routeId」缓存 {@link #LIVE_CARS_TTL_MS} 毫秒：渲染每帧每屏都会问，
+     * 以前每帧 O(全部列车 × path 长度) 全扫，现在同一站台的屏共用一次扫描结果。
+     *
+     * @param routeId 本屏下一班的线路（{@code 0} = 未知）
+     * @return 编组节数；没找到 = {@code 0}
+     */
+    private static int liveCarsAtPlatforms(final Set<Long> targetPlatforms, final long routeId) {
+        if (targetPlatforms == null || targetPlatforms.isEmpty()) {
+            return 0;
+        }
+        final LiveCarsKey key = new LiveCarsKey(
+                targetPlatforms, routeId);
+        final long now = System.currentTimeMillis();
+        final LiveCarsCache hit = LIVE_CARS.get(key);
+        if (hit != null && now - hit.at <= LIVE_CARS_TTL_MS) {
+            return hit.cars;
+        }
+        final int cars = scanLiveCarsAtPlatforms(targetPlatforms, routeId);
+        if (LIVE_CARS.size() > 128) {
+            LIVE_CARS.clear();
+        }
+        LIVE_CARS.put(key, new LiveCarsCache(now, cars));
+        return cars;
+    }
+
+    /** 实时编组缓存时长：渲染每帧都会问，250ms 只重算一次（4Hz 足够跟上车进站 / 离站）。 */
+    private static final long LIVE_CARS_TTL_MS = 250L;
+
+    private record LiveCarsKey(Set<Long> platforms, long routeId) {
+    }
+
+    private record LiveCarsCache(long at, int cars) {
+    }
+
+    private static final Map<LiveCarsKey, LiveCarsCache> LIVE_CARS = new HashMap<>();
+
+    /** 真正扫 {@code ClientData.TRAINS} 的一趟（只由 {@link #liveCarsAtPlatforms} 缓存未命中时调）。 */
+    private static int scanLiveCarsAtPlatforms(final Set<Long> targetPlatforms, final long routeId) {
+        int atPlatformOnRoute = 0;
+        int atPlatformAny = 0;
+        int approachingOnRoute = 0;
+        int approachingAny = 0;
+        int nearestOnRoute = Integer.MAX_VALUE;
+        int nearestAny = Integer.MAX_VALUE;
+        for (final TrainClient train : ClientData.TRAINS) {
+            if (train == null || train.isRemoved || train.trainCars <= 0) {
+                continue;
+            }
+            final Route route = train.getThisRoute();
+            final boolean onRoute = routeId > 0L && route != null && route.id == routeId;
+            // ① 正停在本屏站台上：车头所在 path 段的 savedRailBaseId 就是那个站台
+            final long here = currentPlatformId(train);
+            if (here != 0L && targetPlatforms.contains(Long.valueOf(here))) {
+                if (onRoute) {
+                    atPlatformOnRoute = Math.max(atPlatformOnRoute, train.trainCars);
+                } else {
+                    atPlatformAny = Math.max(atPlatformAny, train.trainCars);
+                }
+            }
+            // ② path 前方（尚未驶过）会停本屏站台的车：取最近的一列。
+            //    不要求 onRoute —— 时刻表为空时 routeId = 0，以前这里恒假，
+            //    进站途中的车一辆都匹配不到。同线路优先、任意线路兜底。
+            final int stops = stopsAheadOfPlatformsDistance(train, targetPlatforms);
+            if (stops < 0) {
+                continue;
+            }
+            if (onRoute) {
+                if (stops < nearestOnRoute) {
+                    nearestOnRoute = stops;
+                    approachingOnRoute = train.trainCars;
+                }
+            } else if (stops < nearestAny) {
+                nearestAny = stops;
+                approachingAny = train.trainCars;
+            }
+        }
+        if (atPlatformOnRoute > 0) {
+            return atPlatformOnRoute;
+        }
+        if (atPlatformAny > 0) {
+            return atPlatformAny;
+        }
+        if (approachingOnRoute > 0) {
+            return approachingOnRoute;
+        }
+        return approachingAny;
+    }
+
+    /**
+     * 列车此刻停靠的站台 id（<b>股道级</b>）：车头所在 path 段的 {@code savedRailBaseId}，
+     * 且必须真的是站台（{@code platformIdMap} 里有）—— 否则 {@code 0}。
+     *
+     * <p>不能用 {@code train.getThisStation()}：那是<b>车站</b>级（route 当前站），
+     * 同一车站多股道时会把别的站台的车算成本屏的。
+     */
+    private static long currentPlatformId(final TrainClient train) {
+        if (train == null || train.path == null || train.path.isEmpty()) {
+            return 0L;
+        }
+        try {
+            final int index = currentPathIndex(train);
+            final PathData segment = train.path.get(index);
+            if (segment == null || segment.savedRailBaseId == 0L) {
+                return 0L;
+            }
+            final long id = segment.savedRailBaseId;
+            final Map<Long, Platform> platforms = ClientData.DATA_CACHE.platformIdMap;
+            return platforms != null && platforms.containsKey(Long.valueOf(id)) ? id : 0L;
+        } catch (final Throwable ignored) {
+            return 0L;
+        }
+    }
+
+    /**
+     * 车头此刻在 {@code path} 里的下标。{@code include=true}：恰好停在站台段末端时仍算站台段。
+     */
+    private static int currentPathIndex(final TrainClient train) {
+        int index = train.getIndex(0, train.spacing, true);
+        if (index < 0) {
+            index = 0;
+        }
+        final int size = train.path.size();
+        return index >= size ? size - 1 : index;
+    }
+
+    /**
+     * 列车的 {@code path} 里有没有<b>前方（尚未驶过）</b>停靠本屏站台集合的段；有就返回离车头
+     * 当前位置最近那段的距离（path 下标差，{@code >= 0}），没有 = {@code -1}。
+     *
+     * <p>方向只往前算：以前用 {@code abs(i - current)}，已经驶过站台的车（{@code i < current}）
+     * 也会被当成「最近」，屏上就读成刚走那列车的编组。现在只扫 {@code i >= current} 的段。
+     */
+    private static int stopsAheadOfPlatformsDistance(final TrainClient train, final Set<Long> targetPlatforms) {
+        if (train == null || train.path == null || train.path.isEmpty()) {
+            return -1;
+        }
+        try {
+            final int current = currentPathIndex(train);
+            final Map<Long, Platform> platforms = ClientData.DATA_CACHE.platformIdMap;
+            if (platforms == null || platforms.isEmpty()) {
+                return -1;
+            }
+            int best = -1;
+            for (int i = current; i < train.path.size(); i++) {
+                final PathData segment = train.path.get(i);
+                if (segment == null || segment.savedRailBaseId == 0L) {
+                    continue;
+                }
+                final long id = segment.savedRailBaseId;
+                if (platforms.containsKey(Long.valueOf(id))
+                        && targetPlatforms.contains(Long.valueOf(id))) {
+                    final int distance = i - current;
+                    if (best < 0 || distance < best) {
+                        best = distance;
+                        if (best == 0) {
+                            break;
+                        }
+                    }
+                }
+            }
+            return best;
+        } catch (final Throwable ignored) {
+            return -1;
+        }
+    }
+
+    /**
+     * 降级路径（站台完全解析不出来时）：旧版的车站级扫描，保持原行为。
+     * routeId 限定下一班的线路；找不到就退回同站任意列车 / 本线路任意列车。
+     * 同样按「车站 + routeId」缓存 {@link #LIVE_CARS_TTL_MS} 毫秒，避免每帧每屏全扫列车表。
+     */
+    private static int liveCarsAtStation(final Station station, final long routeId) {
+        final StationCarsKey key = new StationCarsKey(station == null ? 0L : station.id, routeId);
+        final long now = System.currentTimeMillis();
+        final LiveCarsCache hit = STATION_CARS.get(key);
+        if (hit != null && now - hit.at <= LIVE_CARS_TTL_MS) {
+            return hit.cars;
+        }
+        final int cars = scanLiveCarsAtStation(station, routeId);
+        if (STATION_CARS.size() > 128) {
+            STATION_CARS.clear();
+        }
+        STATION_CARS.put(key, new LiveCarsCache(now, cars));
+        return cars;
+    }
+
+    private record StationCarsKey(long stationId, long routeId) {
+    }
+
+    private static final Map<StationCarsKey, LiveCarsCache> STATION_CARS = new HashMap<>();
+
+    private static int scanLiveCarsAtStation(final Station station, final long routeId) {
+        int atStationAny = 0;
+        int onRouteAny = 0;
+        for (final TrainClient train : ClientData.TRAINS) {
+            if (train == null || train.trainCars <= 0) {
+                continue;
+            }
+            final Route route = train.getThisRoute();
+            final boolean onRoute = routeId > 0L && route != null && route.id == routeId;
+            if (onRoute && train.trainCars > onRouteAny) {
+                onRouteAny = train.trainCars;
+            }
+            if (station == null || train.getThisStation() == null
+                    || train.getThisStation().id != station.id) {
+                continue;
+            }
+            if (onRoute) {
+                return train.trainCars;
+            }
+            atStationAny = Math.max(atStationAny, train.trainCars);
+        }
+        if (atStationAny > 0) {
+            return atStationAny;
+        }
+        return onRouteAny;
     }
 
     /**
@@ -1133,30 +1516,11 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
      * 4. 遍历这些站台的 ClientData.SCHEDULES_FOR_PLATFORM，丢掉终点站已过的条目，排序
      * </pre>
      */
-    static List<ScheduleEntry> getSchedules(final PidsXiamenBlockEntity entity, final Station station,
-                                                    final BlockPos pos, final Map<Long, String> platformIdToName) {
-        final Map<Long, Platform> stationIdToPlatforms =
-                ClientData.DATA_CACHE.requestStationIdToPlatforms(station.id);
-        if (stationIdToPlatforms == null || stationIdToPlatforms.isEmpty()) {
-            return Collections.emptyList();
-        }
-
-        final Set<Long> configured = entity.getPlatformIds();
-        final Set<Long> targets;
-        if (configured == null || configured.isEmpty()) {
-            final long close = RailwayData.getClosePlatformId(
-                    new HashSet<>(stationIdToPlatforms.values()), ClientData.DATA_CACHE, pos);
-            targets = close == 0L ? Collections.emptySet() : Collections.singleton(close);
-        } else {
-            targets = configured;
-        }
-
+    private static List<ScheduleEntry> getSchedules(final Set<Long> targets) {
+        if (targets.isEmpty()) return Collections.emptyList();
         final Set<ScheduleEntry> entries = new HashSet<>();
-        for (final Platform platform : stationIdToPlatforms.values()) {
-            if (!targets.contains(platform.id)) {
-                continue;
-            }
-            final Set<ScheduleEntry> platformEntries = ClientData.SCHEDULES_FOR_PLATFORM.get(platform.id);
+        for (final long platformId : targets) {
+            final Set<ScheduleEntry> platformEntries = ClientData.SCHEDULES_FOR_PLATFORM.get(platformId);
             if (platformEntries == null) {
                 continue;
             }
@@ -1164,7 +1528,6 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
                 final Route route = ClientData.DATA_CACHE.routeIdMap.get(entry.routeId);
                 if (route != null && entry.currentStationIndex < route.platformIds.size() - 1) {
                     entries.add(entry);
-                    platformIdToName.put(platform.id, platform.name);
                 }
             }
         }
@@ -1180,19 +1543,31 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
      * 时钟。
      *
      * <p>{@link PidsXiamenSettings#localTime()} 打开时（默认）= <b>现实时间</b> {@code HH:mm}
-     * （用户要的就是「现在几点」，和日期同一套时间源）；关掉时回到 MTR 的世界钟点：
+     * （显示现实时间「现在几点」，和日期同一套时间源）；关掉时回到 MTR 的世界钟点：
      * 一天 24000 tick 映射到 24 小时（天津的 {@code getFormattedTime}）。
      */
     static String formatTime(final World world) {
         if (PidsXiamenSettings.localTime()) {
             final java.time.LocalTime now = java.time.LocalTime.now();
-            return String.format("%02d:%02d", now.getHour(), now.getMinute());
+            return minuteText(now.getHour(), now.getMinute());
         }
         final long modulo = world.getTimeOfDay() % 24000L;
         final long scaled = modulo * 36L / 10L;
         final long hour = (scaled / 3600L + 6L) % 24L;
         final long minute = scaled / 60L % 60L;
-        return String.format("%02d:%02d", hour, minute);
+        return minuteText(hour, minute);
+    }
+
+    private static long lastHour = Long.MIN_VALUE, lastMinute;
+    private static String lastTime;
+
+    private static String minuteText(long hour, long minute) {
+        if (hour != lastHour || minute != lastMinute) {
+            lastTime = String.format("%02d:%02d", hour, minute);
+            lastHour = hour;
+            lastMinute = minute;
+        }
+        return lastTime;
     }
 
     /** 日期：地铁版是 {@code YYYY-MM-DD}。 */
@@ -1224,26 +1599,6 @@ public class PidsXiamenRenderer extends BlockEntityRendererMapper<PidsXiamenBloc
     }
 
     // ------------------------------------------------------------------ 诊断
-
-    /**
-     * 诊断：每格每帧被画几次。
-     *
-     * <p>用户能直接看出「同一块屏是不是被两半各画了一遍」（{@code count=2} 就是有 bug），
-     * 以及这块屏画了几面（{@code faces}）。
-     */
-    private static void countDraw(final BlockPos pos, final PidsXiamenBlock.Kind kind,
-                                  final Direction facing, final boolean partner) {
-        final long tick = (long) MTRClient.getGameTick();
-        if (tick != countedTick) {
-            countedTick = tick;
-            DRAWN_THIS_TICK.clear();
-        }
-        final int count = DRAWN_THIS_TICK.merge(pos, 1, Integer::sum);
-        if (count > 1 && !warnedDouble) {
-            warnedDouble = true;
-            LteLog.LOGGER.warn("[lte] pids draw: pos={} 同一帧被画了 {} 次（两半都在渲染？）", pos, count);
-        }
-    }
 
     /** 单个步骤的隔离：某一步抛异常只让这一步不画，不连累同一面屏的其它步骤。 */
     private static void step(final String what, final Runnable action) {

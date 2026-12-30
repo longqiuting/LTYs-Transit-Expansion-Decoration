@@ -1,6 +1,7 @@
 // 厦门 / BRT 闸机的方块本体：直接继承 MTR 的 BlockTicketBarrier，只把音效换成南滨的。
 package dev.js.mtrheadlight.xiamen.ticket;
 
+import dev.js.mtrheadlight.machine.FangsuFares;
 import mtr.block.BlockTicketBarrier;
 import mtr.block.IBlock;
 import mtr.data.TicketSystem;
@@ -15,7 +16,10 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.text.Text;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
@@ -32,7 +36,7 @@ import net.minecraft.world.World;
  *   <li>{@code onEntityCollision}：玩家穿过时调 {@code TicketSystem.passThrough}，判定、扣费、
  *       记分板（{@code mtr_balance} / {@code mtr_entry_zone}）、音效全在里面；</li>
  *   <li>{@code tick} + {@code Utilities.scheduleBlockTick}：开门 40 tick 后自动关门；</li>
- *   <li>{@code getOutlineShape} / {@code getCollisionShape}：柜体（本地 x 15..16、高 24）+
+ *   <li>{@code getOutlineShape} / {@code getCollisionShape}：柜体（本地 x 12..16、高 24）+
  *       关着时挡住通道的那道 2/16 薄墙（本地 z 7..9）；</li>
  *   <li>{@code getPlacementState}：放下时按玩家朝向定 {@code facing}，{@code open=closed}。</li>
  * </ul>
@@ -125,7 +129,7 @@ public class XiamenTicketGate extends BlockTicketBarrier implements BlockEntityP
      *
      * <h2>为什么这一块<b>不</b>用 {@code getHorizontalPlayerFacing().getOpposite()}</h2>
      * <p>闸机的 {@code facing} 根本不是「牌面法线」，而是<b>通行方向</b>：
-     * {@link #onEntityCollision} 里那句 {@code if (local.z >= 0) return} 只认从<b>local −Z 侧</b>
+     * {@link #onEntityCollision} 里那句 {@code if (along >= 0) return} 只认从<b>local −Z 侧</b>
      * （= {@code facing.getOpposite()} 那侧）走进来的人，而 MTR 的约定就是「放置者站在入口侧」。
      * {@code facing = 玩家朝向} 时，放下那一刻你正好站在 local −Z，抬脚就能刷卡过去；
      * 取 180° 会把入口侧翻到背后（闸机对放置者不响应），侧壳 {@code sideOf(facing)} 的摆法也会跟着翻。
@@ -144,44 +148,19 @@ public class XiamenTicketGate extends BlockTicketBarrier implements BlockEntityP
      *  （本站之前误写成 16 = 1 格，玩家一跳就过）。 */
     private static final double COLLISION_TOP = 24.0D;
 
-    /**
-     * 框选 = 柜体本身（本地 {@code x 12..16}、高 16）：与素材一致，也是 MTR 原本那份轮廓
-     * （MTR：{@code 12,0,0 → 16,15,16}），所以这里只是把高度按素材补到 16。
-     */
+    /** Keep the four-unit shell and the Joban-sized overhang clear of the neighbouring lane. */
     @Override
     public VoxelShape getOutlineShape(final BlockState state, final BlockView world, final BlockPos pos,
                                       final ShapeContext context) {
-        return IBlock.getVoxelShapeByDirection(12.0D, 0.0D, 0.0D, 16.0D, 16.0D, 16.0D, state.get(FACING));
+        return IBlock.getVoxelShapeByDirection(12.0D, 0.0D, -4.1D, 16.0D, 18.0D, 20.1D, state.get(FACING));
     }
 
-    /**
-     * 碰撞：**完全照 JCM 的闸机**（{@code TicketBarrier1#getCollisionShape} 的字节码）。
-     *
-     * <p>JCM 的方法体只有两个盒子（{@code javap -c} 逐条对下来）：
-     *
-     * <pre>
-     *   A = getVoxelShapeByDirection(15, 0, 0, 16, 24, 16, facing)   // 柜体：整格深、高 24
-     *   open.isOpen() ? A
-     *                 : union(A, getVoxelShapeByDirection(0, 0, 7, 16, 24, 9, facing));  // 挡杆那面墙
-     * </pre>
-     *
-     * <p><b>关键是那个 24</b>（1.5 格）：MTR 的 {@code BlockTicketBarrier} 和 JCM 的 {@code TicketBarrier1}
-     * 用的都是 {@code 24}（{@code javap} 两边逐字节一致），而本站之前的实现误写成 {@code 16}（1 格）——
-     * 玩家跳跃顶点约 1.25 格，1 格高的墙一跳就过去了，这是「能跳过闸机」的唯一原因。
-     * 挡杆那面墙 {@code x 0..16}（整格宽）× {@code z 7..9}（2/16 厚）× {@code y 0..24}，
-     * 关门时把通道从地板一直封到 1.5 格高，开门时整面墙消失、只剩柜体。
-     *
-     * <p>唯一的偏离是柜体的 x：JCM 的柜体占 {@code x 15..16}（1/16），我们这份素材的柜体占
-     * {@code x 12..16}（4/16，见 {@code rawmodels/*_closed.json}），照 JCM 的 15..16 会让玩家走进柜子里 ——
-     * 所以柜体按素材取 {@code 12..16}，高度仍按 JCM 取 24。侧壳那半只柜子在
-     * {@link XiamenTicketGateSide} 里，同样是 24 高。
-     */
+    /** The raised collision wall is present only while the reader is closed. */
     @Override
     public VoxelShape getCollisionShape(final BlockState state, final BlockView world, final BlockPos pos,
                                         final ShapeContext context) {
         final Direction facing = state.get(FACING);
-        // 柜体（JCM: 15,0,0 → 16,24,16；本站素材柜体宽 4/16，取 12..16）。
-        final VoxelShape frame = IBlock.getVoxelShapeByDirection(12.0D, 0.0D, 0.0D, 16.0D, COLLISION_TOP, 16.0D, facing);
+        final VoxelShape frame = IBlock.getVoxelShapeByDirection(12.0D, 0.0D, -4.1D, 16.0D, COLLISION_TOP, 20.1D, facing);
         if (state.get(OPEN).isOpen()) {
             return frame;
         }
@@ -201,35 +180,85 @@ public class XiamenTicketGate extends BlockTicketBarrier implements BlockEntityP
      */
     @Override
     public BlockEntity createBlockEntity(final BlockPos pos, final BlockState state) {
-        return new XiamenTicketGateBlockEntity(pos, state);
+        return XiamenTicketGateBlockEntity.create(pos, state);
+    }
+
+    @Override public <T extends BlockEntity> net.minecraft.block.entity.BlockEntityTicker<T> getTicker(
+            World w,BlockState state,net.minecraft.block.entity.BlockEntityType<T> type) {
+        if (w.isClient || type!=XiamenTicketGates.entityType()) return null;
+        return (world,pos,s,entity)->{
+            if (entity instanceof XiamenTicketGateBlockEntity gate) gate.syncPassage();
+        };
+    }
+
+    private static boolean freePassage(World w,BlockPos p) {
+        return w.getBlockEntity(p) instanceof XiamenTicketGateBlockEntity gate && gate.syncPassage();
+    }
+
+    @Override public void tick(BlockState state,net.minecraft.server.world.ServerWorld w,BlockPos pos) {
+        if (!freePassage(w,pos)) super.tick(state,w,pos);
+    }
+
+    // Positive past the barrier, negative on the reader side. Cardinal directions need no rotation.
+    private static double alongLane(BlockState state, BlockPos pos, PlayerEntity player) {
+        Direction facing = state.get(FACING);
+        return (player.getX() - pos.getX() - .5) * facing.getOffsetX()
+                + (player.getZ() - pos.getZ() - .5) * facing.getOffsetZ();
+    }
+
+    @Override public void onPlaced(World w,BlockPos p,BlockState state,net.minecraft.entity.LivingEntity placer,
+                                   net.minecraft.item.ItemStack stack) {
+        super.onPlaced(w,p,state,placer,stack);
+        XiamenTicketGateBlockEntity.restore(w,p,placer,stack);
+    }
+
+    @Override
+    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player,
+                              Hand hand, BlockHitResult hit) {
+        if (player.getStackInHand(hand).isOf(mtr.Items.BRUSH.get())) {
+            return XiamenTicketGateBlockEntity.configure(world,pos,player);
+        }
+        if (hand != Hand.MAIN_HAND || !FangsuFares.holdsTicket(player)) return ActionResult.PASS;
+        if (world.isClient) return ActionResult.SUCCESS;
+        if (player.isSpectator() || !player.isAlive() || freePassage(world,pos) || state.get(OPEN).isOpen()) return ActionResult.CONSUME;
+        if (alongLane(state, pos, player) >= 0) {
+            player.sendMessage(Text.translatable("fare.mtrlte.reader_side"), true);
+        } else {
+            scanTicket(state, world, pos, player);
+        }
+        return ActionResult.CONSUME;
+    }
+
+    // Both the reader and the collision trigger share the server's cooldown. A rejection stays closed.
+    private void scanTicket(BlockState state, World world, BlockPos pos, PlayerEntity player) {
+        var item = player.getMainHandStack().getItem();
+        var cooldown = player.getItemCooldownManager();
+        if (cooldown.isCoolingDown(item)) return;
+        cooldown.set(item, 10);
+        FangsuFares.pass(world, pos, player, entrance, () -> {
+            var current=world.getBlockState(pos);
+            if (!current.isOf(this) || current.get(OPEN).isOpen() || current.get(FACING)!=state.get(FACING)) return;
+            world.setBlockState(pos, current.with(OPEN, TicketSystem.EnumTicketBarrierOpen.OPEN));
+            if (!world.getBlockTickScheduler().isQueued(pos, this)) Utilities.scheduleBlockTick(world, pos, this, 40);
+            world.playSound(null, pos, XiamenTicketGateSounds.CRT_TICKET,
+                    net.minecraft.sound.SoundCategory.BLOCKS, 0.7F, 1.0F);
+        });
     }
 
     @Override
     public void onEntityCollision(final BlockState state, final World world, final BlockPos pos,
                                   final Entity entity) {
-        if (world.isClient) {
+        if (world.isClient || !(entity instanceof PlayerEntity player) || player.isSpectator() || !player.isAlive()) return;
+        // Check the server's policy before either ticket engine can see the player.
+        if (freePassage(world,pos)) return;
+        double along = alongLane(state, pos, player);
+        if (state.get(OPEN).isOpen()) {
+            if (along > 0) world.setBlockState(pos, state.with(OPEN, TicketSystem.EnumTicketBarrierOpen.CLOSED));
             return;
         }
-        if (!(entity instanceof PlayerEntity player)) {
-            return;
-        }
-
-        // 把玩家位置换到「本格柜体」的局部坐标：+z 是玩家要去的方向（facing 的背面）。
-        final Direction facing = state.get(FACING);
-        final Vec3d local = player.getPos()
-                .subtract(pos.getX() + 0.5D, 0.0D, pos.getZ() + 0.5D)
-                .rotateY((float) Math.toRadians(facing.asRotation()));
-
-        final TicketSystem.EnumTicketBarrierOpen open = state.get(OPEN);
-        if (open.isOpen()) {
-            // 已经开着的闸机：玩家走到「另一侧」就收杆（不等 40 tick 的定时器）。
-            if (local.z > 0.0D) {
-                world.setBlockState(pos, state.with(OPEN, TicketSystem.EnumTicketBarrierOpen.CLOSED));
-            }
-            return;
-        }
-        if (local.z >= 0.0D) {
-            // 只有从柜体这一侧（local.z < 0）走进来的才判定，避免站在门里反复刷卡。
+        if (along >= 0) return;
+        if (FangsuFares.holdsTicket(player)) {
+            scanTicket(state, world, pos, player);
             return;
         }
 

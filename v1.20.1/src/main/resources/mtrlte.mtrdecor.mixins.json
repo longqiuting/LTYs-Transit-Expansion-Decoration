@@ -6,6 +6,8 @@
   "refmap": "lte.refmap.json",
   "plugin": "dev.js.mtrheadlight.mixin.mtr.MtrMixinPlugin",
   "mixins": [
+    "SmoothLiftSurfaceMixin",
+    "EscalatorConnectionMixin",
     "BlockPlatformDoorTypeMixin",
     "PsdDoorOverrideMixin",
     "TrainDoorLockMixin"

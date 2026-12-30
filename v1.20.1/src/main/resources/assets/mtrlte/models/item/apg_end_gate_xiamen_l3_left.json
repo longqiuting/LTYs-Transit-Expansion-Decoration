@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mtrlte:item/apg_end_gate_xiamen_l3_left"
+  }
+}

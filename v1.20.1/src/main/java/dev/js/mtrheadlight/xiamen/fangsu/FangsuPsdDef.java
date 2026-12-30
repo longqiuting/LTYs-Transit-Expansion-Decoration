@@ -18,7 +18,7 @@ import net.minecraft.util.Identifier;
  * 方速资源包里一套屏蔽门的<b>一个变体</b>（= 一个方块）。
  *
  * <h2>来源</h2>
- * <p>用户资源包 {@code 厦门风格物件包} 的 {@code assets/fangsu/}：
+ * <p>玩家资源包 {@code 厦门风格物件包} 的 {@code assets/fangsu/}：
  * <ul>
  *   <li><b>旋转式端门 × 5</b>（{@code duanmen/{brt,mtr,drl,shlow,shhigh}duanmen.json}）：
  *       每个描述里 {@code content[]} 有 right / left 两条，字段
@@ -104,7 +104,7 @@ public record FangsuPsdDef(String id, String nameZh, String nameEn, Identifier m
             "shlowduanmen", "shhighduanmen"};
 
     /** 滑动门 2 款（{@code door.left / door.right}）。 */
-    private static final String[] SCREENDOOR = {"low", "high"};
+    private static final String[] SCREENDOOR = {"low", "hqu", "high"};
 
     /** 端门款式的中文 / 英文名（按文件名，不替素材改称呼）。 */
     private static String[] duanmenName(final String file) {
@@ -188,8 +188,8 @@ public record FangsuPsdDef(String id, String nameZh, String nameEn, Identifier m
         final Identifier model = new Identifier(root.get("model").getAsString());
         final boolean flipV = !root.has("flipV") || root.get("flipV").getAsBoolean();
         final JsonObject doors = root.getAsJsonObject("door");
-        final String label = file.equals("low") ? "低" : "高";
-        final String labelEn = file.equals("low") ? "low" : "high";
+        final String label = file.equals("low") ? "低" : file.equals("hqu") ? "华侨大学低" : "高";
+        final String labelEn = file.equals("low") ? "low" : file.equals("hqu") ? "HQU low" : "high";
 
         for (final String side : new String[] {"left", "right"}) {
             final List<Motion> motions = new ArrayList<>(2);
@@ -220,13 +220,7 @@ public record FangsuPsdDef(String id, String nameZh, String nameEn, Identifier m
         }
     }
 
-    // ------------------------------------------------------------------ 玻璃板（静态）
-
-    // 玻璃板（{@code glass.left[] / glass.right[]}）已经移到 {@link FangsuPsdGlassDef#load()}：
-    // 那套板材<b>一个方块有多种形态</b>（door / doorend / glass / longend，刷子循环），
-    // 数据结构与「一扇门只有一个形状」不同，单独一个 record 更清楚。
-
-    // ------------------------------------------------------------------ 读文件的小工具
+    // 读文件的小工具
 
     static JsonObject read(final String path) {
         final String resource = "/assets/mtrlte/" + path;

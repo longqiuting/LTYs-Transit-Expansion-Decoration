@@ -1,7 +1,7 @@
 {
-	"variants": {
-		"": {
-			"model": "mtrlte:block/marble_floor"
-		}
-	}
+  "variants": {
+    "": {
+      "model": "mtrlte:block/marble_floor"
+    }
+  }
 }

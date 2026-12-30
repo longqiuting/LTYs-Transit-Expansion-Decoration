@@ -8,7 +8,7 @@
       "doorPos": [
         -0.4375,
         0,
-        -0.4375
+        -0.375
       ],
       "subModels": {
         "main": "main_right",
@@ -55,7 +55,7 @@
       "doorPos": [
         0.4375,
         0,
-        -0.4375
+        -0.375
       ],
       "subModels": {
         "main": "main_left",

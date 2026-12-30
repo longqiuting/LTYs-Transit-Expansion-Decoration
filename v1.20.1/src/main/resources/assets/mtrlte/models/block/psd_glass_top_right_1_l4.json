@@ -1,5 +1,5 @@
 {
-	"parent": "mtrlte:block/psd_glass_right_base",
+	"parent": "mtrlte:block/psd_xm_top_right",
 	"textures": {
 		"bottom": "mtrlte:block/transparent",
 		"top": "mtrlte:block/black",

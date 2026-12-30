@@ -1,13 +1,13 @@
-// 厦门地铁线路：同一套屏蔽门几何，五种线路配色（外加每种线路自己的门灯颜色）。
+// 厦门地铁线路：同一套屏蔽门几何，六种线路配色（外加每种线路自己的门灯颜色）。
 package dev.js.mtrheadlight.xiamen;
 
 /**
- * 厦门地铁 1 / 2 / 3 / 4 / 6 号线 —— <b>屏蔽门几何完全一样，只有贴图（线路色 / 站名横幅）不同</b>。
+ * 厦门地铁 1 / 2 / 3 / 4 / 6 / 9 号线 —— <b>屏蔽门几何完全一样，只有贴图（线路色 / 站名横幅）不同</b>。
  *
  * <p>这个枚举就是「一条线路」的全部差异，别处不再写 {@code "_l4"} 这种字面量：
  *
  * <table border="1">
- *   <caption>五个常量对应的资源命名</caption>
+ *   <caption>六个常量对应的资源命名</caption>
  *   <tr><th>常量</th><th>{@link #suffix}</th><th>方块 id</th><th>贴图文件</th><th>门灯</th></tr>
  *   <tr><td>{@link #L1}</td><td>{@code ""}</td><td>{@code psd_door_xiamen}</td>
  *       <td>{@code psd_door_top_left_1.png}（资源包原始命名）</td><td>橙</td></tr>
@@ -19,6 +19,8 @@ package dev.js.mtrheadlight.xiamen;
  *       <td>{@code psd_door_top_left_1_l4.png}</td><td><b>绿</b></td></tr>
  *   <tr><td>{@link #L6}</td><td>{@code "_l6"}</td><td>{@code psd_door_xiamen_l6}</td>
  *       <td>{@code psd_door_top_left_1_l6.png}</td><td><b>绿</b></td></tr>
+ *   <tr><td>{@link #L9}</td><td>{@code "_l9"}</td><td>{@code psd_door_xiamen_l9}</td>
+ *       <td>{@code psd_door_top_left_1_l9.png}</td><td>绿</td></tr>
  * </table>
  *
  * <p><b>为什么后缀要插在 {@code .png} 前面、而不是加目录</b>：MTR 的 {@code RenderPSDAPGDoor#render}
@@ -29,7 +31,7 @@ package dev.js.mtrheadlight.xiamen;
  * <p>方块 id 的 {@code psd_} / {@code apg_} 前缀是硬要求：MZYC better MTR 靠它认出门方块。
  * 后缀加在<b>最后</b>（{@code psd_door_xiamen_l4}），前缀不受影响。
  *
- * <p><b>门灯为什么写在枚举里</b>：门灯颜色是「这条线路的规矩」（1/2/3 橙、4/6 绿），
+ * <p><b>门灯为什么写在枚举里</b>：门灯颜色是「这条线路的规矩」（1/2/3 橙、4/6/9 绿），
  * 而且门方块实例本身就知道自己属于哪条线路（{@link XiamenObjects#lineOf}），
  * 所以按<b>方块</b>取颜色是确定性的，不需要再去查「门边上最近的站台属于哪条线」。
  * 配置 {@code doorLightByLine} / {@code doorLightColor} 仍然可以覆盖它，
@@ -47,8 +49,10 @@ public enum XiamenLine {
     L4("_l4", "4", "green", "xiamen", "_l4"),
     /** 6 号线（门灯绿）。 */
     L6("_l6", "6", "green", "xiamen", "_l6"),
+    L9("_l9", "9", "green", "xiamen", "_l9"),
     /** 深圳地铁（一套门，没有线路变体；贴图用 _sz 后缀）。 */
-    SZ("", "SZ", "red", "shenzhen", "_sz");
+    SZ("", "SZ", "red", "shenzhen", "_sz"),
+    FZ("", "FZ", "orange", "fuzhou", "_fz");
 
     /** id / 贴图文件名共用的后缀（1 号线为空串）。 */
     public final String suffix;
@@ -66,6 +70,8 @@ public enum XiamenLine {
         this.doorLight = doorLight;
         this.brand = brand;
         this.textureSuffix = textureSuffix;
+        this.lockedVariant = (textureSuffix == null ? "" : textureSuffix) + "_locked";
+        this.joinedVariant = suffix + "_joined";
     }
 
     /** 把后缀拼到基础 id 后面：{@code psd_door_xiamen} → {@code psd_door_xiamen_l4}。 */
@@ -88,6 +94,8 @@ public enum XiamenLine {
 
     /** 贴图后缀（L1 为 {@code null}）。 */
     private final String textureSuffix;
+    final String lockedVariant;
+    final String joinedVariant;
 
     /** 这条线路门灯的内置颜色（{@code orange} / {@code green}），配置未覆盖时用它。 */
     public String doorLight() {

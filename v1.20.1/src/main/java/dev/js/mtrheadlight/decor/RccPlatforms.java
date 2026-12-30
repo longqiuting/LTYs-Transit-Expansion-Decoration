@@ -1,8 +1,7 @@
-// RCC 三种站台方块的注册点：独立创造页签 + 三个 BlockPlatform 子类。
+// RCC 三种站台方块的注册点：通用装饰物件页签 + 三个 BlockPlatform 子类。
 package dev.js.mtrheadlight.decor;
 
 import dev.js.mtrheadlight.LteLog;
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
@@ -10,17 +9,15 @@ import net.minecraft.block.MapColor;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
-import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.sound.BlockSoundGroup;
-import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
 /**
- * 从 RCC（Reality City Construction，LGPL-3.0）移植的三种站台方块，<b>单独一个创造页签</b>。
+ * 从 RCC（Reality City Construction，LGPL-3.0）移植的三种站台方块，通用装饰物件页签。
  *
  * <table border="1">
  *   <caption>三个方块</caption>
@@ -47,12 +44,6 @@ import net.minecraft.util.Identifier;
  * {@code _psd} / {@code _apg} 同时把本体 {@code main} 换成 {@code mtrlte:block/marble}
  * —— 也就是说在站台上放屏蔽门，站台本体材质会变成大理石。这是上游的行为，移植时逐字保留。
  *
- * <h2>为什么要单独一个页签</h2>
- * <p>这三块不属于「厦门风格物件」：它们是通用站台方版（混凝土 / 石英 / 内凹），跟厦门屏蔽门、
- * 招牌、扶手不是一套东西。页签 {@code mtrlte:rcc_platform} 只放这三块，
- * 图标直接用 {@code mtrlte:platform} 的方块物品（不再单独造图标物品 —— 页签图标在 1.20.1 上
- * 必须由一个物品模型画出来，而这三种方块物品本身就是站台模型，正合适；见 {@code TabIcons} 的类注释）。
- *
  * <h2>贴图 / 模型的来源</h2>
  * <p>全部来自 RCC 1.0.3 的 {@code assets/tcwm/}，只做了两件事：{@code tcwm:} → {@code mtrlte:} 的命名空间改写，
  * 以及把用不到的子模型（{@code front} / {@code inner} 两个未被引用的贴图变量）删掉。
@@ -67,8 +58,7 @@ public final class RccPlatforms {
     /** 模组命名空间。 */
     public static final String NAMESPACE = "mtrlte";
 
-    /** 创造页签 id：{@code mtrlte:rcc_platform}。 */
-    public static final Identifier TAB_ID = new Identifier(NAMESPACE, "rcc_platform");
+    public static final Identifier TAB_ID = dev.js.mtrheadlight.xiamen.XiamenObjects.GENERIC_DECOR_TAB_ID;
 
     /** {@code mtrlte:platform}（RCC {@code tcwm:platform}）。 */
     public static final Identifier PLATFORM_ID = new Identifier(NAMESPACE, "platform");
@@ -110,7 +100,7 @@ public final class RccPlatforms {
         return new Block[]{platform, indented, quartz};
     }
 
-    /** 方块 + 方块物品 + 独立创造页签，{@code LteServerDecor} 入口调一次。幂等。 */
+    /** 方块 + 方块物品 + 通用装饰物件页签，{@code LteServerDecor} 入口调一次。幂等。 */
     public static void register() {
         if (registered) {
             return;
@@ -124,12 +114,6 @@ public final class RccPlatforms {
         platformItem = registerItem(PLATFORM_ID, platform);
         indentedItem = registerItem(INDENTED_ID, indented);
         quartzItem = registerItem(QUARTZ_ID, quartz);
-
-        Registry.register(Registries.ITEM_GROUP, TAB_ID,
-                FabricItemGroup.builder()
-                        .displayName(Text.translatable("itemGroup.mtrlte.rcc_platform"))
-                        .icon(() -> new ItemStack(platformItem))
-                        .build());
 
         // 页签里的顺序：平齐 → 内凹 → 石英（与素材目录的枚举顺序一致）。
         ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, TAB_ID))

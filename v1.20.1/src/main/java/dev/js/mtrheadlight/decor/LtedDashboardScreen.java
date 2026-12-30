@@ -1,4 +1,4 @@
-// LTED 仪表板（7 页，PPT 设计）：左侧分类标签 + 右侧内容区 + 底部关闭。
+// LTED 仪表板（7 页）：左侧分类标签 + 右侧内容区 + 底部关闭。
 package dev.js.mtrheadlight.decor;
 
 import java.util.ArrayList;
@@ -290,8 +290,14 @@ public final class LtedDashboardScreen extends Screen {
         return this.dashDraft;
     }
 
-    private void saveDash() {
-        dev.js.mtrheadlight.dashboard.DashboardClient.save(dash());
+    private boolean saveDash() {
+        final boolean accepted = dev.js.mtrheadlight.dashboard.DashboardClient.save(dash());
+        if (!accepted) {
+            // 整包超过 C2S 32767 字节上限被拒：旧配置保留，草稿也退回上一份已生效配置，
+            // 不让界面继续显示一份其实没保存成功的改动。
+            this.dashDraft = dev.js.mtrheadlight.dashboard.DashboardCache.get();
+        }
+        return accepted;
     }
 
     private ClockGlobalConfig clockDraft() {
@@ -385,7 +391,7 @@ public final class LtedDashboardScreen extends Screen {
 
     /** 滚动只重建控件，不重算条目（条目内容变化时才重算）。 */
     private void buildItems() {
-        // 权限 / 设备草稿在外界快照更新时不需要强行刷新（用户正在改）
+        // 权限 / 设备草稿在外界快照更新时不需要强行刷新
         this.items.clear();
         switch (this.page) {
             case FORMAT -> buildFormat();
@@ -712,6 +718,58 @@ public final class LtedDashboardScreen extends Screen {
                     saveDash();
                 });
         this.cursor += 6;
+
+        addSection("screen.mtrlte.dash.device.bike");
+        addIntField("screen.mtrlte.dash.bike.base",()->dash().bikeRates().base(),v->{
+            var r=dash().bikeRates();
+            dash().setBikeRates(new DashboardSettings.BikeRates(v, r.extra(), r.damage(), r.buyout()));
+            saveDash();
+        });
+        addIntField("screen.mtrlte.dash.bike.extra",()->dash().bikeRates().extra(),v->{
+            var r=dash().bikeRates();
+            dash().setBikeRates(new DashboardSettings.BikeRates(r.base(), v, r.damage(), r.buyout()));
+            saveDash();
+        });
+        addIntField("screen.mtrlte.dash.bike.damage",()->dash().bikeRates().damage(),v->{
+            var r=dash().bikeRates();
+            dash().setBikeRates(new DashboardSettings.BikeRates(r.base(), r.extra(), v, r.buyout()));
+            saveDash();
+        });
+        addIntField("screen.mtrlte.dash.bike.buyout",()->dash().bikeRates().buyout(),v->{
+            var r=dash().bikeRates();
+            dash().setBikeRates(new DashboardSettings.BikeRates(r.base(), r.extra(), r.damage(), v));
+            saveDash();
+        });
+        this.cursor+=6;
+        // 资料取阅栏（厦门地铁资料取阅栏）：左「厦门地铁资料取阅栏资料内容」= 打开全局文案编辑页，
+        // 右「覆盖：关/开/强制」= 全局配置 + 单块文案的三档覆盖（与售票机同一套三档语义：
+        // 关 = 只用本块文案/默认页；开 = 没单独配置过的用全局配置；强制 = 全部用全局配置；
+        // 单块文案由刷子右键方块编辑，存方块实体 NBT + configured 标志）。
+        addSection("screen.mtrlte.dash.device.access");
+        final int accessY = next(PITCH);
+        this.items.add(new SplitItem(accessY,
+                tr("screen.mtrlte.dash.access.content"),
+                this::openAccessEditor,
+                () -> tr("screen.mtrlte.lted.toggle", tr("screen.mtrlte.dash.access.override"),
+                        tr(overrideKey(this.dash().accessOverride()))),
+                () -> {
+                    final DashboardSettings d = this.dash();
+                    d.setAccessOverride((d.accessOverride() + 1) % 3);
+                    saveDash();
+                }));
+        this.cursor += 6;
+    }
+
+    /** 打开「资料取阅栏·资料编辑」；保存后写进草稿并整份同步给服务端（DashboardClient.save）。 */
+    private void openAccessEditor() {
+        if (this.client == null) {
+            return;
+        }
+        this.client.setScreen(new InformationAccessConfigScreen(this, this.dash().accessContent(), text -> {
+            final DashboardSettings d = this.dash();
+            d.setAccessContent(text);
+            saveDash();
+        }));
     }
 
     private boolean allLiquidsSelected(final List<Identifier> liquids) {
@@ -763,9 +821,16 @@ public final class LtedDashboardScreen extends Screen {
                 PidsXiamenSettings::lineStrip, PidsXiamenSettings::setLineStrip);
         this.cursor += 6;
 
+        addSection("screen.mtrlte.dash.gates");
+        addSimpleToggle("screen.mtrlte.dash.gates.all",()->dash().gatesAlwaysOpen(),v->{
+            dash().setGatesAlwaysOpen(v);
+            saveDash();
+        });
+        this.cursor += 6;
         addSection("screen.mtrlte.dash.psd.section.ticket");
         addTicketRow(TicketMachineDefaults.XIAMEN);
         addTicketRow(TicketMachineDefaults.FUZHOU);
+        addTicketRow(TicketMachineDefaults.SHENZHEN);
         addTicketRow(TicketMachineDefaults.MTR);
         this.cursor += 4;
     }

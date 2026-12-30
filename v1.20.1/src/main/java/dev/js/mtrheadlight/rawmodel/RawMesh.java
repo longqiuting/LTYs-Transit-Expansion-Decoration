@@ -47,7 +47,10 @@ public final class RawMesh {
      *                 {@code RawObjParser.groupRuns}
      */
     public record Quad(float[][] pos, float[][] uv, float[] normal, float shade, boolean fullBright,
-                       String group, int paragraph) {
+                       String group, int paragraph, float[][] vertexNormals) {
+        public Quad(float[][] pos,float[][] uv,float[] normal,float shade,boolean fullBright,String group,int paragraph){
+            this(pos,uv,normal,shade,fullBright,group,paragraph,null);
+        }
 
         /**
          * 没有组名的五参数写法（{@link RawModelJson} 用它；组名兜底成空串）。

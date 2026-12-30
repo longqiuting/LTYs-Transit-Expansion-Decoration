@@ -58,6 +58,11 @@ public final class XiamenEsbNet {
 
     private static boolean registered;
 
+    static void reset() {
+        ALERTS.clear();
+        PLAYER_DIMENSION.clear();
+    }
+
     private XiamenEsbNet() {
     }
 
@@ -164,15 +169,13 @@ public final class XiamenEsbNet {
         final List<XiamenEsbState.Engagement> all = new java.util.ArrayList<>(XiamenEsbState.get(server).all());
         final Map<Long, String> entries = new LinkedHashMap<>();
         for (final XiamenEsbState.Engagement engagement : all) {
+            if (engagement.awaitingVerification || !playerDimension.equals(engagement.dimension)) continue;
             final Alert alert = ALERTS.get(Long.valueOf(engagement.platformId));
             String text = alert != null && alert.dimension().equals(engagement.dimension)
                     ? alert.text() : null;
             if (text == null) {
                 text = XiamenEsbDispatch.rebuildAlertText(server, engagement);
                 ALERTS.put(Long.valueOf(engagement.platformId), new Alert(engagement.dimension, text));
-            }
-            if (!playerDimension.equals(engagement.dimension)) {
-                continue;
             }
             entries.put(Long.valueOf(engagement.platformId), text);
         }

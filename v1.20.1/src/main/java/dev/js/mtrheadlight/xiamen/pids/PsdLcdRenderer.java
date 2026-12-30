@@ -34,11 +34,9 @@ import org.joml.Matrix4f;
 import dev.js.mtrheadlight.LteLog;
 import dev.js.mtrheadlight.client.RenderDistance;
 import mtr.client.ClientData;
-import mtr.data.RailwayData;
 import mtr.data.Route;
 import mtr.data.ScheduleEntry;
 import mtr.data.Station;
-import mtr.data.TrainClient;
 import mtr.mappings.BlockEntityRendererMapper;
 import mtr.render.MoreRenderLayers;
 import net.minecraft.block.BlockState;
@@ -65,7 +63,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
      * <p>正常情况<b>不用这个数</b>：换图触发点是「这一张的标语滚完一轮」
      * （{@link PidsXiamenTicker#scrollSpanTicks}，与厦门 PIDS 的
      * {@code PidsXiamenRenderer#slideOf} 同一套算法、同一个速度表），
-     * 见 {@link #adOf(PsdLcdBlockEntity, World)}。
+     * 见 {@link #adOf}。
      */
     private static final int AD_ROTATE_TICKS = 200;
 
@@ -77,20 +75,10 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
      */
     private static final float TICKER_LIFT_PX = 0.032F;
 
-    /**
-     * 每块屏自己的广告轮播状态（{@code world|anchor} → 播到第几张、这一张播到哪个 tick）。
-     *
-     * <p>为什么不是全局一个 index：广告集的起点是每块屏自己的 {@code advertisementIndex}，
-     * 一个人多段拼接的长屏和隔壁单段小屏不该同拍换图（PIDS 那边也是每块屏各算各的时间线）。
-     * 这里是<b>纯客户端</b>的记账 —— 真正的 {@code advertisementIndex} 存在方块实体里、
-     * 由刷子界面改；渲染线程不该去写 NBT，所以「滚完一轮 +1」只记在这张表里。
-     */
-    private static final java.util.Map<String, AdRotation> ROTATIONS = new java.util.HashMap<>();
-
-    /** 一块屏的轮播状态。 */
+    /** 状态随锚点方块实体释放。轮播只更新客户端缓存，起始广告仍由刷子配置。 */
     private static final class AdRotation {
         /** 当前生效的那份广告集（{@link PidsAdSetCache#activeAds()} 返回的同一个 List 实例）。 */
-        Object setRef;
+        List<PidsXiamenAds.Ad> setRef;
         /** 那时候有几张（集合换了 / 张数变了就重来）。 */
         int count;
         /** 现在播的是第几张（已经 {@code floorMod} 过的下标）。 */
@@ -122,9 +110,6 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
     private static final RenderLayer SOLID_LAYER = RenderLayer.getEntitySolid(SOLID_TEXTURE);
 
     private boolean warned;
-    /** 「拿不到实时编组 → 编组行留空」这条 warning 只打一次（consistOf 每帧都在跑）。 */
-    private static boolean carsWarned;
-    private long lastSweep;
 
     /**
      * 屏幕内容的**重算间隔**（毫秒）。
@@ -135,25 +120,44 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
      */
     private static final long CONTENT_TTL_MS = 150L;
 
-    private record CachedContent(Content content, long at, int page) {
-    }
-
-    private final java.util.Map<Long, CachedContent> contentCache = new java.util.HashMap<>();
-
-    /**
-     * 一整条屏的几何信息：锚点、朝向、链、剪口、宽度。
-     *
-     * <p>以前<b>每个方块每帧</b>都要走一遍 {@code anchorOf()} / {@code run()}（链越长、扫描次数按长度平方长），
-     * 非锚点格也要先扫完才 return。现在按坐标缓存 400ms，拆 / 接一格最多 0.4 秒后生效。
-     * 非锚点格的 {@code anchor != pos}，缓存里存 anchor 本身，命中后直接判定并返回。
-     */
-    private record ChainInfo(BlockPos anchor, PsdLcdLayout.Face face, java.util.List<BlockPos> chain,
-                             boolean[] cuts, float extent, BlockState state, long at) {
-    }
-
     private static final long CHAIN_TTL_MS = 400L;
 
-    private final java.util.Map<Long, ChainInfo> chainCache = new java.util.HashMap<>();
+    // 每个渲染过的方块实体一份，区块卸载后允许回收。值不持有实体或世界引用。
+    private final java.util.Map<PsdLcdBlockEntity, PanelCache> panels = new java.util.WeakHashMap<>();
+
+    private static final class PanelCache {
+        BlockState state;
+        long checkedAt;
+        Geometry geometry; // 非锚点不需要几何或内容
+        Content content;
+        FuzhouSigns.Board fuzhou;
+        AdSlot fuzhouAd;
+        long adCheckedAt;
+        boolean imageAd;
+        String boardKey;
+        AdRotation rotation;
+        long contentAt;
+        int page;
+        String textureKey;
+    }
+
+    private record Geometry(PsdLcdLayout.Face face, List<BlockPos> chain, boolean[] cuts,
+                            float extent, int width, int height, String keyPrefix,
+                            float[] normal, float[][][] windows) {
+        static Geometry create(World world, PsdLcdLayout.Face face, List<BlockPos> chain, boolean[] cuts) {
+            float extent = chain.size() * 16.0F;
+            int width = PsdLcdLayout.bitmapWidthFor(extent);
+            int height = PsdLcdLayout.bitmapHeight(anyCut(cuts));
+            String prefix = world.getRegistryKey().getValue() + "|" + shapeKey(cuts)
+                    + "|" + width + "x" + height + "|";
+            float[][][] windows = new float[cuts.length][][];
+            for (int i = 0; i < cuts.length; i++) {
+                windows[i] = PsdLcdLayout.windowQuad(face, i * 16.0F, (i + 1) * 16.0F, cuts[i]);
+            }
+            return new Geometry(face, chain, cuts, extent, width, height, prefix,
+                    PsdLcdLayout.screenNormal(face), windows);
+        }
+    }
 
     public PsdLcdRenderer(final BlockEntityRendererFactory.Context context) {
         super(context.getRenderDispatcher());
@@ -204,33 +208,57 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         if (world == null) {
             return;
         }
-        this.sweep(world);
-        final BlockPos pos = entity.getPos();
-        final ChainInfo info = this.chainInfo(world, pos);
-        if (info == null) {
-            return;
-        }
-        final BlockPos anchor = info.anchor;
+        final long now = net.minecraft.util.Util.getMeasuringTimeMs();
+        final PanelCache panel = this.panels.computeIfAbsent(entity, ignored -> new PanelCache());
+        final Geometry info = geometryOf(panel, world, entity.getPos(), now);
+        if (info == null) return;
+
         final PsdLcdLayout.Face face = info.face;
-        final java.util.List<BlockPos> chain = info.chain;
+        final List<BlockPos> chain = info.chain;
         final boolean[] cuts = info.cuts;
         final float extent = info.extent;
-
-        final int bitmapW = PsdLcdLayout.bitmapWidthFor(extent);
-        // 位图高度跟着窗口高度走（整块 7px、剪后 9…16 也是 7px ⇒ 455px，两条一样）。
-        final int bitmapH = PsdLcdLayout.bitmapHeight(anyCut(cuts));
-
-        final Content content = contentCached(entity, world, anchor, extent, bitmapW, bitmapH);
-        final String shapeKey = shapeKey(cuts);
-        final String key = world.getRegistryKey().getValue() + "|" + shapeKey + "|" + bitmapW + "x" + bitmapH
-                + "|" + Integer.toHexString(content.hash().hashCode());
+        final int bitmapW = info.width;
+        final int bitmapH = info.height;
+        final int page = Math.max(0, entity.getDisplayPage());
+        boolean fuzhou = panel.state.isOf(PsdLcdObjects.fuzhou);
+        if (fuzhou) {
+            // Resolve the same selection, overrides and animation timing as Xiamen.
+            // Advance ad frames without repainting the train board.
+            boolean changed = false;
+            if (panel.fuzhou == null || now - panel.adCheckedAt >= CONTENT_TTL_MS) {
+                AdSlot slot = adOf(panel,entity,world,bitmapW,bitmapH);
+                changed = !slot.equals(panel.fuzhouAd);
+                panel.fuzhouAd = slot;
+                panel.adCheckedAt = now;
+                panel.imageAd = slot.ad != null && slot.ad.image() != null;
+            }
+            if (changed || panel.fuzhou == null || panel.page != page || now - panel.contentAt > 500L) {
+                panel.fuzhou = FuzhouDisplay.read(entity,world,page,panel.fuzhouAd.ad);
+                panel.textureKey = info.keyPrefix + "fz_" + entity.getPos().asLong();
+                panel.boardKey = panel.fuzhou.toString() + "|" + panel.imageAd;
+                panel.contentAt = now;
+                panel.page = page;
+            }
+        } else if (panel.content == null || panel.page != page || now - panel.contentAt > CONTENT_TTL_MS) {
+            panel.content = contentOf(panel, entity, world, entity.getPos(), extent, bitmapW, bitmapH);
+            panel.textureKey = info.keyPrefix + Integer.toHexString(panel.content.hash().hashCode());
+            panel.contentAt = now;
+            panel.page = page;
+        }
+        final Content content = panel.content;
+        final String key = panel.textureKey;
         final PsdLcdTextures.Entry texture = PsdLcdTextures.acquire(key, bitmapW, bitmapH);
         if (texture == null) {
             return;
         }
         // 内容变了才重画（时钟 / 倒计时是分钟级，一般一分钟一次）。
         // 标语滚动相位**不**在哈希里：滚动标语走下面那张小贴图，不重画整屏。
-        if (!content.hash().equals(texture.hash) && PsdLcdTextures.mayPaint(key, 500L)) {
+        if (fuzhou) {
+            if (!panel.boardKey.equals(texture.hash)) {
+                PsdLcdTextures.upload(texture,FuzhouDisplay.painter().lcd(panel.fuzhou,bitmapW,bitmapH,panel.imageAd));
+                texture.hash = panel.boardKey;
+            }
+        } else if (!content.hash().equals(texture.hash) && PsdLcdTextures.mayPaint(key, 500L)) {
             final BufferedImage image = PsdLcdPainter.paint(content.content(), PsdLcdAssets.get(),
                     null, bitmapW, bitmapH);
             texture.hash = content.hash();
@@ -239,7 +267,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
             PsdLcdTextures.invalidateTicker(key);
         }
 
-        final float[] normal = PsdLcdLayout.screenNormal(face);
+        final float[] normal = info.normal;
         final Matrix4f matrix = matrices.peek().getPositionMatrix();
         final Matrix3f normalMatrix = matrices.peek().getNormalMatrix();
 
@@ -266,7 +294,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
             for (int i = 0; i < cuts.length; i++) {
                 final float start = i * 16.0F;
                 final float end = start + 16.0F;
-                final float[][] quad = PsdLcdLayout.windowQuad(face, start, end, cuts[i]);
+                final float[][] quad = info.windows[i];
                 final float u0 = start / extent;
                 final float u1 = end / extent;
                 vertex(vc, matrix, normalMatrix, quad[0][0], quad[0][1], quad[0][2], u0, 0.0F, normal);
@@ -275,16 +303,18 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
                 vertex(vc, matrix, normalMatrix, quad[3][0], quad[3][1], quad[3][2], u1, 0.0F, normal);
             }
             // ---- 广告：单独一层（GIF 换帧只换贴图 id，不重画整屏位图）
-            drawAdvertisement(content.ad(),
-                    Math.max(0L, (world.getTime() - content.adPassStart()) * 50L),
-                    cuts, extent, bitmapW, bitmapH, face,
+            final long passStart = fuzhou ? panel.fuzhouAd.passStart : content.adPassStart();
+            drawAdvertisement(fuzhou ? panel.fuzhouAd.ad : content.ad(),
+                    Math.max(0L, (world.getTime() - passStart) * 50L),
+                    cuts, extent, bitmapW, bitmapH, fuzhou, face,
                     matrix, normalMatrix, normal, immediate);
-            // ---- 滚动标语：压在屏幕面上的一条小贴图（**短句长句都画**，一律滚动）
-            drawTicker(content, cuts, extent, bitmapW, bitmapH, key, face,
+            if (fuzhou) drawFuzhouTicker(panel,info,world.getTime(),matrix,normalMatrix,immediate);
+            else drawTicker(content, cuts, extent, bitmapW, bitmapH, key, face,
                     matrix, normalMatrix, normal, immediate);
             // ---- 线路色带（MTR 式）：板子下沿那条 0.5px 的前脸（白图 × 顶点色，受世界光照）
-            if (PidsXiamenSettings.lineStrip()) {
-                drawStrip(entity, world, matrix, normalMatrix, normal, face, cuts, chain, immediate);
+            if (fuzhou ? !panel.fuzhou.route().stops().isEmpty() : PidsXiamenSettings.lineStrip()) {
+                drawStrip(entity, world, matrix, normalMatrix, normal, face, cuts, chain, immediate,
+                        fuzhou ? panel.fuzhou.route().rgb() : null);
             }
         } finally {
             com.mojang.blaze3d.systems.RenderSystem.enableCull();
@@ -303,6 +333,33 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
      * <p>第 i 格的 FACING 理论上和 anchor 一致（{@link PsdLcdBlock#run} 只认同类方块），
      * 但剪没剪是每格自己的事 —— 一条链可以「整块 + 剪过 + 整块」这样混着。
      */
+    private static void drawFuzhouTicker(PanelCache panel, Geometry info, long ticks,
+            Matrix4f matrix, Matrix3f normal, VertexConsumerProvider.Immediate buffers) {
+        var board=panel.fuzhou;
+        int period=FuzhouSigns.tickerPeriod(board), width=period+1024;
+        var strip=PsdLcdTextures.acquire("fz_scroll_"+board.route().rgb()+"_"+board.ticker().hashCode(),width,46);
+        if(strip==null) return;
+        if(!strip.hash.equals(board.ticker())) {
+            PsdLcdTextures.upload(strip,FuzhouDisplay.painter().ticker(board));
+            strip.hash=board.ticker();
+        }
+        var vc=buffers.getBuffer(MoreRenderLayers.getLight(strip.id,true));
+        float from=412f/1920, to=1419f/1920;
+        long elapsed=Math.max(0,ticks-panel.fuzhouAd.passStart);
+        float phase=board.ticker().length()<=32 ? (period-1007)*.5f : Math.floorMod(elapsed*4,period);
+        for(int i=0;i<info.cuts.length;i++) {
+            float a=Math.max(from,i/(float)info.cuts.length);
+            float b=Math.min(to,(i+1f)/info.cuts.length);
+            if(a>=b) continue;
+            float[][] points=PsdLcdLayout.bandQuad(info.face,info.extent,a,b,254f/300,1,info.cuts[i],TICKER_LIFT_PX);
+            for(int k=0;k<4;k++){
+                float u=(phase+((k<2?a:b)-from)*1920)/width;
+                float[] p=points[k];
+                vertex(vc,matrix,normal,p[0],p[1],p[2],u,k==0||k==3?0:1,info.normal);
+            }
+        }
+    }
+
     private static boolean[] cutsOf(final World world, final java.util.List<BlockPos> chain,
                                     final BlockState anchorState) {
         final boolean[] cuts = new boolean[chain.size()];
@@ -345,32 +402,6 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         };
     }
 
-    private void sweep(final World world) {
-        final long now = System.currentTimeMillis();
-        if (now - this.lastSweep > 5_000L) {
-            this.lastSweep = now;
-            PsdLcdTextures.sweep();
-            sweepRotations(world);
-        }
-    }
-
-    /**
-     * 清掉<b>别的维度</b>的轮播状态（换维度 / 换存档后，旧键永远不会再被问到）。
-     * 小于 512 条时不动：同一维度里几百块屏是正常的，逐条比前缀反而更贵。
-     */
-    private static void sweepRotations(final World world) {
-        if (world == null) {
-            return;
-        }
-        final String prefix = world.getRegistryKey().getValue() + "|";
-        synchronized (ROTATIONS) {
-            if (ROTATIONS.size() <= 512) {
-                return;
-            }
-            ROTATIONS.keySet().removeIf(key -> key == null || !key.startsWith(prefix));
-        }
-    }
-
     // ------------------------------------------------------------------ 顶点
 
     private static void vertex(final VertexConsumer vc, final Matrix4f m, final Matrix3f n,
@@ -399,7 +430,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
      *       float, float, boolean, float, float)} 按 0…1 的相对量把 0.5px 的带子均分）——
      *       视觉效果和 MTR 把 1×N 纹理拉满那条带子一样，但不用往 MTR 的纹理缓存里塞东西；</li>
      *   <li><b>y 带</b>跟着模型走：整块 1…1.5、剪过 8.5…9（{@link PsdLcdLayout#stripBandPx(boolean)}），
-     *       都在用户模型留出来的那条 0.5px 前脸（z = 10）上。</li>
+     *       都在玩家模型留出来的那条 0.5px 前脸（z = 10）上。</li>
      * </ul>
      *
      * <h2>渲染层：受光的 {@code EntitySolid}（白图 × 顶点色），不再用 {@code POSITION_COLOR}</h2>
@@ -414,34 +445,44 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
      * <p>光照：{@code WorldRenderer#getLightmapCoordinates(world, pos)} 取**这一格自己的**位置
      * （天空光 + 方块光打包，夜间由 lightmap 纹理里的环境暗度压暗），和隔壁 MTR 原版吊板一致。
      * 以前是 {@code getDebugQuads()}（{@code POSITION_COLOR}，没有 lightmap 元素）→ 色带恒满亮，
-     * 用户对比隔壁原版吊板后指出「像在发光」，所以改回受光。
+     * 玩家对比隔壁原版吊板后指出「像在发光」，所以改回受光。
      */
     private static void drawStrip(final PsdLcdBlockEntity entity, final World world, final Matrix4f matrix,
                                   final Matrix3f normalMatrix, final float[] normal,
                                   final PsdLcdLayout.Face face, final boolean[] cuts,
                                   final java.util.List<BlockPos> chain,
-                                  final VertexConsumerProvider.Immediate immediate) {
-        final long platformId;
-        try {
-            platformId = entity.getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
-        } catch (final Throwable t) {
-            // 站台表还没同步：这一帧不画色带（下一帧会再试）。
-            return;
+                                  final VertexConsumerProvider.Immediate immediate, final Integer fuzhouRgb) {
+        final int[] colors;
+        if (fuzhouRgb != null) {
+            colors = PidsXiamenSettings.lineStrip() ? new int[]{0xff000000 | fuzhouRgb} : new int[0];
+        } else {
+            final long platformId;
+            try {
+                platformId = entity.getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
+            } catch (final Throwable t) {
+                // The platform cache is being replaced during a network update.
+                return;
+            }
+            colors = PsdLcdStrip.colors(platformId);
         }
-        final int[] colors = PsdLcdStrip.colors(platformId);
         // 受光的实体层：顶点格式 POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL（白图 × 顶点色）。
-        final VertexConsumer vc = immediate.getBuffer(SOLID_LAYER);
+        final VertexConsumer vc = immediate.getBuffer(fuzhouRgb == null ? SOLID_LAYER : RenderLayer.getEntityTranslucent(SOLID_TEXTURE));
         // 一格一段：每格自己的 y 带（剪没剪）、自己的光照（和这一格的邻居同一套世界光照），
         // 一条线路一条横带（从上往下按数组顺序）。
         for (int i = 0; i < cuts.length; i++) {
             final int cellLight = WorldRenderer.getLightmapCoordinates(world, chain.get(i));
             final float start = i * 16.0F;
             final float end = start + 16.0F;
+            if (fuzhouRgb != null && !cuts[i]) {
+                stripQuad(vc,matrix,normalMatrix,normal,cellLight,
+                        PsdLcdLayout.planeQuad(face,start,end,12.5f,15.62f,PsdLcdLayout.STRIP_DEPTH_BLOCKS),
+                        0xff000000 | fuzhouRgb, fuzhouRgb & 0xffffff);
+            }
             for (int c = 0; c < colors.length; c++) {
                 final float v0 = 1.0F - (float) (c + 1) / colors.length;
                 final float v1 = 1.0F - (float) c / colors.length;
                 stripQuad(vc, matrix, normalMatrix, normal, cellLight,
-                        PsdLcdLayout.stripQuad(face, start, end, cuts[i], v0, v1), colors[c]);
+                        PsdLcdLayout.stripQuad(face, start, end, cuts[i], v0, v1), colors[c], colors[c]);
             }
         }
     }
@@ -452,14 +493,12 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
      */
     private static void stripQuad(final VertexConsumer vc, final Matrix4f m, final Matrix3f n,
                                   final float[] normal, final int light,
-                                  final float[][] quad, final int argb) {
-        final int r = (argb >> 16) & 0xFF;
-        final int g = (argb >> 8) & 0xFF;
-        final int b = argb & 0xFF;
-        final int a = (argb >>> 24) & 0xFF;
-        for (final float[] p : quad) {
+                                  final float[][] quad, final int top, final int bottom) {
+        for (int i=0; i<4; i++) {
+            final float[] p=quad[i];
+            final int argb=i==0 || i==3 ? top : bottom;
             vc.vertex(m, p[0], p[1], p[2])
-                    .color(r, g, b, a)
+                    .color(argb>>16&255, argb>>8&255, argb&255, argb>>>24)
                     .texture(0.0F, 0.0F)
                     .overlay(OverlayTexture.DEFAULT_UV)
                     .light(light)
@@ -494,14 +533,16 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
      */
     private static void drawAdvertisement(final PidsXiamenAds.Ad ad, final long elapsedMs,
                                           final boolean[] cuts,
-                                          final float extent, final int bitmapW, final int bitmapH,
+                                          final float extent, final int bitmapW, final int bitmapH, final boolean fuzhou,
                                           final PsdLcdLayout.Face face, final Matrix4f matrix,
                                           final Matrix3f normalMatrix, final float[] normal,
                                           final VertexConsumerProvider.Immediate immediate) {
         if (ad == null || ad.image() == null || bitmapW < 2 || bitmapH < 2) {
             return;
         }
-        final float[] rect = PsdLcdPainter.adRect(bitmapW, bitmapH);
+        final float[] rect = fuzhou
+                ? new float[]{bitmapW * FuzhouSigns.AD_START, 0, bitmapW * (1-FuzhouSigns.AD_START), bitmapH}
+                : PsdLcdPainter.adRect(bitmapW, bitmapH);
         if (rect[2] < 1.0F || rect[3] < 1.0F) {
             return;
         }
@@ -631,64 +672,56 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
     private record AdSlot(PidsXiamenAds.Ad ad, long passStart, long passEnd) {
     }
 
-    /**
-     * 取（并缓存）这一格的屏几何。返回 {@code null} 表示「这格不该画」（不是我们的方块，或不是锚点格）。
-     */
-    private ChainInfo chainInfo(final World world, final BlockPos pos) {
-        final long id = pos.asLong();
-        final long now = net.minecraft.util.Util.getMeasuringTimeMs();
-        final BlockState state = world.getBlockState(pos);
-        final ChainInfo hit = this.chainCache.get(id);
-        if (hit != null && hit.state == state && now - hit.at <= CHAIN_TTL_MS) {
-            return hit.anchor.equals(pos) ? hit : null;
+    private static Geometry geometryOf(PanelCache panel, World world, BlockPos pos, long now) {
+        BlockState state = world.getBlockState(pos);
+        if (state == panel.state && now - panel.checkedAt <= CHAIN_TTL_MS) return panel.geometry;
+        if (!PsdLcdBlock.isLcd(state)) return null;
+
+        Direction facing = state.get(PsdLcdBlock.FACING);
+        // anchorOf 只沿 stepOf 前进。相邻位置也是 LCD 时，本格必定不是锚点。
+        if (PsdLcdBlock.joins(state,world.getBlockState(pos.offset(PsdLcdBlock.stepOf(facing))))) {
+            panel.geometry = null;
+            panel.rotation = null;
+            panel.content = null;
+            panel.fuzhou = null;
+            panel.textureKey = null;
+        } else {
+            List<BlockPos> chain = PsdLcdBlock.run(world, pos);
+            boolean[] cuts = cutsOf(world, chain, state);
+            Geometry old = panel.geometry;
+            if (old == null || old.face != faceOf(facing) || !java.util.Arrays.equals(old.cuts, cuts)) {
+                panel.geometry = Geometry.create(world, faceOf(facing), chain, cuts);
+                panel.content = null;
+                panel.fuzhou = null;
+            }
         }
-        if (!(state.getBlock() instanceof PsdLcdBlock)) {
-            return null;
-        }
-        final BlockPos anchor = PsdLcdBlock.anchorOf(world, pos);
-        if (this.chainCache.size() > 256) {
-            this.chainCache.clear();
-        }
-        if (!anchor.equals(pos)) {
-            this.chainCache.put(id, new ChainInfo(anchor, null, java.util.List.of(),
-                    new boolean[0], 0.0F, state, now));
-            return null;
-        }
-        final Direction facing = state.get(PsdLcdBlock.FACING);
-        final java.util.List<BlockPos> chain = PsdLcdBlock.run(world, anchor);
-        final boolean[] cuts = cutsOf(world, chain, state);
-        final ChainInfo fresh = new ChainInfo(anchor, faceOf(facing), chain, cuts,
-                Math.max(1, chain.size()) * 16.0F, state, now);
-        this.chainCache.put(id, fresh);
-        return fresh;
+        panel.state = state;
+        panel.checkedAt = now;
+        return panel.geometry;
     }
 
-    /**
-     * 带缓存的 {@link #contentOf}：同一块屏 150ms 内只重算一次。
-     *
-     * <p>缓存键是<b>锚点坐标</b>（整条链只有最左一格画），另外比一次页码 —— 翻页要立刻生效。
-     * 表最多 64 条，超了整表清空（重算一次的代价远小于泄漏）。
-     */
-    private Content contentCached(final PsdLcdBlockEntity entity, final World world, final BlockPos anchor,
-                                  final float spanPx, final int bitmapW, final int bitmapH) {
-        final long id = anchor.asLong();
-        final int page = Math.max(0, entity.getDisplayPage());
-        final long now = net.minecraft.util.Util.getMeasuringTimeMs();
-        final CachedContent hit = this.contentCache.get(id);
-        if (hit != null && hit.page == page && now - hit.at <= CONTENT_TTL_MS) {
-            return hit.content;
+    private record PanelLine(String name, int rgb) {}
+
+    // A station can serve several lines. Only show a fallback when the selected platforms agree.
+    private static PanelLine platformLine(java.util.Set<Long> platforms) {
+        PanelLine result = null;
+        for (long id : platforms) {
+            var routes = ClientData.DATA_CACHE.requestPlatformIdToRoutes(id);
+            if (routes == null || routes.isEmpty()) return null;
+            for (var route : routes) {
+                if (route == null || route.routeName == null || route.routeName.isBlank()) return null;
+                PanelLine candidate = new PanelLine(route.routeName, route.routeColor & 0xffffff);
+                if (result != null && !result.equals(candidate)) return null;
+                result = candidate;
+            }
         }
-        final Content fresh = contentOf(entity, world, anchor, spanPx, bitmapW, bitmapH);
-        if (this.contentCache.size() > 64) {
-            this.contentCache.clear();
-        }
-        this.contentCache.put(id, new CachedContent(fresh, now, page));
-        return fresh;
+        return result;
     }
 
-    private static Content contentOf(final PsdLcdBlockEntity entity, final World world, final BlockPos pos,
+    private static Content contentOf(final PanelCache panel, final PsdLcdBlockEntity entity, final World world, final BlockPos pos,
                                      final float spanPx, final int bitmapW, final int bitmapH) {
-        final List<ScheduleEntry> schedules = PidsXiamenRenderer.schedulesFor(entity, pos);
+        final var snapshot = PidsXiamenRenderer.scheduleSnapshot(entity, pos);
+        final List<ScheduleEntry> schedules = snapshot.list();
         final int page = Math.max(0, entity.getDisplayPage());
 
         // ---- 时钟 / 日期
@@ -718,55 +751,28 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         final PidsXiamenRenderer.Countdown count2 = second == null
                 ? new PidsXiamenRenderer.Countdown("", "") : PidsXiamenRenderer.countdown(second, true);
         // 单位：**两行各算各的**（以前两行共用 count1 算出来的那一份，第一行没数字时
-        // 第二行的「分钟 / min」就一起消失了 —— 用户报的「分钟有时不显示」有一半是这个）；
+        // 第二行的「分钟 / min」就一起消失了 —— 玩家报的「分钟有时不显示」有一半是这个）；
         // 数字在、单位却是空的时候退回「分钟 / min」，屏上不会出现「17」后面没有单位。
         final String unitZh = unitOf(count1, true);
         final String unitEn = unitOf(count1, false);
         final String unitZh2 = unitOf(count2, true);
         final String unitEn2 = unitOf(count2, false);
 
-        // ---- 线路徽标（取第一班的线路色）
-        final String lineZh;
-        final String lineEn;
-        final int lineColor;
-        if (route == null) {
-            // 取不到线路：名字留空、色也留空（alpha = 0）—— 画家那边据此把徐标整块不画，
-            // 不再画一块默认色的占位块。
-            lineZh = "";
-            lineEn = "";
-            lineColor = 0;
-        } else {
-            final String raw = PidsXiamenRenderer.firstPart(route.name);
-            lineZh = raw;
-            final String digits = raw.replaceAll("[^0-9]", "");
-            if (!digits.isEmpty()) {
-                lineEn = Text.translatable("gui.mtrlte.psd_lcd.line_en", digits).getString();
-            } else {
-                final int bar = route.name.indexOf('|');
-                lineEn = bar < 0 ? "" : route.name.substring(bar + 1).trim();
-            }
-            lineColor = (route.color & 0xFFFFFF) == 0 ? 0xFF2B36C8 : (0xFF000000 | (route.color & 0xFFFFFF));
-        }
-
-        // ---- 当前站
-        String stationZh = "";
-        String stationEn = "";
-        Station station = null;
-        try {
-            station = RailwayData.getStation(ClientData.STATIONS, ClientData.DATA_CACHE, pos);
-            if (station != null) {
-                final String[] parts = station.name.split("\\|", -1);
-                stationZh = parts.length > 0 ? parts[0].trim() : "";
-                stationEn = parts.length > 1 ? parts[1].trim() : "";
-            }
-        } catch (final Throwable ignored) {
-            // 车站表还没同步：站名留空，其余照画。
-        }
-        // 没有站名数据（车站表还没同步 / 方块不在任何站）→ **留空**：不画占位字。
-        // 以前这里退回示意稿上的「当前站 / This station」，屏上会有两行假站名。
-
-        // ---- 编组：按 MTR 里「这一站 / 这条线」正在跑的那列车读实际节数（拿不到就不画编组行）
-        final int cars = consistOf(station, first == null ? 0L : first.routeId);
+        // 线路、站名与编组共用本屏到站表的站台快照。
+        final Route active = route != null ? route : route2;
+        final PanelLine line = active == null ? platformLine(snapshot.targets()) : new PanelLine(active.name, active.color);
+        final String lineName = line == null || line.name() == null ? "" : line.name();
+        final String lineZh = PidsXiamenRenderer.firstPart(lineName);
+        final String digits = lineZh.replaceAll("[^0-9]", "");
+        final int bar = lineName.indexOf('|');
+        final String lineEn = !digits.isEmpty() ? Text.translatable("gui.mtrlte.psd_lcd.line_en", digits).getString()
+                : bar < 0 ? "" : lineName.substring(bar + 1).trim();
+        final int lineColor = line == null ? 0 : 0xff000000 | (line.rgb() & 0xffffff);
+        final Station station = snapshot.station();
+        final String[] parts = station == null || station.name == null ? new String[0] : station.name.split("\\|", -1);
+        final String stationZh = parts.length > 0 ? parts[0].trim() : "";
+        final String stationEn = parts.length > 1 ? parts[1].trim() : "";
+        final int cars = PidsXiamenRenderer.consistFor(station, snapshot.targets(), first);
         final List<String> carNumbers = new java.util.ArrayList<>(cars);
         for (int i = 1; i <= cars; i++) {
             carNumbers.add(String.valueOf(i));
@@ -774,7 +780,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
 
         // ---- 标语条的文字：**画进位图 + 渲染器每 tick 滚动**（见 drawTicker）。
         // 广告区不再烘图：留空，由渲染器单独一层 quad 画（GIF 换帧不重绘整屏，见 drawAdvertisement）。
-        final AdSlot slot = adOf(entity, world, bitmapW, bitmapH);
+        final AdSlot slot = adOf(panel, entity, world, bitmapW, bitmapH);
         final String ticker = slot.ad == null || slot.ad.text() == null ? "" : slot.ad.text().getString();
 
         final PsdLcdPainter.Content content = new PsdLcdPainter.Content(
@@ -859,7 +865,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
      * 完全保持老行为：只按 {@code advertisementIndex} 取一张，不随时间变（{@code passStart == passEnd}
      * = 没有轮播时间线，标语自己按世界时间循环滚）。
      */
-    private static AdSlot adOf(final PsdLcdBlockEntity entity, final World world,
+    private static AdSlot adOf(final PanelCache panel, final PsdLcdBlockEntity entity, final World world,
                                final int bitmapW, final int bitmapH) {
         try {
             if (!PidsXiamenSettings.advertisements()) {
@@ -871,58 +877,30 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
             if (ads == null || ads.isEmpty()) {
                 return new AdSlot(null, 0L, 0L);
             }
-            final String key = rotationKey(entity, world);
-            if (ads.size() <= 1 || key == null) {
-                // 只有一张 / 找不到链：不轮播，就播这一张
-                if (key != null) {
-                    synchronized (ROTATIONS) {
-                        ROTATIONS.remove(key);
-                    }
-                }
-                return new AdSlot(ads.get(Math.floorMod(entity.getAdvertisementIndex(), ads.size())),
-                        0L, 0L);
+            if (ads.size() == 1) {
+                panel.rotation = null;
+                return new AdSlot(ads.get(0), 0L, 0L);
             }
             final long now = world.getTime();
-            synchronized (ROTATIONS) {
-                AdRotation state = ROTATIONS.get(key);
-                if (state == null || state.setRef == null || !state.setRef.equals(ads)
-                        || state.count != ads.size()) {
-                    state = new AdRotation();
-                    state.setRef = new java.util.ArrayList<>(ads);
-                    state.count = ads.size();
-                    state.slot = Math.floorMod(entity.getAdvertisementIndex(), state.count);
-                    state.passStart = now;
-                    state.passEnd = now + Math.max(1, passTicks(ads.get(state.slot), bitmapW, bitmapH));
-                    ROTATIONS.put(key, state);
-                } else {
-                    // **每帧现算**这一张该停多久：GIF 时长可能晚一步才解码出来，存死的 passEnd
-                    // 会一直沿用旧值（旧值只有标语那一段 —— 表现就是「标语滚完就换下一张」）。
-                    state.passEnd = state.passStart
-                            + Math.max(1, passTicks(ads.get(state.slot), bitmapW, bitmapH));
-                    if (now >= state.passEnd) {
-                        state.slot = (state.slot + 1) % state.count;
-                        state.passStart = now;
-                        state.passEnd = now
-                                + Math.max(1, passTicks(ads.get(state.slot), bitmapW, bitmapH));
-                    }
-                }
-                return new AdSlot(ads.get(state.slot), state.passStart, state.passEnd);
+            AdRotation state = panel.rotation;
+            if (state == null || !state.setRef.equals(ads) || now < state.passStart) {
+                state = new AdRotation();
+                state.setRef = new java.util.ArrayList<>(ads);
+                state.count = ads.size();
+                state.slot = Math.floorMod(entity.getAdvertisementIndex(), state.count);
+                state.passStart = now;
+                panel.rotation = state;
             }
+            // GIF 时长可能在首次显示后才解码完成。
+            state.passEnd = state.passStart + Math.max(1, passTicks(ads.get(state.slot), bitmapW, bitmapH));
+            if (now >= state.passEnd) {
+                state.slot = (state.slot + 1) % state.count;
+                state.passStart = now;
+                state.passEnd = now + Math.max(1, passTicks(ads.get(state.slot), bitmapW, bitmapH));
+            }
+            return new AdSlot(ads.get(state.slot), state.passStart, state.passEnd);
         } catch (final Throwable ignored) {
             return new AdSlot(null, 0L, 0L);
-        }
-    }
-
-    /** 轮播状态的键：{@code world|anchor}（一条链只有一个锚点，所以一屏一条）。 */
-    private static String rotationKey(final PsdLcdBlockEntity entity, final World world) {
-        if (entity == null) {
-            return null;
-        }
-        try {
-            return (world == null ? "?" : world.getRegistryKey().getValue().toString())
-                    + "|" + PsdLcdBlock.anchorOf(world, entity.getPos()).asLong();
-        } catch (final Throwable ignored) {
-            return null;
         }
     }
 
@@ -977,62 +955,6 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         } catch (final Throwable ignored) {
             return AD_ROTATE_TICKS;
         }
-    }
-
-    /**
-     * 这一站 / 这条线上正在跑的那列车的<b>实际编组节数</b>（MTR 的 {@code Train#trainCars}）。
-     *
-     * <p>找法（越靠前越优先）：
-     * <ol>
-     *   <li>司机室里正停在这个站、并且跑的是第一班那条线路的车 → 用它；</li>
-     *   <li>停在这个站的任意一列车（跨线车 / 折返车）；</li>
-     *   <li>这条线路上任意一列在跑的车。</li>
-     * </ol>
-     * 三条都落空（单机存档还没发车、或者客户端还没同步列车）时返回 <b>0</b> —— 编组行整块
-     * <b>不画</b>（不画占位、也不退回固定节数），广告区与其它文字照常；并且<b>只 warning 一次</b>
-     * （这条路径每 200ms 走一次，不能刷屏）。
-     */
-    private static int consistOf(final Station station, final long routeId) {
-        try {
-            int atStationAny = 0;
-            int onRouteAny = 0;
-            for (final TrainClient train : ClientData.TRAINS) {
-                if (train == null || train.trainCars <= 0) {
-                    continue;
-                }
-                final Route route = train.getThisRoute();
-                final boolean onRoute = routeId > 0L && route != null && route.id == routeId;
-                if (onRoute && train.trainCars > onRouteAny) {
-                    onRouteAny = train.trainCars;
-                }
-                if (!sameStation(train.getThisStation(), station)) {
-                    continue;
-                }
-                if (onRoute) {
-                    return train.trainCars;
-                }
-                atStationAny = Math.max(atStationAny, train.trainCars);
-            }
-            if (atStationAny > 0) {
-                return atStationAny;
-            }
-            if (onRouteAny > 0) {
-                return onRouteAny;
-            }
-        } catch (final Throwable t) {
-            // 列车表正在被服务端包改写：这一帧按「拿不到」处理，下一帧再试。
-        }
-        if (!carsWarned) {
-            carsWarned = true;
-            LteLog.LOGGER.warn("[lte] psd lcd: no live train at this platform, "
-                    + "leaving the consist row blank");
-        }
-        return 0;
-    }
-
-    /** 两个 Station 是不是同一个（按 id；任一为 null 就是 false）。 */
-    private static boolean sameStation(final Station a, final Station b) {
-        return a != null && b != null && a.id == b.id;
     }
 
     /**

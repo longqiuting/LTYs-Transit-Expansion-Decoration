@@ -32,6 +32,8 @@ final class ClientBootstrap {
 
     static void init(IEventBus modBus) {
         modBus.addListener(ClientBootstrap::onClientSetup);
+        modBus.addListener(dev.js.mtrheadlight.forge.platform.HdPack::add);
+        modBus.addListener(dev.js.mtrheadlight.forge.platform.PlatformDecals::wrap);
         modBus.addListener(Renderers::onRegisterRenderers);
         modBus.addListener(Resources::onRegisterClientReloadListeners);
         modBus.addListener(dev.js.mtrheadlight.forge.platform.Hud::onRegisterGuiOverlays);

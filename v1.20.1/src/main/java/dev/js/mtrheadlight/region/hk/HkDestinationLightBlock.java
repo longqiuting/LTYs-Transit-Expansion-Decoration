@@ -1,6 +1,7 @@
 // 港铁终点站指示灯：贴在屏蔽门上方的一条灯带（整格一段，平铺成一条）。
 package dev.js.mtrheadlight.region.hk;
 
+import dev.js.mtrheadlight.block.WaterResistantBlock;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockState;
@@ -34,7 +35,7 @@ import org.jetbrains.annotations.Nullable;
  * </ul>
  * 这样整条链路上没有一个服务端状态要同步，也就不会因为列车状态变化而刷方块更新。
  */
-public class HkDestinationLightBlock extends HorizontalFacingBlock implements BlockEntityProvider {
+public class HkDestinationLightBlock extends HorizontalFacingBlock implements BlockEntityProvider, WaterResistantBlock {
 
     /** 灯带贴在方块哪一面朝外（水平四向）。 */
     public static final DirectionProperty FACING = HorizontalFacingBlock.FACING;

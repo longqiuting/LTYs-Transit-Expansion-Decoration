@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "nanbin:psd_top",
+      "required": false
+    },
+    {
+      "id": "nanbin:crt_psd_top",
+      "required": false
+    },
+    {
+      "id": "nanbin:crt_psd_top_1",
+      "required": false
+    },
+    {
+      "id": "nanbin:crt_psd_top_connect",
+      "required": false
+    }
+  ]
+}

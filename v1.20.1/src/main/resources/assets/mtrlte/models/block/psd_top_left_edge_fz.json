@@ -1,0 +1,6 @@
+{
+  "parent": "mtrlte:block/psd_top_left_base_fz",
+  "textures": {
+    "particle": "mtrlte:block/psd_top_edge_fz"
+  }
+}

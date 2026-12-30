@@ -48,7 +48,7 @@ import net.minecraft.util.shape.VoxelShape;
  *       <td>{@code mtrlte:core}「厦门风格物件」，排在厦门本体之后</td></tr>
  * </table>
  *
- * <p>原来那个 {@code mtrlte:xiamen_decor}「厦门装饰物件」页签<b>已经不注册了</b>（用户要求并进
+ * <p>原来那个 {@code mtrlte:xiamen_decor}「厦门装饰物件」页签<b>已经不注册了</b>（并进
  * 「厦门风格物件」，别再多出一个只放这 25 件的页）；{@code mtrlte:nanputuo_decor} 也<b>已经删掉</b>
  * （核心逻辑只按城市分区，南普陀并进厦门页）。来源是 {@link EyecandyEntry.Pack}。
  *
@@ -91,7 +91,7 @@ import net.minecraft.util.shape.VoxelShape;
  * {@code facing = 玩家朝向的反方向}（{@link EyecandyBlock#getPlacementState}），
  * 所以「朝北放 → 整件落到北边（玩家对面那条边）」，与屏蔽门 / 栏杆同一套手感。
  * 模型与碰撞盒一起转（{@link EyecandyBlock#shapeFor} 与 {@link EyecandyRenderer} 用同一个角度），
- * 转角栏杆的 L 形盒子也整组转。之后<b>没有任何旋转手段</b>（用户原话：「刷子旋转也没什么用，
+ * 转角栏杆的 L 形盒子也整组转。之后<b>没有任何旋转手段</b>（「刷子旋转也没什么用，
  * 玩家放置的时候自然就转向了」—— 不要加刷子右键循环，也不要加 tooltip）。
  *
  * <p>没有例外物件：连 20 格高的桥墩（{@code bridge_pier_20}）也走同一条路径（它的 1×1×1 框选是
@@ -165,7 +165,6 @@ public final class EyecandyBlocks {
      * 用同一个角度），转角栏杆的 L 形盒子整组转。
      *
      * <p><b>没有刷子右键循环、没有 tooltip</b>：朝向只在放置那一刻定一次
-     * （用户原话：「刷子旋转也没什么用，玩家放置的时候自然就转向了」）。
      *
      * <p>{@code xiamen_brt_psd_right / xiamen_brt_psd_left}（BRT 屏蔽门右 / 左半扇）是「左 / 右」成对的半扇门：转的是<b>整扇</b>
      * （rigid rotation），左仍然是左、右仍然是右 —— 不做任何镜像 / 互换，四向里两扇配对关系不变。
@@ -198,7 +197,7 @@ public final class EyecandyBlocks {
      * 第一段是熄灯的深色，第二段是点亮的浅色。
      */
     private static final Set<String> WARNING_LIGHT_KEYS =
-            new LinkedHashSet<>(List.of("xiamen_brt_psd_left", "xiamen_brt_psd_right"));
+            new LinkedHashSet<>(List.of("xiamen_brt_psd_left", "xiamen_brt_psd_right", "xiamen_brt_hqu_left", "xiamen_brt_hqu_right"));
 
     /** 警示灯网格缓存：key → {@code [底座, 熄灭, 点亮]}（第一次画到时算，之后直接取）。 */
     private static final Map<String, RawMesh[]> LIGHT_MESHES = new ConcurrentHashMap<>();
@@ -285,6 +284,22 @@ public final class EyecandyBlocks {
      * 普通物件 1 个盒子、转角栏杆一组 L 形盒子、桥墩 1 个整格框。
      */
     public static List<double[]> boxesOf(final EyecandyEntry entry) {
+        if (entry.key().equals("xiamen_metro_pm_kiosk")) {
+            // Follow the two concentric arcs of tools/station/pm.cjs, including the bevel at the crown.
+            return List.of(new double[]{3.6,0,5.16,12.4,.56,11.1},
+                    new double[]{4,.56,6.7,12,16,9},
+                    new double[]{4,16,6.7,12,18,9.15},
+                    new double[]{4,18,6.82,12,20,9.60},
+                    new double[]{4,20,7.20,12,21.5,10.16},
+                    new double[]{4,21.5,7.67,12,23,10.93},
+                    new double[]{4,23,8.31,12,24,11.40},
+                    new double[]{4,24,8.84,12,25.04,11.03});
+        }
+        if (isWarningLight(entry.key())) return List.of(new double[]{0,0,10.05,16,entry.key().contains("hqu")?23.12:23.15,13.65});
+        if (entry.key().startsWith("xiamen_brt_railing_")) {
+            double[] run={0,0,11.25,16,18,13};
+            return entry.key().endsWith("corner") ? List.of(run,new double[]{0,0,0,1.75,18,11.25}) : List.of(run);
+        }
         final List<double[]> out = new ArrayList<>();
         if (hasNoCollision(entry.key())) {
             // 1×1×1 的框选线（与朝向无关：整格转不转都一样）。
@@ -603,6 +618,7 @@ public final class EyecandyBlocks {
             return;
         }
         registered = true;
+        SharedBike.register();
 
         for (final EyecandyEntry.Pack pack : EyecandyEntry.Pack.values()) {
             final List<EyecandyEntry> loaded = EyecandyEntry.loadAll(pack);
@@ -624,15 +640,18 @@ public final class EyecandyBlocks {
             // "Some intrusive holders were not registered: [Reference{null=Block{minecraft:air}}]" 的来源）。
             try {
                 final List<double[]> boxes = boxesOf(entry);
-                final EyecandyBlock block = new EyecandyBlock(AbstractBlock.Settings.create()
+                final var settings = AbstractBlock.Settings.create()
                         .mapColor(MapColor.GRAY)
                         .strength(0.8F)
                         .sounds(BlockSoundGroup.STONE)
-                        .nonOpaque(), entry, boxes, !hasNoCollision(entry.key()));
+                        .nonOpaque();
+                final EyecandyBlock block = isWarningLight(entry.key())
+                        ? new dev.js.mtrheadlight.xiamen.fangsu.BrtCabinet(settings,entry,boxes)
+                        : new EyecandyBlock(settings,entry,boxes,!hasNoCollision(entry.key()));
                 Registry.register(Registries.BLOCK, entry.blockId(), block);
                 // 方块与物品同一个 id（本模组厦门物件的一贯做法）。
                 final Item item = Registry.register(Registries.ITEM, entry.blockId(),
-                        new BlockItem(block, new Item.Settings()));
+                        entry.key().startsWith("xiamen_brt_railing_") ? new dev.js.mtrheadlight.xiamen.StationStair.RailItem(block) : new BlockItem(block, new Item.Settings()));
                 blocks.add(block);
                 BLOCKS.put(entry.key(), block);
                 ITEMS.put(entry.key(), item);
@@ -642,6 +661,14 @@ public final class EyecandyBlocks {
             }
         }
 
+        var parts=java.util.stream.Stream.of("middle","left","right","corner")
+                .map(v->BLOCKS.get("xiamen_brt_railing_"+v)).toArray(EyecandyBlock[]::new);
+        if(java.util.Arrays.stream(parts).noneMatch(java.util.Objects::isNull)){
+            String name="xiamen_brt_railing_auto";
+            var picker=new AutoFixtureRail(parts);
+            ITEMS.put(name,Registry.register(Registries.ITEM,new Identifier(NAMESPACE,"eyecandy_"+name),
+                    new dev.js.mtrheadlight.xiamen.StationStair.Selector(picker::choose)));
+        }
         // 挂在方块实体类型上的只有真正注册成功的那批（失败的那件不在列表里，不会留 null）。
         entityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, ENTITY_ID,
                 FabricBlockEntityTypeBuilder.create(EyecandyBlockEntity::new, blocks.toArray(new Block[0])).build());
@@ -702,6 +729,8 @@ public final class EyecandyBlocks {
      */
     private static void addAllWhere(final ItemGroup.Entries entries, final EyecandyEntry.Pack pack,
                                     final boolean generic) {
+        var automatic=generic?null:ITEMS.get("xiamen_brt_railing_auto");
+        if(automatic!=null)entries.add(automatic);
         for (final EyecandyEntry entry : ENTRIES) {
             if (entry.pack() != pack || isGeneric(entry) != generic) {
                 continue;

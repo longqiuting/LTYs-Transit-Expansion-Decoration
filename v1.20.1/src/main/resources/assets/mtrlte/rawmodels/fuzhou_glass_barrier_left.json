@@ -1,0 +1,1 @@
+{"textures":{"tex":"fuzhou_glass_barrier","particle":"fuzhou_glass_barrier"},"elements":[{"name":"swing glass","from":[0,1.44,7.885],"to":[5.92,14.04,8.115],"faces":{"north":{"texture":"#tex","uv":[11.98,0.02,6.02,9.98]},"south":{"texture":"#tex","uv":[6.02,0.02,11.98,9.98]}}}]}

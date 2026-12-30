@@ -191,94 +191,9 @@
     {
       "when": {
         "facing": "west",
-        "air_left": "true",
-        "persistent": "none"
-      },
-      "apply": {
-        "model": "mtrlte:block/psd_top_left_end_sz"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "air_left": "true",
-        "persistent": "none"
-      },
-      "apply": {
-        "model": "mtrlte:block/psd_top_left_end_sz",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "air_left": "true",
-        "persistent": "none"
-      },
-      "apply": {
-        "model": "mtrlte:block/psd_top_left_end_sz",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "air_left": "true",
-        "persistent": "none"
-      },
-      "apply": {
-        "model": "mtrlte:block/psd_top_left_end_sz",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "air_right": "true",
-        "persistent": "none"
-      },
-      "apply": {
-        "model": "mtrlte:block/psd_top_right_end_sz"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "air_right": "true",
-        "persistent": "none"
-      },
-      "apply": {
-        "model": "mtrlte:block/psd_top_right_end_sz",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "air_right": "true",
-        "persistent": "none"
-      },
-      "apply": {
-        "model": "mtrlte:block/psd_top_right_end_sz",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "air_right": "true",
-        "persistent": "none"
-      },
-      "apply": {
-        "model": "mtrlte:block/psd_top_right_end_sz",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
         "side": "left|single",
-        "persistent": "arrow|route|blank"
+        "persistent": "arrow|route|blank",
+        "air_left": "false"
       },
       "apply": {
         "model": "mtrlte:block/psd_top_left_persistent_edge_sz"
@@ -288,7 +203,8 @@
       "when": {
         "facing": "north",
         "side": "left|single",
-        "persistent": "arrow|route|blank"
+        "persistent": "arrow|route|blank",
+        "air_left": "false"
       },
       "apply": {
         "model": "mtrlte:block/psd_top_left_persistent_edge_sz",
@@ -299,7 +215,8 @@
       "when": {
         "facing": "east",
         "side": "left|single",
-        "persistent": "arrow|route|blank"
+        "persistent": "arrow|route|blank",
+        "air_left": "false"
       },
       "apply": {
         "model": "mtrlte:block/psd_top_left_persistent_edge_sz",
@@ -310,7 +227,8 @@
       "when": {
         "facing": "south",
         "side": "left|single",
-        "persistent": "arrow|route|blank"
+        "persistent": "arrow|route|blank",
+        "air_left": "false"
       },
       "apply": {
         "model": "mtrlte:block/psd_top_left_persistent_edge_sz",
@@ -321,7 +239,8 @@
       "when": {
         "facing": "west",
         "side": "right|single",
-        "persistent": "arrow|route|blank"
+        "persistent": "arrow|route|blank",
+        "air_right": "false"
       },
       "apply": {
         "model": "mtrlte:block/psd_top_right_persistent_edge_sz"
@@ -331,7 +250,8 @@
       "when": {
         "facing": "north",
         "side": "right|single",
-        "persistent": "arrow|route|blank"
+        "persistent": "arrow|route|blank",
+        "air_right": "false"
       },
       "apply": {
         "model": "mtrlte:block/psd_top_right_persistent_edge_sz",
@@ -342,7 +262,8 @@
       "when": {
         "facing": "east",
         "side": "right|single",
-        "persistent": "arrow|route|blank"
+        "persistent": "arrow|route|blank",
+        "air_right": "false"
       },
       "apply": {
         "model": "mtrlte:block/psd_top_right_persistent_edge_sz",
@@ -353,7 +274,8 @@
       "when": {
         "facing": "south",
         "side": "right|single",
-        "persistent": "arrow|route|blank"
+        "persistent": "arrow|route|blank",
+        "air_right": "false"
       },
       "apply": {
         "model": "mtrlte:block/psd_top_right_persistent_edge_sz",
@@ -364,7 +286,8 @@
       "when": {
         "facing": "west",
         "side": "left|middle",
-        "persistent": "arrow|route|blank"
+        "persistent": "arrow|route|blank",
+        "air_right": "false"
       },
       "apply": {
         "model": "mtrlte:block/psd_top_right_persistent_sz"
@@ -374,7 +297,8 @@
       "when": {
         "facing": "north",
         "side": "left|middle",
-        "persistent": "arrow|route|blank"
+        "persistent": "arrow|route|blank",
+        "air_right": "false"
       },
       "apply": {
         "model": "mtrlte:block/psd_top_right_persistent_sz",
@@ -385,7 +309,8 @@
       "when": {
         "facing": "east",
         "side": "left|middle",
-        "persistent": "arrow|route|blank"
+        "persistent": "arrow|route|blank",
+        "air_right": "false"
       },
       "apply": {
         "model": "mtrlte:block/psd_top_right_persistent_sz",
@@ -396,7 +321,8 @@
       "when": {
         "facing": "south",
         "side": "left|middle",
-        "persistent": "arrow|route|blank"
+        "persistent": "arrow|route|blank",
+        "air_right": "false"
       },
       "apply": {
         "model": "mtrlte:block/psd_top_right_persistent_sz",
@@ -407,7 +333,8 @@
       "when": {
         "facing": "west",
         "side": "right|middle",
-        "persistent": "arrow|route|blank"
+        "persistent": "arrow|route|blank",
+        "air_left": "false"
       },
       "apply": {
         "model": "mtrlte:block/psd_top_left_persistent_sz"
@@ -417,7 +344,8 @@
       "when": {
         "facing": "north",
         "side": "right|middle",
-        "persistent": "arrow|route|blank"
+        "persistent": "arrow|route|blank",
+        "air_left": "false"
       },
       "apply": {
         "model": "mtrlte:block/psd_top_left_persistent_sz",
@@ -428,7 +356,8 @@
       "when": {
         "facing": "east",
         "side": "right|middle",
-        "persistent": "arrow|route|blank"
+        "persistent": "arrow|route|blank",
+        "air_left": "false"
       },
       "apply": {
         "model": "mtrlte:block/psd_top_left_persistent_sz",
@@ -439,10 +368,183 @@
       "when": {
         "facing": "south",
         "side": "right|middle",
-        "persistent": "arrow|route|blank"
+        "persistent": "arrow|route|blank",
+        "air_left": "false"
       },
       "apply": {
         "model": "mtrlte:block/psd_top_left_persistent_sz",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "air_left": "true",
+        "persistent": "none"
+      },
+      "apply": {
+        "model": "mtrlte:block/corner_top_left_sz"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "air_left": "true",
+        "persistent": "arrow|route|blank"
+      },
+      "apply": {
+        "model": "mtrlte:block/corner_top_left_raised_sz"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "air_right": "true",
+        "persistent": "none"
+      },
+      "apply": {
+        "model": "mtrlte:block/corner_top_right_sz"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "air_right": "true",
+        "persistent": "arrow|route|blank"
+      },
+      "apply": {
+        "model": "mtrlte:block/corner_top_right_raised_sz"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "air_left": "true",
+        "persistent": "none"
+      },
+      "apply": {
+        "model": "mtrlte:block/corner_top_left_sz",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "air_left": "true",
+        "persistent": "arrow|route|blank"
+      },
+      "apply": {
+        "model": "mtrlte:block/corner_top_left_raised_sz",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "air_right": "true",
+        "persistent": "none"
+      },
+      "apply": {
+        "model": "mtrlte:block/corner_top_right_sz",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "air_right": "true",
+        "persistent": "arrow|route|blank"
+      },
+      "apply": {
+        "model": "mtrlte:block/corner_top_right_raised_sz",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "air_left": "true",
+        "persistent": "none"
+      },
+      "apply": {
+        "model": "mtrlte:block/corner_top_left_sz",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "air_left": "true",
+        "persistent": "arrow|route|blank"
+      },
+      "apply": {
+        "model": "mtrlte:block/corner_top_left_raised_sz",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "air_right": "true",
+        "persistent": "none"
+      },
+      "apply": {
+        "model": "mtrlte:block/corner_top_right_sz",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "air_right": "true",
+        "persistent": "arrow|route|blank"
+      },
+      "apply": {
+        "model": "mtrlte:block/corner_top_right_raised_sz",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "air_left": "true",
+        "persistent": "none"
+      },
+      "apply": {
+        "model": "mtrlte:block/corner_top_left_sz",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "air_left": "true",
+        "persistent": "arrow|route|blank"
+      },
+      "apply": {
+        "model": "mtrlte:block/corner_top_left_raised_sz",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "air_right": "true",
+        "persistent": "none"
+      },
+      "apply": {
+        "model": "mtrlte:block/corner_top_right_sz",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "air_right": "true",
+        "persistent": "arrow|route|blank"
+      },
+      "apply": {
+        "model": "mtrlte:block/corner_top_right_raised_sz",
         "y": 270
       }
     }

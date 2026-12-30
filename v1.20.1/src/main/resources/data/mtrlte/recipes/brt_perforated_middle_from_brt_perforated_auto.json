@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "mtrlte:brt_perforated_auto"
+  },
+  "result": "mtrlte:brt_perforated_middle",
+  "count": 1
+}

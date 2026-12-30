@@ -5,15 +5,15 @@
  * 直接调 {@code PsdLcdPainter#paint}（游戏里 PsdLcdRenderer 通过 PsdLcdTextures 调的就是同一个），
  * 所以「预览对得上」就等于屏上对得上。两张图：
  *
- *   1. `psd_lcd_with_line.png` —— 有线路：6 号线 / 徐标色块 + 站名 + 两班到站 + 6 节编组 + 标语
- *   2. `psd_lcd_no_line.png`   —— **取不到线路**：徐标整块留空（不画占位块 / 占位文字）、
+ *   1. `psd_lcd_with_line.png` —— 有线路：6 号线 / 徽标色块 + 站名 + 两班到站 + 6 节编组 + 标语
+ *   2. `psd_lcd_no_line.png`   —— **取不到线路**：徽标整块留空（不画占位块 / 占位文字）、
  *                                 没有站名 → 站名留空、没有到站 → 到站行留空、没有编组 → 编组行留空
  *   3. `psd_lcd_compare.png`   —— 两张并排（上 = 有线路，下 = 无线路），一眼看出差别
  *
  * 断言（打印）：
- *   · 无线路那张里，徐标矩形内**没有任何非底色像素**（= 那块是背景，什么都没画）；
+ *   · 无线路那张里，徽标矩形内**没有任何非底色像素**（= 那块是背景，什么都没画）；
  *   · 无线路那张里，站名矩形内也没有非底色像素（不画占位字）；
- *   · 有线路那张里，徐标矩形内**有**线路色像素（对照，证明断言确实能测出东西）。
+ *   · 有线路那张里，徽标矩形内**有**线路色像素（对照，证明断言确实能测出东西）。
  *
  * 用法：
  *   ./tools/psd-lcd/preview.sh            # 输出到 v1.20.1/temp/
@@ -56,8 +56,6 @@ public final class PsdLcdPreview {
                 ImageIO.read(new File(tex, "xiamen_logo.png")),
                 PsdLcdTypeface.cjk(), PsdLcdTypeface.latin(), PsdLcdTypeface.digits());
         assets.nose = ImageIO.read(new File(tex, "train_nose.png"));
-        assets.carEnd = ImageIO.read(new File(tex, "car_end.png"));
-        assets.carMiddle = ImageIO.read(new File(tex, "car_middle.png"));
 
         final PsdLcdPainter.Content withLine = new PsdLcdPainter.Content(
                 "2026-11-20", "星期五", "Friday", "18:42",
@@ -94,23 +92,23 @@ public final class PsdLcdPreview {
         // ---------------------------------------------------------------- 断言
         final float h = PsdLcdPainter.layoutHeight(W, H);
         final int bg = PsdLcdPainter.COLOR_BG;
-        // 徐标的矩形（和画家同一套比例：x 占屏宽、y 占排版高）
-        final int bx0 = Math.round(0.4392F * W);
-        final int bx1 = Math.round(0.5367F * W);
+        // 徽标的矩形（和画家同一套比例：x 占屏宽、y 占排版高）
+        final int bx0 = Math.round(0.282F * W);
+        final int bx1 = Math.round(0.361F * W);
         final int by0 = Math.round(0.0565F * h);
-        final int by1 = Math.round(0.3273F * h);
-        // 站名那块（STA_CX 0.6075 附近，上下两行）
-        final int sx0 = Math.round(0.5500F * W);
-        final int sx1 = Math.round(0.6660F * W);
-        final int sy0 = Math.round(0.0600F * h);
-        final int sy1 = Math.round(0.3200F * h);
+        final int by1 = Math.round(0.28F * h);
+        // 站名那块（中心线 0.421 附近，上下两行）
+        final int sx0 = Math.round(0.363F * W);
+        final int sx1 = Math.round(0.479F * W);
+        final int sy0 = Math.round(0.03F * h);
+        final int sy1 = Math.round(0.31F * h);
 
         final int noLineBadge = countNotBg(noLineImage, bx0, bx1, by0, by1, bg);
         final int withLineBadge = countNotBg(withLineImage, bx0, bx1, by0, by1, bg);
         final int noLineStation = countNotBg(noLineImage, sx0, sx1, sy0, sy1, bg);
 
-        System.out.println("== PSD-LCD 徐标（线路徽标）==");
-        System.out.printf("  徐标矩形（屏像素）  x %d..%d  y %d..%d   (%d × %d)%n",
+        System.out.println("== PSD-LCD 徽标（线路徽标）==");
+        System.out.printf("  徽标矩形（屏像素）  x %d..%d  y %d..%d   (%d × %d)%n",
                 bx0, bx1, by0, by1, bx1 - bx0, by1 - by0);
         System.out.printf("  有线路（6 号线，红）：非底色像素 %d（应 > 0）  %s%n",
                 withLineBadge, withLineBadge > 0 ? "通过（色块 + 两行字画出来了）" : "失败！");
@@ -122,8 +120,8 @@ public final class PsdLcdPreview {
 
         // 其余「留空」项：编组行 / 标语框都不该出现
         final int noLineCars = countNotBg(noLineImage,
-                Math.round(0.3158F * W), Math.round(0.6894F * W),
-                Math.round(0.4492F * h), Math.round(0.6870F * h), bg);
+                Math.round(0.238F * W), Math.round(0.582F * W),
+                Math.round(0.52F * h), Math.round(0.78F * h), bg);
         final int noLineTicker = countNotBg(noLineImage,
                 Math.round(0.0999F * W) + 2, Math.round(0.7171F * W) - 2,
                 Math.round(0.8280F * h) + 2, Math.round(0.9756F * h) - 2, bg);
@@ -132,6 +130,15 @@ public final class PsdLcdPreview {
         System.out.printf("  无标语时标语条内部：非底色像素 %d（必须 0 —— 没字就不画框）  %s%n",
                 noLineTicker, noLineTicker == 0 ? "通过" : "失败！");
 
+        if (noLineBadge + noLineStation + noLineCars + noLineTicker != 0 || withLineBadge == 0)
+            throw new AssertionError("Unexpected empty screen or missing line badge");
+        // Both arrival groups, both noses and the station must be visible independently.
+        for (float[] box : new float[][]{{.116f,.245f,.28f,.46f}, {.537f,.679f,.28f,.46f},
+                {.238f,.250f,.56f,.75f}, {.570f,.582f,.56f,.75f}, {.366f,.478f,.03f,.31f}}) {
+            if (countNotBg(withLineImage,Math.round(box[0]*W),Math.round(box[1]*W),
+                    Math.round(box[2]*h),Math.round(box[3]*h),bg)==0)
+                throw new AssertionError("Missing panel element " + java.util.Arrays.toString(box));
+        }
         // ---------------------------------------------------------------- 并排对比
         final BufferedImage compare = new BufferedImage(W, H * 2 + 96 + 8,
                 BufferedImage.TYPE_INT_RGB);
@@ -143,10 +150,10 @@ public final class PsdLcdPreview {
             g.fillRect(0, 0, compare.getWidth(), compare.getHeight());
             g.setFont(LABEL);
             g.setColor(Color.WHITE);
-            g.drawString("有线路：徐标（色块 + 6 号线 / Line 6）+ 站名 + 两班到站 + 6 节编组", 12, 34);
+            g.drawString("有线路：徽标（色块 + 6 号线 / Line 6）+ 站名 + 两班到站 + 6 节编组", 12, 34);
             g.drawImage(withLineImage, 0, 40, null);
             g.setColor(new Color(0xFF, 0xD0, 0x60));
-            g.drawString("取不到线路：徐标整块留空（不画占位块 / 占位文字），站名 / 到站 / 编组也一并留空",
+            g.drawString("取不到线路：徽标整块留空（不画占位块 / 占位文字），站名 / 到站 / 编组也一并留空",
                     12, H + 74);
             g.drawImage(noLineImage, 0, H + 80, null);
         } finally {

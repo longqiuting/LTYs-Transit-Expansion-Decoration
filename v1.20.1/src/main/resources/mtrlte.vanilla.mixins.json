@@ -5,12 +5,25 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "lte.refmap.json",
   "mixins": [
+    "PsdHeaderBreakMixin",
     "RopeFenceSneakMixin",
     "RopeFenceUnbindServerMixin"
   ],
   "client": [
+    "PsdHeaderTargetMixin",
+    "BikePoseMixin",
+    "SpriteImageAccess",
+    "BlockAtlasMixin",
     "RopeFenceUnbindClientMixin",
-    "RopeFenceClientInteractionAccessor"
+    "RopeFenceClientInteractionAccessor",
+    "MirrorWorldRendererMixin",
+    "MirrorMinecraftClientMixin",
+    "MirrorWorldRendererAccess",
+    "MirrorGameRendererMixin",
+    "MirrorWorldRendererCullingMixin",
+    "MirrorFramebufferMixin",
+    "MirrorGameOptionsMixin",
+    "MirrorFrustumMixin"
   ],
   "injectors": {
     "defaultRequire": 0

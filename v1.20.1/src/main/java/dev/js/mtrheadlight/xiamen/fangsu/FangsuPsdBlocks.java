@@ -49,9 +49,7 @@ import net.minecraft.util.Identifier;
  *   <tr><td>{@code fangsu_psd_screendoor_high_left/_right}</td><td>{@code screendoor/xiamen/high.json}</td>
  *       <td>滑动门 · MTR 列车自动</td></tr>
  *   <tr><td>{@code fangsu_psd_screendoor_high_glass}</td>
- *       <td>{@code screendoor/xiamen/high.json} 的 {@code glass.left/right}</td>
- *       <td><b>固定玻璃板，一个方块 = 一整格</b>（格内左右两个 0.5 格半片同时画；
- *       {@link FangsuPsdGlassBlock}，左右各 4 种形态、刷子切换）</td></tr>
+ *       <td>厦门 BRT 全高固定玻璃</td><td>单格放置，刷子连接相邻列。</td></tr>
  * </table>
  *
  * <h2>端门与滑动门是两个方块类（2026-11-13 拆分）</h2>
@@ -60,7 +58,7 @@ import net.minecraft.util.Identifier;
  *       列车停稳自动开、发车自动关。这个继承是<b>唯一</b>的办法：MTR 的
  *       {@code TrainServer#openDoors} 拿它自己的类做 {@code instanceof} 找门；</li>
  *   <li><b>端门</b> {@link FangsuPsdEndDoorBlock}：普通方块 + {@code BlockEntityProvider}，
- *       <b>玩家手持 MTR 驾驶钥匙右键开关</b>，与列车无关（用户要求）。</li>
+ *       <b>玩家手持 MTR 驾驶钥匙右键开关</b>，与列车无关。</li>
  * </ul>
  * <p>所以方块实体类型也分两个：{@code mtrlte:fangsu_psd_door}（滑动门，方块实体是 MTR 的
  * {@code TileEntityPSDAPGDoorBase} 子类）与 {@code mtrlte:fangsu_psd_end_door}（端门，自己的方块实体）。
@@ -88,7 +86,6 @@ public final class FangsuPsdBlocks {
     /** 全部门方块（顺序 = 描述文件的顺序 = 页签里的顺序）。 */
     private static final List<FangsuPsdDef> DEFS = new ArrayList<>();
 
-    /** 玻璃板（{@code glass.left/right} 两半同属一格，各 4 种形态、不可开合）；排在门后面。 */
     private static final List<FangsuPsdGlassDef> GLASS_DEFS = new ArrayList<>();
 
     /** 方块 id → 方块（门，两种方块类的公共父类 {@link Block}）。 */
@@ -155,6 +152,8 @@ public final class FangsuPsdBlocks {
             return;
         }
         registered = true;
+        BrtUpper.register();
+        dev.js.mtrheadlight.xiamen.BrtFitting.register();
 
         // 开关门音效（mtrlte:brt_door）：方块 + 音效一起注册 —— 方块注册段两端都会跑，
         // 音效是 registry 条目、服务端也必须有，所以挂在这里而不是客户端入口。见 FangsuPsdSounds。
@@ -199,6 +198,12 @@ public final class FangsuPsdBlocks {
             }
         }
 
+        for(Block b:autoBlocks) {
+            var door=(FangsuPsdDoorBlock)b;
+            var key=door.def().id();
+            var other=key.substring(0,key.lastIndexOf('_'))+(key.endsWith("_left")?"_right":"_left");
+            door.partner=(FangsuPsdDoorBlock)BLOCKS.get(new Identifier(NAMESPACE,other));
+        }
         GLASS_DEFS.clear();
         GLASS_DEFS.addAll(FangsuPsdGlassDef.load());
         final List<Block> glassBlocks = new ArrayList<>(GLASS_DEFS.size());
@@ -282,7 +287,8 @@ public final class FangsuPsdBlocks {
                                      final boolean generic) {
         final List<Item> mine = new ArrayList<>(9);
         for (final FangsuPsdDef def : DEFS) {
-            if (isGenericDoor(def) != generic) {
+            if (def.id().contains("brtduanmen") || isGenericDoor(def) != generic
+                    || def.kind()==FangsuPsdDef.Kind.SCREENDOOR && def.id().endsWith("_right")) {
                 continue;
             }
             final Item item = item(def);
@@ -329,17 +335,12 @@ public final class FangsuPsdBlocks {
      * <p>一个组可能跨多个材质（{@code brtduanmen} 的门扇是 dkg / ltg / blk 三层），所以每个组是
      * 一个<b>列表</b>，每份网格各带自己的贴图，渲染时同一组矩阵依次画完。
      *
-     * <p>贴图名以 {@code ltg.png} 结尾的材质（灯带）把四边形标成 {@code fullBright} —— 素材里
-     * OBJ 没有自发光信息，这里按文件名补上，门上的灯带才会亮。
+     * <p>ltg 是底梁、把手共用的浅灰金属，所有面都沿用 OBJ 的环境光照。
      */
     public static Map<String, List<RawMesh>> meshes(final FangsuPsdDef def) {
         return meshes(def.model(), def.flipV(), def.id());
     }
 
-    /** 玻璃板的网格（同一个 {@code .obj}，所以缓存键是变体 id，不是模型 id）。 */
-    public static Map<String, List<RawMesh>> meshes(final FangsuPsdGlassDef def) {
-        return meshes(def.model(), def.flipV(), def.id());
-    }
 
     private static Map<String, List<RawMesh>> meshes(final Identifier model, final boolean flipV,
                                                      final String cacheKey) {
@@ -347,16 +348,11 @@ public final class FangsuPsdBlocks {
             final Map<String, Map<Identifier, List<RawMesh.Quad>>> byGroup = new LinkedHashMap<>();
             for (final RawMesh mesh : RawObjParser.materials(model, flipV,
                     null, null, null, null).values()) {
-                final boolean bright = mesh.texture().getPath().endsWith("ltg.png");
                 for (final RawMesh.Quad quad : mesh.quads()) {
-                    final RawMesh.Quad stored = bright && !quad.fullBright()
-                            ? new RawMesh.Quad(quad.pos(), quad.uv(), quad.normal(), quad.shade(), true,
-                                    quad.group())
-                            : quad;
                     byGroup.computeIfAbsent(quad.group() == null ? "" : quad.group(),
                                     key -> new LinkedHashMap<>())
                             .computeIfAbsent(mesh.texture(), key -> new ArrayList<>())
-                            .add(stored);
+                            .add(quad);
                 }
             }
             final Map<String, List<RawMesh>> out = new LinkedHashMap<>();

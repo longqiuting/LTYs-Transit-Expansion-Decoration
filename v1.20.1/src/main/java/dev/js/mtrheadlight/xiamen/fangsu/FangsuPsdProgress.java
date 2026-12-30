@@ -19,8 +19,8 @@ final class FangsuPsdProgress {
     /**
      * 全行程耗时（tick）。<b>调速度就改这一个数</b>。
      *
-     * <p>MTR 自己那套是按帧推进（60 fps ≈ 0.57 s），方速是 500 ms。原来写 15 tick（0.75 s），
-     * 用户反馈「太慢」；7 tick = 0.35 s，90° 摆过去的手感和真实端门更接近。
+     * <p>MTR 自己那套是按帧推进（60 fps ≈ 0.57 s），方速是 500 ms。原先 15 tick（0.75 s）偏慢；
+     * 7 tick = 0.35 s，90° 摆过去的手感和真实端门更接近。
      */
     static final float MOVE_TICKS = 7.0F;
 

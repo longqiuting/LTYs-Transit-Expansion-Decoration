@@ -23,6 +23,7 @@ public final class MachineConfigClient {
             return;
         }
         initialised = true;
+        FareScreen.register();
         try {
             ClientPlayNetworking.registerGlobalReceiver(MachineConfigNet.CHANNEL_OPEN,
                     (client, handler, buf, responseSender) -> {

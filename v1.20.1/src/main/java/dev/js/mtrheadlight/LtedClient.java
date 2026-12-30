@@ -18,6 +18,11 @@ import dev.js.mtrheadlight.xiamen.pids.PsdLcdClient;
 import dev.js.mtrheadlight.xiamen.sign.WallSignClient;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
@@ -41,6 +46,14 @@ public final class LtedClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // 原图仅在玩家选中内置包时覆盖默认贴图。
+        if (!ResourceManagerHelper.registerBuiltinResourcePack(
+                new Identifier("mtrlte", "lted_hd"),
+                FabricLoader.getInstance().getModContainer("mtrlte").orElseThrow(),
+                Text.translatable("pack.mtrlte.lted_hd"), ResourcePackActivationType.NORMAL)) {
+            LteLog.LOGGER.warn("[LTED] Failed to register the optional HD texture pack");
+        }
+
         // ① 兜底读一次装饰侧配置（main 入口已经迁移过；这里只保证单独走到这一侧时也有一份）。
         DecorConfig.load();
 
@@ -84,11 +97,19 @@ public final class LtedClient implements ClientModInitializer {
         new LogoClient().onInitializeClient();
         new XiamenMachinesClient().onInitializeClient();
         new ChargerClient().onInitializeClient();
+        new dev.js.mtrheadlight.xiamen.access.InformationAccessClient().onInitializeClient();
         new DrinksMachineClient().onInitializeClient();
         new SecurityClient().onInitializeClient();
         new FangsuPsdClient().onInitializeClient();
 
-        // ⑤ 动态贴图的生命周期：断线/换存档整表释放，每 tick 顺手回收过期的那几张。
+        // 镜面反射（mtrlte:mirror）：断线/退世界时释放镜像 FBO；渲染钩子在 WorldRenderer 的 client mixin 里。
+        try {
+            dev.js.mtrheadlight.client.mirror.MirrorRenderer.registerLifecycle();
+        } catch (Throwable ignored) {
+            // 反射 MVP 出问题不应影响客户端启动；渲染器内部异常会自动禁用。
+        }
+
+        // ⑤ 动态贴图的生命周期：断线/换存档整表释放，每秒回收过期贴图。
         //    不挂这个的话，静态 map 会一直钉住 NativeImage + GL 贴图（换存档也赖着不走）。
         //    注意：断线时不能立刻 destroyTexture —— 本帧可能还有排队未执行的贴图上传
         //    （RenderSystem.replayQueue 在 flipFrame 里跑），先关 NativeImage 会在上传时
@@ -105,7 +126,11 @@ public final class LtedClient implements ClientModInitializer {
                         dev.js.mtrheadlight.region.hk.DestinationColors.clear();
                         dev.js.mtrheadlight.region.hk.HkDestinationLightRenderer.clear();
                         dev.js.mtrheadlight.bind.PidsStationResolver.resetCaches();
+                        dev.js.mtrheadlight.xiamen.pids.PidsXiamenRenderer.clearCaches();
                     }
+                    // 最短 TTL 为 10 秒；断线清理仍在上方逐 tick 处理。
+                    if (++sweepTicks < 20) return;
+                    sweepTicks = 0;
                     dev.js.mtrheadlight.region.fuzhou.FuzhouLedTextures.sweep();
                     dev.js.mtrheadlight.xiamen.pids.PsdLcdTextures.sweep();
                     dev.js.mtrheadlight.xiamen.pids.PidsXiamenConsistTextures.sweep();
@@ -114,5 +139,6 @@ public final class LtedClient implements ClientModInitializer {
 
     /** 断线后延迟到下一个 tick 末尾再释放动态贴图（避开本帧排队的贴图上传）。 */
     private static boolean PENDING_CLEAR;
+    private static int sweepTicks;
     private static KeyBinding openDashboardKey;
 }

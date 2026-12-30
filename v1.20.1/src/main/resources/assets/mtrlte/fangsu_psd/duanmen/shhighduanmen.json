@@ -6,9 +6,9 @@
       "model": "mtrlte:fangsu_psd/duanmen/shhighduanmen.obj",
       "flipV": true,
       "doorPos": [
-        -0.375,
+        -0.4375,
         0,
-        -0.375
+        -0.25
       ],
       "subModels": {
         "main": "main_right",
@@ -53,9 +53,9 @@
       "model": "mtrlte:fangsu_psd/duanmen/shhighduanmen.obj",
       "flipV": true,
       "doorPos": [
-        0.375,
+        0.4375,
         0,
-        -0.375
+        -0.25
       ],
       "subModels": {
         "main": "main_left",

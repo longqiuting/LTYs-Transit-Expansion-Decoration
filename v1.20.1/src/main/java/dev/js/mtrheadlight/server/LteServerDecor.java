@@ -69,7 +69,7 @@ public final class LteServerDecor implements ModInitializer {
         // 墙上扶手（进上面的「厦门风格物件」页签，所以排在其后）。
         blockModule("railing wall", dev.js.mtrheadlight.railing.RailingWallBlocks::register);
 
-        // 玻璃扶手：与墙上扶手同一套模型空间约定，同样进「厦门风格物件」页签，排在它后面。
+        // 玻璃扶手：与墙上扶手同一套模型空间约定，进入「通用装饰物件」页签，排在它后面。
         blockModule("railing glass", dev.js.mtrheadlight.railing.RailingGlassBlocks::register);
 
         // 隔离栏（绳索柱）：8 档旋转（90°×4 + 45°×4），右键两节点连绳索，进「通用装饰物件」页签。
@@ -78,10 +78,13 @@ public final class LteServerDecor implements ModInitializer {
         // 装饰方块（大理石地板 / 大理石站台）：站台继承 MTR 的 BlockPlatform，同样进「厦门风格物件」页签。
         blockModule("decor blocks", dev.js.mtrheadlight.decor.DecorBlocks::register);
 
+        // 墙面镜子（mtrlte:mirror）：四向朝向、四边按同平面相邻镜子自动连接，进「通用装饰物件」页签。
+        blockModule("mirror blocks", dev.js.mtrheadlight.decor.MirrorObjects::register);
+
         // 厦门地铁柱子（柱底可染色 / 柱中）：颜色跟随 MTR 车站色，刷子改色，ctrl+中键复制属性。
         blockModule("amtr pole blocks", dev.js.mtrheadlight.pole.PoleBlocks::register);
 
-        // RCC 三种站台（平齐 / 内凹 / 石英）：独立页签 mtrlte:rcc_platform，同样继承 BlockPlatform。
+        // RCC 三种站台（平齐 / 内凹 / 石英）：归入通用装饰物件，同样继承 BlockPlatform。
         blockModule("rcc platforms", dev.js.mtrheadlight.decor.RccPlatforms::register);
 
         // LTED 仪表板物品（mtrlte:lted_dashboard）：进「通用装饰物件」页签（第一件），
@@ -117,7 +120,7 @@ public final class LteServerDecor implements ModInitializer {
         // 站外标志（厦门 / 角美 × 挂墙 / 杆上）：灯箱牌，同样进「厦门风格物件」页签。
         blockModule("station sign blocks", dev.js.mtrheadlight.xiamen.sign.StationSignObjects::register);
 
-        // 「厦门风格物件」页签的顺序（用户点名）：最前排 LTE logo → LTE 贴墙标识 → 厦门 logo →
+        // 「厦门风格物件」页签的顺序：最前排 LTE logo → LTE 贴墙标识 → 厦门 logo →
         // 角美 logo → 两面贴墙标识 → 四件站外标志。
         // 这里必须排在 LogoObjects / WallSignObjects / StationSignObjects 之后 —— 页签条目的回调
         // 按注册顺序执行，重排的那一次得看得见它们；之后再注册的模块只会往末尾加，排不回来。
@@ -143,6 +146,11 @@ public final class LteServerDecor implements ModInitializer {
         // 共享充电宝租借机（上半 / 下半各自独立的两块方块）+ 充电宝物品 + 投掷实体。
         // 租借 / 归还都在这里注册的服务端逻辑里：余额读 MTR 的记分板 mtr_balance（bind.MtrBalance）。
         blockModule("power bank charger", dev.js.mtrheadlight.xiamen.charger.ChargerObjects::register);
+
+        // 厦门地铁资料取阅栏（两格高、空手右键取成书 / 手持成书右键放回 / 刷子右键改单块文案），
+        // 进「厦门风格物件」页签（与厦门售票机同一页）。
+        blockModule("information access stand",
+                dev.js.mtrheadlight.xiamen.access.InformationAccessObjects::register);
 
         // 饮料售卖机（上下两块联动）：空手右键 3 元出一瓶随机正面药水，刷子右键换药水池。
         blockModule("drinks machine", dev.js.mtrheadlight.xiamen.drinks.DrinksMachineObjects::register);
@@ -170,7 +178,8 @@ public final class LteServerDecor implements ModInitializer {
         // 端门是普通方块 + 方块实体，玩家手持 MTR 驾驶钥匙右键开关（不接列车）。
         blockModule("fangsu psd doors", dev.js.mtrheadlight.xiamen.fangsu.FangsuPsdBlocks::register);
 
-        // 「通用装饰物件」页签的最终顺序（用户点名）：仪表板 → 通用 eyecandy（单车/桥墩/石柱/消防柜）
+
+        // 「通用装饰物件」页签的最终顺序：仪表板 → 通用 eyecandy（单车/桥墩/石柱/消防柜）
         // → 挂墙扶手 11 → MSD 转角栏杆 4 → 玻璃栏杆 11 → 其余（方速非 BRT 端门等）。
         // 必须是最后一步 —— 往这一页加条目的模块（eyecandy / 扶手 / 时钟 / 方速 …）全都注册完了，
         // 重排才看得见所有条目；之后没人再往里加东西。

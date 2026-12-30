@@ -32,6 +32,9 @@ public final class MtrMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(final String targetClassName, final String mixinClassName) {
+        if (mixinClassName.endsWith(".SmoothLiftSurfaceMixin")) {
+            return MtrMixinPlugin.class.getClassLoader().getResource("smooth/lift/mixin/LivingEntityMixin.class") != null;
+        }
         if (mixinClassName.endsWith(".MinecraftClientPickMixin")) {
             // ctrl+中键复制柱子属性：目标是原版 MC 的类，无条件应用（与 MTR 的版本 / 内容无关）。
             return true;

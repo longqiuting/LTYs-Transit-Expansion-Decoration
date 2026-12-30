@@ -1,6 +1,7 @@
 // eyecandy 的客户端接线：只注册方块实体渲染器（几何运行时画，没有方块模型要挂渲染层）。
 package dev.js.mtrheadlight.xiamen.eyecandy;
 
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import dev.js.mtrheadlight.LteLog;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 
@@ -25,6 +26,7 @@ public final class EyecandyClient {
     /** 注册 eyecandy 的 BER。 */
     public static void register() {
         try {
+            EntityRendererRegistry.register(SharedBike.type, BikeRenderer::new);
             BlockEntityRendererRegistry.register(EyecandyBlocks.entityType(), EyecandyRenderer::new);
             LteLog.LOGGER.info("[lte] eyecandy renderer registered: {} ({} blocks, obj)",
                     EyecandyRenderer.class.getSimpleName(), EyecandyBlocks.blocks().size());

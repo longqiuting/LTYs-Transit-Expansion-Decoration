@@ -7,7 +7,7 @@ import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.item.BlockItem;
+import dev.js.mtrheadlight.xiamen.PsdLcdItem;
 import net.minecraft.item.Item;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
@@ -39,6 +39,7 @@ public final class PsdLcdObjects {
     public static final Identifier ID = new Identifier(NAMESPACE, PsdLcdBlock.ID);
 
     private static PsdLcdBlock block;
+    static PsdLcdBlock fuzhou;
     private static Item item;
     private static BlockEntityType<PsdLcdBlockEntity> entityType;
     private static boolean registered;
@@ -69,11 +70,17 @@ public final class PsdLcdObjects {
                 .requiresTool()
                 .strength(1.5F)
                 .nonOpaque()));
-        item = Registry.register(Registries.ITEM, ID, new BlockItem(block, new Item.Settings()));
+        item = Registry.register(Registries.ITEM, ID, new PsdLcdItem(block));
 
         // 方块实体类型必须在方块之后：Fabric 的 builder 会把方块记进去。
+        Identifier fz = new Identifier(NAMESPACE,"psd_lcd_fuzhou");
+        fuzhou = Registry.register(Registries.BLOCK,fz,new PsdLcdBlock(AbstractBlock.Settings.create()
+                .requiresTool().strength(1.5F).nonOpaque()));
+        Item fzItem = Registry.register(Registries.ITEM,fz,new PsdLcdItem(fuzhou));
+        ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP,
+                dev.js.mtrheadlight.region.RegionalTabs.FUZHOU_TAB_ID)).register(entries -> entries.add(fzItem));
         entityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, ID,
-                FabricBlockEntityTypeBuilder.create(PsdLcdBlockEntity::new, block).build());
+                FabricBlockEntityTypeBuilder.create(PsdLcdBlockEntity::new, block, fuzhou).build());
 
         try {
             ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, XiamenObjects.CORE_TAB_ID))

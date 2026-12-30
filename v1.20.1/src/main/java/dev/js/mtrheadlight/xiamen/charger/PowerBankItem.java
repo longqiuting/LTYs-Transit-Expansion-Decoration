@@ -252,7 +252,7 @@ public class PowerBankItem extends Item {
         } else if (isOverdueSettled(stack)) {
             tooltip.add(Text.translatable("tooltip.mtrlte.power_bank.owned").formatted(Formatting.GOLD));
         }
-        // 最下面那行红色小字（用户要求：无 3C 认证提醒）
+        // 最下面那行红色小字
         tooltip.add(Text.translatable("tooltip.mtrlte.power_bank.warning").formatted(Formatting.RED));
     }
 }

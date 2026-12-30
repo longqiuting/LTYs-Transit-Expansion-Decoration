@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "mtrlte:station_handrail"
+  },
+  "result": "mtrlte:station_handrail_end",
+  "count": 1
+}

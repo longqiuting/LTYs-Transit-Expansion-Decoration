@@ -26,7 +26,6 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.World;
-import net.minecraft.world.chunk.ChunkStatus;
 import net.minecraft.world.chunk.WorldChunk;
 
 /**
@@ -500,10 +499,7 @@ public final class RopeSegmentManager {
     private static boolean chunkReady(final World world, final BlockPos pos) {
         final int cx = pos.getX() >> 4;
         final int cz = pos.getZ() >> 4;
-        if (world instanceof ServerWorld serverWorld) {
-            return serverWorld.getChunk(cx, cz, ChunkStatus.FULL, false) != null;
-        }
-        return world.getChunk(cx, cz) != null;
+        return world.getChunkManager().getWorldChunk(cx, cz) != null;
     }
 
     private static void logError(final String what, final Throwable t) {

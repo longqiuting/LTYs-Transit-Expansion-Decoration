@@ -5,7 +5,7 @@
 // 所以这个类不许 import 任何 MC 类（PsdLcdBlock 的碰撞箱、离线几何自检也要用它）。
 //
 // ============================================================================================
-// 几何来自用户给的 Blockbench 工程 `psd_lcd_xiamen.json`（mornal / half 两组），由
+// 几何来自玩家给的 Blockbench 工程 `psd_lcd_xiamen.json`（mornal / half 两组），由
 // tools/psd-lcd-models.js 做一次**确定性刚性变换**搬进我们的坐标系（工具里逐元素断言等距 +
 // 包围盒 + 反算角点，见 tools/psd-lcd-facing-check.js）。搬完之后：
 //
@@ -14,15 +14,15 @@
 //   x 0 … 16  整格宽（横向连接时每格接上，所以是一条连续的屏）
 //   y 0 … 16  整块（从天花板吊下来）；剪刀剪过只剩 y 7.5 … 16
 //
-//   **屏幕凹槽只有 0.2px**（用户的新模型：正面那一层蒙皮在 y 8.5…16 上凸出到 z 10，
+//   **屏幕凹槽只有 0.2px**（玩家的新模型：正面那一层蒙皮在 y 8.5…16 上凸出到 z 10，
 //   窗口那一带退到 z 10.2）。屏幕面 = 凹槽底 z = 10.2，BER 四边形再往前 0.016px = 10.184。
 //   窗口带 y 1.5 … 8.5（整块）/ 9 … 16（剪后），两条都是 7px 高、整格宽。
 //
-//   **线路色带**画在用户模型留出来的那条 0.5px 前脸上（z = 10）：
+//   **线路色带**画在玩家模型留出来的那条 0.5px 前脸上（z = 10）：
 //     整块  y 1 … 1.5   （element "Main particle"，窗口下沿那条唇边）
 //     剪后  y 8.5 … 9   （同一个 element 在 half 组里的位置）
 //   MTR 的 RenderPSDTop 把它画在 y 14.5…15（COLOR_STRIP_START/END = 0.90625/0.9375），
-//   我们的模型在那条高度上没有 0.5px 的专用面（剪过以后整块都是屏幕），所以以用户的模型为准，
+//   我们的模型在那条高度上没有 0.5px 的专用面（剪过以后整块都是屏幕），所以以玩家的模型为准，
 //   差值见 docs/psd-lcd-line-strip.md。
 // ============================================================================================
 //
@@ -143,7 +143,7 @@ public final class PsdLcdLayout {
     /**
      * 屏幕凹槽深度（16 分之格）：<b>0.2px</b>。
      *
-     * <p>来自用户的新模型：正面那层蒙皮（mornal 组的第 5 个元素、half 组没有）凸出到 z = 10，
+     * <p>来自玩家的新模型：正面那层蒙皮（mornal 组的第 5 个元素、half 组没有）凸出到 z = 10，
      * 窗口那一带退到 z = 10.2。<b>别按 MTR 的 1.6px 写</b> —— 上一版就是这么来的，
      * 屏幕面因此落在 10.5，和现在的模型差 0.3px。
      */
@@ -231,10 +231,10 @@ public final class PsdLcdLayout {
     /**
      * 线路色带（整块那一档）的 y 带：<b>1 … 1.5px</b>。
      *
-     * <p>就是用户模型里那条 0.5px 唇边（element 0 "Main particle"，z 10…15 的前脸）。
+     * <p>就是玩家模型里那条 0.5px 唇边（element 0 "Main particle"，z 10…15 的前脸）。
      * MTR 的 {@code RenderPSDTop} 把它画在 14.5…15（{@code COLOR_STRIP_START=0.90625}、
      * {@code COLOR_STRIP_END=0.9375}，都在「从顶往下量」的局部坐标里）；我们的模型在那条高度上
-     * 没有 0.5px 的专用面（y 8.5…16 整片都是 z=10 的大面），所以以用户的模型为准：
+     * 没有 0.5px 的专用面（y 8.5…16 整片都是 z=10 的大面），所以以玩家的模型为准：
      * 整块画在 1…1.5（比 MTR 低 13px）。
      */
     public static final float STRIP_Y0_PX = 1.0F;
@@ -456,7 +456,7 @@ public final class PsdLcdLayout {
      * @param y0Px / y1Px 这一条横带的上下沿（16 分之格，方块底面以上）
      * @param zBlocks     画在哪个 z 上（格；<b>从方块外面往里的距离</b>）
      */
-    private static float[][] planeQuad(final Face facing, final float startPx, final float endPx,
+    static float[][] planeQuad(final Face facing, final float startPx, final float endPx,
                                        final float y0Px, final float y1Px, final float zBlocks) {
         final Face f = facing == null ? Face.NORTH : facing;
         final Face right = f.right();

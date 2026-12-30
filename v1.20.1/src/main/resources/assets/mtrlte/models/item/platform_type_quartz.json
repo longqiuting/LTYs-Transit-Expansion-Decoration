@@ -1,3 +1,1 @@
-{
-	"parent": "mtrlte:block/platform_type_quartz"
-}
+{"parent":"minecraft:item/generated","textures":{"layer0":"mtrlte:item/flat_platform_type_quartz"}}

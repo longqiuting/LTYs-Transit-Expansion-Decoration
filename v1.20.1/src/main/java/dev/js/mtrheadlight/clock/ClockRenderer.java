@@ -29,7 +29,7 @@ import org.joml.Matrix4f;
  * <h2>为什么用「白图 × 顶点色」而不是 debug quads</h2>
  * <p>以前这一层是 {@code RenderLayer.getDebugQuads()}（{@code POSITION_COLOR}）：<b>没有贴图采样、
  * 也没有 lightmap 元素</b>，写进去的 RGB 就是屏幕上看到的样子 —— 也就是说钟面<b>恒满亮</b>，
- * 夜里和隔壁普通方块并排放就像自己会发光。用户实机对比 MTR 原版吊板后要求钟面按普通受光方块做。
+ * 夜里和隔壁普通方块并排放就像自己会发光。玩家实机对比 MTR 原版吊板后要求钟面按普通受光方块做。
  *
  * <p>现在：{@link #LIT_LAYER} = {@code RenderLayer.getEntityCutoutNoCull(白图)}，顶点格式
  * {@code POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL}（<b>带 lightmap / overlay / normal</b>），
@@ -71,7 +71,7 @@ import org.joml.Matrix4f;
  * 也就是原版给普通方块用的那一对坐标。夜里 lightmap 纹理本身会把天空光那一半按环境暗度压暗，
  * 所以钟面跟着变暗、被灯照着又亮回来，和隔壁方块一致。
  *
- * <p>{@link ClockConfig.GlowMode} 是<b>用户显式勾选</b>的「钟面自己亮」（默认 {@code OFF}）：
+ * <p>{@link ClockConfig.GlowMode} 是<b>玩家显式勾选</b>的「钟面自己亮」（默认 {@code OFF}）：
  * 命中当前昼夜时 `lightFor` 才写满值，那是可切换的开关，不是默认行为。
  *
  * <p><b>不能再自己乘一遍亮度系数</b>（老实现是 {@code 0.35 + 0.65 × max(...)}）：lightmap 已经在
@@ -120,6 +120,28 @@ public final class ClockRenderer implements BlockEntityRenderer<ClockBlockEntity
     private static final double HUB_DEPTH = BACK_PLANE + 0.020D;
 
     private static final double TWO_PI = Math.PI * 2.0D;
+    private static final int MAX_SEGMENTS = 192;
+    // 渲染线程按需生成单位圆，每个分段数只算一次。时钟尺寸、颜色和指针仍然实时更新。
+    private static final double[][] CIRCLES = new double[MAX_SEGMENTS + 1][];
+    private static final double[] HOUR_MARKS = circle(12);
+
+    private static double[] circle(final int segments) {
+        double[] points = CIRCLES[segments];
+        if (points != null) return points;
+        points = new double[4 * segments + 2];
+        for (int i = 0; i <= segments; i++) {
+            final double angle = TWO_PI * i / segments;
+            points[4 * i] = Math.sin(angle);
+            points[4 * i + 1] = Math.cos(angle);
+            if (i < segments) {
+                final double mid = (angle + TWO_PI * (i + 1) / segments) * 0.5D;
+                points[4 * i + 2] = Math.sin(mid);
+                points[4 * i + 3] = Math.cos(mid);
+            }
+        }
+        CIRCLES[segments] = points;
+        return points;
+    }
 
     private final TextRenderer textRenderer;
 
@@ -158,7 +180,7 @@ public final class ClockRenderer implements BlockEntityRenderer<ClockBlockEntity
         final Frame frame = new Frame(facing);
         // 光照：默认吃**这个方块位置**的真实光照（和隔壁普通方块同一套 lightmap；
         // 钟块挂在天花板 / 墙上也照样取它自己那一格）。配置里的发光模式命中当前昼夜时
-        // 才写满值 —— 那是用户显式勾选的「钟面自己亮」。
+        // 才写满值 —— 那是玩家显式勾选的「钟面自己亮」。
         final int lightCoord = lightFor(world, entity.getPos(), cfg, light);
         frame.light = lightCoord;
         frame.normals = matrices.peek().getNormalMatrix();
@@ -233,14 +255,12 @@ public final class ClockRenderer implements BlockEntityRenderer<ClockBlockEntity
         if (radius <= 0.0D) {
             return;
         }
-        for (int i = 0; i < segments; i++) {
-            final double t0 = TWO_PI * i / segments;
-            final double t1 = TWO_PI * (i + 1) / segments;
-            final double tm = (t0 + t1) * 0.5D;
+        final double[] points = circle(segments);
+        for (int i = 0; i < 4 * segments; i += 4) {
             frame.vertex(vc, matrix, 0.0D, 0.0D, color);
-            frame.vertex(vc, matrix, Math.sin(t0) * radius, Math.cos(t0) * radius, color);
-            frame.vertex(vc, matrix, Math.sin(tm) * radius, Math.cos(tm) * radius, color);
-            frame.vertex(vc, matrix, Math.sin(t1) * radius, Math.cos(t1) * radius, color);
+            frame.vertex(vc, matrix, points[i] * radius, points[i + 1] * radius, color);
+            frame.vertex(vc, matrix, points[i + 2] * radius, points[i + 3] * radius, color);
+            frame.vertex(vc, matrix, points[i + 4] * radius, points[i + 5] * radius, color);
         }
     }
 
@@ -251,8 +271,8 @@ public final class ClockRenderer implements BlockEntityRenderer<ClockBlockEntity
         final double dx = Math.sin(theta);
         final double dy = Math.cos(theta);
         // 面内的垂直方向（右手边旋转 90°）
-        final double px = Math.cos(theta);
-        final double py = -Math.sin(theta);
+        final double px = dy;
+        final double py = -dx;
         final double baseHalf = width * 0.5D;
         final double tipHalf = width * 0.16D;
         final double tail = length * 0.10D;
@@ -277,12 +297,10 @@ public final class ClockRenderer implements BlockEntityRenderer<ClockBlockEntity
         final double radius = Math.max(0.05D, faceRadius);
         final double ring = tickRadius;
         for (int i = 0; i < 12; i++) {
-            final double theta = TWO_PI * i / 12.0D;
-            final double dx = Math.sin(theta);
-            final double dy = Math.cos(theta);
-            final double px = Math.cos(theta);
-            final double py = -Math.sin(theta);
-            // 12 点方向画大一点（i == 0），和真钟一样
+            final double dx = HOUR_MARKS[4 * i];
+            final double dy = HOUR_MARKS[4 * i + 1];
+            final double px = dy;
+            final double py = -dx;
             final double weight = i == 0 ? 1.35D : 1.0D;
 
             switch (cfg.tickStyle) {
@@ -381,7 +399,7 @@ public final class ClockRenderer implements BlockEntityRenderer<ClockBlockEntity
      */
     public static int segmentsFor(final double radius) {
         final double t = MathHelper.clamp((radius - 4.0D) / 12.0D, 0.0D, 1.0D);
-        return (int) Math.round(48.0D + 144.0D * t);
+        return (int) Math.round(48.0D + (MAX_SEGMENTS - 48) * t);
     }
 
     // ------------------------------------------------------------------ 亮度
@@ -395,7 +413,7 @@ public final class ClockRenderer implements BlockEntityRenderer<ClockBlockEntity
      * 被灯照着又会亮回来 —— 和隔壁方块完全一致。
      *
      * <p>只有配置里的 {@link ClockConfig.GlowMode} 命中当前昼夜时才写满值
-     * （{@link LightmapTextureManager#MAX_LIGHT_COORDINATE}）：那是用户显式勾选的
+     * （{@link LightmapTextureManager#MAX_LIGHT_COORDINATE}）：那是玩家显式勾选的
      * 「钟面自己亮」（默认 {@code OFF}），不是渲染器的默认行为。
      *
      * <p>{@code world == null}（理论不该发生）时退回 BER 传进来的 {@code fallbackLight}。

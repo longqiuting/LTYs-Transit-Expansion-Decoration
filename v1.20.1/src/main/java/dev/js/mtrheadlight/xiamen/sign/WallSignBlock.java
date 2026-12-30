@@ -2,6 +2,7 @@
 // 只多加一个「这张牌子用哪张品牌 logo」的字段。
 package dev.js.mtrheadlight.xiamen.sign;
 
+import dev.js.mtrheadlight.block.WaterResistantBlock;
 import mtr.block.BlockStationNameEntrance;
 import mtr.mappings.BlockEntityMapper;
 import net.minecraft.block.AbstractBlock;
@@ -57,7 +58,7 @@ import net.minecraft.util.math.Direction;
  * {@link dev.js.mtrheadlight.mixin.mtr.StationNameEntranceLogoMixin} 把取图换成
  * {@code mtrlte:textures/block/<brand>_logo.png} —— 资源文件一个不改。
  */
-public class WallSignBlock extends BlockStationNameEntrance {
+public class WallSignBlock extends BlockStationNameEntrance implements WaterResistantBlock {
 
     /**
      * 任意位置可放：父类 {@code BlockStationNameEntrance#canPlaceAt} 要求背后是实心方块，

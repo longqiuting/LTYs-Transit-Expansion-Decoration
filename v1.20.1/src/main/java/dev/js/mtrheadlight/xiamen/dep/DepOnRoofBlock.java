@@ -4,6 +4,7 @@ package dev.js.mtrheadlight.xiamen.dep;
 import java.util.ArrayList;
 import java.util.List;
 
+import dev.js.mtrheadlight.block.WaterResistantBlock;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
@@ -104,7 +105,7 @@ import net.minecraft.world.WorldView;
  * 2.5 格时斜边的空腔误差约 1.7 格，站在牌子旁边不会被一道「看不见的墙」挡住，也不会走进牌子里。
  * <p>屏幕本身（零厚度）和吊杆都不参与碰撞：前者没有体积，后者在头顶以上。
  */
-public class DepOnRoofBlock extends HorizontalFacingBlock implements BlockEntityProvider {
+public class DepOnRoofBlock extends HorizontalFacingBlock implements BlockEntityProvider, WaterResistantBlock {
 
     /**
      * 模型自带的偏转：牌子绕 Y 轴转了 {@code -45}°（Blockbench 里是 {@code y=135}，

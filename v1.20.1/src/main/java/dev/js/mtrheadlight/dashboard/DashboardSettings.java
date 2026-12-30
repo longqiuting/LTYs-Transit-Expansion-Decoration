@@ -71,7 +71,60 @@ public final class DashboardSettings {
         return Math.max(OVERRIDE_OFF, Math.min(OVERRIDE_FORCE, raw));
     }
 
+    /**
+     * 资料取阅栏「资料内容」的字数上限（同步包 / 存档 / 编辑界面都按这个夹）。
+     *
+     * <p>硬上限取 2048 个 UTF-16 字符：即使全是中文（UTF-8 每字 3 字节）也约 6 KiB，
+     * 加上仪表板其它字段仍能装进 C2S 自定义载荷 32767 字节的硬上限
+     * （{@code CustomPayloadC2SPacket.MAX_PAYLOAD_SIZE}），不会编出超限包。
+     * 原先 4096 字（中文约 12 KiB）在字段较多的存档上会把整份 {@code DashboardSettings} 包顶爆，
+     * 而客户端发包异常被吞掉 → 仪表板保存静默失效。
+     */
+    public static final int MAX_ACCESS_TEXT = 2048;
+
+    /** 资料取阅栏覆盖档位的出厂默认值：开（配置覆盖：只盖没单独配置过的取阅栏；全局配置空白时退回默认页）。 */
+    public static final int ACCESS_OVERRIDE_DEFAULT = OVERRIDE_OPEN;
+
+    /**
+     * 厦门地铁资料取阅栏的「资料内容」（仪表板「通用设备 → 资料取阅栏」里编辑的那段文案，
+     * 空手右键取阅栏拿到的成书就是按它生成的，见 {@code xiamen.access.InformationAccessBook}）。
+     */
+    private String accessContent = "";
+
+    /**
+     * 资料取阅栏的三档覆盖（与售票机的 {@link #ticketOverride} 同一套语义，逐档对照）：
+     * <ul>
+     *   <li>{@link #OVERRIDE_OFF} 关 = 默认内容：不覆盖，用本块自己的文案（没单独配置过 / 空白 → 内置默认页），全局配置不看；</li>
+     *   <li>{@link #OVERRIDE_OPEN} 开 = 配置覆盖：只覆盖<b>没单独配置过</b>的取阅栏（用全局配置；全局空白退回默认页），
+     *       单独配置过的用本块自己的文案；</li>
+     *   <li>{@link #OVERRIDE_FORCE} 强制 = 强制覆盖：不管本块文案，一律用全局配置原样（空配置 = 空页）。</li>
+     * </ul>
+     */
+    private int accessOverride = ACCESS_OVERRIDE_DEFAULT;
+
     /** 三种售票机（厦门 / 福州 / 港铁）的全局覆盖档位与配置；配置 null = 用该机型默认。 */
+    private boolean hasShenzhenSlot = true;
+    public record BikeRates(int base,int extra,int damage,int buyout) {
+        public static final BikeRates DEFAULT=new BikeRates(1,1,100,100);
+        public BikeRates {base=cap(base);extra=cap(extra);damage=cap(damage);buyout=cap(buyout);}
+        private static int cap(int v){return Math.max(0,Math.min(1000000,v));}
+        public void write(NbtCompound tag){
+            tag.putInt("BikeBase",base);tag.putInt("BikeExtra",extra);
+            tag.putInt("BikeDamage",damage);tag.putInt("BikeBuyout",buyout);
+        }
+        public static BikeRates read(NbtCompound tag){
+            if(tag==null || !tag.contains("BikeBase"))return DEFAULT;
+            return new BikeRates(tag.getInt("BikeBase"),tag.getInt("BikeExtra"),tag.getInt("BikeDamage"),tag.getInt("BikeBuyout"));
+        }
+    }
+    private BikeRates bikeRates=BikeRates.DEFAULT;
+    private boolean hasBikeRates=true;
+    public BikeRates bikeRates(){return bikeRates;}
+    public void setBikeRates(BikeRates rates){bikeRates=rates;hasBikeRates=true;}
+    private boolean hasGateFlag=true;
+    private boolean gatesAlwaysOpen;
+    public boolean gatesAlwaysOpen() { return gatesAlwaysOpen; }
+    public void setGatesAlwaysOpen(boolean open) { gatesAlwaysOpen=open; }
     private final int[] ticketOverride = new int[TicketMachineDefaults.KIND_COUNT];
     private final MachineConfig[] ticketConfig = new MachineConfig[TicketMachineDefaults.KIND_COUNT];
 
@@ -94,6 +147,11 @@ public final class DashboardSettings {
         out.powerBankExplode = this.powerBankExplode;
         out.feePerPeriod = this.feePerPeriod;
         out.buyoutFee = this.buyoutFee;
+        out.accessContent = this.accessContent;
+        out.accessOverride = this.accessOverride;
+        out.gatesAlwaysOpen=gatesAlwaysOpen;
+        out.hasGateFlag=hasGateFlag;
+        out.bikeRates=bikeRates;out.hasBikeRates=hasBikeRates;
         for (int i = 0; i < TicketMachineDefaults.KIND_COUNT; i++) {
             out.ticketOverride[i] = this.ticketOverride[i];
             out.ticketConfig[i] = this.ticketConfig[i];
@@ -121,7 +179,12 @@ public final class DashboardSettings {
         this.powerBankExplode = other.powerBankExplode;
         this.feePerPeriod = other.feePerPeriod;
         this.buyoutFee = other.buyoutFee;
+        this.accessContent = other.accessContent;
+        this.accessOverride = other.accessOverride;
+        if(other.hasBikeRates)bikeRates=other.bikeRates;
+        if (other.hasGateFlag) gatesAlwaysOpen=other.gatesAlwaysOpen;
         for (int i = 0; i < TicketMachineDefaults.KIND_COUNT; i++) {
+            if (i == TicketMachineDefaults.SHENZHEN && !other.hasShenzhenSlot) continue;
             this.ticketOverride[i] = other.ticketOverride[i];
             this.ticketConfig[i] = other.ticketConfig[i];
         }
@@ -132,6 +195,8 @@ public final class DashboardSettings {
     public void clamp() {
         this.feePerPeriod = Math.max(0, Math.min(100000, this.feePerPeriod));
         this.buyoutFee = Math.max(0, Math.min(1000000, this.buyoutFee));
+        this.accessContent = clampAccessText(this.accessContent);
+        this.accessOverride = clampOverride(this.accessOverride);
         trim(this.known, MAX_ENTRIES);
         trim(this.psl, MAX_ENTRIES);
         trim(this.esb, MAX_ENTRIES);
@@ -148,6 +213,21 @@ public final class DashboardSettings {
         while (map.size() > max) {
             map.remove(map.keySet().iterator().next());
         }
+    }
+
+    /** 资料内容统一收口：{@code null} → 空串；超长按 {@link #MAX_ACCESS_TEXT} 截断（不拆代理对）。 */
+    public static String clampAccessText(final String raw) {
+        if (raw == null) {
+            return "";
+        }
+        if (raw.length() <= MAX_ACCESS_TEXT) {
+            return raw;
+        }
+        int end = MAX_ACCESS_TEXT;
+        if (end > 0 && Character.isHighSurrogate(raw.charAt(end - 1))) {
+            end--;
+        }
+        return raw.substring(0, end);
     }
 
     // ------------------------------------------------------------------ 权限
@@ -301,6 +381,90 @@ public final class DashboardSettings {
         this.buyoutFee = Math.max(0, Math.min(1000000, value));
     }
 
+    // ------------------------------------------------------------------ 资料取阅栏（厦门地铁资料取阅栏）
+
+    /** 资料取阅栏三档覆盖（0 关 / 1 开 / 2 强制；默认 {@link #ACCESS_OVERRIDE_DEFAULT} = 开）。 */
+    public int accessOverride() {
+        return clampOverride(this.accessOverride);
+    }
+
+    public void setAccessOverride(final int mode) {
+        this.accessOverride = clampOverride(mode);
+    }
+
+    /** 仪表板里编辑的「厦门地铁资料取阅栏资料内容」（没编辑过是空串）。 */
+    public String accessContent() {
+        return this.accessContent == null ? "" : this.accessContent;
+    }
+
+    public void setAccessContent(final String text) {
+        this.accessContent = clampAccessText(text);
+    }
+
+    /**
+     * 这块资料取阅栏现在会不会被仪表板的全局「资料内容」覆盖。
+     *
+     * <p>逐档对照 {@link #ticketOverridden(int, boolean)}：
+     * <ul>
+     *   <li><b>关</b>（{@link #OVERRIDE_OFF}）→ {@code false}：不覆盖，用本块自己的文案（没配置过 → 内置默认页）；</li>
+     *   <li><b>开</b>（{@link #OVERRIDE_OPEN}，出厂默认）→ 只覆盖<b>没单独配置过</b>的（{@code !configured}），
+     *       单独配置过的用本块自己的文案；</li>
+     *   <li><b>强制</b>（{@link #OVERRIDE_FORCE}）→ {@code true}：不管有没有单独配置过，一律用全局配置。</li>
+     * </ul>
+     *
+     * @param configured 这一块有没有被玩家用刷子单独保存过配置（{@code InformationAccessBlockEntity#configured()}）
+     */
+    public boolean accessOverridden(final boolean configured) {
+        final int mode = this.accessOverride();
+        return mode == OVERRIDE_FORCE || (mode == OVERRIDE_OPEN && !configured);
+    }
+
+    /**
+     * 资料取阅栏实际生效的书内容 —— 全局配置（{@link #accessContent()}）与单块文案谁优先的<b>唯一入口</b>。
+     *
+     * <p>和售票机那套三档（{@link #ticketOverridden(int, boolean)} / {@link #forcedTicketConfig(int, boolean)}）
+     * 完全同一套 switch，只是把「机器自己的配置」换成<b>这一块自己的文案</b>：
+     * <ul>
+     *   <li><b>关</b>（{@link #OVERRIDE_OFF}）＝默认内容：不覆盖，用本块文案；没单独配置过 / 空白 → {@code fallback}
+     *       （全局配置不看）；</li>
+     *   <li><b>开</b>（{@link #OVERRIDE_OPEN}，出厂默认）＝配置覆盖：单独配置过（{@code configured}）且文案非空 → 本块文案；
+     *       没单独配置过 / 空白 → 全局配置（全局也空白再退回 {@code fallback}）；</li>
+     *   <li><b>强制</b>（{@link #OVERRIDE_FORCE}）＝强制覆盖：不管本块文案，全局配置原样（空配置 → 空页）。
+     *       新放下的取阅栏（{@code configured == false}）也是走这一档 → 拿到全局配置，而不是空白页。</li>
+     * </ul>
+     *
+     * @param fallback  本块没配置 / 全局空白时的默认页
+     * @param blockText 这一块自己保存的文案（没单独配置过 = 空串 / {@code null}）
+     * @param configured 这一块有没有被玩家单独保存过配置
+     */
+    public String resolvedAccessContent(final String fallback, final String blockText,
+                                        final boolean configured) {
+        final int mode = this.accessOverride();
+        final String global = this.accessContent();
+        final String own = clampAccessText(blockText);
+        if (this.accessOverridden(configured)) {
+            // 被全局覆盖：强制 = 全局原样（空配置 = 空页）；开 = 全局（全局空白退回默认页）
+            return mode == OVERRIDE_FORCE ? global : (global.isBlank() ? fallback : global);
+        }
+        // 没被全局覆盖：本块自己的文案（关 = 默认内容；开 + 已单独配置 = 本块配置）
+        if (!own.isBlank()) {
+            return own;
+        }
+        // 本块没配置过或配置是空白：开退回全局（全局空白再退回默认页）；关直接默认页（不看全局）
+        if (mode == OVERRIDE_OPEN) {
+            return global.isBlank() ? fallback : global;
+        }
+        return fallback;
+    }
+
+    /**
+     * 只看全局那一层（等价于一块<b>没单独配置过</b>的取阅栏）：
+     * {@code resolvedAccessContent(fallback, "", false)} 的简写，方便只要全局默认的调用方。
+     */
+    public String resolvedAccessContent(final String fallback) {
+        return this.resolvedAccessContent(fallback, "", false);
+    }
+
     // ------------------------------------------------------------------ 售票机全局覆盖
 
     public int ticketOverride(final int kind) {
@@ -356,6 +520,8 @@ public final class DashboardSettings {
     private static final String K_BUYOUT = "BuyoutFee";
     private static final String K_TICKET_FORCE = "TicketForce";
     private static final String K_TICKET_CFG = "TicketConfig";
+    private static final String K_ACCESS_TEXT = "AccessContent";
+    private static final String K_ACCESS_FORCE = "AccessOverride";
 
     public void writeNbt(final NbtCompound nbt) {
         if (this.owner != null) {
@@ -369,6 +535,8 @@ public final class DashboardSettings {
         nbt.put(K_PSL, writeOverrides(this.psl));
         nbt.put(K_ESB, writeOverrides(this.esb));
         nbt.put(K_EDIT, writeOverrides(this.edit));
+        bikeRates.write(nbt);
+        nbt.putBoolean("GatesAlwaysOpen",gatesAlwaysOpen);
         nbt.putBoolean(K_ESB_OP, this.esbRequireOp);
         nbt.put(K_LIQUID, writeStrings(this.liquidConfiscate));
         nbt.put(K_DRINKS, writeStrings(this.drinkPresets));
@@ -386,16 +554,22 @@ public final class DashboardSettings {
         }
         nbt.put(K_TICKET_FORCE, forceTag);
         nbt.put(K_TICKET_CFG, cfgTag);
+        nbt.putString(K_ACCESS_TEXT, this.accessContent());
+        nbt.putInt(K_ACCESS_FORCE, clampOverride(this.accessOverride));
     }
 
     public void readNbt(final NbtCompound nbt) {
         this.owner = null;
+        bikeRates=BikeRates.read(nbt);
+        gatesAlwaysOpen=nbt!=null && nbt.getBoolean("GatesAlwaysOpen");
         this.known.clear();
         this.psl.clear();
         this.esb.clear();
         this.edit.clear();
         this.liquidConfiscate.clear();
         this.drinkPresets.clear();
+        this.accessContent = "";
+        this.accessOverride = ACCESS_OVERRIDE_DEFAULT;
         if (nbt == null) {
             return;
         }
@@ -438,6 +612,10 @@ public final class DashboardSettings {
                     ? MachineConfig.fromNbt(cfgTag.getCompound(key), TicketMachineDefaults.of(i).caps())
                     : null;
         }
+        this.accessContent = nbt.contains(K_ACCESS_TEXT, NbtElement.STRING_TYPE)
+                ? clampAccessText(nbt.getString(K_ACCESS_TEXT)) : "";
+        this.accessOverride = nbt.contains(K_ACCESS_FORCE, NbtElement.NUMBER_TYPE)
+                ? clampOverride(nbt.getInt(K_ACCESS_FORCE)) : ACCESS_OVERRIDE_DEFAULT;
         this.clamp();
         this.pinOwner();
     }
@@ -499,13 +677,25 @@ public final class DashboardSettings {
         buf.writeBoolean(this.powerBankExplode);
         buf.writeVarInt(this.feePerPeriod);
         buf.writeVarInt(this.buyoutFee);
-        for (int i = 0; i < TicketMachineDefaults.KIND_COUNT; i++) {
-            buf.writeVarInt(clampOverride(this.ticketOverride[i]));
-            buf.writeBoolean(this.ticketConfig[i] != null);
-            if (this.ticketConfig[i] != null) {
-                writeTicketConfig(buf, this.ticketConfig[i]);
-            }
-        }
+        // Preserve the three original slots before the access-stand fields.
+        for (int i = 0; i < TicketMachineDefaults.SHENZHEN; i++) writeTicketSlot(buf, i);
+        buf.writeVarInt(clampOverride(this.accessOverride));
+        buf.writeString(clampAccessText(this.accessContent()), MAX_ACCESS_TEXT);
+        writeTicketSlot(buf, TicketMachineDefaults.SHENZHEN);
+        buf.writeBoolean(gatesAlwaysOpen);
+        buf.writeVarInt(bikeRates.base());buf.writeVarInt(bikeRates.extra());
+        buf.writeVarInt(bikeRates.damage());buf.writeVarInt(bikeRates.buyout());
+    }
+
+    private void writeTicketSlot(PacketByteBuf buf, int i) {
+        buf.writeVarInt(clampOverride(ticketOverride[i]));
+        buf.writeBoolean(ticketConfig[i] != null);
+        if (ticketConfig[i] != null) writeTicketConfig(buf, ticketConfig[i]);
+    }
+
+    private void readTicketSlot(PacketByteBuf buf, int i) {
+        ticketOverride[i] = clampOverride(buf.readVarInt());
+        ticketConfig[i] = buf.readBoolean() ? readTicketConfig(buf, TicketMachineDefaults.of(i).caps()) : null;
     }
 
     public static DashboardSettings readBuf(final PacketByteBuf buf) {
@@ -529,14 +719,15 @@ public final class DashboardSettings {
         out.powerBankExplode = buf.readBoolean();
         out.feePerPeriod = buf.readVarInt();
         out.buyoutFee = buf.readVarInt();
-        for (int i = 0; i < TicketMachineDefaults.KIND_COUNT; i++) {
-            out.ticketOverride[i] = clampOverride(buf.readVarInt());
-            if (buf.readBoolean()) {
-                out.ticketConfig[i] = readTicketConfig(buf, TicketMachineDefaults.of(i).caps());
-            } else {
-                out.ticketConfig[i] = null;
-            }
-        }
+        for (int i = 0; i < TicketMachineDefaults.SHENZHEN; i++) out.readTicketSlot(buf, i);
+        out.accessOverride = clampOverride(buf.readVarInt());
+        out.accessContent = clampAccessText(buf.readString(MAX_ACCESS_TEXT));
+        out.hasShenzhenSlot = buf.isReadable();
+        if (out.hasShenzhenSlot) out.readTicketSlot(buf, TicketMachineDefaults.SHENZHEN);
+        out.hasGateFlag=buf.isReadable();
+        if (out.hasGateFlag) out.gatesAlwaysOpen=buf.readBoolean();
+        out.hasBikeRates=buf.isReadable();
+        if(out.hasBikeRates)out.bikeRates=new BikeRates(buf.readVarInt(),buf.readVarInt(),buf.readVarInt(),buf.readVarInt());
         out.clamp();
         out.pinOwner();
         return out;

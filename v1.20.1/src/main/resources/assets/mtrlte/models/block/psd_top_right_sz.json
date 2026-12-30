@@ -1,5 +1,5 @@
 {
-  "parent": "mtrlte:block/psd_top_right_base",
+  "parent": "mtrlte:block/psd_top_right_base_sz",
   "textures": {
     "particle": "mtrlte:block/psd_top_sz"
   }

@@ -160,6 +160,7 @@ public final class RawObjParser {
             }
             final RawMesh mesh = parse(new String(in.readAllBytes(), StandardCharsets.UTF_8),
                     texture, flipV, scale, rotation, translation, mirror);
+            if (id.getPath().equals("eyecandies/barr.obj")) smoothBollard(mesh);
             CACHE.put(key, mesh);
             LteLog.LOGGER.info("[lte] obj model: loaded {} ({} quads, texture {})",
                     id, mesh.quadCount(), mesh.texture());
@@ -172,6 +173,29 @@ public final class RawObjParser {
     }
 
     /** 缓存的唯一键：obj + 贴图 + 翻转 + 缩放/旋转/平移/镜像。 */
+    // Bake once. Keep the base bevels crisp and interpolate the stone sphere across longitude seams.
+    private static void smoothBollard(RawMesh mesh) {
+        RawMesh.Quad[] faces=mesh.quads();
+        for(int index=0;index<faces.length;index++) {
+            var face=faces[index];
+            float[][] normals=new float[4][];
+            boolean sphere=true;
+            for(float[] v:face.pos())sphere &= v[1]>=2.229f;
+            for(int i=0;i<4;i++) {
+                float[] v=face.pos()[i];
+                float x=v[0]-8, y=v[1]-9.05f, z=v[2]-8;
+                if(!sphere){
+                    y=face.normal()[1];
+                    float scale=(float)Math.sqrt(Math.max(0,1-y*y)/Math.max(.00001f,x*x+z*z));
+                    x*=scale;z*=scale;
+                }
+                float length=(float)Math.sqrt(x*x+y*y+z*z);
+                normals[i]=length<1e-5f?face.normal():new float[]{x/length,y/length,z/length};
+            }
+            faces[index]=new RawMesh.Quad(face.pos(),face.uv(),face.normal(),.96f,false,face.group(),face.paragraph(),normals);
+        }
+    }
+
     private static String cacheKey(final Identifier id, final Identifier texture, final boolean flipV,
                                    final float[] scale, final float[] rotation, final float[] translation,
                                    final boolean[] mirror) {
@@ -200,7 +224,7 @@ public final class RawObjParser {
      *
      * <h2>为什么需要它</h2>
      * <p>{@link RawMesh} 是「一张贴图 + 一堆四边形」，而方速的屏蔽门素材不是单贴图：
-     * {@code brtduanmen.obj} 的门扇有三套材质（{@code dkg.png} 门体 / {@code ltg.png} 灯带 /
+     * {@code brtduanmen.obj} 的门扇有三套材质（{@code dkg.png} 门体 / {@code ltg.png} 浅灰金属 /
      * {@code blk.png} 黑框），{@code screendoor/xiamen/door.obj} 更多。单贴图入口
      * （{@link #get}）只能画出其中一个材质那一层，所以这里按材质拆开、各自绑定自己的贴图，
      * 渲染时对每份分别 {@code draw}（同一组矩阵，几份几何拼起来才是完整的门）。

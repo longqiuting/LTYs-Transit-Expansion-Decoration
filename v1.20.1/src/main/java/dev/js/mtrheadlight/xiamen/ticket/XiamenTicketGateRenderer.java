@@ -1,4 +1,3 @@
-// 闸机的渲染器：本体按 OPEN 挑 rawmodels 里的 *_open / *_closed，侧壳画 *_side，都直接画。
 package dev.js.mtrheadlight.xiamen.ticket;
 
 import dev.js.mtrheadlight.client.RenderDistance;
@@ -18,19 +17,10 @@ import net.minecraft.util.math.RotationAxis;
 import net.minecraft.world.World;
 
 /**
- * 厦门 / BRT 闸机（4 个本体 + 2 款侧壳，共 6 个方块共用）的方块实体渲染器。
+ * 厦门、深圳、福州闸机及侧壳的方块实体渲染器。
  *
- * <h2>画什么</h2>
- * <ul>
- *   <li><b>本体</b>：{@code open=closed}（以及刚落下的闸机）→ {@code rawmodels/ticket_barrier_closed.json} /
- *       {@code brt_barrier_closed.json}；{@code open=open} 与 {@code open=open_concessionary} → 对应的
- *       {@code *_open.json} —— {@link mtr.data.TicketSystem.EnumTicketBarrierOpen#isOpen()} 两者都是
- *       {@code true}，优惠票（儿童 / 老人卡）开的门和普通票是同一副样子，这是用户点名要的；</li>
- *   <li><b>侧壳</b>：{@code rawmodels/ticket_barrier_side.json} / {@code brt_barrier_side.json}，
- *       不分开关（它就是一只柜子）。</li>
- * </ul>
- * 用哪一款（地铁 / BRT）由方块实例上的 {@link XiamenTicketGate#rawModel()} /
- * {@link XiamenTicketGateSide#rawModel()} 决定。
+ * BRT 机箱根据通行状态切换指示灯，三辊总成独立绕斜轴旋转。
+ * 厦门、福州和深圳的活动挡板在两端位置之间插值。
  *
  * <h2>侧壳为什么要多平移一格</h2>
  * <p>素材的侧壳是在<b>本体的局部坐标系</b>里做的（柜体在 {@code x -4..0}，也就是本体西边那一格）。
@@ -88,10 +78,37 @@ public class XiamenTicketGateRenderer implements BlockEntityRenderer<XiamenTicke
         final BlockState state = world != null ? world.getBlockState(entity.getPos()) : entity.getCachedState();
 
         final String modelName;
+        float swing=-1;
+        String swingStyle=null;
+        float tripodAngle=-1;
+        String fan=null;
+        float extension=0;
         final boolean side;
         if (state.getBlock() instanceof XiamenTicketGate gate) {
             final boolean open = state.contains(BlockTicketBarrier.OPEN) && state.get(BlockTicketBarrier.OPEN).isOpen();
-            modelName = gate.rawModel() + (open ? "_open" : "_closed");
+            if ("fuzhou_glass_barrier".equals(gate.rawModel()) || XiamenTicketGates.MODERN.equals(gate.rawModel())) {
+                swingStyle=gate.rawModel();
+                swing=world==null ? (open?90:0) : entity.swingAngle(open,world.getTime()+(double)tickDelta);
+                modelName=swingStyle+"_frame";
+            } else if ("ticket_barrier".equals(gate.rawModel()) || XiamenTicketGates.BRT_FAN.equals(gate.rawModel())) {
+                // The two housings differ only in the signal. Always render the same four wings.
+                fan=gate.rawModel();
+                extension=world==null ? (open ? 0 : 1) : entity.fanExtension(open,world.getTime()+(double)tickDelta);
+                modelName=fan+(open?"_open":"_closed");
+            } else if (world != null && ("fuzhou_barrier".equals(gate.rawModel())
+                    || "shenzhen_barrier".equals(gate.rawModel()))) {
+                extension = 1 - entity.swingAngle(open,world.getTime()+(double)tickDelta)/90f;
+                // Static endpoints are already baked, only moving blades need matrix transforms.
+                if (extension > 0 && extension < 1) {
+                    fan=gate.rawModel();
+                    modelName=fan+"_frame";
+                } else modelName=gate.rawModel()+(extension<=0?"_open":"_closed");
+            } else {
+                if ("brt_barrier".equals(gate.rawModel())) {
+                    tripodAngle = world == null ? 0 : entity.tripodAngle(open,world.getTime()+(double)tickDelta);
+                }
+                modelName = gate.rawModel() + (open ? "_open" : "_closed");
+            }
             side = false;
         } else if (state.getBlock() instanceof XiamenTicketGateSide sideBlock) {
             modelName = sideBlock.rawModel();
@@ -111,16 +128,127 @@ public class XiamenTicketGateRenderer implements BlockEntityRenderer<XiamenTicke
         // 绕方块中心（x=0.5, z=0.5）转，和原版 blockstate 的 "y" 完全同一个轴。
         matrices.translate(0.5D, 0.0D, 0.5D);
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-rotationOf(state)));
+        // Preserve the 12/16 lane and its pivot centre. Scale both the shell and mechanisms.
+        matrices.scale(1,1.125f,1.14f);
         matrices.translate(-0.5D, 0.0D, -0.5D);
         if (side) {
             // 侧壳的素材是在本体坐标系里做的（本地 x -4..0）：沿建模 +x 挪一格回到本体那格。
             matrices.translate(1.0D, 0.0D, 0.0D);
         }
         RawModelRenderer.render(matrices, consumer, mesh, light, overlay);
+        if (entity instanceof ModernGateEntity modern) {
+            var cap=RawModelJson.get(RawModelJson.id(XiamenTicketGates.MODERN+(side?"_side_cap":"_cap")));
+            int rgb=capColor(modern,world);
+            if (cap!=null) RawModelRenderer.render(matrices,consumer,cap,light,overlay,false,
+                    (rgb>>16&255)/255f,(rgb>>8&255)/255f,(rgb&255)/255f);
+        }
+        // The lane direction is fixed. OPEN describes only the moving barrier.
+        boolean passing=!side;
+        if(side && world!=null) {
+            var f=state.get(net.minecraft.block.HorizontalFacingBlock.FACING);
+            var adjacent=world.getBlockState(entity.getPos().offset(XiamenTicketGateSide.mainOf(f)));
+            passing=adjacent.getBlock() instanceof XiamenTicketGate main && modelName.equals(main.rawModel()+"_side")
+                    && adjacent.get(net.minecraft.block.HorizontalFacingBlock.FACING)==f;
+        }
+        signal(matrices,vertexConsumers,modelName,side,passing);
+        if (tripodAngle>=0) {
+            tripod(matrices,vertexConsumers,tripodAngle,light,overlay);
+        } else if (fan!=null) {
+            boolean xm="ticket_barrier".equals(fan) || XiamenTicketGates.BRT_FAN.equals(fan);
+            // Leave the folded leading edge just outside the 0.2 px casing lip.
+            float outer=xm?3.5f+14f*extension:17.5f*extension;
+            float inner=xm?4.75f+29.8f*extension:34f*extension;
+            drawFan(matrices, consumer, RawModelJson.get(RawModelJson.id(fan+"_outer")), outer, light, overlay);
+            drawFan(matrices, consumer, RawModelJson.get(RawModelJson.id(fan+"_inner")), inner, light, overlay);
+        } else if (swing>=0) {
+            swing(matrices,consumer,swingStyle,true,swing,light,overlay);
+            swing(matrices,consumer,swingStyle,false,-swing,light,overlay);
+        }
         matrices.pop();
     }
 
-    /** 等价于旧 blockstate 里的 {@code "y"}（north 0 / east 90 / south 180 / west 270）。 */
+    private static final net.minecraft.util.Identifier GO=new net.minecraft.util.Identifier("mtrlte","textures/block/gate_pass.png");
+    private static final net.minecraft.util.Identifier STOP=new net.minecraft.util.Identifier("mtrlte","textures/block/gate_stop.png");
+    private static void signal(MatrixStack m,VertexConsumerProvider out,String name,boolean side,boolean open) {
+        boolean old=name.startsWith("ticket_"),fan=name.startsWith("brt_fan_"),brt=name.startsWith("brt_barrier"),modern=name.startsWith("xiamen_l46");
+        float y=old?6.805f:fan?5.575f:brt?7.41f:modern?7.72f:name.startsWith("shenzhen")?8.365f:7.065f;
+        float z=old?18.795f:brt?18.438f:fan?18.67f:modern?18.72f:18.758f;
+        float w=old?1.12f:fan?1.4f:brt?.755f:1.31f,h=old?1.21f:brt?.95f:modern||fan?1.29f:1.19f;
+        m.push();m.scale(1/16f,1/16f,1/16f);m.translate(side?-2:14,0,0);
+        if(old) {m.translate(0,10.41,17.33);m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(11.5f));m.translate(0,-10.41,-17.33);}
+        var buffer=out.getBuffer(net.minecraft.client.render.RenderLayer.getEntityCutoutNoCull(open?GO:STOP));
+        var pose=m.peek();
+        for(int i=0;i<4;i++) {
+            int u=i==1||i==2?1:0,v=i<2?1:0;
+            buffer.vertex(pose.getPositionMatrix(),u==1?w:-w,y+(v==1?-h:h),z).color(255,255,255,255).texture(u,v)
+                    .overlay(net.minecraft.client.render.OverlayTexture.DEFAULT_UV).light(0xf000f0).normal(pose.getNormalMatrix(),0,0,1).next();
+        }
+        m.pop();
+    }
+
+    private static int capColor(ModernGateEntity gate,World world) {
+        var c=gate.colorConfig();
+        if (world==null || c.colorSource()==2) return c.custom();
+        long tick=world.getTime();
+        if (gate.refreshAt>tick && gate.refreshAt<=tick+24) return gate.cachedRgb;
+        gate.refreshAt=tick+20+(gate.getPos().asLong()&3);
+        int rgb=0;
+        if (c.colorSource()==1) {
+            if (c.lineId()!=0) {
+                rgb=c.line();
+                for (var route:mtr.client.ClientData.ROUTES) if (!route.isHidden && route.id==c.lineId()) { rgb=route.color; break; }
+            } else rgb=dev.js.mtrheadlight.pole.PoleColors.resolveLine(world,gate.getPos());
+        } else if (c.stationId()!=0) {
+            rgb=c.stationColor();
+            for (var station:mtr.client.ClientData.STATIONS) if (station.id==c.stationId() && (station.color&0xffffff)!=0) { rgb=station.color; break; }
+        } else rgb=dev.js.mtrheadlight.pole.PoleColors.resolve(world,gate.getPos());
+        return gate.cachedRgb=rgb==0?c.custom():rgb;
+    }
+
+    // The pivot and end angles match tools/psd/gen-gates.js.
+    private static void drawFan(MatrixStack matrices, VertexConsumer consumer, RawMesh blade,
+                                float degrees, int light, int overlay) {
+        if (blade == null) return;
+        for (int side=0; side<2; side++) {
+            matrices.push();
+            matrices.translate(side*.75, 3.1/16, .5);
+            if (side==1) matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180));
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-degrees));
+            matrices.translate(0, -3.1/16, -.5);
+            RawModelRenderer.render(matrices,consumer,blade,light,overlay);
+            matrices.pop();
+        }
+    }
+
+    private static void swing(MatrixStack matrices,VertexConsumer consumer,String style,boolean left,float angle,int light,int overlay) {
+        var wing=RawModelJson.get(RawModelJson.id(style+(left?"_left":"_right")));
+        if (wing==null) return;
+        matrices.push();
+        double inset=XiamenTicketGates.MODERN.equals(style)?.27/16:0;
+        double x=left?inset:.75-inset;
+        matrices.translate(x,0,.5);
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(angle));
+        matrices.translate(-x,0,-.5);
+        RawModelRenderer.render(matrices,consumer,wing,light,overlay);
+        matrices.pop();
+    }
+
+    private static final net.minecraft.util.Identifier ROTOR = RawModelJson.id("brt_barrier_rotor");
+
+    // Tripod spindle lies along (1,1,0). A negative turn carries the top bar towards -Z.
+    private static void tripod(MatrixStack matrices, VertexConsumerProvider out, float degrees, int light, int overlay) {
+        RawMesh rotor = RawModelJson.get(ROTOR);
+        if (rotor == null) return;
+        matrices.push();
+        matrices.translate(11.47/16,12.85/16,.5);
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(45));
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-degrees));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-45));
+        matrices.translate(-11.47/16,-12.85/16,-.5);
+        RawModelRenderer.render(matrices,out.getBuffer(RawModelRenderer.cutoutLayer(rotor)),rotor,light,overlay);
+        matrices.pop();
+    }
+
     private static int rotationOf(final BlockState state) {
         final Property<Direction> facing = net.minecraft.block.HorizontalFacingBlock.FACING;
         if (!state.contains(facing)) {

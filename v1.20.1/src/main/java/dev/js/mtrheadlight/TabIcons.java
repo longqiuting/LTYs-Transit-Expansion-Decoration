@@ -23,13 +23,11 @@ import net.minecraft.util.Identifier;
  *   <li>{@code item/tab_fuzhou.json} / {@code tab_shenzhen.json} / {@code tab_mtr_hk.json}
  *       → 三个地区页签</li>
  * </ul>
- * （{@code tab_tools} 随「LTED 工具」页签一起删掉了，{@code lted_dashboard} 现在进「通用装饰物件」。）
+ * （{@code tab_tools} 随「LTED 工具」页签一起删掉了，{@code lted_dashboard} 现在进 MTR 核心页。）
  * 厦门 / LTE 两张图标是 16×16 PNG，透明背景：厦门地铁 M 标（{@code mtr/textures/block/sign/logo.png}，
- * 600×600）与 LTE 标识（{@code C:\Users\AD\Desktop\标准封面\LTE.png}，2048×2048），
- * 都按内容框裁到 16×16（保比例、居中、NEAREST 采样、alpha 不动），转换脚本见
- * {@code temp/Scale.java}。
+ * 600×600）与 LTE 标识（2048×2048），都按内容框裁到 16×16（保比例、居中、NEAREST 采样、alpha 不动）。
  *
- * <p>三个地区图标（福州 234×200、深圳 / 港铁 200×200）按用户要求<b>原图直拷、不缩不重绘</b>，
+ * <p>三个地区图标（福州 234×200、深圳 / 港铁 200×200）<b>原图直拷、不缩不重绘</b>，
  * 由 {@code tools/gen-region-logo-assets.js} 从素材目录一个字节不改地复制过去（同一份字节也用作
  * 标志块 / 贴墙标的 {@code block/<brand>_logo.png}）。物品模型 {@code item/generated} 会把整张图
  * 铺进 16×16 槽位，所以图标看起来和源图一致。

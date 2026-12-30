@@ -17,6 +17,8 @@ public final class PslClient {
     }
 
     public static void registerClient() {
+        if (clientRegistered) return;
+        clientRegistered = true;
 
         // 第三方门（方速 / metropolis）的隔离字段不会自动同步，客户端每 10 tick 再压一次
         try {
@@ -62,10 +64,6 @@ public final class PslClient {
             LteLog.LOGGER.warn("[lte] psl door override channel unavailable", t);
         }
 
-        if (clientRegistered) {
-            return;
-        }
-        clientRegistered = true;
         try {
             ClientPlayNetworking.registerGlobalReceiver(PslNet.CHANNEL_OPEN,
                     (client, handler, buf, responseSender) -> {

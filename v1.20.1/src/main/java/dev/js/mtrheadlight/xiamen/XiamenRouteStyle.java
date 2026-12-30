@@ -206,7 +206,7 @@ public final class XiamenRouteStyle {
         return XiamenStripPainter.currentNameText(rgb);
     }
 
-    /** 线路色加深一点（当前站名/终点名用，避免亮色线路在白底上发飘）。 */
+    /** 线路色加深一点（当前站名 / 终点名用，避免亮色线路在白底上发飘）。 */
     public static int darken(final int rgb, final double factor) {
         return XiamenStripPainter.darken(rgb, factor);
     }

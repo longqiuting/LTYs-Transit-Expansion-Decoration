@@ -1,0 +1,45 @@
+{
+  "width": 512,
+  "height": 320,
+  "background": "mtrlte:ticketing/xiamen_minnan15.png",
+  "backBackground": "mtrlte:ticketing/xiamen_multi_back.png",
+  "fields": [],
+  "backFields": [
+    {
+      "field": "name",
+      "x": 30,
+      "y": 69,
+      "size": 26,
+      "prefix": "",
+      "color": "#FFFFFF",
+      "maxWidth": 440
+    },
+    {
+      "field": "state",
+      "x": 30,
+      "y": 133,
+      "size": 17,
+      "prefix": "",
+      "color": "#FFFFFF",
+      "maxWidth": 440
+    },
+    {
+      "field": "ticketNumber",
+      "x": 30,
+      "y": 280,
+      "size": 16,
+      "prefix": "No. ",
+      "color": "#FFFFFF",
+      "maxWidth": 440
+    },
+    {
+      "field": "rights",
+      "x": 30,
+      "y": 177,
+      "size": 20,
+      "prefix": "剩余次数  ",
+      "color": "#FFFFFF",
+      "maxWidth": 440
+    }
+  ]
+}

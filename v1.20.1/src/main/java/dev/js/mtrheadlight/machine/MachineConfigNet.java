@@ -26,6 +26,15 @@ public final class MachineConfigNet {
     public static final Identifier CHANNEL_SAVE = new Identifier("mtrlte", "machine_config_save");
 
     private static boolean registered;
+    private record Editor(Identifier dimension,BlockPos pos,net.minecraft.block.Block block,
+                          java.lang.ref.WeakReference<BlockEntity> target,boolean hasEntity,long expires) {}
+    private static final java.util.Map<ServerPlayerEntity,Editor> EDITORS=new java.util.WeakHashMap<>();
+
+    private static boolean canEdit(ServerPlayerEntity player,BlockPos pos) {
+        return player.isAlive() && !player.isSpectator() && player.canModifyBlocks() && player.isHolding(mtr.Items.BRUSH.get())
+                && pos.isWithinDistance(player.getPos(),8) && player.getWorld().isChunkLoaded(pos)
+                && player.getWorld().canPlayerModifyAt(player,pos);
+    }
 
     private MachineConfigNet() {
     }
@@ -52,10 +61,10 @@ public final class MachineConfigNet {
                         final long stationId = buf.readLong();
                         final int stationColor = buf.readInt();
                         final long lineId = buf.readLong();
-                        final boolean locked = buf.readBoolean();
+                        buf.readBoolean(); // Legacy client lock flag. Use the server dashboard on save.
                         server.execute(() -> apply(player, pos, new MachineConfig(mode, source, custom,
                                 line, textColor, text, displayMode, align, fitMode, 0,
-                                stationId, stationColor, lineId), locked));
+                                stationId, stationColor, lineId)));
                     });
         } catch (final Throwable t) {
             LteLog.LOGGER.warn("[lte] machine config channel unavailable", t);
@@ -77,14 +86,15 @@ public final class MachineConfigNet {
         if (state.getBlock() instanceof FuzhouMachineBlock) {
             return TicketMachineDefaults.FUZHOU;
         }
-        if (state.getBlock() instanceof MtrTicketMachineBlock) {
-            return TicketMachineDefaults.MTR;
+        if (state.getBlock() instanceof MtrTicketMachineBlock regional) {
+            return regional.ticketKind();
         }
         return TicketMachineDefaults.XIAMEN;
     }
 
     /** 打开面板（服务端调用）。 */
     public static void open(final ServerPlayerEntity player, final BlockPos pos) {
+        if (!canEdit(player,pos)) return;
         final BlockState state = player.getWorld().getBlockState(pos);
         try {
             final BlockEntity entity = player.getWorld().getBlockEntity(pos);
@@ -118,8 +128,10 @@ public final class MachineConfigNet {
             buf.writeLong(config.stationId());
             buf.writeInt(config.stationColor());
             buf.writeLong(config.lineId());
-            buf.writeVarInt(kindOf(state));
+            buf.writeVarInt(entity instanceof dev.js.mtrheadlight.xiamen.ticket.XiamenTicketGateBlockEntity ? -1 : kindOf(state));
             buf.writeBoolean(configured);
+            EDITORS.put(player,new Editor(player.getWorld().getRegistryKey().getValue(),pos.toImmutable(),state.getBlock(),
+                    new java.lang.ref.WeakReference<>(entity),entity!=null,System.currentTimeMillis()+300000L));
             ServerPlayNetworking.send(player, CHANNEL_OPEN, buf);
         } catch (final Throwable t) {
             LteLog.LOGGER.warn("[lte] machine config panel could not open at {}", pos, t);
@@ -127,10 +139,20 @@ public final class MachineConfigNet {
     }
 
     private static void apply(final ServerPlayerEntity player, final BlockPos pos,
-                              final MachineConfig config, final boolean locked) {
+                              final MachineConfig config) {
+        var editor=EDITORS.remove(player);
+        if (editor==null || System.currentTimeMillis()>editor.expires() || !editor.pos().equals(pos)
+                || !editor.dimension().equals(player.getWorld().getRegistryKey().getValue()) || !canEdit(player,pos)) return;
         final BlockState state = player.getWorld().getBlockState(pos);
         final BlockEntity entity = player.getWorld().getBlockEntity(pos);
+        if (!state.isOf(editor.block()) || editor.hasEntity()!=(entity!=null) || editor.target().get()!=entity) return;
+        if (entity instanceof dev.js.mtrheadlight.xiamen.ticket.XiamenTicketGateBlockEntity gate) {
+            gate.saveGate(player,config);
+            return;
+        }
         if (entity instanceof final MachineConfigurable configurable) {
+            boolean locked=dev.js.mtrheadlight.dashboard.DashboardState.get(player.getServer()).get()
+                    .ticketOverridden(kindOf(state),configurable.machineConfigured());
             if (locked) {
                 configurable.applyMachineMode(config.normalized().mode());
             } else {

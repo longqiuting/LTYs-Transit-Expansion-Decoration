@@ -1,6 +1,7 @@
 // 安全出口标志：单独一块，刷子切换箭头方向（无 / 左 / 右），逻辑与 PSL 下半一致。
 package dev.js.mtrheadlight.xiamen.exit;
 
+import dev.js.mtrheadlight.block.WaterResistantBlock;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -23,7 +24,7 @@ import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
 /** 安全出口标志方块。 */
-public class ExitSignBlock extends Block {
+public class ExitSignBlock extends Block implements WaterResistantBlock {
 
     public static final DirectionProperty FACING = Properties.HORIZONTAL_FACING;
     public static final IntProperty ARROW = IntProperty.of("arrow", 0, 2);
