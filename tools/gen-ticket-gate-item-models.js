@@ -73,11 +73,22 @@ function singleAxis(rotation) {
   return snapped === 0 ? null : { axis: best.axis, angle: snapped, origin: rotation.origin.map(num) };
 }
 
+// Free-form cabinet faces have already been clipped in model space. A vanilla item
+// needs its own cuboids, so retain the fitted item instead of dropping those faces.
+function keepFittedItem(elements, itemName) {
+  if (!elements.some(element => element.lted_quads)) return false;
+  const target = path.join(OUT, itemName + '_item.json');
+  if (!fs.existsSync(target)) throw new Error('Missing fitted item for free-form mesh: ' + target);
+  console.log('%s: retaining fitted item model', itemName);
+  return true;
+}
+
 function convert(rawName, itemName, textureName) {
   const src = JSON.parse(fs.readFileSync(path.join(RAW, rawName + '_closed.json'), 'utf8'));
   const sidePath = path.join(RAW, rawName + '_side.json');
   // 侧壳和本体是同一套局部坐标（x -4..0 = 本体西边那一格），直接拼上就会左右各一只柜子。
   const side = fs.existsSync(sidePath) ? JSON.parse(fs.readFileSync(sidePath, 'utf8')).elements : [];
+  if (keepFittedItem(src.elements.concat(side), itemName)) return;
   const elements = src.elements.concat(side).map((element) => convertElement(element, 0));
 
   const model = {
@@ -135,6 +146,7 @@ function convertElement(element, shiftX) {
  */
 function convertSide(rawName, itemName, textureName) {
   const src = JSON.parse(fs.readFileSync(path.join(RAW, rawName + '_side.json'), 'utf8'));
+  if (keepFittedItem(src.elements, itemName)) return;
   const SHIFT_X = 10;
   const elements = src.elements.map((element) => convertElement(element, SHIFT_X));
 

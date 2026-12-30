@@ -142,6 +142,26 @@
   - **做法（未复制代码）**：屏幕画面由本模组的方块实体用 Java2D 离屏位图绘制，
     参考模组的 `.class` 一行未用。
 
+## 10. Simply Mirrors Plus（镜面反射实现）
+
+- 项目：**Simply Mirrors Plus**（`simplymirrorsplus-fabric-1.20.1-1.2.2.jar`，基于 NsTut 的 Simply Mirrors）
+- 作者：NsTut；维护：malidev
+- 许可：**MIT**（`fabric.mod.json` 明确 `"license": "MIT"`）
+- 我们用了什么（**未分发它的任何资源文件**；按 MIT 许可**移植并改写**了它的镜面反射客户端源码，
+  每个移植文件头部都写明来源与许可）：
+  - `v1.20.1/src/main/java/dev/js/mtrheadlight/client/mirror/` 下的 `MirrorSurface` / `MirrorPlane` /
+    `MirrorMatrices` / `ReflectionTransform` / `MirrorFaceSelector` / `MirrorSight` / `MirrorGeometry` /
+    `GlMirrorComposite` / `MirrorEngine` 分别移植自其 `math/*` 与 `client/GlMirrorComposite`、`client/MirrorEngine`
+    （`MirrorSight` 的「实心」判定换成原版 `BlockState#isOpaqueFullCube`；`GlMirrorComposite` 去掉了子面网格合并缓存）；
+  - `MirrorRenderer` 的捕获流程（镜像相机 / 镜像视图 / Lengyel 斜近平面、按平面裁剪的全分辨率 target 与
+    多平面分组、递归 render 前保存恢复可见区块列表 / 视锥 / FBO 视口 / dispatcher 相机、EntityCulling 旁路、
+    失败降级）按其 `DirectRenderer.capture` + `MirrorRenderer` + `ReflectionSections` + `RenderTargetMixin` +
+    `ReflectionCullingMixin` 移植；捕获入口仍放在我们自己的 `WorldRenderer` TAIL（不改 Fabric
+    `WorldRenderContext`），并保留我们自己的 MTR 列车 / 轨道镜像相机、`isThirdPerson` 阶段切换、YSM 主相机与
+    `getPerspective` 处理（详见 `MirrorRenderer` 文件头注释）；
+  - 其 Iris 光影兼容方案未采用（开光影仍安全降级为不透明玻璃，见 MirrorRenderer 文件头注释）。
+- 许可证全文：`LICENSES/SIMPLY-MIRRORS-PLUS-MIT.txt`（随 jar 分发，`META-INF/LICENSES/`）
+
 ## 复核方法（可重跑）
 
 ```bash
