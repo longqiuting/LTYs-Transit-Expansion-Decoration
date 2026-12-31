@@ -1,17 +1,17 @@
-# LTED 3.0.2 使用文档
+# LTED 3.0.3 使用文档
 
-[网页版与全文搜索](https://longqiuting.github.io/LTYs-Transit-Expansion-Decoration/) · [GitHub 正式版](https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/releases/tag/v3.0.2)
+[网页版与全文搜索](https://longqiuting.github.io/LTYs-Transit-Expansion-Decoration/) · [GitHub 正式版](https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/releases/tag/v3.0.3)
 
-## 安装 LTED 3.0.2
+## 安装 LTED 3.0.3
 
-[GitHub 3.0.2](https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/releases/tag/v3.0.2) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/ltys-transit-expansion-decoration/files)
+[GitHub 3.0.3](https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/releases/tag/v3.0.3) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/ltys-transit-expansion-decoration/files)
 
 ### 选择文件
 
 | Minecraft 1.20.1 | 应安装的文件 | 依赖 |
 | --- | --- | --- |
-| Fabric | `MTR-LTED-1.20.1-fabric-3.0.2.jar` | Fabric API、Fabric 版 MTR 3.x 和对应依赖 |
-| Forge 47 | `MTR-LTED-1.20.1-forge-3.0.2.jar` | Forge 版 MTR 3.x 和对应依赖 |
+| Fabric | `MTR-LTED-1.20.1-fabric-3.0.3.jar` | Fabric API、Fabric 版 MTR 3.x 和对应依赖 |
+| Forge 47 | `MTR-LTED-1.20.1-forge-3.0.3.jar` | Forge 版 MTR 3.x 和对应依赖 |
 
 1. 备份存档，退出游戏。联机时也请先停止服务器。
 2. 在当前实例的 `mods` 文件夹中移出旧 LTED，按上表放入一个对应加载器的文件。客户端和服务器都安装相同版本。
@@ -322,6 +322,8 @@
 - 点击支撑面的顶面或方块侧面下半部，选择下半砖。
 - 点击方块底面或侧面上半部，选择上半砖。
 - 相邻段的行进方向要一致。高差为半格时，过渡段使用平滑斜面。可与 MTR 普通扶梯衔接。
+
+3.0.3 修复了半砖扶梯底板、侧板和坡度变化处的接缝。升级后，已有扶梯的模型会自动更新。
 
 如果连接处出现台阶，先检查两端放置方向，再检查点击的是侧面上半还是下半。早期 3.0.2 测试版的上半砖段在正式版会低半格，请在升级后检查原有接头。
 

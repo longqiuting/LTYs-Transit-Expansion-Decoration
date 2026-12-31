@@ -8,7 +8,7 @@ $env:LTED_LOOM_JAVA_HOME = 'C:\Program Files\Java\jdk-21.0.10'
 .\gradlew.bat --offline build
 ```
 
-成品为 `build/libs/MTR-LTED-1.20.1-forge-3.0.2.jar`。客户端与服务端都要安装 Forge 版 MTR 和它的依赖。测试组合为 Forge 47.4.0、YMTR Forge 3.6.7.4 和 Architectury 9.2.14。YMTR 3.6.7.4 提供紧急停车所需的调度接口。旧版本缺少接口时，按钮仅提示和报警。高清包可在客户端资源包列表单独开启。
+成品为 `build/libs/MTR-LTED-1.20.1-forge-3.0.3.jar`。客户端与服务端都要安装 Forge 版 MTR 和它的依赖。测试组合为 Forge 47.4.0、YMTR Forge 3.6.7.4 和 Architectury 9.2.14。YMTR 3.6.7.4 提供紧急停车所需的调度接口。旧版本缺少接口时，按钮仅提示和报警。高清包可在客户端资源包列表单独开启。
 
 ## 构建输入
 

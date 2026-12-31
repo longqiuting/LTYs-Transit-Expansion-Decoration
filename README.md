@@ -1,14 +1,14 @@
 # LTED · LTY's Transit Expansion Decoration
 
-**3.0.2** 为 Minecraft 1.20.1 的 Fabric 和 Forge 提供独立安装包。LTED 在 MTR 3.x 基础上加入厦门、深圳、福州地铁与厦门 BRT 的站台门、乘客信息屏、闸机、售票机及车站装饰。模组 ID 为 `mtrlte`。
+**3.0.3** 为 Minecraft 1.20.1 的 Fabric 和 Forge 提供独立安装包。LTED 在 MTR 3.x 基础上加入厦门、深圳、福州地铁与厦门 BRT 的站台门、乘客信息屏、闸机、售票机及车站装饰。模组 ID 为 `mtrlte`。
 
-[GitHub 3.0.2](https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/releases/tag/v3.0.2) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/ltys-transit-expansion-decoration/files) · [网页版使用文档](https://longqiuting.github.io/LTYs-Transit-Expansion-Decoration/) · [离线使用文档](docs/USAGE.md) · [问题反馈](https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/issues)
+[GitHub 3.0.3](https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/releases/tag/v3.0.3) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/ltys-transit-expansion-decoration/files) · [网页版使用文档](https://longqiuting.github.io/LTYs-Transit-Expansion-Decoration/) · [离线使用文档](docs/USAGE.md) · [问题反馈](https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/issues)
 
 ## 安装
 
 备份存档后，在客户端与服务端安装同一版本的 LTED 和对应加载器的 MTR 3.x 及依赖。Fabric 还需 Fabric API。两个 LTED 文件只选其一。按 **K** 打开仪表板，在资源包列表中可以按需启用内置高清包。
 
-## 3.0.2 使用指南
+## 3.0.3 使用指南
 
 - [厦门 BRT 站台、机柜、线路图与转角](docs/guide/brt.md)
 - [地铁站台门、逃生门和紧急停车](docs/guide/station.md)

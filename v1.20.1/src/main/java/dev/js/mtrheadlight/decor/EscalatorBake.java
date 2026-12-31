@@ -15,15 +15,14 @@ public final class EscalatorBake {
 
     /** Shared by equivalent model variants for one resource reload only. */
     public static final class Cache {
-        private record Key(BakedModel base, String path, String facing, int bridge, String end) {}
+        private record Key(BakedModel base, String path, String facing, int bridge, String section, boolean left) {}
         private final java.util.concurrent.ConcurrentMap<Key,BakedModel> meshes=new java.util.concurrent.ConcurrentHashMap<>();
         public BakedModel bake(BakedModel base,String path,String variant) {
             if(!variant.startsWith("bridge=") || variant.startsWith("bridge=0,"))return apply(base,path,variant);
             int offset=variant.indexOf("facing=")+7;
             var key=new Key(base,path,variant.substring(offset,variant.indexOf(',',offset)),
                     Integer.parseInt(variant.substring(7,variant.indexOf(','))),
-                    path.endsWith("_side") && variant.contains("orientation=landing_")?
-                            (variant.contains("landing_top")?"top":"bottom"):"");
+                    variant.substring(variant.indexOf("orientation="),variant.indexOf(",side=")),variant.contains("side=left"));
             return meshes.computeIfAbsent(key,k->apply(base,path,variant));
         }
     }
@@ -32,7 +31,7 @@ public final class EscalatorBake {
         float shift=path.startsWith("lowered_")?-.5f:0;
         boolean halfHeight = shift!=0 || path.startsWith("raised_");
         boolean panel = path.endsWith("metal_escalator_side");
-        if (!halfHeight && !panel) return base;
+        boolean step = path.endsWith("_step");
         int bridge=0;
         String orientation = "", facing = "";
         for (String key : variant.split(",")) {
@@ -40,9 +39,11 @@ public final class EscalatorBake {
             if (key.startsWith("orientation=")) orientation = key.substring(12);
             if (key.startsWith("facing=")) facing = key.substring(7);
         }
-        boolean slope = orientation.equals("slope") || orientation.equals("transition_top");
         boolean landing = orientation.startsWith("landing_");
-        if (!halfHeight && orientation.equals("flat")) return base;
+        boolean fromSlope = orientation.equals("slope") || orientation.equals("transition_top");
+        boolean toSlope = orientation.equals("slope") || orientation.equals("transition_bottom");
+        boolean casing = step && (bridge!=0 || fromSlope || toSlope);
+        if (!halfHeight && !casing && (!panel || orientation.equals("flat"))) return base;
         Random random = Random.create(0);
         List<BakedQuad> quads = new ArrayList<>(base.getQuads(null, null, random));
         var faces = new EnumMap<Direction, List<BakedQuad>>(Direction.class);
@@ -51,66 +52,60 @@ public final class EscalatorBake {
             quads.addAll(base.getQuads(null, side, random));
             faces.put(side, List.of());
         }
-        for (int i = 0; i < quads.size(); i++) {
-            BakedQuad original = quads.get(i);
+        var skin=base.getParticleSprite();
+        var output=new ArrayList<BakedQuad>(quads.size()+8);
+        boolean xAxis=facing.equals("east") || facing.equals("west");
+        boolean positive=facing.equals("east") || facing.equals("south");
+        for (BakedQuad original : quads) {
+            // Keep the moving tread sprites (including SmoothLift's markers). Only
+            // replace the static MTR sheet metal, never the shared source mesh.
+            if (casing && skin!=null && original.getSprite()==skin) continue;
             int[] data = original.getVertexData().clone();
+            if(!step && !panel && orientation.equals("transition_top") && bridge==0 && deepSkirt(data)) continue;
             for (int index = 0; index < data.length; index += data.length / 4) {
                 float y = Float.intBitsToFloat(data[index+1]);
-                if (bridge!=0) {
-                    float x=Float.intBitsToFloat(data[index]),z=Float.intBitsToFloat(data[index+2]);
-                    double t=switch(facing){case "east"->x;case "west"->1-x;case "south"->z;default->1-z;};
-                    if(panel && landing && y*16>=2.799f && (orientation.equals("landing_top")?t>.5:t<.5)) {
-                        float arc=Math.min(1,Math.abs(y*16-9.4f)/6.6f);
-                        double scale=(1.45+4.55*Math.sqrt(1-arc*arc))/6;
-                        t=.5+(t-.5)*scale;
-                        int axis=index+(facing.equals("east")||facing.equals("west")?0:2);
-                        data[axis]=Float.floatToRawIntBits((float)(facing.equals("east")||facing.equals("south")?t:1-t));
-                    }
-                    y+=StationEscalator.lift(bridge,t)+shift;
-                    if(path.endsWith("_step")) {
-                        float bottom=(float)Math.min(0,1+shift+StationEscalator.lift(bridge,t)-1./16);
-                        y=Float.intBitsToFloat(data[index+1])==0?bottom:Math.max(y,bottom);
-                    }
-                    // Follow the belt underside across the complete ramp, including the midpoint.
-                    if(panel && Float.intBitsToFloat(data[index+1])<0)y-=.07f;
-                } else if (halfHeight && !panel) {
-                    y = path.endsWith("_step") && y==0 && !slope?0:y+shift;
-                    // Keep the landing casing out of a solid supporting block.
-                    if (!slope && path.endsWith("_step")) y = Math.max(0, y);
-                } else {
-                    float x = Float.intBitsToFloat(data[index]);
-                    float z = Float.intBitsToFloat(data[index+2]);
-                    float rise = switch (facing) {
-                        case "east" -> x - .5f;
-                        case "west" -> .5f - x;
-                        case "south" -> z - .5f;
-                        default -> .5f - z;
-                    };
-                    if (orientation.equals("flat")) rise = 0;
-                    if (orientation.equals("transition_bottom")) rise = Math.max(0, rise);
-                    if (orientation.equals("transition_top")) rise = Math.min(0, rise);
-                    if (landing) {
-                        // Model the return as a semicircle on the outer end of both landing panels.
-                        float t = Math.min(1, Math.abs(y*16-9.4f)/6.6f);
-                        boolean top = orientation.equals("landing_top");
-                        if (y*16 >= 2.799f && (top ? rise > 0 : rise < 0)) {
-                            int axis = index + (facing.equals("east") || facing.equals("west") ? 0 : 2);
-                            float coord = Float.intBitsToFloat(data[axis]);
-                            float scale = (1.45f+4.55f*(float)Math.sqrt(1-t*t))/6f;
-                            data[axis] = Float.floatToRawIntBits(.5f+(coord-.5f)*scale);
-                        }
-                    } else {
-                        if(y<-.0001f)y=rise-1.0f;
-                        else y+=rise;
-                    }
-                    if (halfHeight) y+=shift;
+                int axis=index+(xAxis?0:2);
+                float coord=Float.intBitsToFloat(data[axis]);
+                float t=positive?coord:1-coord;
+                if (panel && landing && y*16>=2.799f && (orientation.equals("landing_top")?t>.5f:t<.5f)) {
+                    float arc=Math.min(1,Math.abs(y*16-9.4f)/6.6f);
+                    float scale=(1.45f+4.55f*(float)Math.sqrt(1-arc*arc))/6;
+                    t=.5f+(t-.5f)*scale;
+                    data[axis]=Float.floatToRawIntBits(positive?t:1-t);
                 }
+                if(bridge!=0) {
+                    y+=StationEscalator.lift(bridge,t);
+                    if(step && fromSlope)y-=1-t;
+                    if(!step)y+=(fromSlope?-.5f*(1-t):0)+(toSlope?.5f*t:0);
+                } else if(panel && !landing) {
+                    // The small negative offset on the panel is a seam allowance,
+                    // not a request to extend the skirt by an entire block.
+                    if(fromSlope)y+=Math.min(0,t-.5f);
+                    if(toSlope)y+=Math.max(0,t-.5f);
+                }
+                if(step && !casing && Math.abs(y)<1e-5f)y=0; // 90-degree model rotations leave small rounding errors.
+                else y+=shift;
                 data[index+1] = Float.floatToRawIntBits(y);
             }
-            quads.set(i, new BakedQuad(data, original.getColorIndex(), original.getFace(), original.getSprite(), original.hasShade()));
+            output.add(new BakedQuad(data,original.getColorIndex(),original.getFace(),original.getSprite(),original.hasShade()));
         }
-        return new BasicBakedModel(List.copyOf(quads), faces, base.useAmbientOcclusion(), base.hasDepth(),
+        if(casing && skin!=null) {
+            new EscalatorCasing(output,skin,Direction.byName(facing),variant.contains("side=left"),
+                    shift,bridge,fromSlope,toSlope).build(orientation);
+        }
+        return new BasicBakedModel(List.copyOf(output), faces, base.useAmbientOcclusion(), base.hasDepth(),
                 base.isSideLit(), base.getParticleSprite(), base.getTransformation(), base.getOverrides());
     }
-}
 
+    // The original glass top transition includes a vertical patch down to -16.
+    // The new continuous casing already closes this space.
+    private static boolean deepSkirt(int[] data) {
+        boolean cap=true;
+        for(int i=1;i<data.length;i+=data.length/4) {
+            float y=Float.intBitsToFloat(data[i]);
+            if(y<=-.999f)return true;
+            if(Math.abs(y)>1e-5f)cap=false;
+        }
+        return cap;
+    }
+}

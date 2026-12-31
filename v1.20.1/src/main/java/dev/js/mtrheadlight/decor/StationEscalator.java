@@ -136,7 +136,9 @@ public final class StationEscalator extends Item {
     public static double offset(BlockState state, BlockPos p,double x,double z) {
         Direction f=state.get(Properties.HORIZONTAL_FACING);
         double t=.5+(x-p.getX()-.5)*f.getOffsetX()+(z-p.getZ()-.5)*f.getOffsetZ();
-        return .5*level(state)+lift(state.get(BRIDGE),t);
+        int bridge=state.get(BRIDGE);
+        return .5*level(state)+lift(bridge,t)-
+                (bridge!=0 && EscalatorStep.descendingEdge(state)?1-Math.max(0,Math.min(1,t)):0);
     }
     // Return the adjacent walking surface delta, measured in half blocks.
     private static int delta(BlockView world,BlockPos pos,BlockState s,int sign){
@@ -156,6 +158,8 @@ public final class StationEscalator extends Item {
             BlockState n=w.getBlockState(q.up(dy));
             if(!matches(s,n))continue;
             int diff=2*dy+level(n)-level(s);
+            // At a full rise plus a slab only the residual half needs bridging.
+            if(diff==3*sign)diff=sign;
             if(Math.abs(diff)!=1)return 0;
             return n.contains(BRIDGE)?diff:2*diff;
         }
@@ -209,18 +213,22 @@ public final class StationEscalator extends Item {
         @Override public Item asItem() { return pick(); }
 
         // Direction, side and section are stored on the block. No world lookup is needed for shape caching.
-        private final VoxelShape[][] ramps=new VoxelShape[25][4];
+        static boolean descendingEdge(BlockState s) {
+            var section=s.get(ORIENTATION);
+            return section==EnumEscalatorOrientation.TRANSITION_TOP || section==EnumEscalatorOrientation.SLOPE;
+        }
+        private final VoxelShape[][] ramps=new VoxelShape[25][8];
         private final VoxelShape[] profiles = new VoxelShape[6];
         EscalatorStep() {
             int dy = level()*8;
             for (Direction f : Direction.Type.HORIZONTAL) {
-                if(halfHeight)for(int k=1;k<=24;k++) {
+                if(halfHeight)for(int k=1;k<=24;k++) for(int slope=0;slope<=1;slope++) {
                     var shape=VoxelShapes.empty();
                     for(int z=0;z<16;z+=2){
-                        double y=16+dy+16*lift(k,1-(z+1)/16.0);
+                        double y=16+dy+16*lift(k,1-(z+1)/16.0)-slope*(z+1);
                         shape=VoxelShapes.union(shape,IBlock.getVoxelShapeByDirection(0,Math.min(0,y-1),z,16,y,z+2,f));
                     }
-                    ramps[k][f.getHorizontal()]=shape.simplify();
+                    ramps[k][f.getHorizontal()+4*slope]=shape.simplify();
                 }
                 profiles[f.getHorizontal()] = VoxelShapes.union(Block.createCuboidShape(1,dy,1,15,dy+8,15),
                         IBlock.getVoxelShapeByDirection(1,dy+8,1,15,dy+15,8,f));
@@ -231,7 +239,7 @@ public final class StationEscalator extends Item {
 
         @Override public VoxelShape getCollisionShape(BlockState s, BlockView w, BlockPos pos, ShapeContext ctx) {
             var section = s.get(ORIENTATION);
-            if(halfHeight && s.get(BRIDGE)!=0)return ramps[s.get(BRIDGE)][s.get(FACING).getHorizontal()];
+            if(halfHeight && s.get(BRIDGE)!=0)return ramps[s.get(BRIDGE)][s.get(FACING).getHorizontal()+(descendingEdge(s)?4:0)];
             if (section == EnumEscalatorOrientation.SLOPE || section == EnumEscalatorOrientation.TRANSITION_TOP)
                 return profiles[s.get(FACING).getHorizontal()];
             return profiles[section == EnumEscalatorOrientation.FLAT || section == EnumEscalatorOrientation.TRANSITION_BOTTOM ? 4 : 5];
@@ -240,7 +248,7 @@ public final class StationEscalator extends Item {
         @Override public VoxelShape getOutlineShape(BlockState s, BlockView w, BlockPos pos, ShapeContext ctx) {
             if (!halfHeight) return super.getOutlineShape(s, w, pos, ctx);
             var section = s.get(ORIENTATION);
-            if(halfHeight && s.get(BRIDGE)!=0)return ramps[s.get(BRIDGE)][s.get(FACING).getHorizontal()];
+            if(halfHeight && s.get(BRIDGE)!=0)return ramps[s.get(BRIDGE)][s.get(FACING).getHorizontal()+(descendingEdge(s)?4:0)];
             if (section == EnumEscalatorOrientation.SLOPE || section == EnumEscalatorOrientation.TRANSITION_TOP)
                 return VoxelShapes.union(Block.createCuboidShape(0,level()*8,0,16,8+level()*8,16),
                         IBlock.getVoxelShapeByDirection(0,8+level()*8,0,16,16+level()*8,8,s.get(FACING)));
@@ -256,7 +264,7 @@ public final class StationEscalator extends Item {
             for(BlockState state:getStateManager().getStates()) {
                 if(!halfHeight || state.get(BRIDGE)==0)profiles.put(state,buildShape(state));
                 else {
-                    int key=state.get(BRIDGE)*8+state.get(FACING).getHorizontal()*2+(state.get(SIDE)==IBlock.EnumSide.LEFT?1:0);
+                    int key=state.get(ORIENTATION).ordinal()*200+state.get(BRIDGE)*8+state.get(FACING).getHorizontal()*2+(state.get(SIDE)==IBlock.EnumSide.LEFT?1:0);
                     profiles.put(state,ramps.computeIfAbsent(key,k->buildShape(state)));
                 }
             }
@@ -296,7 +304,12 @@ public final class StationEscalator extends Item {
                     int rise = 7-z;
                     if (section == EnumEscalatorOrientation.TRANSITION_BOTTOM) rise = Math.max(0,rise);
                     if (section == EnumEscalatorOrientation.TRANSITION_TOP) rise = Math.min(0,rise);
-                    if(bridge!=0)rise=(int)Math.round(16*lift(bridge,1-(z+1)/16.0));
+                    if(bridge!=0) {
+                        double t=1-(z+1)/16.0;
+                        double back=EscalatorStep.descendingEdge(s)?-.5:0;
+                        double front=section==EnumEscalatorOrientation.SLOPE || section==EnumEscalatorOrientation.TRANSITION_BOTTOM?.5:0;
+                        rise=(int)Math.round(16*(lift(bridge,t)+back*(1-t)+front*t));
+                    }
                     result = VoxelShapes.union(result, IBlock.getVoxelShapeByDirection(x,dy+rise-1,z,x+5,dy+rise+17,z+2,f));
                 }
                 return result;
