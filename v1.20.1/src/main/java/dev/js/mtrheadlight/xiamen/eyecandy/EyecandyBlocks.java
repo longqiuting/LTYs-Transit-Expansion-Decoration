@@ -297,8 +297,8 @@ public final class EyecandyBlocks {
         }
         if (isWarningLight(entry.key())) return List.of(new double[]{0,0,10.05,16,entry.key().contains("hqu")?23.12:23.15,13.65});
         if (entry.key().startsWith("xiamen_brt_railing_")) {
-            double[] run={0,0,11.25,16,18,13};
-            return entry.key().endsWith("corner") ? List.of(run,new double[]{0,0,0,1.75,18,11.25}) : List.of(run);
+            double[] run={0,0,11.25,16,18,12.75};
+            return entry.key().endsWith("corner") ? List.of(run,new double[]{3.25,0,0,4.75,18,11.25}) : List.of(run);
         }
         final List<double[]> out = new ArrayList<>();
         if (hasNoCollision(entry.key())) {
@@ -647,6 +647,8 @@ public final class EyecandyBlocks {
                         .nonOpaque();
                 final EyecandyBlock block = isWarningLight(entry.key())
                         ? new dev.js.mtrheadlight.xiamen.fangsu.BrtCabinet(settings,entry,boxes)
+                        : entry.key().equals("xiamen_bin")?new EyecandyBlock.Bin(settings,entry,boxes)
+                        : entry.key().contains("railing")?new EyecandyBlock.Rail(settings,entry,boxes)
                         : new EyecandyBlock(settings,entry,boxes,!hasNoCollision(entry.key()));
                 Registry.register(Registries.BLOCK, entry.blockId(), block);
                 // 方块与物品同一个 id（本模组厦门物件的一贯做法）。

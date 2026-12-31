@@ -17,7 +17,13 @@ final class AutoFixtureRail {
         Direction f=s.get(FACING),left=f.rotateYClockwise();
         boolean l=glass(w.getBlockState(pos.offset(left)),f.getAxis());
         boolean r=glass(w.getBlockState(pos.offset(left.getOpposite())),f.getAxis());
-        boolean corner=(l || r) && glass(w.getBlockState(pos.offset(f)),left.getAxis());
-        return parts[corner?3:l==r?0:l?2:1].getPlacementState(ctx);
+        for(Direction a:Direction.Type.HORIZONTAL){
+            Direction b=a.rotateYClockwise();var first=w.getBlockState(pos.offset(a));var second=w.getBlockState(pos.offset(b));
+            if(glass(first,b.getAxis()) && glass(second,a.getAxis()) && first.get(FACING)==b && second.get(FACING)==a
+                    && dev.js.mtrheadlight.decor.RailHeight.low(first)==dev.js.mtrheadlight.decor.RailHeight.low(s)
+                    && dev.js.mtrheadlight.decor.RailHeight.low(second)==dev.js.mtrheadlight.decor.RailHeight.low(s))
+                return parts[3].getPlacementState(ctx).with(FACING,a);
+        }
+        return parts[l==r?0:l?2:1].getPlacementState(ctx);
     }
 }

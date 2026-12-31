@@ -1,5 +1,7 @@
 package dev.js.mtrheadlight.xiamen;
 
+import dev.js.mtrheadlight.decor.RailHeight;
+
 import net.minecraft.block.*;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.state.StateManager;
@@ -36,10 +38,10 @@ final class PerforatedRail extends BrtFitting {
     PerforatedRail(String kind) {
         super(kind);
         fixed=java.util.Arrays.asList(MESH).indexOf(kind);
-        setDefaultState(getDefaultState().with(ON_STAIR,false).with(SEGMENT,Math.max(0,fixed)));
+        setDefaultState(getDefaultState().with(RailHeight.AUTO,false).with(ON_STAIR,false).with(SEGMENT,Math.max(0,fixed)));
     }
     @Override protected void appendProperties(StateManager.Builder<Block,BlockState> builder) {
-        super.appendProperties(builder);builder.add(ON_STAIR,SEGMENT);
+        super.appendProperties(builder);builder.add(ON_STAIR,SEGMENT,RailHeight.AUTO);
     }
     private static Direction continuation(BlockView world, BlockPos p, Direction up) {
         var state=world.getBlockState(p);
@@ -69,6 +71,12 @@ final class PerforatedRail extends BrtFitting {
             edge=inherited!=null?inherited:StationStair.edge(ctx,up,edge);
             segment=2*flight.segment()-(up==edge.rotateYClockwise()?1:0);
         } else if(fixed<0) {
+            var bend=StationStair.bend(ctx,s->s.getBlock() instanceof PerforatedRail && s.get(SEGMENT)==0,false);
+            if(bend!=null){
+                var key=bend.inner()?"brt_perforated_inner_corner":"brt_perforated_corner";
+                var block=net.minecraft.registry.Registries.BLOCK.get(new net.minecraft.util.Identifier("mtrlte",key));
+                return RailHeight.place(block.getDefaultState(),ctx).with(FACING,bend.inner()?bend.b():bend.a().getOpposite());
+            }
             for(Direction side:Direction.Type.HORIZONTAL) {
                 var near=w.getBlockState(p.up().offset(side));
                 if(!(near.getBlock() instanceof PerforatedRail) || !near.get(ON_STAIR))continue;
@@ -76,7 +84,7 @@ final class PerforatedRail extends BrtFitting {
                 if(inherited!=null){edge=inherited;break;}
             }
         } else if(up!=null) edge=fixed%2==1?up.rotateYCounterclockwise():up.rotateYClockwise();
-        return net.minecraft.registry.Registries.BLOCK.get(new net.minecraft.util.Identifier("mtrlte","brt_"+MESH[segment])).getDefaultState().with(FACING,edge).with(ON_STAIR,flight.mounted()).with(SEGMENT,segment);
+        return RailHeight.place(net.minecraft.registry.Registries.BLOCK.get(new net.minecraft.util.Identifier("mtrlte","brt_"+MESH[segment])).getDefaultState(),ctx).with(FACING,edge).with(ON_STAIR,flight.mounted()).with(SEGMENT,segment);
     }
     String mesh(BlockState s){return MESH[s.get(SEGMENT)];}
     String mesh(BlockState state,BlockView world,BlockPos p) {
@@ -93,9 +101,9 @@ final class PerforatedRail extends BrtFitting {
     }
     private static int index(BlockState s){return s.get(SEGMENT)+(s.get(ON_STAIR)?7:0);}
     @Override public VoxelShape getOutlineShape(BlockState s,BlockView w,BlockPos pos,ShapeContext ctx) {
-        return OUTLINE[index(s)][(s.get(FACING).getHorizontal()+2)%4];
+        return RailHeight.shape(s,OUTLINE[index(s)][(s.get(FACING).getHorizontal()+2)%4]);
     }
     @Override public VoxelShape getCollisionShape(BlockState s,BlockView w,BlockPos pos,ShapeContext ctx) {
-        return GUARD[index(s)][(s.get(FACING).getHorizontal()+2)%4];
+        return RailHeight.shape(s,GUARD[index(s)][(s.get(FACING).getHorizontal()+2)%4]);
     }
 }

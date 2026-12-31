@@ -91,6 +91,11 @@ public final class XiamenTextures {
                 return FuzhouService.variant(world, pos);
             }
             if ("xiamen".equals(line.brand)) {
+                var top=pos.up();
+                var upper=world.getBlockState(top);
+                Boolean override=PslDoorOverride.get(world,top);
+                if(override!=null?!override:upper.isOf(state.getBlock()) && !upper.get(BlockPSDAPGDoorBase.UNLOCKED))
+                    return line.textureVariant();
                 var facing = state.get(Properties.HORIZONTAL_FACING);
                 boolean left = state.get(IBlock.SIDE) == IBlock.EnumSide.LEFT;
                 var other = world.getBlockState(pos.offset(facing.rotateYClockwise(), left ? 1 : -1));
@@ -98,6 +103,7 @@ public final class XiamenTextures {
                         && other.get(IBlock.HALF) == DoubleBlockHalf.LOWER
                         && other.get(IBlock.SIDE) == (left ? IBlock.EnumSide.RIGHT : IBlock.EnumSide.LEFT))
                     return line.joinedVariant;
+                return "_active";
             }
             return line.textureVariant();
         }
@@ -290,13 +296,13 @@ public final class XiamenTextures {
     private static String remap(final String namespace, final String raw, final String variant,
                                 final String lightColor) {
         final String path = raw.substring(PACK_NAMESPACE.length() + 1);
-        if (variant.endsWith("_joined")) {
+        if (variant.endsWith("_joined") || variant.equals("_active")) {
             if (path.startsWith("textures/block/psd_door_bottom_")
                     || path.startsWith("textures/block/psd_door_end_bottom_")
                     || path.startsWith("textures/block/apg_door_bottom_"))
                 return namespace + ":textures/entity/psd/" +
                         insertBeforeExtension(path.substring("textures/block/".length()), variant);
-            return remap(namespace, raw, variant.substring(0, variant.length() - "_joined".length()), lightColor);
+            return remap(namespace, raw, variant.substring(0, variant.lastIndexOf('_')), lightColor);
         }
         if (variant.endsWith("_locked")) {
             if (path.startsWith("textures/block/psd_door_top_")

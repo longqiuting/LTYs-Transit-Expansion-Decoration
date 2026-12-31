@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "mtrlte:marble_floor_slab",
+    "mtrlte:marble_platform_slab",
+    "mtrlte:brt_floor_slab",
+    "mtrlte:brt_platform_slab"
+  ]
+}

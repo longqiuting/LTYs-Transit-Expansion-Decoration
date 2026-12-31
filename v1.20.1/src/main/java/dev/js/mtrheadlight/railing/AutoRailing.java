@@ -15,7 +15,11 @@ final class AutoRailing {
         var flight=StationStair.flight(ctx,-1);
         var flat=parts.get(0).getPlacementState(ctx);
         var up=flight.up();
-        if(up==null)return flat;
+        if(up==null){
+            var bend=StationStair.bend(ctx,s->s.isOf(parts.get(0)),false);
+            if(bend==null)return flat;
+            return parts.get(bend.inner()?7:9).getPlacementState(ctx).with(FACING,bend.inner()?bend.b():bend.a().getOpposite());
+        }
         var edge=StationStair.edge(ctx,up,flat.get(FACING));
         var pos=ctx.getBlockPos();
         for(var near:new net.minecraft.util.math.BlockPos[]{pos.offset(up,-1).down(flight.mounted()?1:0),pos.offset(up).up(),pos.offset(up)}){

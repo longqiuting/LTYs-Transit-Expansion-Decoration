@@ -16,7 +16,7 @@ final class BrtSigns {
     private static final int WHITE=0xffffff, NAVY=0x192334, RED=0xcd3024;
     private static final Font FALLBACK=java.util.stream.Stream.of("SimHei","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC","PingFang SC","SansSerif")
             .map(n->new Font(n,Font.PLAIN,12)).filter(f->!f.getFamily().equals("Dialog") && f.canDisplay('站')).findFirst().orElse(new Font(Font.SANS_SERIF,Font.PLAIN,12));
-    private static final Font HEI=loadHei();
+    static final Font HEI=loadHei();
     private static Font loadHei() {
         try(var in=BrtSigns.class.getResourceAsStream("/assets/mtrlte/font/lted_heiti.ttf")) {
             if(in!=null)return Font.createFont(Font.TRUETYPE_FONT,in);
@@ -40,18 +40,9 @@ final class BrtSigns {
         var before=g.getTransform();g.translate(x,y);g.scale(Math.min(1,width/(double)Math.max(w,1)),1);
         color(rgb);g.drawString(s,-w/2,(fm.getAscent()-fm.getDescent())/2);g.setTransform(before);
     }
-    private static final BufferedImage LOGO=logo();
-    private static BufferedImage logo(){
-        try(var stream=BrtSigns.class.getResourceAsStream("/assets/mtrlte/textures/block/xiamen_logo.png")) {
-            return stream==null?null:javax.imageio.ImageIO.read(stream);
-        } catch(java.io.IOException e) { return null; }
-    }
     private void brand() {
         box(0,0,1280,92,0xfafafa);
-        if(LOGO!=null) {
-            int width=80*LOGO.getWidth()/LOGO.getHeight();
-            g.drawImage(LOGO,72-width/2,6,width,80,null);
-        }
+        XiamenLogo.draw(g,30,13,84,66);
         text("厦门地铁 AMTR",285,46,310,45,NAVY);
         color(RED);g.fillPolygon(new int[]{1100,1162,1280,1280},new int[]{92,0,0,92},4);
         text("BRT",1200,46,120,55,WHITE);
@@ -149,7 +140,7 @@ final class BrtSigns {
         final int blue=0x273e61;
         box(0,0,1280,360,blue);
         box(0,0,1280,56,0xf7f9fb);
-        if(LOGO!=null)g.drawImage(LOGO,18,7,42*LOGO.getWidth()/LOGO.getHeight(),42,null);
+        XiamenLogo.draw(g,16,10,46,36);
         text("厦门地铁 AMTR",152,28,169,25,blue);
         color(0xb81734);g.fillPolygon(new int[]{1065,1116,1280,1280},new int[]{56,0,0,56},4);
         text("BRT",1188,27,122,46,WHITE);
@@ -266,8 +257,8 @@ final class BrtSigns {
         }
     }
     static BufferedImage paint(String kind,List<Route> routes,boolean reverse,int width,int height) {
-        var img=new BufferedImage(width,height,BufferedImage.TYPE_INT_RGB);
-        var art=new BrtSigns(img);Route first=routes.isEmpty()?null:routes.get(0);
+        var img=new BufferedImage(Math.min(4096,width),height,BufferedImage.TYPE_INT_RGB);
+        var art=new BrtSigns(img);art.g.scale(img.getWidth()/(double)width,1);Route first=routes.isEmpty()?null:routes.get(0);
         switch(kind) {
             case "map" -> art.network(routes,reverse,width,height);
             case "station","direction" -> art.guide(kind,first,reverse);

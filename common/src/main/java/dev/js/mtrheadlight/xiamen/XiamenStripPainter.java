@@ -1144,6 +1144,13 @@ public final class XiamenStripPainter {
      */
     private static void drawSwapBody(final Graphics2D g, final int cx, final int lineY, final int ringRgb,
                                      final int swapRgb, final int ringD, final float tipY) {
+        drawSwapRing(g, cx, lineY, ringRgb, swapRgb, ringD);
+        drawSwapTail(g, cx, lineY, ringD / 2f, ringD, tipY, swapRgb);
+    }
+
+    /** Shared by the horizontal strip, the vertical station map and its legend. */
+    static void drawSwapRing(final Graphics2D g, final int cx, final int lineY,
+                             final int ringRgb, final int swapRgb, final int ringD) {
         final float rOut = ringD / 2f;
         final float thick = ringD * IX_RING_THICK;
         final float rIn = Math.max(1f, rOut - thick);
@@ -1162,9 +1169,6 @@ public final class XiamenStripPainter {
         g.setColor(new Color(ringRgb));
         g.fill(annularSector(cx, cy, rOut, rIn, IX_ARC_TOP_FROM, IX_ARC_TOP_TO));
         arrowHead(g, cx, cy, rOut, rIn, IX_ARC_TOP_TO, ringRgb);
-
-        // ---- 垂尾（v4）：环底伸出一条矩形杆，杆端再收成一个尖三角 ----
-        drawSwapTail(g, cx, cy, rOut, ringD, tipY, swapRgb);
     }
 
     /**

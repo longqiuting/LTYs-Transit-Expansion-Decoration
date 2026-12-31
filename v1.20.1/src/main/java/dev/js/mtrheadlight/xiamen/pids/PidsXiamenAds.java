@@ -252,7 +252,9 @@ public final class PidsXiamenAds {
                 return ad;
             }
         }
-        return null;
+        if(!dev.js.mtrheadlight.xiamen.BrtFitting.validAd(image))return null;
+        var id=Identifier.tryParse(image);
+        return id==null?null:new Ad(id,Text.empty(),"");
     }
 
     public static int count() {

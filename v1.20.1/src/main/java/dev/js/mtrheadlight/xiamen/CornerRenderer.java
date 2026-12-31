@@ -15,6 +15,7 @@ import net.minecraft.util.math.RotationAxis;
 
 /** Local coordinates are sixteenths of a block, facing north, platform at +Z. */
 final class CornerRenderer implements BlockEntityRenderer<CornerGlass> {
+    private static final Identifier XM_LEAN=art("xm_lean"), SZ_LEAN=art("sz_lean");
     static final Identifier WHITE = new Identifier("mtrlte","textures/block/white.png");
     private static final Identifier BRUSHED = new Identifier("mtrlte","textures/block/psd_brushed.png");
     private static final Identifier BAND=art("band"), LOGO=art("logo"), STRIPE=art("stripe"),
@@ -90,8 +91,10 @@ final class CornerRenderer implements BlockEntityRenderer<CornerGlass> {
         boolean upper=s.get(IBlock.HALF)==DoubleBlockHalf.UPPER;
         if(!end && !upper) return;
         XiamenLine line=XiamenObjects.lineOf(s.getBlock());
-        // Upper blocks only paint the fixed Fuzhou glass. The lower block owns the whole hinge.
-        if (upper && line!=XiamenLine.FZ) return;
+        if (upper && line!=XiamenLine.FZ) {
+            if(!end) warning(e,s,line,m,out,light);
+            return;
+        }
         var upperPos=upper?e.getPos():e.getPos().up();
         int color=colour(line,world,upperPos);
         m.push();
@@ -129,8 +132,39 @@ final class CornerRenderer implements BlockEntityRenderer<CornerGlass> {
         } finally { m.pop(); }
     }
 
-    // Map the same two-pane-wide inscription to even and odd runs. Clip per block
-    // so it can cross a chunk boundary without drawing the whole run twice.
+    // Use the glass links, not the fascia. Replacing a header with an LCD must not move a decal.
+    private static void warning(CornerGlass entity, BlockState state, XiamenLine line, MatrixStack m,
+                                VertexConsumerProvider out, int light) {
+        var world=entity.getWorld();
+        var pos=entity.getPos();
+        var facing=state.get(Properties.HORIZONTAL_FACING);
+        if(line==XiamenLine.SZ) {
+            for(int sign=-1;sign<=1;sign+=2) {
+                var near=world.getBlockState(pos.offset(facing.rotateYClockwise(),sign));
+                if(!(near.getBlock() instanceof XiamenPsdBlocks.Door door) || door.line()!=line
+                        || near.get(IBlock.HALF)!=DoubleBlockHalf.UPPER || near.get(Properties.HORIZONTAL_FACING)!=facing) continue;
+                float x=8-sign*4.6f;
+                m.push();
+                try {
+                    orient(m,facing);
+                    frontPrint(m,out,SZ_LEAN,0xffffff,x-1.1f,x+1.1f,5.75f,9.05f,4.04f,0,1,light);
+                } finally {m.pop();}
+            }
+            return;
+        }
+        var span=PanelLayout.span(world,pos,state);
+        int l=span.left(),r=span.right();
+        if(l<0 || r<0 || l+r==0 || Math.abs(l-r)>1) return;
+        // Split the same UV at an even run's centre seam. Odd runs use one complete quad.
+        float centre=8*(1+r-l),a=Math.max(0,centre-1.1f),b=Math.min(16,centre+1.1f);
+        m.push();
+        try {
+            orient(m,facing);
+            frontPrint(m,out,XM_LEAN,0xffffff,a,b,9.05f,12.35f,4.04f,l>r?.5f:0,l<r?.5f:1,light);
+        } finally {m.pop();}
+    }
+
+    // Clip the two-pane inscription per block so it can cross chunk boundaries.
     static void fuzhouGlass(MatrixStack m,VertexConsumerProvider out,int light,int color,int l,int r,boolean low) {
         // The APG glass and both halves of the sliding leaf share a 16.5-unit centreline.
         float bottom=low?-2.05f:BAND_BOTTOM, top=low?3.05f:BAND_TOP;
@@ -284,9 +318,10 @@ final class CornerRenderer implements BlockEntityRenderer<CornerGlass> {
         var section=PanelLayout.at(pos,facing,l,r,true);
         var anchor=section==null?pos:section.anchor();
         int arrow=s.get(BlockPSDTop.ARROW_DIRECTION);
-        long id=FuzhouService.platformAt(world,anchor.down());
+        var choice=PanelSelection.at(world,anchor);
+        long id=choice.route()!=0?choice.platform():FuzhouService.platformAt(world,anchor.down());
         boolean fz=line==XiamenLine.FZ,sz=line==XiamenLine.SZ,reverse=(arrow&1)!=0;
-        var service=fz ? FuzhouService.forPlatform(id,world.getTime(),null) : null;
+        var service=fz || choice.route()!=0 ? FuzhouService.fixed(world,anchor.down(),choice) : null;
         var persistent=s.getBlock() instanceof EscapeDoor ? BlockPSDTop.EnumPersistent.NONE : s.get(BlockPSDTop.PERSISTENT);
         float y=persistent==BlockPSDTop.EnumPersistent.NONE?0:7.5f;
         m.push();
@@ -338,7 +373,7 @@ final class CornerRenderer implements BlockEntityRenderer<CornerGlass> {
             }
             if (section==null || id==0 || persistent==BlockPSDTop.EnumPersistent.BLANK) return;
             int count=section.width();
-            var segment=section.segment();
+            var segment=choice.mode(section.segment());
             boolean direction=segment==SegmentPlanner.Segment.DIRECTION;
             float height=fz?6.05f:5.75f;
             float aspect=count*16f/height;
@@ -346,6 +381,8 @@ final class CornerRenderer implements BlockEntityRenderer<CornerGlass> {
             if (fz) {
                 if (service.stops().size()<2) return;
                 texture=direction?FuzhouPanels.direction(service,count,reverse,false):FuzhouPanels.map(service,count,reverse,false);
+            } else if(choice.route()!=0){
+                texture=ShenzhenRouteCache.selected(service,sz,direction,arrow,aspect,true);
             } else if (direction) {
                 texture=sz?ShenzhenRouteCache.directionArrow(id,arrow,aspect,true)
                         :ShenzhenRouteCache.xiamenDirectionArrow(id,arrow,aspect,true);

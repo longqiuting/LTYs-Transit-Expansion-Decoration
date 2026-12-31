@@ -54,8 +54,10 @@ add('brt_fascia','高屏蔽门吊板','PSD fascia',['fascia','@destination','lam
  table.pools[0].conditions=[{condition:'minecraft:survives_explosion'},{condition:'minecraft:block_state_property',block:'mtrlte:brt_fascia',properties:{attached:'false'}}];
  save(path,table);
 }
-add('brt_grille_corner','金属格栅（转角）','metal grille (corner)',['grille_corner']);
-add('brt_perforated_corner','洞洞板扶手（转角）','perforated railing (corner)',['perforated_corner']);
+add('brt_grille_corner','金属格栅（外转角）','metal grille (outer corner)',['grille_corner']);
+add('brt_grille_inner_corner','金属格栅（内转角）','metal grille (inner corner)',['grille_inner_corner']);
+add('brt_perforated_corner','洞洞板扶手（外转角）','perforated railing (outer corner)',['perforated_corner']);
+add('brt_perforated_inner_corner','洞洞板扶手（内转角）','perforated railing (inner corner)',['perforated_inner_corner']);
 add('brt_grille','金属格栅','metal grille',['grille']);
 add('brt_grille_warning','金属格栅（警示牌）','metal grille with safety notice',['grille_warning']);
 add('brt_perforated','洞洞板扶手（平地）','perforated railing (flat)',['perforated']);

@@ -40,6 +40,13 @@ public final class XiamenMachines {
     public static final Identifier TICKET_ENTITY_ID = new Identifier(NAMESPACE, "ticket_machine_xiamen");
 
     static XiamenTicketMachineBlock brtTicket;
+    static XiamenBalanceMachineBlock metroProcessor;
+    static ConcourseBlock exitInfo;
+    static BlockEntityType<ConcourseEntity> concourseType;
+
+    private static Item machineItem(Identifier id,Block block) {
+        return Registry.register(Registries.ITEM,id,new BlockItem(block,new Item.Settings()));
+    }
 
     private static XiamenTicketMachineBlock ticket;
     private static XiamenBalanceMachineBlock balance;
@@ -78,7 +85,10 @@ public final class XiamenMachines {
         dev.js.mtrheadlight.machine.MachineConfigNet.register();
         dev.js.mtrheadlight.machine.FareService.register();
         final Identifier recyclingId = new Identifier(NAMESPACE, "ticket_recycling_xiamen");
-        final Block recycling = Registry.register(Registries.BLOCK, recyclingId, new XiamenRecyclingBlock(settings()));
+        final XiamenRecyclingBlock recycling = Registry.register(Registries.BLOCK, recyclingId, new XiamenRecyclingBlock(settings()));
+        var plainId=new Identifier(NAMESPACE,"ticket_recycling_xiamen_plain");
+        var plain=Registry.register(Registries.BLOCK,plainId,new XiamenRecyclingBlock.Plain(settings(),recycling));
+        var plainItem=Registry.register(Registries.ITEM,plainId,new BlockItem(plain,new Item.Settings()));
         final Item recyclingItem = Registry.register(Registries.ITEM, recyclingId, new BlockItem(recycling, new Item.Settings()));
 
         ticket = Registry.register(Registries.BLOCK, TICKET_ID, new XiamenTicketMachineBlock(settings()));
@@ -90,13 +100,33 @@ public final class XiamenMachines {
         // 自助票务处理机的方块实体类型（服务端也要注册；上下两段是同一个类型的两个实例）。
         Identifier sale=new Identifier(NAMESPACE,"ticket_machine_brt"), service=new Identifier(NAMESPACE,"ticket_processor_brt");
         brtTicket=Registry.register(Registries.BLOCK,sale,new XiamenTicketMachineBlock(settings(),
-                new double[]{0,16,0,15},new double[]{0,16,0,12.5},"tooltip.mtrlte.ticket_machine_xiamen"));
+                new double[]{0,16,0,15},new double[]{0,16,0,12.53},"tooltip.mtrlte.ticket_machine_xiamen"));
+        brtTicket.setCabinetProfile(false,0,16,0,12.51,12.51,12.51,15,15,15,12.51,12.51);
         // Load existing BRT terminals and stacks. New terminals use balance_machine_xiamen.
         var previousProcessor = Registry.register(Registries.BLOCK, service, new XiamenBalanceMachineBlock(settings()));
         Item saleItem=Registry.register(Registries.ITEM,sale,new BlockItem(brtTicket,new Item.Settings()));
         Registry.register(Registries.ITEM,service,new BlockItem(previousProcessor,new Item.Settings()));
+        var metroId=new Identifier(NAMESPACE,"xiamen_metro_processor");
+        metroProcessor=Registry.register(Registries.BLOCK,metroId,new XiamenBalanceMachineBlock(settings(),true));
+        var metroItem=machineItem(metroId,metroProcessor);
+        var serviceId=new Identifier(NAMESPACE,"xiamen_passenger_terminal");
+        var terminal=Registry.register(Registries.BLOCK,serviceId,new ConcourseBlock(settings(),false));
+        var serviceItem=machineItem(serviceId,terminal);
+        var infoId=new Identifier(NAMESPACE,"xiamen_exit_information");
+        exitInfo=Registry.register(Registries.BLOCK,infoId,new ConcourseBlock(settings(),true));
+        var infoItem=machineItem(infoId,exitInfo);
+        var boards=new LobbyBoard[3];var boardItems=new java.util.ArrayList<Item>();
+        for(int i=0;i<3;i++){
+            var boardId=new Identifier(NAMESPACE,"xiamen_"+new String[]{"directory","change","notice"}[i]);
+            boards[i]=Registry.register(Registries.BLOCK,boardId,new LobbyBoard(settings(),ConcourseNet.DIRECTORY+i));
+            boardItems.add(machineItem(boardId,boards[i]));
+        }
+        concourseType=Registry.register(Registries.BLOCK_ENTITY_TYPE,new Identifier(NAMESPACE,"concourse"),
+                FabricBlockEntityTypeBuilder.create(ConcourseEntity::new,terminal,exitInfo,boards[0],boards[1],boards[2]).build());
+        ConcourseNet.register();
+        dev.js.mtrheadlight.xiamen.StationFixtures.register();
         balanceEntityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, BALANCE_ENTITY_ID,
-                FabricBlockEntityTypeBuilder.create(XiamenBalanceMachineBlockEntity::new, balance, previousProcessor).build());
+                FabricBlockEntityTypeBuilder.create(XiamenBalanceMachineBlockEntity::new, balance, previousProcessor, metroProcessor).build());
 
         // 厦门售票机的方块实体类型（保存屏幕文字 / 对齐；港铁那台也继承这个方块，共用同一类型）。
         ticketEntityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, TICKET_ENTITY_ID,
@@ -112,7 +142,11 @@ public final class XiamenMachines {
                         entries.add(ticketItem);
                         entries.add(balanceItem);
                         entries.add(saleItem);
-                        entries.add(recyclingItem);
+                        entries.add(metroItem);
+                        entries.add(serviceItem);
+                        entries.add(infoItem);
+                        for(var board:boardItems)entries.add(board);
+                        entries.add(recyclingItem);entries.add(plainItem);
                     });
         } catch (Throwable t) {
             LteLog.LOGGER.warn("[lte] ticket machines: could not add the creative tab entries", t);

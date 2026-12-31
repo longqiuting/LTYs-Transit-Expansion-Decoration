@@ -75,7 +75,8 @@ public class PsdAPGItem extends BlockItem {
 
     @Override
     public ActionResult useOnBlock(ItemUsageContext context) {
-        int horizontalBlocks = this.kind.door ? 2 : 1;
+        boolean odd=getBlock() instanceof mtr.block.BlockLiftDoorOdd;
+        int horizontalBlocks = odd?3:this.kind.door ? 2 : 1;
         // MTR 的判据：blocksNotReplaceable 的高度是 isPSD ? 3 : 2（APG 只占 2 格）。
         int checkHeight = this.kind.topPanel ? 3 : 2;
         Block baseBlock = this.getBlock();
@@ -92,6 +93,7 @@ public class PsdAPGItem extends BlockItem {
                 BlockState state = baseBlock.getDefaultState()
                         .with(Properties.HORIZONTAL_FACING, playerFacing)
                         .with(IBlock.HALF, y == 1 ? DoubleBlockHalf.UPPER : DoubleBlockHalf.LOWER);
+                if(odd)state=state.with(mtr.block.ITripleBlock.ODD,x==1);
                 if (this.kind.door) {
                     world.setBlockState(newPos.up(y), state
                             .with(IBlock.SIDE, x == 0 ? IBlock.EnumSide.LEFT : IBlock.EnumSide.RIGHT)
@@ -132,7 +134,10 @@ public class PsdAPGItem extends BlockItem {
                 }
             }
             for (int y = 0; y < height; y++) {
-                if (world.getBlockState(offsetPos.up(y)).isReplaceable()) {
+                BlockPos cell=offsetPos.up(y);
+                if(blacklistBlock instanceof mtr.block.BlockLiftDoorOdd && (!world.getWorldBorder().contains(cell) || !world.isInBuildLimit(cell)
+                        || context.getPlayer()!=null && !world.canPlayerModifyAt(context.getPlayer(),cell)))return true;
+                if (world.getBlockState(cell).isReplaceable()) {
                     continue;
                 }
                 return true;

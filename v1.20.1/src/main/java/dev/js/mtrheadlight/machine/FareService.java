@@ -50,7 +50,7 @@ public final class FareService {
                         label(card.kind(), card.value()), label(card.inUse() ? "inside" : "outside"));
                 if (CityTickets.usesV2()) choices.add(new Choice(label("cards"), Action.CARDS));
                 choices.add(new Choice(label("mtr"), Action.MTR));
-            } else if (state.getBlock() instanceof XiamenRecyclingBlock) {
+            } else if (state.getBlock() instanceof XiamenRecyclingBlock || state.getBlock() instanceof XiamenRecyclingBlock.Plain) {
                 FangsuFares.Card card = FangsuFares.inspect(player);
                 if (card == null || !card.kind().equals("SINGLE") || card.inUse()) {
                     player.sendMessage(label("reject"), true);

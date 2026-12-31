@@ -83,6 +83,16 @@ final class ShenzhenRouteData {
      * 读这个站台的数据。<b>拿不到就返回 {@code null}</b> —— 调用方随即什么都不画
      * （下一帧数据到了自然就画出来，不会留下永久的空白）。
      */
+    static ShenzhenRouteData fromLine(dev.js.mtrheadlight.xiamen.FuzhouService.Line line){
+        var names=line.stops().stream().map(XiamenStripPainter::cjkPart).toArray(String[]::new);
+        var english=line.stops().stream().map(XiamenStripPainter::enPart).toArray(String[]::new);
+        var swaps=line.changes().stream().map(t->XiamenStripPainter.Interchange.ofLine(t.index(),t.rgb(),
+                XiamenRouteStyle.lineNumber(null,t.name()),t.name())).toArray(XiamenStripPainter.Interchange[]::new);
+        int last=names.length-1, i=line.current();
+        return new ShenzhenRouteData(names,english,i,line.rgb(),swaps,names[last],english[last],
+                XiamenRouteStyle.lineNumber(null,line.name()),line.name(),names[i],english[i],
+                i==0?"":names[i-1],i==0?"":english[i-1],i==last?"":names[i+1],i==last?"":english[i+1]);
+    }
     static ShenzhenRouteData load(final long platformId) {
         if (platformId == 0L) {
             return null;

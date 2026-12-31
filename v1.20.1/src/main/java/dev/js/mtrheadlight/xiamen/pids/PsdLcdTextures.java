@@ -247,5 +247,6 @@ public final class PsdLcdTextures {
             destroy(entry);
         }
         ENTRIES.clear();
+        PAINT_AT.clear();
     }
 }

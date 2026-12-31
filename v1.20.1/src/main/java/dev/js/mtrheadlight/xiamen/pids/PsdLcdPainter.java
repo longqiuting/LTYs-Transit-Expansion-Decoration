@@ -307,7 +307,7 @@ public final class PsdLcdPainter {
 
     /** 素材 + 字体。字体为 null 时退回逻辑字体（预览工具/资源包缺字体时不会崩）。 */
     public static final class Assets {
-        /** 厦门地铁 M 标志（textures/gui/psd_lcd/xiamen_logo.png，600×600）。 */
+        /** 厦门地铁 M 标志（textures/block/xiamen_logo.png）。 */
         public BufferedImage logo;
         /** 车头（train_nose.png，74×180，圆头朝左 = 线路前进方向）。 */
         public BufferedImage nose;
@@ -727,6 +727,19 @@ public final class PsdLcdPainter {
         g.setStroke(new BasicStroke(1.0F));
     }
 
+    /** On the blue display only, reverse the standard navy ink. Other pack colours stay intact. */
+    public static BufferedImage screenLogo(BufferedImage source) {
+        if(source==null)return null;
+        var copy=new BufferedImage(source.getWidth(),source.getHeight(),BufferedImage.TYPE_INT_ARGB);
+        for(int y=0;y<copy.getHeight();y++)for(int x=0;x<copy.getWidth();x++){
+            int pixel=source.getRGB(x,y);
+            int r=pixel>>16&255,g=pixel>>8&255,b=pixel&255;
+            if(r<14 && Math.abs(g-42)<12 && Math.abs(b-120)<14)pixel|=0xffffff;
+            copy.setRGB(x,y,pixel);
+        }
+        return copy;
+    }
+
     private static void logo(final Graphics2D g, final Assets assets, final float w, final float h) {
         if (assets == null || assets.logo == null) {
             return;
@@ -759,7 +772,7 @@ public final class PsdLcdPainter {
      * <p>没有 alpha 通道（整张不透明）时退化为「与左上角像素颜色不同」的包围盒；
      * 全透明/全同色则返回整张图，至少不会算出 0 尺寸。
      */
-    private static int[] inkBox(final BufferedImage image) {
+    public static int[] inkBox(final BufferedImage image) {
         final int iw = image.getWidth();
         final int ih = image.getHeight();
         int x0 = iw;
@@ -1004,17 +1017,10 @@ public final class PsdLcdPainter {
                         columnAnchor(Column.COUNT_STATE, w), Align.LEFT,
                         columnWidth(Column.COUNT_STATE, w), white);
             } else {
-                // 三位数（如秒数模式的 120）比两位宽，数字列只有 0.0419W：
-                // 先按真实列宽把字号压下来（不截断），再交给 line() —— line() 自己还有 0.62 下限，
-                // 不先压就会右对齐后往左溢出到终点站那一列。
-                final float numColW = columnWidth(Column.COUNT, w);
-                float numInk = NUM_INK * h;
-                final float natW = inkWidth(digits.deriveFont(numInk), count);
-                if (natW > numColW && natW > 0.0F) {
-                    numInk *= Math.max(0.42F, numColW / natW);
-                }
-                line(g, count, digits, "0", cy + NUM_TOP * h, numInk,
-                        NUM_RIGHT * w, Align.RIGHT, numColW, white);
+                // Use the same ink measurement as fitColumn. A three-digit countdown must stay complete.
+                final float inkH=NUM_INK*h;
+                final Fitted number=fitToColumn(count,digits,"0",inkH,columnWidth(Column.COUNT,w),false);
+                drawFitted(g,number,cy+NUM_TOP*h,inkH,NUM_RIGHT*w,Align.RIGHT,white);
             }
             // 「已到站 / 即将进站」这一档没有数字也没有单位：整块 0.3051…0.4322 都归它。
             // 单位行**不画**（渲染器那边 unitOf() 对状态文案也返回空串；这里再兜一道，
@@ -1615,6 +1621,10 @@ public final class PsdLcdPainter {
             return;
         }
         final Fitted fitted = fitToColumn(text, base, ref == null ? text : ref, inkH, maxW);
+        drawFitted(g,fitted,inkTop,inkH,anchor,align,argbColor);
+    }
+
+    private static void drawFitted(Graphics2D g,Fitted fitted,float inkTop,float inkH,float anchor,Align align,int argbColor) {
         final Font font = fitted.font();
         final String drawn = fitted.text();
         final float w = inkWidth(font, drawn);
@@ -1855,8 +1865,7 @@ public final class PsdLcdPainter {
     /**
      * 排版一列字：名义字号（按参考字串的墨迹高反推）→ 按列宽反解 → 缩到下限才截断。
      *
-     * @param mayTruncate 放不下时允不允许截断（数字那一格不允许：截成「1…」没有意义，
-     *                    宁可让它在 62% 上略微出格 —— 实际上只有 4 位以上的分钟数才会走到）
+     * 倒计时数字始终完整显示，按列宽继续缩小。
      */
     private static Fitted fitToColumn(final String text, final Font base, final String ref,
                                       final float nominalInkH, final float maxW) {
@@ -1872,7 +1881,7 @@ public final class PsdLcdPainter {
             return new Fitted(nominal, text == null ? "" : text, nominalSize, false, false);
         }
         final TextFit.Metrics metrics = metrics(nominal);
-        final float size = TextFit.fitFontSize(text, metrics, nominalSize, maxW, TextFit.MIN_SCALE);
+        final float size = TextFit.fitFontSize(text, metrics, nominalSize, maxW, mayTruncate ? TextFit.MIN_SCALE : .01F);
         final boolean shrunk = size < nominalSize - 0.01F;
         final String drawn = mayTruncate
                 ? TextFit.ellipsize(text, metrics, size, maxW)

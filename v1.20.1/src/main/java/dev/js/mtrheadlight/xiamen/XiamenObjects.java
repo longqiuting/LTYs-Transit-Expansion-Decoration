@@ -469,7 +469,7 @@ public final class XiamenObjects {
         set.doorItem = Registry.register(Registries.ITEM, set.doorId,
                 new PsdAPGItem(set.door, PsdAPGItem.Kind.DOOR, new Item.Settings()));
 
-        set.glass = line == XiamenLine.FZ ? new CornerGlass.Fixed() : new XiamenPsdBlocks.Glass(line);
+        set.glass = new CornerGlass.Fixed(line);
         Registry.register(Registries.BLOCK, set.glassId, set.glass);
         set.glassItem = Registry.register(Registries.ITEM, set.glassId,
                 new PsdAPGItem(set.glass, PsdAPGItem.Kind.GLASS, new Item.Settings()));

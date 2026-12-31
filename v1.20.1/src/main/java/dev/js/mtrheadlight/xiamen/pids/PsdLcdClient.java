@@ -32,6 +32,7 @@ public final class PsdLcdClient implements ClientModInitializer {
 
         try {
             BlockRenderLayerMap.INSTANCE.putBlock(PsdLcdObjects.fuzhou, RenderLayer.getCutout());
+            BlockRenderLayerMap.INSTANCE.putBlock(PsdLcdObjects.binhai, RenderLayer.getCutout());
             BlockRenderLayerMap.INSTANCE.putBlock(PsdLcdObjects.block(), RenderLayer.getCutout());
         } catch (Throwable t) {
             LteLog.LOGGER.warn("[lte] could not set the cutout layer for the psd lcd block", t);

@@ -180,21 +180,39 @@ public final class ShenzhenRouteCache {
         Identifier id = shenzhen ? routeMap(platformId, direction, aspectRatio, transparent)
                 : get(BRAND_XIAMEN, KIND_GLASS, platformId, direction, aspectRatio, transparent,
                 (data, dir, aspect, clear) -> {
-                    XiamenStripPainter.Model model = new XiamenStripPainter.Model();
-                    model.names = data.names;
-                    model.namesEn = data.namesEn;
-                    model.currentIndex = data.currentIndex;
-                    model.lineRgb = data.lineRgb;
-                    model.lineNumber = data.lineNumber;
-                    model.interchanges = data.interchanges;
-                    model.direction = dir;
-                    model.namesBelow = DecorConfig.get().routeStripNamesBelow;
-                    model.transparent = clear;
-                    model.aspectRatio = aspect;
-                    return XiamenStripPainter.paint(model);
+                    return strip(data,dir,aspect,clear);
                 });
         return id != null || transparent ? id : ClientData.DATA_CACHE.getRouteMap(platformId, false,
                 direction == 2, aspectRatio, transparent).resourceLocation;
+    }
+
+    private static BufferedImage strip(ShenzhenRouteData data,int dir,float aspect,boolean clear){
+        XiamenStripPainter.Model model = new XiamenStripPainter.Model();
+        model.names = data.names;
+        model.namesEn = data.namesEn;
+        model.currentIndex = data.currentIndex;
+        model.lineRgb = data.lineRgb;
+        model.lineNumber = data.lineNumber;
+        model.interchanges = data.interchanges;
+        model.direction = dir;
+        model.namesBelow = DecorConfig.get().routeStripNamesBelow;
+        model.transparent = clear;
+        model.aspectRatio = aspect;
+        return XiamenStripPainter.paint(model);
+    }
+
+    /** A brush selection is a directed service, even when several lines share a platform. */
+    public static Identifier selected(dev.js.mtrheadlight.xiamen.FuzhouService.Line line,boolean sz,boolean direction,
+                                      int arrow,float aspect,boolean clear){
+        if(line.stops().size()<2 || !DecorConfig.get().xiamenRouteStrip)return null;
+        String key="panel/"+line.key()+"_"+sz+"_"+direction+"_"+arrow+"_"+Float.floatToIntBits(aspect)+"_"+clear;
+        return dev.js.mtrheadlight.xiamen.FuzhouService.sign(key,()->{
+            var data=ShenzhenRouteData.fromLine(line);
+            if(direction)return sz?ShenzhenDirectionArrow.paint(data.terminalCjk,data.terminalEn,data.lineRgb,data.directionNumber(),arrow,aspect,clear,data.routeName)
+                    :XiamenDirectionArrow.paint(data.terminalCjk,data.terminalEn,data.nextCjk,data.nextEn,data.lineRgb,arrow,aspect,clear);
+            return sz?ShenzhenRouteMap.paint(data.names,data.namesEn,data.currentIndex,data.lineRgb,data.interchanges,arrow,aspect,clear)
+                    :strip(data,arrow,aspect,clear);
+        });
     }
 
     public static Identifier routeMap(final long platformId, final int direction, final float aspectRatio,

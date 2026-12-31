@@ -51,7 +51,7 @@ public class XiamenBalanceMachineRenderer implements BlockEntityRenderer<XiamenB
 
         final boolean upper = state.contains(XiamenMachineBlock.HALF)
                 && state.get(XiamenMachineBlock.HALF) == DoubleBlockHalf.UPPER;
-        final RawMesh mesh = RawModelJson.get(RawModelJson.id(MODEL_BASE + (upper ? "top" : "bottom")));
+        final RawMesh mesh = RawModelJson.get(RawModelJson.id((state.isOf(XiamenMachines.metroProcessor) ? "brt_metro_processor_" : MODEL_BASE) + (upper ? "top" : "bottom")));
         if (mesh == null) {
             return;
         }

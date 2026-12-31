@@ -1,6 +1,8 @@
 // 隔离栏绳索自定义面板（潜行右键节点打开）：颜色 / 自定义图标（资源包图片 / 网络 URL 图床）
 // / 宽高间距 / 下垂。
 package dev.js.mtrheadlight.railing;
+import dev.js.mtrheadlight.ui.LtedField;
+import dev.js.mtrheadlight.ui.LtedButton;
 
 import dev.js.mtrheadlight.ColorPickerScreen;
 import dev.js.mtrheadlight.ui.LtedUi;
@@ -28,9 +30,11 @@ public final class RopeFenceConfigScreen extends Screen {
 
     private static final int W = 320;
     private static final int H = 288;
+    private int panelHeight(){return Math.min(H,height-4);}
+    private int row(int regular,int compact){return panelHeight()<H?compact:regular;}
 
     private static final int TEXT_WHITE = 0xFFFFFFFF;
-    private static final int TEXT_GRAY = 0xFFAAAAAA;
+    private static final int TEXT_GRAY = LtedUi.ARGB_LIGHT_GRAY;
     private static final int TEXT_WARN = 0xFFFFAA55;
     private static final int TEXT_OK = 0xFF88DD88;
 
@@ -64,17 +68,17 @@ public final class RopeFenceConfigScreen extends Screen {
     @Override
     protected void init() {
         final int left = this.width / 2 - W / 2;
-        final int top = this.height / 2 - H / 2;
+        final int top = (this.height - panelHeight()) / 2;
 
         // ① 颜色
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("选择颜色…"), b ->
+        this.addDrawableChild(LtedButton.of(Text.literal("选择颜色…"), b ->
                 this.client.setScreen(new ColorPickerScreen(this, "绳索颜色", this.config.color, rgb -> {
                     this.config.color = rgb & 0xFFFFFF;
                     this.client.setScreen(this);
-                }))).dimensions(left + 200, top + 26, 110, 20).build());
+                }))).dimensions(left + 200, top + row(26,19), 110, 20).build());
 
         // ② 自定义图标（浏览所有已加载图片）
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("选择图标…"), b ->
+        this.addDrawableChild(LtedButton.of(Text.literal("选择图标…"), b ->
                 this.client.setScreen(new RopeIconPickScreen(this, picked -> {
                     if (picked == null) {
                         this.config.icon = "";
@@ -96,9 +100,9 @@ public final class RopeFenceConfigScreen extends Screen {
                     }
                     this.hint = "";
                     this.client.setScreen(this);
-                }))).dimensions(left + 10, top + 72, 120, 20).build());
+                }))).dimensions(left + 10, top + row(72,57), 120, 20).build());
 
-        this.clearIconButton = ButtonWidget.builder(Text.literal("清除"), b -> {
+        this.clearIconButton = LtedButton.of(Text.literal("清除"), b -> {
             this.config.icon = "";
             this.config.iconUrl = "";
             this.aspectAppliedUrl = "";
@@ -107,45 +111,45 @@ public final class RopeFenceConfigScreen extends Screen {
             }
             this.hint = "";
             refreshWidgets();
-        }).dimensions(left + 260, top + 72, 50, 20).build();
+        }).dimensions(left + 260, top + row(72,57), 50, 20).build();
         this.addDrawableChild(this.clearIconButton);
 
         // ②b 网络 URL 图床输入框
-        this.urlField = new TextFieldWidget(this.textRenderer, left + 62, top + 95, 154, 20,
+        this.urlField = new LtedField(this.textRenderer, left + 62, top + row(95,81), 154, 20,
                 Text.literal("图床 URL"));
         this.urlField.setMaxLength(RopeConfig.MAX_URL_LENGTH);
         this.urlField.setPlaceholder(Text.literal("https://…/icon.png 或 .gif"));
         this.urlField.setText(this.config.iconUrl == null ? "" : this.config.iconUrl);
         this.addDrawableChild(this.urlField);
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("连接图床"), b -> onUrlApply())
-                .dimensions(left + 220, top + 95, 90, 20).build());
+        this.addDrawableChild(LtedButton.of(Text.literal("连接图床"), b -> onUrlApply())
+                .dimensions(left + 220, top + row(95,81), 90, 20).build());
 
-        this.widthField = new TextFieldWidget(this.textRenderer, left + 32, top + 136, 46, 20,
+        this.widthField = new LtedField(this.textRenderer, left + 32, top + row(136,117), 46, 20,
                 Text.literal("宽"));
         this.widthField.setMaxLength(16);
         this.widthField.setText(fmt(this.config.iconWidth));
         this.widthField.setChangedListener(s -> onSizeEdited(true, s));
         this.addDrawableChild(this.widthField);
 
-        this.heightField = new TextFieldWidget(this.textRenderer, left + 106, top + 136, 46, 20,
+        this.heightField = new LtedField(this.textRenderer, left + 106, top + row(136,117), 46, 20,
                 Text.literal("高"));
         this.heightField.setMaxLength(16);
         this.heightField.setText(fmt(this.config.iconHeight));
         this.heightField.setChangedListener(s -> onSizeEdited(false, s));
         this.addDrawableChild(this.heightField);
 
-        this.lockButton = ButtonWidget.builder(lockLabel(), b -> {
+        this.lockButton = LtedButton.of(lockLabel(), b -> {
             this.config.lockAspect = !this.config.lockAspect;
             if (this.config.lockAspect) {
                 // 勾上锁定比例：立刻按宽度 + 原图比例重算高度
                 onSizeEdited(true, fmt(this.config.iconWidth));
             }
             refreshWidgets();
-        }).dimensions(left + 164, top + 136, 146, 20).build();
+        }).dimensions(left + 164, top + row(136,117), 146, 20).build();
         this.addDrawableChild(this.lockButton);
 
-        this.spacingField = new TextFieldWidget(this.textRenderer, left + 42, top + 164, 50, 20,
+        this.spacingField = new LtedField(this.textRenderer, left + 42, top + row(164,141), 50, 20,
                 Text.literal("间距"));
         this.spacingField.setMaxLength(16);
         this.spacingField.setText(fmt(this.config.spacing));
@@ -153,7 +157,7 @@ public final class RopeFenceConfigScreen extends Screen {
         this.addDrawableChild(this.spacingField);
 
         // ③ 下垂
-        this.sagField = new TextFieldWidget(this.textRenderer, left + 42, top + 212, 50, 20,
+        this.sagField = new LtedField(this.textRenderer, left + 42, top + row(212,166), 50, 20,
                 Text.literal("下垂"));
         this.sagField.setMaxLength(16);
         this.sagField.setText(fmt(this.config.sag));
@@ -161,8 +165,8 @@ public final class RopeFenceConfigScreen extends Screen {
         this.addDrawableChild(this.sagField);
 
         // 底部按钮：只保留「取消」（不保存直接关）；ESC 走 close() = 原「完成」保存并关。
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("取消"), b -> this.cancelAndClose())
-                .dimensions(left + (W - 145) / 2, top + 256, 145, 20).build());
+        this.addDrawableChild(LtedButton.of(Text.literal("取消"), b -> this.cancelAndClose())
+                .dimensions(left + (W - 145) / 2, top + row(256,209), 145, 20).build());
 
         // 已存过 URL：进面板时顺手开始后台下载（幂等）。
         if (!this.config.iconUrl.isEmpty()) {
@@ -384,9 +388,9 @@ public final class RopeFenceConfigScreen extends Screen {
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
         LtedUi.overlay(context, this.width, this.height);
         final int left = this.width / 2 - W / 2;
-        final int top = this.height / 2 - H / 2;
-        LtedUi.panel(context, left, top, W, H);
-        context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, top + 8, TEXT_WHITE);
+        final int top = (this.height - panelHeight()) / 2;
+        LtedUi.panel(context, left, top, W, panelHeight());
+        context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, top + row(8,6), TEXT_WHITE);
 
         // 网络图首次下载完成：锁定比例时按原图比例修正高度（每个 URL 只做一次）。
         final String url = this.config.iconUrl;
@@ -402,51 +406,51 @@ public final class RopeFenceConfigScreen extends Screen {
         }
 
         // ① 颜色
-        context.drawText(this.textRenderer, "颜色", left + 10, top + 31, TEXT_GRAY, false);
-        context.fill(left + 39, top + 26, left + 57, top + 44, LtedUi.ARGB_GRAY);
-        context.fill(left + 40, top + 27, left + 56, top + 43, 0xFF000000 | this.config.color);
+        context.drawText(this.textRenderer, "颜色", left + 10, top + row(31,24), TEXT_GRAY, false);
+        context.fill(left + 39, top + row(26,19), left + 57, top + row(44,37), LtedUi.ARGB_GRAY);
+        context.fill(left + 40, top + row(27,20), left + 56, top + row(43,36), 0xFF000000 | this.config.color);
         context.drawText(this.textRenderer, String.format(Locale.ROOT, "#%06X", this.config.color & 0xFFFFFF),
-                left + 64, top + 31, TEXT_WHITE, false);
+                left + 64, top + row(31,24), TEXT_WHITE, false);
 
-        context.fill(left + 10, top + 52, left + W - 10, top + 53, LtedUi.ARGB_GRAY);
+        context.fill(left + 10, top + row(52,42), left + W - 10, top + row(53,43), LtedUi.ARGB_GRAY);
 
         // ② 自定义图标
-        context.drawText(this.textRenderer, "自定义图标", left + 10, top + 59, TEXT_GRAY, false);
+        context.drawText(this.textRenderer, "自定义图标", left + 10, top + row(59,45), TEXT_GRAY, false);
         final String source = RopeIconCache.sourceOf(this.config);
         final String iconName = source.isEmpty() ? "无（仅颜色带）" : RopeIconCache.displayName(source);
         final String trimmed = this.textRenderer.trimToWidth(iconName, 126);
-        context.drawText(this.textRenderer, trimmed, left + 134, top + 78,
+        context.drawText(this.textRenderer, trimmed, left + 134, top + row(78,63),
                 source.isEmpty() ? TEXT_GRAY : TEXT_WHITE, false);
 
         // ②b 网络 URL 图床
-        context.drawText(this.textRenderer, "网络图床", left + 10, top + 101, TEXT_GRAY, false);
+        context.drawText(this.textRenderer, "网络图床", left + 10, top + row(101,87), TEXT_GRAY, false);
         if (url.isEmpty()) {
             context.drawText(this.textRenderer, "可填 http(s) 图片链接（png / jpg / gif 含动图）",
-                    left + 10, top + 120, 0xFF777777, false);
+                    left + 10, top + row(120,104), 0xFF777777, false);
         } else {
             final String status = RopeIconCache.statusText(url);
             final String shown = status.isEmpty() ? "尚未连接图床" : status;
             final int color = RopeIconCache.urlReady(url) ? TEXT_OK
                     : (shown.startsWith("连接失败") ? TEXT_WARN : TEXT_GRAY);
             context.drawText(this.textRenderer, this.textRenderer.trimToWidth(shown, W - 20),
-                    left + 10, top + 120, color, false);
+                    left + 10, top + row(120,104), color, false);
         }
 
         // 宽 / 高 / 间距
-        context.drawText(this.textRenderer, "宽", left + 10, top + 142, TEXT_GRAY, false);
-        context.drawText(this.textRenderer, "高", left + 88, top + 142, TEXT_GRAY, false);
-        context.drawText(this.textRenderer, "间距", left + 10, top + 170, TEXT_GRAY, false);
-        context.drawText(this.textRenderer, "格（两图标之间空白，0–50）", left + 100, top + 170, TEXT_GRAY, false);
+        context.drawText(this.textRenderer, "宽", left + 10, top + row(142,123), TEXT_GRAY, false);
+        context.drawText(this.textRenderer, "高", left + 88, top + row(142,123), TEXT_GRAY, false);
+        context.drawText(this.textRenderer, "间距", left + 10, top + row(170,147), TEXT_GRAY, false);
+        context.drawText(this.textRenderer, "格（两图标之间空白，0–50）", left + 100, top + row(170,147), TEXT_GRAY, false);
 
-        context.fill(left + 10, top + 192, left + W - 10, top + 193, LtedUi.ARGB_GRAY);
+        context.fill(left + 10, top + row(192,164), left + W - 10, top + row(193,165), LtedUi.ARGB_GRAY);
 
         // ③ 下垂
-        context.drawText(this.textRenderer, "下垂", left + 10, top + 199, TEXT_GRAY, false);
-        context.drawText(this.textRenderer, "格（0 = 无下垂，0–10）", left + 100, top + 218, TEXT_GRAY, false);
+        context.drawText(this.textRenderer, "下垂", left + 10, top + row(199,171), TEXT_GRAY, false);
+        context.drawText(this.textRenderer, "格（0 = 无下垂，0–10）", left + 100, top + row(218,172), TEXT_GRAY, false);
 
         if (!this.hint.isEmpty()) {
             context.drawText(this.textRenderer, this.textRenderer.trimToWidth(this.hint, W - 20),
-                    left + 10, top + 240, TEXT_WARN, false);
+                    left + 10, top + row(240,190), TEXT_WARN, false);
         }
 
         super.render(context, mouseX, mouseY, delta);

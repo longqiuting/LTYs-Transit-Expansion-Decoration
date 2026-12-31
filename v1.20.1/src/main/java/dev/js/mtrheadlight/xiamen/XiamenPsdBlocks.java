@@ -443,7 +443,10 @@ public final class XiamenPsdBlocks {
      * {@code getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE)} 把方块位置换算成站台 id，
      * 再用站台 / 车站 / 线路数据现画站名、线路图、色带和方向箭头（JS 脚本包也走这条数据链）。
      */
-    public static final class TileEntityXiamenPSDTop extends BlockPSDTop.TileEntityRouteBase {
+    public static final class TileEntityXiamenPSDTop extends BlockPSDTop.TileEntityRouteBase implements PanelSelection.Host {
+        private PanelSelection selection=PanelSelection.AUTO;
+        @Override public PanelSelection selection(){return selection;}
+        @Override public void selection(PanelSelection value){selection=value;}
 
         // Two separate 2-bit counters. Zero preserves each side's original inscription.
         private int labels;
@@ -457,10 +460,12 @@ public final class XiamenPsdBlocks {
         }
         @Override public void readCompoundTag(NbtCompound tag) {
             super.readCompoundTag(tag);
+            selection=PanelSelection.read(tag);
             labels = tag.getByte("EndLabels") & 15;
         }
         @Override public void writeCompoundTag(NbtCompound tag) {
             super.writeCompoundTag(tag);
+            selection.write(tag);
             // Send zero too, so the fourth click resets an already loaded client.
             if (labels != 0 || getCachedState().contains(BlockPSDTop.AIR_LEFT)
                     && (getCachedState().get(BlockPSDTop.AIR_LEFT) || getCachedState().get(BlockPSDTop.AIR_RIGHT)))
@@ -623,8 +628,15 @@ public final class XiamenPsdBlocks {
      * APG 玻璃的方块实体 —— 父类是 MTR 的 {@code TileEntityRouteBase}，与吊板（{@code TileEntityPSDTop}）
      * 同一个基类、同一套站台定位逻辑，所以玻璃和吊板画的是<b>同一份</b>线路图数据。
      */
-    public static final class TileEntityXiamenAPGGlass extends BlockPSDTop.TileEntityRouteBase {
+    public static final class TileEntityXiamenAPGGlass extends BlockPSDTop.TileEntityRouteBase implements PanelSelection.Host {
+        private PanelSelection selection=PanelSelection.AUTO;
+        @Override public PanelSelection selection(){return selection;}
+        @Override public void selection(PanelSelection value){selection=value;}
 
+        @Override public void readCompoundTag(NbtCompound tag){super.readCompoundTag(tag);selection=PanelSelection.read(tag);}
+        @Override public void writeCompoundTag(NbtCompound tag){super.writeCompoundTag(tag);selection.write(tag);}
+        @Override public NbtCompound toInitialChunkDataNbt(){return createNbt();}
+        @Override public BlockEntityUpdateS2CPacket toUpdatePacket(){return BlockEntityUpdateS2CPacket.create(this);}
         public TileEntityXiamenAPGGlass(BlockPos pos, BlockState state) {
             super(XiamenObjects.apgGlassEntityType(), pos, state);
         }

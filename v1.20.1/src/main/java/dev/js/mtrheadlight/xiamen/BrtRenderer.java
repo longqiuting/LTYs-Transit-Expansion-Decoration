@@ -1,5 +1,7 @@
 package dev.js.mtrheadlight.xiamen;
 
+import dev.js.mtrheadlight.decor.RailHeight;
+
 import dev.js.mtrheadlight.client.RenderDistance;
 import dev.js.mtrheadlight.railing.RopeIconCache;
 import dev.js.mtrheadlight.railing.RopeIconPickScreen;
@@ -29,6 +31,10 @@ public final class BrtRenderer implements BlockEntityRenderer<BrtFitting.Part> {
     private static final Identifier NO_CROSSING=new Identifier("mtrlte","textures/block/brt_no_crossing.png");
     public static void register() {
         BlockEntityRendererRegistry.register(BrtFitting.type,context -> new BrtRenderer());
+        ClientPlayNetworking.registerGlobalReceiver(BrtFitting.ROUTE_OPEN,(client,handler,buf,responseSender)->{
+            var pos=buf.readBlockPos();long route=buf.readLong(),platform=buf.readLong();int page=buf.readInt();int mode=buf.readByte();
+            client.execute(()->client.setScreen(new PanelRouteScreen(pos,route,platform,page,mode)));
+        });
         ClientPlayNetworking.registerGlobalReceiver(BrtFitting.OPEN,(client, handler, buf, responseSender) -> {
             BlockPos pos=buf.readBlockPos();String current=buf.readString(256);boolean logo=buf.readBoolean();
             client.execute(() -> client.setScreen(new RopeIconPickScreen(null,selected -> {
@@ -114,10 +120,13 @@ public final class BrtRenderer implements BlockEntityRenderer<BrtFitting.Part> {
     }
     public static void fixture(EyecandyBlockEntity entity,String key,Direction facing,MatrixStack m,VertexConsumerProvider out,int light,int overlay) {
         Draw draw=new Draw(m,out,light,overlay);draw.begin(facing);
-        String name=key.substring("xiamen_brt_".length());draw.mesh(name);
+        if(RailHeight.low(entity.getCachedState()))m.translate(0,-.5,0);
+        String name=key.substring("xiamen_brt_".length());
+        if(name.equals("railing_corner") && entity.getCachedState().get(RailHeight.INNER))name="railing_inner_corner";
+        draw.mesh(name);
         if(name.startsWith("railing")) {
             if(name.equals("railing_middle"))draw.image(NO_CROSSING,1.35f,14.65f,8.48f,11.84f,4.14f,0,1);
-            draw.mesh(name.endsWith("corner")?"rail_corner_pane":"rail_pane",true,false);
+            draw.mesh(name.equals("railing_inner_corner")?"rail_inner_corner_pane":name.endsWith("corner")?"rail_corner_pane":"rail_pane",true,false);
         } else {
             boolean led=entity.isLit();
             draw.mesh(name+(led?"_on":"_off"),false,led);
@@ -143,10 +152,10 @@ public final class BrtRenderer implements BlockEntityRenderer<BrtFitting.Part> {
         Draw draw=new Draw(m,out,light,overlay);Direction facing=state.get(BrtFitting.FACING);
         draw.begin(facing);
         boolean tall=b.kind.equals("fascia") && BrtFitting.extended(world,part.getPos());
-        if(tall)m.translate(0,-.5,0);
+        if(tall || RailHeight.low(state))m.translate(0,-.5,0);
         if(b.sign)m.translate(0,0,-3.05/16);
         if(b.kind.startsWith("barrier_") && !b.right) {
-            Identifier logo=part.logo.isEmpty()?new Identifier("mtrlte","textures/block/amtr.png"):RopeIconCache.frameOf(part.logo,System.currentTimeMillis());
+            Identifier logo=part.logo.isEmpty()?XiamenLogo.plaque():RopeIconCache.frameOf(part.logo,System.currentTimeMillis());
             if(logo!=null) {
                 float a=part.logo.isEmpty()?1:(float)RopeIconCache.pixelAspect(part.logo);
                 if(!(a>0)||!Float.isFinite(a))a=1;
@@ -161,18 +170,6 @@ public final class BrtRenderer implements BlockEntityRenderer<BrtFitting.Part> {
         } else draw.mesh(tall?"fascia_tall":b.sign?"sign":b.kind);
         if(b.sign || b.kind.equals("fascia"))panel(draw,world,part,b,facing,state.get(BrtFitting.REVERSE));
         m.pop();
-    }
-    private static boolean paper(World world,BlockPos previous,BlockPos pos,BrtFitting b,Direction f) {
-        var s=world.getBlockState(pos);
-        if(!s.isOf(b)||s.get(BrtFitting.FACING)!=f)return false;
-        var a=world.getBlockState(previous.down(3));
-        var n=world.getBlockState(pos.down(3));
-        if(a.getBlock() instanceof FangsuPsdGlassBlock || n.getBlock() instanceof FangsuPsdGlassBlock){
-            boolean left=previous.offset(f.rotateYCounterclockwise()).equals(pos);
-            return n.isOf(a.getBlock()) && n.get(BrtFitting.FACING)==f && a.get(BrtFitting.FACING)==f
-                    && FangsuPsdGlassBlock.joined(a,left) && FangsuPsdGlassBlock.joined(n,!left);
-        }
-        return !(n.getBlock() instanceof FangsuPsdDoorBlock || n.getBlock() instanceof BrtEnd);
     }
     private static boolean doorLamp(World world,BlockPos pos) {
         return world.getBlockEntity(pos) instanceof FangsuPsdDoorBlock.FangsuPsdDoorEntity e && e.lampOn(world.getTime());
@@ -223,25 +220,29 @@ public final class BrtRenderer implements BlockEntityRenderer<BrtFitting.Part> {
             lamp(draw,world,pos,f,kind.equals("destination"),false);
         } else {
             kind="paper";
-            // Split continuous runs into groups of up to four, stopping at the door or a corner.
+            // Only split exceptionally long runs, keeping a single bounded texture per group.
             long time=world.getTime();
             if(time>=part.checkAt || part.checkAt>time+10) {
-                int before=0;
-                while(before<64 && paper(world,pos.offset(east,-before),pos.offset(east,-before-1),b,f))before++;
-                part.slice=before%4;part.span=part.slice+1;
-                while(part.span<4 && paper(world,pos.offset(east,part.span-part.slice-1),pos.offset(east,part.span-part.slice),b,f))part.span++;
+                var run=b.run(world,pos,f);
+                part.slice=run.slice();part.span=run.width();
                 part.checkAt=time+10;
             }
             slice=part.slice;span=part.span;
             if(span==1 && world.getBlockState(pos.down(3)).getBlock() instanceof FangsuPsdGlassBlock)return;
         }
         BlockPos origin=pos.offset(east,kind.equals("next")?-1:-slice);
-        long now=world.getTime(),platform=FuzhouService.platformAt(world,origin.down(b.sign?0:3));
-        List<FuzhouService.Line> lines=FuzhouService.linesForPlatform(platform,now);
-        var line=lines.isEmpty()?null:lines.get(Math.floorMod(now/160L,lines.size()));
-        var network=line!=null && kind.equals("map")?BrtNetwork.at(platform,line,now,lines.size()):null;
-        int page=line==null || !(kind.equals("map") || kind.equals("paper"))?0:
-                Math.floorMod(now/160L/lines.size(),line.transferPages());
+        FuzhouService.ensureWorld(world);
+        if(kind.equals("next") && (!world.isChunkLoaded(origin) || !world.getBlockState(origin).isOf(b)
+                || world.getBlockState(origin).get(BrtFitting.FACING)!=f
+                || !(world.getBlockState(origin.down(3)).getBlock() instanceof FangsuPsdDoorBlock left)
+                || !left.def().id().endsWith("high_left")))origin=pos;
+        var config=world.isChunkLoaded(origin)?PanelSelection.at(world,origin):part.selection();
+        long now=world.getTime();
+        long platform=config.route()!=0?config.platform():FuzhouService.platformAt(world,origin.down(b.sign?0:3));
+        var candidates=config.route()==0?FuzhouService.linesForPlatform(platform,now):List.<FuzhouService.Line>of();
+        var line=config.route()!=0?PanelRouteScreen.resolve(config.route(),platform,now):candidates.isEmpty()?null:candidates.get(0);
+        var network=line!=null && kind.equals("map")?BrtNetwork.at(platform,line,now,config.page()):null;
+        int page=line==null?0:config.page()%line.transferPages();
         int width=span*640,height=b.sign?360:540;
         String key="brt/"+kind+"_"+width+"_"+reverse+"_"+(line==null?"empty":line.key())+"_"+(network!=null?network.key():page);
         Identifier image=FuzhouService.sign(key,()->{

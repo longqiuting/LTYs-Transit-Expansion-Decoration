@@ -52,7 +52,7 @@ class VerifyBrt {
    }
    if(key.matches("screendoor_low_(left|right)"))require(Math.abs(bottom-1.7)<.001&&Math.abs(top-21.7)<.001,key+" floor clearance");
   }
-  for(var d:FangsuPsdGlassDef.load())for(String side:List.of("left","right"))for(var form:side.equals("left")?d.left():d.right())require(models.containsKey("glass_"+side+"_"+form.key()),form.key());
+  for(String side:List.of("left","right"))for(String form:List.of("frame","door","glass"))require(models.containsKey("glass_"+side+"_"+form),form);
   var keys=EyecandyEntry.loadAll(EyecandyEntry.Pack.XIAMEN).stream().map(EyecandyEntry::key).filter(s->s.startsWith("xiamen_brt_hqu_")||s.startsWith("xiamen_brt_psd_")).toList();require(keys.size()==4,"cabinet registration");
   for(String key:keys){String n=key.substring(11);require(models.containsKey(n+"_on")&&models.containsKey(n+"_off"),key);
    for(var flag:List.of("_on","_off")){

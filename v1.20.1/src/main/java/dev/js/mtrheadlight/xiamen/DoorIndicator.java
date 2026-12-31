@@ -1,5 +1,7 @@
 package dev.js.mtrheadlight.xiamen;
 
+import dev.js.mtrheadlight.decor.RailHeight;
+import mtr.block.BlockPlatform;
 import mtr.block.BlockPSDAPGDoorBase;
 import mtr.block.BlockPSDTop;
 import mtr.block.IBlock;
@@ -20,11 +22,41 @@ final class DoorIndicator {
     private DoorIndicator() {}
     private static final Identifier LENS=new Identifier("mtrlte","textures/entity/psd/door_lens.png");
 
+    // Fixed sill, independent of the flashing fascia. One texture, three quads per lower leaf.
+    private static final Identifier SILL=new Identifier("mtrlte","textures/entity/psd/xm_sill.png");
+    private static final PsdQuads.Uv DARK=new PsdQuads.Uv(0,1,0,.125f);
+    private static final PsdQuads.Uv BLUE=new PsdQuads.Uv(0,1,.125f,.25f);
+    private static final PsdQuads.Uv TREAD=new PsdQuads.Uv(0,1,.25f,.875f);
+    private static final PsdQuads.Uv LIP=new PsdQuads.Uv(0,1,.875f,1);
+
+    private static void sill(BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase door, BlockState state,
+                             MatrixStack m, VertexConsumerProvider out, int light) {
+        var support=door.getWorld().getBlockState(door.getPos().down());
+        if (!(support.getBlock() instanceof BlockPlatform)) return;
+        // getOpenValue also includes PSL commands. getOpen would advance the leaf a second time.
+        boolean on=door.getOpenValue()>0;
+        var v=out.getBuffer(RenderLayer.getEntityCutout(SILL));
+        m.push();
+        try {
+            orient(m,state.get(Properties.HORIZONTAL_FACING));
+            if (RailHeight.bottom(support)) m.translate(0,-8,0);
+            m.scale(16,16,16); // PsdQuads converts model units to blocks itself.
+            int overlay=OverlayTexture.DEFAULT_UV;
+            PsdQuads.quadY(m,v,.065f,0,16,-.54f,-.04f,on?BLUE:DARK,true,
+                    on?LightmapTextureManager.MAX_LIGHT_COORDINATE:light,overlay);
+            PsdQuads.quadY(m,v,.065f,0,16,-.04f,2.46f,TREAD,true,light,overlay);
+            PsdQuads.quadZ(m,v,0,16,-.12f,.065f,-.54f,LIP,false,light,overlay);
+        } finally { m.pop(); }
+    }
+
     static void sliding(BlockPSDAPGDoorBase.TileEntityPSDAPGDoorBase e,BlockState state,XiamenLine line,
                         String color,MatrixStack m,VertexConsumerProvider out,int light,boolean low) {
-        if(state.get(IBlock.HALF)!=DoubleBlockHalf.UPPER) return;
         var world=e.getWorld();
         if(world==null) return;
+        if(state.get(IBlock.HALF)==DoubleBlockHalf.LOWER) {
+            if (line.brand.equals("xiamen")) sill(e,state,m,out,light);
+            return;
+        }
         var pos=e.getPos();
         var facing=state.get(Properties.HORIZONTAL_FACING);
         var right=facing.rotateYClockwise();

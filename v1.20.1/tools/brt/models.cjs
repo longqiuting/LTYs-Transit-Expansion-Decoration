@@ -204,8 +204,8 @@ for(let left of [true,false]){
  }
 }
 // Platform handrails and grille.
-for(let type of ['middle','middle_plain','corner','left','right']){
- let turn=type==='corner';
+for(let type of ['middle','middle_plain','left','right']){
+
  const L=type==='left', R=type==='right';
  pipe(L?2.16:0,17.42,4,R?13.84:16,.56);pipe(0,2.05,4,16,.32);
  if(L||R) {
@@ -219,7 +219,7 @@ for(let type of ['middle','middle_plain','corner','left','right']){
  }
  pipe(15.31,.15,4,R?15.95:17.3,.48,'y');box(14.66,0,3.32,15.97,.38,4.68);
  {pipe(.68,.15,4,L?15.95:17.3,.48,'y');box(.04,0,3.32,1.32,.38,4.68)}
- if(turn){pipe(15.31,17.42,4.32,16,.56,'z');pipe(15.31,2.05,4.22,16,.32,'z');pipe(15.31,.15,15.32,17.3,.48,'y')}
+
  pane(1.15,13.45,4.12,14.84,14,yellow);
  if(type==='left'||type==='right'){
   const left=type==='left',x=left?7:1.1;decal(left,left?1.5:9.9,6.1,5.65);
@@ -227,10 +227,19 @@ for(let type of ['middle','middle_plain','corner','left','right']){
  }
  write('railing_'+type);
 }
-for(let turn of [false,true]){
- pane(0,2,4,15.3,17.25);
- if(turn)for(let x of [-1,1])plane([[15.31,17.25,4],[15.31,2,4],[15.31,2,15.3],[15.31,17.25,15.3]],[x,0,0],glass);
- write(turn?'rail_corner_pane':'rail_pane');
+pane(0,2,4,16,17.25);write('rail_pane');
+// The straight pane runs four units in from the edge on both arms of a bend.
+for(const inner of [false,true]){
+ const x=inner?4:12,z=inner?12:4,stem=inner?'inner_corner':'corner';
+ for(const [h,r] of [[17.42,.56],[2.05,.32]]){
+  pipe(0,h,z,x,r);pipe(x,h,z,16,r,'z');
+ }
+ for(const [a,c] of [[.68,z],[x,z],[x,15.32]]){
+  pipe(a,.15,c,17.4,.48,'y');box(a-.64,0,c-.64,a+.64,.38,c+.64);
+ }
+ pane(.64,13.45,z+.12,x-.52,14,yellow);sidePane(x-.12,13.45,14,z+.52,15.26,yellow);
+ write('railing_'+stem);
+ pane(0,2,z,x,17.25);sidePane(x,2,17.25,z,16,glass);write('rail_'+stem+'_pane');
 }
 for(let warning of [false,true]){
  box(0,0,3,16,2.3,5,frost);box(0,2.3,3.5,16,2.86,4.5);
@@ -293,11 +302,12 @@ for(const part of ['flat','start','middle','end','finish','approach'])for(const 
 }
 // Clip the profiles on the corner bisector x+z=16 and reflect only the finished leg.
 // Both rails meet exactly at their own offsets, including the inner grab bar.
-for(const sheet of [false,true]){
+for(const inside of [false,true])for(const sheet of [false,true]){
+ const cut=z=>inside?z:+(16-z).toFixed(6);
  const run=(build)=>{
   const start=q.length; build();
   const part=q.splice(start).filter(face=>!face.slice(1).every(v=>v[0]===16));
-  for(const face of part){for(const v of face.slice(1))if(v[0]===16)v[0]=+(16-v[2]).toFixed(6);q.push(face);}
+  for(const face of part){for(const v of face.slice(1))if(v[0]===16)v[0]=cut(v[2]);q.push(face);}
  };
  if(sheet){
   run(()=>{
@@ -306,16 +316,22 @@ for(const sheet of [false,true]){
    pane(0,1.7,2.27,16,14.42,uv(768,384,220,512));
   });
   box(.01,1.7,1.97,.29,14.42,2.57,blue);
-  for(const x of [.65,7.4]){
+  for(const x of inside?[]:[.65,7.4]){
    pipe(x,1.04,1.74,15,.35,'y',blue,12);
    brace(x+5.63,1.37,x+.25,14.81,1.74,.33,blue);
   }
+  if(inside){
+   pipe(.73,1.12,1.74,15,.35,'y',blue,12);
+   box(.47,15.82,2.54,1.04,17.6,3.09);
+   box(.47,12.27,2.55,1.04,12.87,6.12);
+  }else{
   box(6.36,15.82,2.54,7.04,17.62,3.09);
   box(6.36,12.27,3.7,7.04,12.87,6.12);
   pipe(6.7,.7,3.87,14.9,.38,'y',blue,12);
+  }
  }else{
   run(()=>{box(0,0,3,16,2.3,5,frost);box(0,2.3,3.5,16,2.86,4.5);pipe(0,17.39,4,16,.59)});
-  for(let k=0;k<6;k++)pipe(.64+1.89*k,2.86,4,16.98,k?.205:.45,'y',steel,10);
+  for(let k=0;k<(inside?2:6);k++)pipe(.64+1.89*k,2.86,4,16.98,k?.205:.45,'y',steel,10);
  }
  // Recess the end caps slightly, so they never overlap the caps of adjacent straight rails.
  for(const [y,z,r] of sheet?[[17.58,2.82,.34],[13.12,6,.43]]:[[17.39,4,.59]]){
@@ -323,10 +339,11 @@ for(const sheet of [false,true]){
   for(let j=0;j<16;j++)plane([point(j,r),point(j+1,r),point(j+1,.001),point(j,.001)],[-1,0,0],silver,.8);
  }
  const leg=q.slice();
- for(const [shade,...pts] of leg)q.push([shade,...pts.reverse().map(([x,y,z,u,v])=>[+(16-z).toFixed(6),y,+(16-x).toFixed(6),u,v])]);
- if(sheet)box(13.42,1.7,1.98,14.02,14.42,2.58,blue);
- else pipe(12,2.86,4,17.39,.45,'y',steel,12);
- write(sheet?'perforated_corner':'grille_corner');
+ for(const [shade,...pts] of leg)q.push([shade,...pts.reverse().map(([x,y,z,u,v])=>[cut(z),y,cut(x),u,v])]);
+ if(inside && sheet)box(1.97,1.7,1.97,2.57,14.42,2.57,blue);
+ else if(sheet)box(13.42,1.7,1.98,14.02,14.42,2.58,blue);
+ else pipe(inside?4:12,2.86,4,17.39,.45,'y',steel,12);
+ write((sheet?'perforated':'grille')+(inside?'_inner_corner':'_corner'));
 }
 // Leave the entire sign window open. Only the back, rim and edges remain.
 back(0,3.45,3.05,16,12.55,dark);boxSides(0,16,3.05,4.92,3.45,3.45,12.55,12.55,dark);
@@ -458,18 +475,145 @@ profile([[.68,13.9],[1.4,13.6],[5.5,11.89],[10,10.015],[15.42,7.755],[15.69,7.57
 sloped(3,13,rear,15.83,7.31,15.83,dark);
 faceOnSlope(4.68,11.32,2.31,14.29,8.266,13.26,uv(284,0,340,604));
 faceOnSlope(4.2,11.8,.83,2.12,13.34,13.88,uv(0,270,252,112));write('processor_top');
+// Concourse ticketing equipment. Keep the wall machine's LED plane aligned
+// with XiamenTicketMachineRenderer, including on existing saved machines.
+tex='recessed';
+const inox=uv(0,0,256,128),onyx=uv(460,8,30,100),graphite=uv(260,0,56,125),plum=uv(328,0,50,125);
+function casing(y,h,z,w,t){
+ for(const l of [.015,15.1])box(l,y,z,l+.885,h,w,t);
+}
 for(let off of [false,true]){
- box(0,0,0,16,12.44,15);box(0,12.44,0,16,16,12.3);
- box(.09,12.44,12.3,15.91,12.72,14.95,dark);
- for(let x of [1,11.3])box(x,12.72,12.54,x+3.7,12.85,14.83,rubber);
- box(5.52,12.72,12.36,10.48,12.93,14.86,edge);box(5.8,12.93,12.63,10.2,12.99,14.63,dark);
- front(.45,12.99,12.34,15.55,15.95,uv(644,690,380,121));write('sale_bottom'+(off?'_off':''));
- box(0,0,0,16,16,11.73);box(.12,0,11.73,15.88,15.92,12.31,dark);
- front(.34,.25,12.34,15.66,10.77,off?dark:uv(0,616,635,380));
- box(1.86,11.69,12.31,14.14,14.62,12.48,ink);
- box(0,14.86,11.73,16,16,12.5,navy);front(5.15,14.89,12.53,10.85,15.98,uv(644,828,380,170));
+ box(.9,0,0,15.1,16,9.4,inox);
+ casing(0,16,0,12.51,inox);
+ box(.94,.33,9.4,15.06,6.9,10.27,inox);
+ box(.92,.05,9.4,15.08,.33,10.14,graphite);
+ box(.91,6.9,9.4,15.09,7.21,12.9,graphite);
+ box(.91,7.21,9.4,15.09,11.61,15,inox);
+ // Recessed ticket collection slot and projecting contactless reader.
+ box(4.93,8.03,15,11.07,11.08,15.12,onyx);
+ front(5.08,8.19,15.135,10.92,10.92,uv(562,910,352,114));
+ box(1.69,11.61,10.22,9.14,11.75,14.79,onyx);
+ sloped(1.71,9.12,10.26,11.766,14.76,11.766,uv(0,910,556,114));
+ box(.91,11.61,9.4,15.09,16,10.19,inox);
+ front(1.33,12.49,10.215,6.1,14.72,uv(0,728,360,135));
+ box(6.42,12.08,10.19,8.92,15.02,10.96,onyx);
+ front(6.46,12.11,10.979,8.88,14.99,uv(368,728,190,174));
+ front(9,12.39,10.214,10.3,14.84,uv(564,728,100,142));
+ box(10.62,12.6,10.19,12.08,14.98,11.27,onyx);
+ front(10.62,12.6,11.29,12.08,14.98,uv(670,728,102,155));
+ front(12.17,12.86,10.21,13.57,14.85,uv(772,728,108,140));
+ box(.91,15.46,10.19,15.09,16,10.53,inox);
+ write('sale_bottom'+(off?'_off':''));
+ casing(0,16,0,12.51,inox);
+ box(.9,0,0,15.1,16,8.68,inox);
+ // The left strip and LCD lie on the same incline, 1.6 units deep.
+ faceOnSlope(.9,15.1,0,8.2,8.73,10.33,onyx);
+ for(let x of [.9,15.1])plane([[x,8.2,8.68],[x,0,8.68],[x,0,10.33],[x,8.2,8.73]],[x<8?-1:1,0,0],onyx);
+ function panel(x,u,y,h,t){faceOnSlope(x,u,y,h,8.76+(8.2-h)*1.6/8.2,8.76+(8.2-y)*1.6/8.2,t)}
+ panel(1.14,3.36,.77,7.45,uv(656,352,172,368));
+ panel(3.62,12.88,.77,7.45,off?graphite:uv(0,352,648,368));
+ box(.9,8.2,8.68,15.1,10.44,9.78,inox);
+ box(.9,10.44,8.68,15.1,10.83,12.29,inox);
+ box(.9,10.83,8.68,15.1,15.32,12.44,onyx);
+ front(1.63,11.36,12.48,14.37,14.85,off?onyx:uv(0,132,1024,216));
+ box(.9,15.32,8.68,15.1,16,12.51,inox);
  write('sale_top'+(off?'_off':''));
 }
+tex='concourse';
+// Rounded front corners, with continuous side and top skins.
+function cabinetCurve(x,u,y,h,z,w,r,t){
+ const pts=[[x,z],[x,w-r]];
+ for(let i=1;i<=6;i++)pts.push([x+r-r*Math.cos(i*Math.PI/12),w-r+r*Math.sin(i*Math.PI/12)]);
+ for(let i=6;i>=0;i--)pts.push([u-r+r*Math.cos(i*Math.PI/12),w-r+r*Math.sin(i*Math.PI/12)]);
+ pts.push([u,z]);
+ for(let i=1;i<pts.length;i++){
+  let [a,b]=pts[i-1],[c,d]=pts[i];
+  // Continue the grain across the bevel instead of repeating a whole sheet on each facet.
+  const at=s=>t[0]+(s-x)/(u-x)*(t[2]-t[0]);
+  const strip=c>a?[at(a),t[1],at(c),t[3]]:t;
+  plane([[a,h,b],[a,y,b],[c,y,d],[c,h,d]],[b-d,0,c-a],strip,.71+.22*(c-a)/Math.hypot(c-a,d-b));
+  if(c>a)for(let k of [y,h])plane([[a,k,z],[a,k,b],[c,k,d],[c,k,z]],[0,k===h?1:-1,0],strip,k===h?1:.6);
+ }
+ back(x,y,z,u,h,t);
+}
+function roundedHeader(x,u,z,w,h,t,depth=2.15){
+ let head=h-depth,edge=head-.55;
+ box(x,edge,z,u,head,w-.35,inox);
+ const stops=[0,.22,.43,.57,.655,.7];
+ const v=y=>t[3]-(y-head)*(t[3]-t[1])/(h-head);
+ const clip=s=>t[0]+s*(t[2]-t[0])/(u-x);
+ for(let i=1;i<stops.length+1;i++){
+  let y=i===1?head:h-.7+stops[i-2],k=h-.7+stops[i-1];
+  let r=m=>m<h-.7?0:.7-Math.sqrt(Math.max(0,.49-(m-h+.7)**2));
+  let a=r(y),b=r(k);
+  for(const side of [-1,1]){
+   let l=side<0?x+a:u-a,j=side<0?x+b:u-b;
+   plane([[j,k,z],[l,y,z],[l,y,w],[j,k,w]],[side,0,0],inox,.76+b*.26);
+  }
+  plane([[x+b,k,z],[x+a,y,z],[u-a,y,z],[u-b,k,z]],[0,0,-1],inox);
+  let start=q.length;
+  plane([[x+b,k,w],[x+a,y,w],[u-a,y,w],[u-b,k,w]],[0,0,1],[clip(b),v(k),clip(u-x-b),v(y)],1);
+  for(let pt of q[start].slice(1))pt[3]=+clip(pt[0]-x).toFixed(6);
+ }
+ sloped(x+.7,u-.7,z,h,w,h,inox);
+}
+// Passenger service terminal with a recessed waist, a projecting purple desk and a lower rail.
+cabinetCurve(2.05,13.95,0,.45,3.12,10.5,.85,graphite);
+cabinetCurve(1.87,14.13,.45,7.31,3,9.97,.92,inox);
+cabinetCurve(1.87,14.13,7.31,13.54,3,9.97,.92,inox);
+// Reader tray and the three raised pads use separate crops from the rectified desktop.
+cabinetCurve(2.96,13.04,9.97,12.17,9.97,14.34,.72,inox);
+cabinetCurve(3.02,12.98,12.17,12.23,9.97,14.28,.72,plum);
+sloped(3.39,12.61,10.03,12.247,13.97,12.247,uv(0,930,416,92));
+for(const [a,c,y,z,h] of [[30,78,45,84,.12],[117,229,22,83,.14],[258,377,6,79,.29]]){
+ let l=3.26+a*9.48/416,r=3.26+c*9.48/416,t=10.03+y*4.02/92,b=10.03+z*4.02/92;
+ box(l,12.23,t,r,12.23+h,b,onyx);
+ sloped(l,r,t,12.25+h,b,12.25+h,uv(a,930+y,c-a,z-y));
+}
+for(let x of [2.42,13.58])pipe(x,7.64,9.25,11.06,.26,'z',inox);
+pipe(2.22,7.64,11.06,13.78,.32,'x',inox);
+for(let x of [2.22,13.78])for(let i=0;i<16;i+=2){
+ const ring=k=>[x,7.64+.32*Math.cos(k*Math.PI/8),11.06+.32*Math.sin(k*Math.PI/8)];
+ plane([[x,7.64,11.06],ring(i),ring(i+1),ring(i+2)],[x<8?-1:1,0,0],inox,.77);
+}
+box(1.87,13.54,3,14.13,28.74,9.64,inox);
+box(1.91,13.54,9.64,14.09,29.29,9.98,onyx);
+front(6.55,14.12,10.01,13.59,29.13,uv(0,132,446,792));
+front(3.14,16.67,10.01,6.31,26.38,uv(452,269,166,490));
+box(3.56,15.37,9.98,5.97,15.86,10.2,graphite);
+roundedHeader(1.87,14.13,3,9.99,32,uv(452,132,570,130),2.71);
+write('passenger_terminal');
+// The stainless processor is a separate model. Keep both older S-shaped IDs.
+// IMG_140440: the rear is plumb. The base flares toward the reader ledge,
+// then the whole black face and yellow crown lean back as a single plane.
+const rearMetro=5.3;
+cabinetCurve(3.34,12.66,0,.45,5.42,9.73,.93,graphite);
+cabinetCurve(3.24,12.76,.45,.94,rearMetro,9.84,1,inox);
+transform=(x,y,z)=>[x,y,z===rearMetro?z:z+(y-.94)*.145];
+cabinetCurve(3.2,12.8,.94,16,rearMetro,9.84,1.06,inox);
+box(6.45,11.88,9.84,9.55,13.46,9.94,graphite);
+// Use a level slot, independent of the perspective of the original cabinet photo.
+box(6.55,11.98,9.94,9.45,13.36,10.05,onyx);
+box(6.68,12.26,10.05,9.32,13.17,10.085,graphite);
+box(6.78,12.52,10.085,9.22,13.02,10.105,onyx);
+box(6.66,12.16,10.05,9.34,12.32,10.36,graphite);
+box(6.66,12.29,10.36,9.34,12.34,10.4,inox);
+write('metro_processor_bottom');
+transform=(x,y,z)=>[x,y,z===rearMetro?z:z-y*.135];
+box(3.2,0,rearMetro,12.8,13.95,9.78,inox);
+box(3.23,0,9.78,12.77,14.5,10.12,onyx);
+front(4.72,3.22,10.154,11.28,14.45,uv(624,268,398,628));
+front(3.48,.56,10.154,12.52,2.76,uv(502,0,490,128));
+roundedHeader(3.2,12.8,rearMetro,10.13,16,uv(424,930,595,92),1.5);
+transform=(x,y,z)=>[x,y,z];
+sloped(3.64,12.36,10.12,.025,11.76,.025,uv(456,868,154,54));
+write('metro_processor_top');
+box(.04,0,0,15.96,32,1.21,graphite);
+box(.12,.09,1.21,15.88,31.91,1.52,onyx);
+box(.14,26.99,1.52,15.86,27.15,1.65,graphite);
+write('exit_information');
+front(.25,.22,1.56,15.75,31.78,[0,0,16,16]);
+write('exit_face');
 // Circular arms at 120 degrees about the original inclined spindle.
 tex='gates';
 for(let i=0;i<3;i++){
@@ -494,4 +638,3 @@ for(let i=0;i<24;i++){
  for(let end of [-.57,1.02])plane([p(i,end),p(i+1,end),p(i+1,end,.005),p(i,end,.005)],[end,end,0],rubber);
 }
 write('barrier_rotor');
-

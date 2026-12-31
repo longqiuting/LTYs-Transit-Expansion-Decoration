@@ -220,7 +220,8 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         final int bitmapW = info.width;
         final int bitmapH = info.height;
         final int page = Math.max(0, entity.getDisplayPage());
-        boolean fuzhou = panel.state.isOf(PsdLcdObjects.fuzhou);
+        boolean fuzhou = PsdLcdObjects.isFuzhou(panel.state);
+        boolean binhai = panel.state.isOf(PsdLcdObjects.binhai);
         if (fuzhou) {
             // Resolve the same selection, overrides and animation timing as Xiamen.
             // Advance ad frames without repainting the train board.
@@ -234,7 +235,7 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
             }
             if (changed || panel.fuzhou == null || panel.page != page || now - panel.contentAt > 500L) {
                 panel.fuzhou = FuzhouDisplay.read(entity,world,page,panel.fuzhouAd.ad);
-                panel.textureKey = info.keyPrefix + "fz_" + entity.getPos().asLong();
+                panel.textureKey = info.keyPrefix + (binhai ? "f1_" : "fz_") + entity.getPos().asLong();
                 panel.boardKey = panel.fuzhou.toString() + "|" + panel.imageAd;
                 panel.contentAt = now;
                 panel.page = page;
@@ -255,7 +256,10 @@ public class PsdLcdRenderer extends BlockEntityRendererMapper<PsdLcdBlockEntity>
         // 标语滚动相位**不**在哈希里：滚动标语走下面那张小贴图，不重画整屏。
         if (fuzhou) {
             if (!panel.boardKey.equals(texture.hash)) {
-                PsdLcdTextures.upload(texture,FuzhouDisplay.painter().lcd(panel.fuzhou,bitmapW,bitmapH,panel.imageAd));
+                var painter=FuzhouDisplay.painter();
+                PsdLcdTextures.upload(texture,binhai
+                        ? BinhaiLcd.paint(painter,panel.fuzhou,bitmapW,bitmapH,panel.imageAd)
+                        : painter.lcd(panel.fuzhou,bitmapW,bitmapH,panel.imageAd));
                 texture.hash = panel.boardKey;
             }
         } else if (!content.hash().equals(texture.hash) && PsdLcdTextures.mayPaint(key, 500L)) {

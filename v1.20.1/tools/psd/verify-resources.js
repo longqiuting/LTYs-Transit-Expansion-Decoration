@@ -102,7 +102,7 @@ for (const file of DUANMEN) {
     blocks.push({ id, kind: 'rotating', angles: e.doorAngle });
   }
 }
-for (const file of ['low', 'high']) {
+for (const file of ['low', 'hqu', 'high']) {
   const p = path.join(ASSETS, 'fangsu_psd', 'screendoor', 'xiamen', file + '.json');
   if (!exists(p)) { fail('descriptor missing: ' + path.relative(RES, p)); continue; }
   const json = readJson(p);
@@ -125,74 +125,24 @@ for (const file of ['low', 'high']) {
   }
 }
 
-// 玻璃板：一个方块 = 一整格，格内左右各半个格（两半各 4 种形态，刷子切换）。
-// 形态是否「全都在」是这套东西最容易静默失败的地方 —— 少一条 subModel 就少一种形态，
-// 界面上看不出来，只能靠这里对账（素材 glass.left/right 的每一条 = 一种形态，
-// id 是 door / doorend / glass / longend，auto 那条是规则、没有几何）。
-const GLASS_FORM_KEYS = new Set(['auto']);   // auto = 下拉框第一项 / 刷子循环里的自动档，动作栏也会显示
-for (const file of ['high']) {
-  const p = path.join(ASSETS, 'fangsu_psd', 'screendoor', 'xiamen', file + '.json');
-  if (!exists(p)) { fail('descriptor missing: ' + path.relative(RES, p)); continue; }
-  const json = readJson(p);
-  if (!json) continue;
-  if (!json.glass) { fail('screendoor/' + file + ': no glass section (forms would be missing)'); continue; }
-  const model = checkModel(json.model, 'screendoor/' + file + ' glass');
-  const sides = {};
-  for (const side of ['left', 'right']) {
-    const forms = [];
-    for (const e of json.glass[side] || []) {
-      if (!e.subModel || !e.shape) continue;    // "auto" 规则条目：没有几何
-      forms.push(e.id);
-      GLASS_FORM_KEYS.add(e.id);
-      if (model && !model.groups.has(e.subModel)) {
-        fail('glass ' + file + '/' + side + ' form "' + e.id + '": o group "' + e.subModel + '" not found in ' + json.model);
-      }
-      if (!e.shape.length || !e.shape.every((b) => Array.isArray(b) && b.length === 6)) {
-        fail('glass ' + file + '/' + side + ' form "' + e.id + '": shape must be [[x1,y1,z1,x2,y2,z2], ...]');
-      }
-    }
-    if (forms.length < 2) fail('glass ' + file + '/' + side + ': only ' + forms.length + ' form(s), expected the 4 material forms');
-    if (!forms.includes('glass')) fail('glass ' + file + '/' + side + ': no "glass" form (that is the default state)');
-    sides[side] = forms;
-  }
-  // 邻居规则表 glass.auto[]：形状必须对得上 —— 规则里写的 left/right 必须是这一侧真有的形态 id，
-  // 写错一个名字就会静默退回兜底形态（看起来「自动没生效」，很难查）。
-  const rules = json.glass.auto;
-  if (!Array.isArray(rules) || !rules.length) {
-    fail('glass ' + file + ': no glass.auto[] rule table (neighbour auto-connect would do nothing)');
-  } else {
-    let fallback = false;
-    for (const rule of rules) {
-      if (!rule || rule.if === undefined) { fail('glass ' + file + ' auto: rule without "if"'); continue; }
-      if (rule.if === 'TRUE') fallback = true;
-      for (const side of ['left', 'right']) {
-        const want = rule[side];
-        if (want === undefined) continue;
-        if (!sides[side].includes(want)) {
-          fail('glass ' + file + ' auto: rule "' + JSON.stringify(rule.if) + '" sets ' + side
-            + ' = "' + want + '", which is not one of ' + sides[side].join('/'));
-        }
-      }
-    }
-    if (!fallback) fail('glass ' + file + ' auto: no {"if": "TRUE"} fallback rule');
-    if (!sides.left.includes('glass') || !sides.right.includes('glass')) {
-      fail('glass ' + file + ' auto: fallback form "glass" missing');
-    }
-  }
-  // 左半 x ∈ [8,16]、右半 x ∈ [0,8]：两半各 0.5 格拼成一整格。x 跑到另一半上就是「一格还是两格」搞错了。
-  for (const side of ['left', 'right']) {
-    for (const e of json.glass[side] || []) {
-      if (!e.shape) continue;
-      const xs = e.shape.map((b) => [b[0], b[3]]);
-      if (side === 'left' && xs.some(([x1, x2]) => x2 <= 8)) {
-        fail('glass ' + file + '/left form "' + e.id + '": shape x ' + JSON.stringify(xs) + ' does not reach into x 8..16 (left half)');
-      }
-      if (side === 'right' && xs.some(([x1]) => x1 >= 8)) {
-        fail('glass ' + file + '/right form "' + e.id + '": shape x ' + JSON.stringify(xs) + ' does not stay in x 0..8 (right half)');
-      }
-    }
-  }
-  blocks.push({ id: 'fangsu_psd_screendoor_' + file + '_glass', kind: 'glass' });
+// Fixed glazing uses the raw meshes selected by BrtRenderer.glass. The old
+// material-form list and glass.auto table were retired with the split glass.
+blocks.push({id:'fangsu_psd_screendoor_high_glass',kind:'glass'});
+function mesh(name) {
+  const file=path.join(ASSETS,'rawmodels','brt_'+name+'.json');
+  if(!exists(file)) { fail('BRT mesh missing: '+name);return; }
+  const data=readJson(file);
+  if(!data?.textures?.tex || !exists(path.join(ASSETS,'textures','block',data.textures.tex+'.png')))
+    fail('BRT texture missing: '+name);
+  const faces=data?.elements?.flatMap(e=>e.lted_quads || []) || [];
+  if(!faces.length || faces.some(q=>q.length!==5 || q.slice(1).some(v=>v.length!==5 || !v.every(Number.isFinite))))
+    fail('BRT geometry invalid: '+name);
+}
+for(const side of ['left','right']) {
+  for(const edge of ['frame','door','glass'])mesh('glass_'+side+'_'+edge);
+  mesh('glass_inner_'+side);
+  for(const type of ['low','hqu','high'])for(const suffix of ['','_pane'])mesh('screendoor_'+type+'_'+side+suffix);
+  for(const type of ['psd','hqu'])for(const suffix of ['','_on','_off'])mesh(type+'_'+side+suffix);
 }
 
 // ---------------------------------------------------------------- 2. model json resolver
@@ -244,14 +194,6 @@ for (const block of blocks) {
   }
 }
 
-// 玻璃板的形态名（刷子循环时动作栏显示的那个）：每种形态两个语言各要一条。
-for (const key of GLASS_FORM_KEYS) {
-  for (const [label, lang] of [['zh_cn', zh], ['en_us', en]]) {
-    const k = 'block.mtrlte.fangsu_psd_glass_form.' + key;
-    if (!lang[k]) fail('lang/' + label + ' missing ' + k);
-  }
-}
-
 // ---------------------------------------------------------------- jar 交叉核对
 if (JAR) {
   if (!exists(JAR) && !fs.existsSync(JAR)) {
@@ -263,7 +205,7 @@ if (JAR) {
     for (const cls of ['FangsuPsdBlocks', 'FangsuPsdClient', 'FangsuPsdDef', 'FangsuPsdDoorBlock',
       'FangsuPsdDoorBlock$FangsuPsdDoorEntity', 'FangsuPsdRenderer',
       'FangsuPsdEndDoorBlock', 'FangsuPsdEndDoorBlock$FangsuPsdEndDoorEntity', 'FangsuPsdEndDoorRenderer',
-      'FangsuPsdGlassDef', 'FangsuPsdGlassDef$Form', 'FangsuPsdGlassBlock', 'FangsuPsdGlassRenderer',
+      'FangsuPsdGlassDef', 'BrtCabinet', 'FangsuPsdGlassBlock', 'FangsuPsdGlassRenderer',
       'FangsuPsdDraw', 'FangsuPsdProgress', 'FangsuPsdPlacement', 'FangsuPsdInteract']) {
       const entry = 'dev/js/mtrheadlight/xiamen/fangsu/' + cls + '.class';
       if (!entries.has(entry)) fail('jar: ' + entry + ' missing');

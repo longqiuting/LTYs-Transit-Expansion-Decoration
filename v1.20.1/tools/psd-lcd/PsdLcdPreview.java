@@ -53,7 +53,7 @@ public final class PsdLcdPreview {
 
         final File tex = new File(mod, "src/main/resources/assets/mtrlte/textures/gui/psd_lcd");
         final PsdLcdPainter.Assets assets = new PsdLcdPainter.Assets(
-                ImageIO.read(new File(tex, "xiamen_logo.png")),
+                PsdLcdPainter.screenLogo(ImageIO.read(new File(tex, "../../block/xiamen_logo.png"))),
                 PsdLcdTypeface.cjk(), PsdLcdTypeface.latin(), PsdLcdTypeface.digits());
         assets.nose = ImageIO.read(new File(tex, "train_nose.png"));
 

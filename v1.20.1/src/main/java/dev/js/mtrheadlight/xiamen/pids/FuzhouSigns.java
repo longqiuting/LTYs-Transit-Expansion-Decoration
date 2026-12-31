@@ -15,7 +15,12 @@ public final class FuzhouSigns {
         }
     }
     public record Train(String destination,String service,String time) {}
-    public record Board(Route route, String station,String date,String clock,List<Train> trains,int cars,String ticker) {}
+    public record Board(Route route, String station,String date,String clock,List<Train> trains,int cars,String ticker,
+                        List<Transfer> changes) {
+        public Board(Route route,String station,String date,String clock,List<Train> trains,int cars,String ticker) {
+            this(route,station,date,clock,trains,cars,ticker,List.of());
+        }
+    }
 
     private final Font font;
     private final BufferedImage logo;
@@ -59,8 +64,8 @@ public final class FuzhouSigns {
     /** The hanging sign is printed on enamel. The separate LCD retains its own white canvas. */
     public BufferedImage panel(Route line,int blocks,boolean station,boolean reverse,
                                String platform,List<Transfer> changes) {
-        int width=Math.min(4096,blocks*512);
-        BufferedImage b=new BufferedImage(width,224,BufferedImage.TYPE_INT_ARGB);
+        int width=blocks*512;
+        BufferedImage b=new BufferedImage(Math.min(4096,width),224,BufferedImage.TYPE_INT_ARGB);
         var g=canvas(b,width,224);
         if(station) {
             Color color=new Color(line.rgb);
@@ -111,8 +116,8 @@ public final class FuzhouSigns {
 
     /** Narrow enamel rail above the APG glass. Leave short joins entirely to the map. */
     public BufferedImage apgPanel(Route line,int blocks,boolean reverse,String platform,List<Transfer> changes) {
-        int width=Math.min(4096,blocks*1024);
-        var image=new BufferedImage(width,224,BufferedImage.TYPE_INT_ARGB);
+        int width=blocks*1024;
+        var image=new BufferedImage(Math.min(4096,width),224,BufferedImage.TYPE_INT_ARGB);
         var g=canvas(image,width,224);
         int wayfinding=blocks>=3?Math.min(860,width/4):0;
         int station=wayfinding==0?0:wayfinding/2;
@@ -250,7 +255,7 @@ public final class FuzhouSigns {
         }
     }
 
-    private void brand(Graphics2D g,int x,int y,double scale) {
+    void brand(Graphics2D g,int x,int y,double scale) {
         Graphics2D t=(Graphics2D)g.create();
         t.translate(x,y);t.scale(scale,scale);
         if(logo!=null)t.drawImage(logo,0,0,102,96,null);

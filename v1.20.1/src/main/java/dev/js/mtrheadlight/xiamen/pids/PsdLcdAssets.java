@@ -1,4 +1,4 @@
-// PSD-LCD 的素材与字体：贴图从模组自己的资源里读，字体走 PsdLcdTypeface（= 厦门 PIDS 那一套）。
+// PSD-LCD 的素材与字体：贴图由客户端资源包提供，字体走 PsdLcdTypeface（= 厦门 PIDS 那一套）。
 //
 // **不再读资源包里的字体**（旧的 mtr:xmlcd/fonts/{misans.otf,roboto.ttf} 已删除）：
 // 这块屏和普通 PIDS 挂在同一个站台上，字体必须一致，见 PsdLcdTypeface 的类注释。
@@ -13,7 +13,7 @@ import dev.js.mtrheadlight.LteLog;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.Identifier;
 
-/** 一次性加载、长期缓存（素材是模组自带的，不随资源包变）。 */
+/** 缓存到下一次客户端资源重载。 */
 final class PsdLcdAssets {
 
     private static final String DIR = "textures/gui/psd_lcd/";
@@ -29,7 +29,7 @@ final class PsdLcdAssets {
             return local;
         }
         final PsdLcdPainter.Assets loaded = new PsdLcdPainter.Assets();
-        loaded.logo = image("xiamen_logo.png");
+        loaded.logo = PsdLcdPainter.screenLogo(dev.js.mtrheadlight.xiamen.XiamenLogo.image());
         loaded.nose = image("train_nose.png");
         // 字体：和厦门普通 PIDS 完全同一套（系统黑体，中文 BOLD / 英文 PLAIN）
         loaded.cjk = PsdLcdTypeface.cjk();
@@ -90,8 +90,9 @@ final class PsdLcdAssets {
         }
     }
 
-    /** 资源重载时清空广告图缓存（换资源包立刻生效）。 */
-    static void invalidateAds() {
+    /** 资源重载时清空标志和广告图缓存（换资源包立刻生效）。 */
+    static void invalidate() {
+        cached=null;
         synchronized (AD_CACHE_MAP) {
             AD_CACHE_MAP.clear();
         }

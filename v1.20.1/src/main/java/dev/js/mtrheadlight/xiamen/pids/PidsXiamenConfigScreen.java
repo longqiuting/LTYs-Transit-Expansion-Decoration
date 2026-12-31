@@ -1,5 +1,7 @@
 // 刷子打开的「厦门 PIDS」界面：站台筛选 + 显示页码 + 广告序号。
 package dev.js.mtrheadlight.xiamen.pids;
+import dev.js.mtrheadlight.ui.LtedButton;
+import dev.js.mtrheadlight.ui.LtedUi;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -10,12 +12,11 @@ import mtr.mappings.ScreenMapper;
 import mtr.packet.PacketTrainDataGuiClient;
 import mtr.screen.PIDSConfigScreen;
 import mtr.screen.WidgetBetterCheckbox;
-import mtr.screen.WidgetBetterTextField;
+import dev.js.mtrheadlight.ui.LtedField;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 /**
@@ -48,8 +49,6 @@ import net.minecraft.util.math.BlockPos;
  */
 public final class PidsXiamenConfigScreen extends ScreenMapper {
 
-    private static final Identifier OPTIONS_BACKGROUND =
-            new Identifier("textures/gui/options_background.png");
 
     private static final int ROW_H = 20;
     /** 最宽 260，窄窗口时留 24px 边。 */
@@ -79,7 +78,7 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
     private ButtonWidget adsButton;
     /** 「单张广告…」：广告分类入口下面一行，打开 {@link PidsXiamenAdImageScreen}。 */
     private ButtonWidget adImageButton;
-    private WidgetBetterTextField pageInput;
+    private LtedField pageInput;
     /** 这个位置附近有没有车站（没有的话「选择站台」按钮置灰）。 */
     private boolean hasStation;
 
@@ -136,7 +135,7 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
      */
     private WidgetBetterCheckbox selectAll() {
         if (this.selectAll == null) {
-            this.selectAll = new WidgetBetterCheckbox(0, 0, 0, ROW_H,
+            this.selectAll = new dev.js.mtrheadlight.ui.LtedCheckbox(0, 0, 0, ROW_H,
                     tr("gui.mtr.automatically_detect_nearby_platform"), checked -> {
                         if (checked) {
                             this.platformIds.clear();
@@ -181,9 +180,9 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
         this.colW = Math.min(MAX_COLUMN, this.width - 48);
         this.colX = this.width / 2 - this.colW / 2;
 
-        // 每一行：标签 12px + 控件 20px + 8px 余量 = 30。标签单独占一行，
-        // 不再「上一行的控件 + 下一行的标签」挤在同一段 y 上。
-        int y = 46;
+        // Reserve a full label row after the LCD checkbox, even at a 240px GUI height.
+        final int pitch=Math.min(30,Math.max(22,(this.height-151)/4));
+        int y = 38;
 
         // 0) 显示线路色带（PSD-LCD 挂板下沿那条 0.5px 的带子）。开关类一律排在最上面。
         //    写的是全局设置（PidsXiamenSettings），对所有挂板同时生效，所以关界面不用发任何包。
@@ -191,12 +190,12 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
         this.stripY = -1;
         if (isLcdBlock()) {
             this.stripY = y;
-            this.lineStripBox = new WidgetBetterCheckbox(0, 0, 0, ROW_H,
+            this.lineStripBox = new dev.js.mtrheadlight.ui.LtedCheckbox(0, 0, 0, ROW_H,
                     tr("gui.mtrlte.psd_lcd.line_strip"), checked -> PidsXiamenSettings.setLineStrip(checked));
             this.lineStripBox.setChecked(PidsXiamenSettings.lineStrip());
             IDrawing.setPositionAndWidth(this.lineStripBox, this.colX, y, this.colW);
             this.addDrawableChild(this.lineStripBox);
-            y += 30;
+            y += 35;
         }
 
         // 1) 自动检测附近站台（勾上 = 清空筛选，和 MTR 的语义一致）
@@ -205,50 +204,51 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
         IDrawing.setPositionAndWidth(box, this.colX, y, this.colW);
         box.setChecked(this.platformIds.isEmpty());
         this.addDrawableChild(box);
-        y += 30;
+        y += pitch;
 
         // 2) 选择站台…（复用 MTR 的列表选择器；关掉时把勾选状态同步回来）
         this.hasStation = hasStation();
         this.filterY = y;
-        this.filterButton = PIDSConfigScreen.getPlatformFilterButton(
+        var filter = PIDSConfigScreen.getPlatformFilterButton(
                 this.dataPos, this.selectAll, this.platformIds, this);
-        if (this.filterButton != null) {
-            IDrawing.setPositionAndWidth(this.filterButton, this.colX, y, this.colW);
-            this.filterButton.setMessage(tr("gui.mtrlte.pids_xiamen.pick_platforms"));
+        this.filterButton=null;
+        if (filter != null) {
+            this.filterButton=LtedButton.of(tr("gui.mtrlte.pids_xiamen.pick_platforms"),b->filter.onPress())
+                    .dimensions(this.colX,y,this.colW,ROW_H).build();
             // 附近没有车站时列表必然是空的：置灰，别让玩家点了没反应。
             this.filterButton.active = this.hasStation;
             this.addDrawableChild(this.filterButton);
         }
-        y += 30;
+        y += pitch;
 
         // 没有车站：红字单独占一行，画在按钮下面（以前画在按钮正中间，直接叠字）。
-        this.noStationY = y - 4;
+        this.noStationY = y;
         if (!this.hasStation) {
             y += 16;
         }
 
         // 3) 显示页码（标签在左边，输入框靠右，垂直居中对齐）
         this.pageY = y;
-        this.pageInput = new WidgetBetterTextField(
-                WidgetBetterTextField.TextFieldFilter.POSITIVE_INTEGER, "1", 3);
+        this.pageInput = new LtedField(textRenderer, colX + 96, y, 56, ROW_H, tr("gui.mtrlte.pids_xiamen.display_page"));
+        this.pageInput.setMaxLength(3);
+        this.pageInput.setTextPredicate(value -> value.isEmpty() || value.matches("[0-9]{1,3}"));
         this.pageInput.setText(String.valueOf(this.displayPage + 1));
-        IDrawing.setPositionAndWidth(this.pageInput, this.colX + 96, y, 56);
         this.addDrawableChild(this.pageInput);
-        y += 30;
+        y += pitch;
 
         // 4) 广告：打开「选择广告」；勾选状态直接写进按钮文字（省掉一行会和上面重叠的标签）
         this.adsY = y;
-        this.adsButton = ButtonWidget.builder(adsLabel(), b -> openAds())
+        this.adsButton = LtedButton.of(adsLabel(), b -> openAds())
                 .dimensions(this.colX, y, this.colW, ROW_H).build();
         this.addDrawableChild(this.adsButton);
-        y += 30;
+        y += pitch;
 
         // 5) 单张广告：和上面一行互斥 —— 挑了单张只播它（不轮播），选「不指定」就回到分类。
         //    文字里直接带上当前挑的那张，省掉一行标签。
-        this.adImageButton = ButtonWidget.builder(adImageLabel(), b -> openAdImage())
+        this.adImageButton = LtedButton.of(adImageLabel(), b -> openAdImage())
                 .dimensions(this.colX, y, this.colW, ROW_H).build();
         this.addDrawableChild(this.adImageButton);
-        y += 30;
+        y += pitch;
 
         // 全局广告集已经覆盖这块屏时：广告相关按钮锁死，光标移上去显示红字提示。
         boolean adsLocked = false;
@@ -271,8 +271,8 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
         }
 
         // 底部：只保留「取消」（不保存直接关）；ESC 走 close() = 原「完成」保存并关。
-        final int fy = this.height - FOOTER_H;
-        this.addDrawableChild(ButtonWidget.builder(tr("btn.cancel"), b -> this.cancelAndClose())
+        final int fy = Math.min(this.height - FOOTER_H,y+4);
+        this.addDrawableChild(LtedButton.of(tr("btn.cancel"), b -> this.cancelAndClose())
                 .dimensions(this.colX, fy, this.colW, ROW_H).build());
     }
 
@@ -431,13 +431,14 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
 
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
-        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xC0101010);
+        LtedUi.overlay(context,width,height);
+        LtedUi.panel(context,colX-10,5,colW+20,Math.min(height-9,adImageButton.getY()+64));
 
         // 标签按 init() 记下的控件位置画，一律在控件<b>上方</b> 12px；
         // 不再「用固定行高反推」，也就不会出现「下一行的标签压在上一行的控件上」。
         context.drawTextWithShadow(this.textRenderer,
                 tr("gui.mtrlte.pids_xiamen.platforms", this.platformIds.size()),
-                this.colX, this.platformY - 12, 0xFFAAAAAA);
+                this.colX, this.platformY - 12, LtedUi.ARGB_LIGHT_GRAY);
         if (!this.hasStation) {
             context.drawTextWithShadow(this.textRenderer,
                     tr("gui.mtrlte.pids_xiamen.no_station"), this.colX, this.noStationY, 0xFF9D9D);
@@ -448,7 +449,7 @@ public final class PidsXiamenConfigScreen extends ScreenMapper {
 
         super.render(context, mouseX, mouseY, delta);
 
-        context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 24, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 13, 0xFFFFFF);
     }
 
     @Override

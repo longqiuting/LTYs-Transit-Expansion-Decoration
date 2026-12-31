@@ -39,7 +39,11 @@ public final class PsdLcdObjects {
     public static final Identifier ID = new Identifier(NAMESPACE, PsdLcdBlock.ID);
 
     private static PsdLcdBlock block;
-    static PsdLcdBlock fuzhou;
+    static PsdLcdBlock fuzhou, binhai;
+
+    static boolean isFuzhou(net.minecraft.block.BlockState state) {
+        return state.isOf(fuzhou) || state.isOf(binhai);
+    }
     private static Item item;
     private static BlockEntityType<PsdLcdBlockEntity> entityType;
     private static boolean registered;
@@ -59,6 +63,16 @@ public final class PsdLcdObjects {
         return entityType;
     }
 
+    private static PsdLcdBlock registerFuzhou(String name) {
+        Identifier id = new Identifier(NAMESPACE,name);
+        var panel=Registry.register(Registries.BLOCK,id,new PsdLcdBlock(AbstractBlock.Settings.create()
+                .requiresTool().strength(1.5F).nonOpaque()));
+        Item panelItem=Registry.register(Registries.ITEM,id,new PsdLcdItem(panel));
+        ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP,
+                dev.js.mtrheadlight.region.RegionalTabs.FUZHOU_TAB_ID)).register(entries -> entries.add(panelItem));
+        return panel;
+    }
+
     public static void register() {
         if (registered) {
             return;
@@ -73,14 +87,10 @@ public final class PsdLcdObjects {
         item = Registry.register(Registries.ITEM, ID, new PsdLcdItem(block));
 
         // 方块实体类型必须在方块之后：Fabric 的 builder 会把方块记进去。
-        Identifier fz = new Identifier(NAMESPACE,"psd_lcd_fuzhou");
-        fuzhou = Registry.register(Registries.BLOCK,fz,new PsdLcdBlock(AbstractBlock.Settings.create()
-                .requiresTool().strength(1.5F).nonOpaque()));
-        Item fzItem = Registry.register(Registries.ITEM,fz,new PsdLcdItem(fuzhou));
-        ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP,
-                dev.js.mtrheadlight.region.RegionalTabs.FUZHOU_TAB_ID)).register(entries -> entries.add(fzItem));
+        fuzhou = registerFuzhou("psd_lcd_fuzhou");
+        binhai = registerFuzhou("psd_lcd_binhai");
         entityType = Registry.register(Registries.BLOCK_ENTITY_TYPE, ID,
-                FabricBlockEntityTypeBuilder.create(PsdLcdBlockEntity::new, block, fuzhou).build());
+                FabricBlockEntityTypeBuilder.create(PsdLcdBlockEntity::new, block, fuzhou, binhai).build());
 
         try {
             ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, XiamenObjects.CORE_TAB_ID))

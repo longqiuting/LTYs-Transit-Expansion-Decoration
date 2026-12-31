@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "mtrlte:xiangan_security_gate_wide",
+          "properties": {
+            "rear": "false",
+            "second": "false"
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mtrlte:xiangan_security_gate_wide"
+        }
+      ]
+    }
+  ]
+}

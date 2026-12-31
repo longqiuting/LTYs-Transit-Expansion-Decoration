@@ -1,4 +1,6 @@
 package dev.js.mtrheadlight;
+import dev.js.mtrheadlight.ui.LtedField;
+import dev.js.mtrheadlight.ui.LtedButton;
 
 import dev.js.mtrheadlight.decor.DecorConfig;
 import dev.js.mtrheadlight.ui.LtedUi;
@@ -246,7 +248,7 @@ public final class ColorPickerScreen extends Screen {
         this.buttonY = this.panelY + this.panelH + 10;
 
         // ---- right column: hex + RGB fields ----
-        this.hexField = new TextFieldWidget(this.textRenderer, this.colX + LABEL_W, this.hexY,
+        this.hexField = new LtedField(this.textRenderer, this.colX + LABEL_W, this.hexY,
                 FIELD_W, FIELD_H, tr("color.hex"));
         this.hexField.setMaxLength(7);
         this.hexField.setTextPredicate(text -> text.matches("#?[0-9a-fA-F]{0,6}"));
@@ -259,7 +261,7 @@ public final class ColorPickerScreen extends Screen {
         this.blueField = makeChannelField(this.blueY, this.selected & 0xFF);
 
         // ---- reset (back to the colour the screen was opened with) ----
-        addDrawableChild(ButtonWidget.builder(tr("color.reset"), button -> resetToInitial())
+        addDrawableChild(LtedButton.of(tr("color.reset"), button -> resetToInitial())
                 .dimensions(this.resetX, this.resetY, RESET_W, BTN_H).build());
 
         // ---- 颜色来源（仅外观颜色页） ----
@@ -272,7 +274,7 @@ public final class ColorPickerScreen extends Screen {
             final String[] keys = {"color.source.station", "color.source.line", "color.source.custom"};
             for (int i = 0; i < 3; i++) {
                 final int value = i;
-                final ButtonWidget button = ButtonWidget.builder(tr(keys[i]), b -> selectSource(value))
+                final ButtonWidget button = LtedButton.of(tr(keys[i]), b -> selectSource(value))
                         .dimensions(this.panelX + PAD + i * (bw + 8), by, bw, BTN_H).build();
                 this.sourceButtons.add(button);
                 this.addDrawableChild(button);
@@ -281,7 +283,7 @@ public final class ColorPickerScreen extends Screen {
 
         // ---- cancel below the panel (ESC = 完成: applies the colour) ----
         final int bx = (this.width - BTN_W) / 2;
-        addDrawableChild(ButtonWidget.builder(tr("btn.cancel"), button -> this.close())
+        addDrawableChild(LtedButton.of(tr("btn.cancel"), button -> this.close())
                 .dimensions(bx, this.buttonY, BTN_W, BTN_H).build());
         refreshSourceButtons();
     }
@@ -345,7 +347,7 @@ public final class ColorPickerScreen extends Screen {
     }
 
     private TextFieldWidget makeChannelField(final int y, final int value) {
-        final TextFieldWidget field = new TextFieldWidget(this.textRenderer, this.colX + LABEL_W, y,
+        final TextFieldWidget field = new LtedField(this.textRenderer, this.colX + LABEL_W, y,
                 FIELD_W, FIELD_H, Text.literal("RGB"));
         field.setMaxLength(3);
         field.setTextPredicate(text -> text.matches("[0-9]{0,3}"));

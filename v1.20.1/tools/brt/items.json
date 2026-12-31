@@ -200,5 +200,11 @@
   ],
   "brt_perforated_corner": [
     "perforated_corner"
+  ],
+  "brt_grille_inner_corner": [
+    "grille_inner_corner"
+  ],
+  "brt_perforated_inner_corner": [
+    "perforated_inner_corner"
   ]
 }

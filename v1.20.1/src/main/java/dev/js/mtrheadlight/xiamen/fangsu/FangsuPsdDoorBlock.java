@@ -1,6 +1,8 @@
 // 方速屏蔽门方块 —— 继承 MTR 的 BlockPSDAPGDoorBase，只把「几何 / 碰撞 / 右键」换成方速那一套。
 package dev.js.mtrheadlight.xiamen.fangsu;
 
+import dev.js.mtrheadlight.decor.RailHeight;
+
 import dev.js.mtrheadlight.xiamen.BrtFitting;
 import net.minecraft.block.Block;
 import net.minecraft.state.StateManager;
@@ -100,12 +102,13 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase implements WaterResi
 
     /** 轮廓盒（选中 / 高亮）：永远用关门的形状，开门后也还能点到这块门。 */
     private final VoxelShape[][] outline;
+    private final VoxelShape[] slabShapes=new VoxelShape[FACINGS];
 
     private Item item;
     static final BooleanProperty PAIRED=BooleanProperty.of("paired");
     FangsuPsdDoorBlock partner;
     final boolean left;
-    @Override protected void appendProperties(StateManager.Builder<Block,BlockState> b){super.appendProperties(b);b.add(PAIRED);}
+    @Override protected void appendProperties(StateManager.Builder<Block,BlockState> b){super.appendProperties(b);b.add(PAIRED,RailHeight.LOW);}
 
     public FangsuPsdDoorBlock(final FangsuPsdDef def) {
         this.def = def;
@@ -113,7 +116,7 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase implements WaterResi
         // 默认态就是「解锁」：BooleanProperty 的候选顺序是 true,false，父类的 appendProperties
         // 加了 UNLOCKED，所以 getDefaultState() 已经是 unlocked=true —— 这里显式写一次，防止
         // 哪天父类改了顺序导致列车不开门。
-        setDefaultState(getDefaultState().with(UNLOCKED,true).with(PAIRED,false).with(SIDE,left?IBlock.EnumSide.LEFT:IBlock.EnumSide.RIGHT));
+        setDefaultState(getDefaultState().with(UNLOCKED,true).with(PAIRED,false).with(RailHeight.LOW,false).with(SIDE,left?IBlock.EnumSide.LEFT:IBlock.EnumSide.RIGHT));
 
         this.collision = new VoxelShape[HALVES][FACINGS];
         this.outline = new VoxelShape[HALVES][FACINGS];
@@ -122,6 +125,8 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase implements WaterResi
                 final VoxelShape shape = buildShape(def.closeBoxes(), half, rotation * 90);
                 this.collision[half][rotation] = shape;
                 this.outline[half][rotation] = shape;
+                // The entire lowered leaf fits below the next cell. Retain the top of its hitbox.
+                if(half==1)slabShapes[rotation]=VoxelShapes.union(outline[0][rotation].offset(0,-.5,0),shape.offset(0,.5,0));
             }
         }
     }
@@ -185,49 +190,60 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase implements WaterResi
         BlockPos root=s.get(HALF)==DoubleBlockHalf.LOWER?pos:pos.down();
         return !left && s.get(PAIRED)?root.offset(s.get(FACING).rotateYCounterclockwise()):root;
     }
-    private BlockState leaf(Direction facing){
-        return getDefaultState().with(FACING,facing).with(HALF,DoubleBlockHalf.LOWER).with(PAIRED,true);
+    private BlockState leaf(Direction facing,boolean low){
+        return getDefaultState().with(FACING,facing).with(HALF,DoubleBlockHalf.LOWER).with(PAIRED,true).with(RailHeight.LOW,low);
     }
     @Override public ItemStack getPickStack(BlockView w,BlockPos p,BlockState s){
         return (left || partner==null?this:partner).asItem().getDefaultStack();
     }
-    private BlockState cabinet(Direction f,boolean platformLeft) {
+    private BlockState cabinet(Direction f,boolean platformLeft,boolean low) {
         String key="xiamen_brt_"+(def().id().contains("_hqu_")?"hqu_":"psd_")+(platformLeft?"right":"left");
         var box=dev.js.mtrheadlight.xiamen.eyecandy.EyecandyBlocks.block(key);
-        return box==null?null:box.getDefaultState().with(FACING,f.getOpposite());
+        return box==null?null:box.getDefaultState().with(FACING,f.getOpposite()).with(RailHeight.LOW,low);
     }
     @Override public BlockState getPlacementState(ItemPlacementContext ctx) {
-        if(partner==null || super.getPlacementState(ctx)==null)return null;
+        boolean low=!BrtUpper.high(this) && RailHeight.bottom(ctx.getWorld().getBlockState(ctx.getBlockPos().down()));
+        if(partner==null || !low && super.getPlacementState(ctx)==null)return null;
         Direction f=FangsuPsdPlacement.facingOf(ctx);
         BlockPos base=ctx.getBlockPos(),other=base.offset(left?f.rotateYClockwise():f.rotateYCounterclockwise());
-        int height=BrtUpper.high(this)?4:2;
+        int height=BrtUpper.high(this)?4:low?1:2;
+        if(height<4 && !fits(ctx,other,low))return null;
         for(int i=0;i<height;i++) {
             if(i>0 && !BrtFitting.room(ctx,base.up(i)) || !BrtFitting.room(ctx,other.up(i)))return null;
-            if(i<2 && !ctx.getWorld().canPlace(partner.leaf(f).with(HALF,i==0?DoubleBlockHalf.LOWER:DoubleBlockHalf.UPPER),other.up(i),ShapeContext.absent()))return null;
+            if(i<2 && !ctx.getWorld().canPlace(partner.leaf(f,low).with(HALF,i==0?DoubleBlockHalf.LOWER:DoubleBlockHalf.UPPER),other.up(i),ShapeContext.absent()))return null;
         }
-        if(height==2)for(boolean platformLeft:new boolean[]{true,false}) {
+        if(height<4)for(boolean platformLeft:new boolean[]{true,false}) {
             BlockPos p=(platformLeft==left?base:other).offset(platformLeft?f.rotateYCounterclockwise():f.rotateYClockwise());
-            var box=cabinet(f,platformLeft);
-            if(box==null || !ctx.getWorld().isChunkLoaded(p))return null;
+            var box=cabinet(f,platformLeft,low);
+            if(box==null || !fits(ctx,p,low))return null;
             if(ctx.getWorld().getBlockState(p)==box)continue;
-            if(!BrtFitting.room(ctx,p)||!BrtFitting.room(ctx,p.up())||!ctx.getWorld().canPlace(box,p,ShapeContext.absent()))return null;
+            if(!BrtFitting.room(ctx,p)||!low && !BrtFitting.room(ctx,p.up())||!ctx.getWorld().canPlace(box,p,ShapeContext.absent()))return null;
         }
-        return leaf(f);
+        return leaf(f,low);
+    }
+    // Do not bury a lowered cabinet inside a full block or float one half over a slab.
+    private static boolean fits(ItemPlacementContext ctx,BlockPos pos,boolean low) {
+        if(!ctx.getWorld().isChunkLoaded(pos))return false;
+        var below=ctx.getWorld().getBlockState(pos.down());
+        return RailHeight.bottom(below)==low || low && below.isAir();
     }
     @Override public void onPlaced(World w,BlockPos pos,BlockState state,net.minecraft.entity.LivingEntity placer,ItemStack stack) {
         if(w.isClient)return;
         Direction f=state.get(FACING);
         BlockPos other=pos.offset(left?f.rotateYClockwise():f.rotateYCounterclockwise());
-        var second=partner.leaf(f);
+        boolean low=RailHeight.low(state);
+        var second=partner.leaf(f,low);
         w.setBlockState(other,second,NOTIFY_ALL);
-        w.setBlockState(pos.up(),state.with(HALF,DoubleBlockHalf.UPPER),NOTIFY_ALL);
-        w.setBlockState(other.up(),second.with(HALF,DoubleBlockHalf.UPPER),NOTIFY_ALL);
+        if(!low) {
+            w.setBlockState(pos.up(),state.with(HALF,DoubleBlockHalf.UPPER),NOTIFY_ALL);
+            w.setBlockState(other.up(),second.with(HALF,DoubleBlockHalf.UPPER),NOTIFY_ALL);
+        }
         if(BrtUpper.high(this))for(var base:new BlockPos[]{pos,other}) {
             BrtUpper.complete(w,base,2);
             BrtFitting.attach(w,base,f);
         } else for(boolean platformLeft:new boolean[]{true,false}) {
             BlockPos p=(platformLeft==left?pos:other).offset(platformLeft?f.rotateYCounterclockwise():f.rotateYClockwise());
-            var box=cabinet(f,platformLeft);
+            var box=cabinet(f,platformLeft,low);
             if(box!=null && w.getBlockState(p).isAir())w.setBlockState(p,box.with(BrtCabinet.ATTACHED,true),NOTIFY_ALL);
         }
     }
@@ -247,7 +263,8 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase implements WaterResi
                                                 final BlockPos pos, final BlockPos neighborPos) {
         if(state.get(PAIRED) && direction==IBlock.getSideDirection(state)
                 && (!neighborState.isOf(partner) || !neighborState.get(PAIRED) || neighborState.get(FACING)!=state.get(FACING)
-                    || neighborState.get(HALF)!=state.get(HALF)))return net.minecraft.block.Blocks.AIR.getDefaultState();
+                    || RailHeight.low(neighborState)!=RailHeight.low(state) || neighborState.get(HALF)!=state.get(HALF)))return net.minecraft.block.Blocks.AIR.getDefaultState();
+        if(RailHeight.low(state))return state;
         final boolean upper = IBlock.getStatePropertySafe(state, HALF) == DoubleBlockHalf.UPPER;
         if ((upper ? direction == Direction.DOWN : direction == Direction.UP) && !neighborState.isOf(this)) {
             return net.minecraft.block.Blocks.AIR.getDefaultState();
@@ -264,13 +281,13 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase implements WaterResi
         if (isOpen(world,base) || state.get(PAIRED) && isOpen(world,base.offset(state.get(FACING).rotateYClockwise()))) {
             return VoxelShapes.empty();
         }
-        return this.collision[halfIndex(state)][shapeQuarterTurns(state)];
+        return RailHeight.low(state)?slabShapes[shapeQuarterTurns(state)]:this.collision[halfIndex(state)][shapeQuarterTurns(state)];
     }
 
     @Override
     public VoxelShape getOutlineShape(final BlockState state, final BlockView world, final BlockPos pos,
                                       final ShapeContext context) {
-        return this.outline[halfIndex(state)][shapeQuarterTurns(state)];
+        return RailHeight.low(state)?slabShapes[shapeQuarterTurns(state)]:this.outline[halfIndex(state)][shapeQuarterTurns(state)];
     }
 
     /**
@@ -396,10 +413,11 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase implements WaterResi
         var base=anchor(state,pos);
         Direction across=state.get(FACING).rotateYClockwise();
         int width=state.get(PAIRED)?2:1;
-        for(int i=0;i<width;i++)for(int y=0;y<2;y++)if(!world.canPlayerModifyAt(player,base.offset(across,i).up(y)))return ActionResult.FAIL;
+        int height=RailHeight.low(state)?1:2;
+        for(int i=0;i<width;i++)for(int y=0;y<height;y++)if(!world.canPlayerModifyAt(player,base.offset(across,i).up(y)))return ActionResult.FAIL;
         if(player.isSneaking()){
             boolean unlocked=!state.get(UNLOCKED);
-            for(int i=0;i<width;i++)for(int y=0;y<2;y++){
+            for(int i=0;i<width;i++)for(int y=0;y<height;y++){
                 var target=base.offset(across,i).up(y);var leaf=world.getBlockState(target);
                 if(leaf.isOf(this)||leaf.isOf(partner))world.setBlockState(target,leaf.with(UNLOCKED,unlocked),NOTIFY_ALL);
             }
@@ -407,7 +425,7 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase implements WaterResi
             return ActionResult.CONSUME;
         }
         final Boolean on = toggleColumnDoorSound(world, base, world.getBlockState(base));
-        if(width==2 && on!=null)for(int y=0;y<2;y++)if(world.getBlockEntity(base.offset(across).up(y)) instanceof FangsuPsdDoorEntity other)other.setDoorSoundEnabled(on);
+        if(width==2 && on!=null)for(int y=0;y<height;y++)if(world.getBlockEntity(base.offset(across).up(y)) instanceof FangsuPsdDoorEntity other)other.setDoorSoundEnabled(on);
         if (on != null) {
             // 动作栏（第二个参数 true = overlay，聊天栏不刷屏）；只在服务端发，这一遍不会重复。
             player.sendMessage(Text.translatable(on.booleanValue()
@@ -426,7 +444,7 @@ public class FangsuPsdDoorBlock extends BlockPSDAPGDoorBase implements WaterResi
         final BlockPos lower = IBlock.getStatePropertySafe(state, HALF) == DoubleBlockHalf.LOWER
                 ? pos : pos.down();
         Boolean now = null;
-        for (int i = 0; i < HALVES; i++) {
+        for (int i = 0; i < (RailHeight.low(state)?1:HALVES); i++) {
             final BlockPos at = i == 0 ? lower : lower.up();
             if (world.getBlockEntity(at) instanceof FangsuPsdDoorEntity door) {
                 if (now == null) {

@@ -12,23 +12,7 @@ import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
 
-/**
- * 安检类方块（目前只有液体安检机 {@code mtrlte:liquid_scanner}）的注册点。
- *
- * <h2>为什么单开一个 {@code security} 包</h2>
- * 这个方块和厦门屏蔽门没有任何关系 —— 它是「站内安检」的设施，行为（药水检测）与
- * {@code xiamen} 那一族完全不同。方块本体见 {@link LiquidScannerBlock}，
- * 客户端渲染层见 {@link SecurityClient}。
- *
- * <h2>进哪个创造页签</h2>
- * 进 {@code mtrlte:generic_decor}（「通用装饰物件 / Generic Decorations」）——
- * 这一页是通用设备 / 公共装饰（页签 id 从 {@link XiamenObjects#GENERIC_DECOR_TAB_ID} 取，
- * 不另写一份 {@code new Identifier("mtrlte", "generic_decor")}，免得两边写岔）。
- *
- * <p>顺序上排在所有屏蔽门之后（页签里最右）：屏蔽门五条线路是一整组，安检机不该插在中间。
- * 注册顺序不敏感 —— {@code modifyEntriesEvent} 是以页签 key 挂监听，页签本身由
- * {@code XiamenObjects.register()} 建出来，两者谁先谁后都行。
- */
+/** Registration for the generic liquid scanner and Xiamen airport checkpoint. */
 public final class SecurityObjects {
 
     /** 模组命名空间。 */
@@ -37,6 +21,9 @@ public final class SecurityObjects {
     /** 方块 / 物品共用的 id：{@code mtrlte:liquid_scanner}。 */
     public static final Identifier LIQUID_SCANNER_ID = new Identifier(NAMESPACE, "liquid_scanner");
 
+    private static final Identifier AIRPORT_ID = new Identifier(NAMESPACE, "xiangan_security_gate");
+    static AirportGate airportGate;
+    static BlockEntityType<AirportGateEntity> airportType;
     private static LiquidScannerBlock liquidScanner;
     private static Item liquidScannerItem;
     private static BlockEntityType<LiquidScannerBlockEntity> liquidScannerEntityType;
@@ -75,6 +62,18 @@ public final class SecurityObjects {
 
         // 配置通道（刷子开界面 / 保存名单）。两端都注册：客户端只收，服务端只收发。
         LiquidScannerNet.register();
+
+        airportGate = Registry.register(Registries.BLOCK, AIRPORT_ID, new AirportGate());
+        Item gateItem = Registry.register(Registries.ITEM, AIRPORT_ID,
+                new net.minecraft.item.BlockItem(airportGate, new Item.Settings()));
+        var wideId=new Identifier(NAMESPACE,"xiangan_security_gate_wide");
+        var wide=Registry.register(Registries.BLOCK,wideId,new WideAirportGate());
+        var wideItem=Registry.register(Registries.ITEM,wideId,new net.minecraft.item.BlockItem(wide,new Item.Settings()));
+        airportType = Registry.register(Registries.BLOCK_ENTITY_TYPE, AIRPORT_ID,
+                FabricBlockEntityTypeBuilder.create(AirportGateEntity::new, airportGate,wide).build());
+        ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP, XiamenObjects.CORE_TAB_ID))
+                .register(entries -> {entries.add(gateItem);entries.add(wideItem);});
+        AirportNet.register();
 
         try {
             ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP,

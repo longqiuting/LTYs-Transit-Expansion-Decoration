@@ -60,7 +60,13 @@ public final class LtedClient implements ClientModInitializer {
         // 快捷键：在「操作 → 按键绑定 → LTED」里可以改键，默认 K。
         openDashboardKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.mtrlte.open_dashboard", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.mtrlte"));
+        var bellKey=KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.mtrlte.bike_bell",InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B,"key.categories.mtrlte"));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while(bellKey.wasPressed())if(client.currentScreen==null && client.player!=null
+                    && client.player.getVehicle() instanceof dev.js.mtrheadlight.xiamen.eyecandy.SharedBike)
+                net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+                        dev.js.mtrheadlight.xiamen.eyecandy.SharedBike.BELL,net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create());
             while (openDashboardKey.wasPressed()) {
                 if (client.currentScreen == null) {
                     dev.js.mtrheadlight.decor.LtedDashboardScreen.open();

@@ -1,5 +1,7 @@
 package dev.js.mtrheadlight.railing;
 
+import dev.js.mtrheadlight.decor.RailHeight;
+
 import dev.js.mtrheadlight.xiamen.StationStair;
 import net.minecraft.block.*;
 import net.minecraft.item.ItemPlacementContext;
@@ -37,7 +39,7 @@ final class StairRail extends RailingWallBlock {
         if(up==null)return super.getPlacementState(ctx);
         // The first tread is one block up from the start on the landing.
         boolean foot=!mounted || StationStair.ascent(world.getBlockState(p.down(2).offset(up.getOpposite())))!=up;
-        return getDefaultState().with(ON_STAIR,mounted).with(AT_FOOT,foot)
+        return RailHeight.place(getDefaultState(),ctx).with(ON_STAIR,mounted).with(AT_FOOT,foot)
                 .with(FACING,mirror?up.rotateYClockwise():up.rotateYCounterclockwise());
     }
     static final class Landing extends RailingWallBlock {
@@ -45,16 +47,16 @@ final class StairRail extends RailingWallBlock {
         Landing(Settings settings,double[][] boxes,boolean mirror){super(settings,boxes);this.mirror=mirror;}
         @Override public BlockState getPlacementState(ItemPlacementContext ctx){
             var up=StationStair.flight(ctx,StationStair.END).up();
-            return up==null?super.getPlacementState(ctx):getDefaultState()
+            return up==null?super.getPlacementState(ctx):RailHeight.place(getDefaultState(),ctx)
                     .with(FACING,mirror?up.rotateYClockwise():up.rotateYCounterclockwise());
         }
     }
     @Override public VoxelShape getOutlineShape(BlockState s,BlockView w,BlockPos p,ShapeContext c){
         var shape=super.getOutlineShape(s,w,p,c);return s.get(ON_STAIR)?shape.offset(0,-.75,0):
-                start && s.get(AT_FOOT)?levelOutline[s.get(FACING).getHorizontal()]:shape;
+                start && s.get(AT_FOOT)?RailHeight.shape(s,levelOutline[s.get(FACING).getHorizontal()]):shape;
     }
     @Override public VoxelShape getCollisionShape(BlockState s,BlockView w,BlockPos p,ShapeContext c){
-        if(start && !s.get(ON_STAIR) && s.get(AT_FOOT))return levelBarrier[s.get(FACING).getHorizontal()];
+        if(start && !s.get(ON_STAIR) && s.get(AT_FOOT))return RailHeight.shape(s,levelBarrier[s.get(FACING).getHorizontal()]);
         var shape=super.getCollisionShape(s,w,p,c);return s.get(ON_STAIR)?shape.offset(0,-1,0):shape;
     }
 }

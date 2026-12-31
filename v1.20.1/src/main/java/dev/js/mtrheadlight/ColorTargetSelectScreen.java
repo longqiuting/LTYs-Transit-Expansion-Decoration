@@ -1,5 +1,7 @@
 // 外观颜色：选择具体车站 / 线路的界面（风格与广告选择页一致：深色滚动列表 + 取消）。
 package dev.js.mtrheadlight;
+import dev.js.mtrheadlight.ui.LtedButton;
+import dev.js.mtrheadlight.ui.LtedUi;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -130,9 +132,11 @@ public final class ColorTargetSelectScreen extends Screen {
         final int contentH = PAD * 2 + Math.max(1, this.rows.size()) * PITCH;
         this.maxScroll = Math.max(0, contentH - this.winH);
         this.scroll = Math.max(0, Math.min(this.scroll, this.maxScroll));
-        this.addDrawableChild(ButtonWidget.builder(Text.translatable("btn.cancel"), b -> back())
+        this.addDrawableChild(LtedButton.of(Text.translatable("btn.cancel"), b -> back())
                 .dimensions(this.width / 2 - DONE_W / 2, this.height - 40, DONE_W, ROW_H).build());
     }
+
+    @Override public void close() { back(); }
 
     private void back() {
         if (this.client != null) {
@@ -228,7 +232,8 @@ public final class ColorTargetSelectScreen extends Screen {
 
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
-        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xC0101010);
+        LtedUi.overlay(context,width,height);
+        LtedUi.panel(context,winX-8,3,winW+16,height-6);
         super.render(context, mouseX, mouseY, delta);
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 10, 0xFFFFFF);
 
@@ -242,7 +247,7 @@ public final class ColorTargetSelectScreen extends Screen {
         if (current != null) {
             context.drawCenteredTextWithShadow(this.textRenderer,
                     Text.translatable("screen.mtrlte.color_select.current", current.name()),
-                    this.width / 2, 24, 0xFFAAAAAA);
+                    this.width / 2, 24, LtedUi.ARGB_LIGHT_GRAY);
         }
 
         final int x = this.winX;
@@ -251,13 +256,13 @@ public final class ColorTargetSelectScreen extends Screen {
         final int h = this.winH;
         final int innerTop = y + PAD;
         final int innerBottom = y + h - PAD;
-        context.fill(x, y, x + w, y + h, 0xFF141414);
-        context.drawBorder(x, y, w, h, 0xFF555555);
+        context.fill(x, y, x + w, y + h, LtedUi.FIELD);
+        context.drawBorder(x, y, w, h, LtedUi.ARGB_GRAY);
         if (this.rows.isEmpty()) {
             context.drawCenteredTextWithShadow(this.textRenderer,
                     Text.translatable(this.stationMode ? "screen.mtrlte.color_select.empty_station"
                             : "screen.mtrlte.color_select.empty_line"),
-                    this.width / 2, y + h / 2 - 4, 0xFFAAAAAA);
+                    this.width / 2, y + h / 2 - 4, LtedUi.ARGB_LIGHT_GRAY);
             return;
         }
         context.enableScissor(x + 1, innerTop, x + w - 1, innerBottom);
@@ -278,11 +283,11 @@ public final class ColorTargetSelectScreen extends Screen {
             }
             // 颜色块
             context.fill(x + 4, rowTop + 5, x + 14, rowTop + 15, 0xFF000000 | row.rgb());
-            context.drawBorder(x + 4, rowTop + 5, 10, 10, 0xFF9A9A9A);
+            context.drawBorder(x + 4, rowTop + 5, 10, 10, LtedUi.ARGB_LIGHT_GRAY);
             final String text = this.textRenderer.trimToWidth(
                     (selected ? "▶ " : "") + row.name(), textMax);
             context.drawTextWithShadow(this.textRenderer, Text.literal(text), x + 20, rowTop + 6,
-                    selected ? 0xFFFFFFFF : 0xFFAAAAAA);
+                    selected ? 0xFFFFFFFF : LtedUi.ARGB_LIGHT_GRAY);
         }
         context.disableScissor();
 
@@ -292,7 +297,7 @@ public final class ColorTargetSelectScreen extends Screen {
             context.fill(trackX, innerTop, trackX + 6, innerTop + trackH, 0x40FFFFFF);
             final int thumbH = this.thumbH();
             final int thumbY = innerTop + (trackH - thumbH) * this.scroll / Math.max(1, this.maxScroll);
-            context.fill(trackX, thumbY, trackX + 6, thumbY + thumbH, 0xFFBFBFBF);
+            context.fill(trackX, thumbY, trackX + 6, thumbY + thumbH, LtedUi.ARGB_LIGHT_GRAY);
         }
     }
 

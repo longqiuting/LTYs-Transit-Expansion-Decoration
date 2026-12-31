@@ -1,5 +1,6 @@
-// 广告选择界面：版式与行为照天津地铁的 CategorySelectorScreen（勾分类 → 完成），外加「导入资源包」入口。
 package dev.js.mtrheadlight.xiamen.pids;
+import dev.js.mtrheadlight.ui.LtedButton;
+import dev.js.mtrheadlight.ui.LtedUi;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -17,52 +18,16 @@ import net.minecraft.client.gui.screen.pack.PackScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
-/**
- * 「选择广告」界面 —— <b>逐项照天津地铁的 {@code CategorySelectorScreen}</b>。
- *
- * <h2>天津长什么样，这里就长什么样</h2>
- * <pre>
- *   标题「选择广告」              居中，y = 10
- *   分类勾选框                     x = 20、从 y = 20 起、每条 20 高、间距 24、宽 = 窗口宽 − 40
- *   完成                         144 × 20，水平居中、y = 窗口高 − 40
- * </pre>
- * 天津的 {@code allCategories} 是
- * {@code BlockPIDSTianjin.CATEGORIES}（资源重载时从<b>整个包栈</b>里的
- * {@code pids_tianjin_ads.json} 合并出来的分类表），勾完点「完成」把勾中的分类 id 发给服务端。
- * 这里的三处对应关系：
- * <ul>
- *   <li>分类表 → {@link PidsXiamenAds#categories()}（同样是 {@code getAllResources} 合并）；</li>
- *   <li>勾选状态 → 方块实体的 {@code xiamen_ad_categories}（{@link PidsXiamenBlockEntity#setAdCategories(long[])}）；</li>
- *   <li>「完成」→ {@link PidsXiamenNet#categories}（C2S），服务端写回并 {@code syncData()}。</li>
- * </ul>
- *
- * <h2>多出来的两样东西（天津没有）</h2>
- * <ol>
- *   <li><b>导入资源包</b>：广告本来就住在资源包里（{@code assets/<ns>/pids_xiamen_ads.json} +
- *       广告图），所以这里直接开原版的资源包界面（{@code PackScreen}）——
- *       它自带「打开包文件夹」和拖入 zip 的导入。装好、重开本界面就能看到新的分类
- *       （{@code init()} 每次都会重读分类表，包栈一变广告表也立即失效）。
- *       天津靠玩家自己去「选项 → 资源包」，等于把入口藏起来了。</li>
- *   <li><b>分页</b>：分类多到一屏放不下时出现「上一页 / 下一页」（天津直接溢出到按钮上）。</li>
- * </ol>
- *
- * <h2>为什么只有一个按钮</h2>
- * 天津只有一个「完成」，关界面（ESC）等于放弃本次勾选。这里也一样：ESC 不写。
- */
+/** 广告分类支持分页和导入资源包。Esc 提交，取消则丢弃勾选。 */
 public final class PidsXiamenAdsScreen extends ScreenMapper {
 
-    private static final Identifier OPTIONS_BACKGROUND =
-            new Identifier("textures/gui/options_background.png");
 
-    /** 天津的数值：列表从 y = 20 起、每条 20 高、间距 24、左右各留 20。 */
-    private static final int LIST_TOP = 20;
+    private static final int LIST_TOP = 25;
     private static final int ROW_H = 20;
     private static final int PITCH = 24;
     private static final int SIDE = 20;
-    /** 「完成」按钮：天津的 144 × 20。 */
     private static final int BUTTON_W = 144;
     private static final int PAGER_W = 56;
 
@@ -145,7 +110,7 @@ public final class PidsXiamenAdsScreen extends ScreenMapper {
         int y = LIST_TOP;
         for (int i = from; i < to; i++) {
             final PidsXiamenAds.Category category = this.categories.get(i);
-            final WidgetBetterCheckbox box = new WidgetBetterCheckbox(0, 0, this.listW, ROW_H,
+            final WidgetBetterCheckbox box = new dev.js.mtrheadlight.ui.LtedCheckbox(0, 0, this.listW, ROW_H,
                     category.name() == null ? Text.literal(category.key()) : category.name(),
                     checked -> {
                         if (checked) {
@@ -170,21 +135,21 @@ public final class PidsXiamenAdsScreen extends ScreenMapper {
         }
 
         // 导入资源包（原版 PackScreen：自带「打开包文件夹」+ 拖入 zip）
-        this.addDrawableChild(ButtonWidget.builder(tr("gui.mtrlte.pids_xiamen.import_pack"),
+        this.addDrawableChild(LtedButton.of(tr("gui.mtrlte.pids_xiamen.import_pack"),
                         b -> openPackScreen())
                 .dimensions(this.width / 2 - BUTTON_W / 2, importY, BUTTON_W, ROW_H).build());
 
         // 取消（原「完成」的位置与尺寸）：不写勾选直接回上一屏；ESC = 保存勾选
-        this.addDrawableChild(ButtonWidget.builder(tr("btn.cancel"), b -> cancelAndClose())
+        this.addDrawableChild(LtedButton.of(tr("btn.cancel"), b -> cancelAndClose())
                 .dimensions(this.width / 2 - BUTTON_W / 2, doneY, BUTTON_W, ROW_H).build());
 
         // 分页（只有在放不下时才出现）
         if (pages > 1) {
-            this.prevPage = ButtonWidget.builder(tr("gui.mtrlte.pids_xiamen.page_prev"), b -> turnPage(-1))
+            this.prevPage = LtedButton.of(tr("gui.mtrlte.pids_xiamen.page_prev"), b -> turnPage(-1))
                     .dimensions(SIDE, importY, PAGER_W, ROW_H).build();
             this.prevPage.active = this.page > 0;
             this.addDrawableChild(this.prevPage);
-            this.nextPage = ButtonWidget.builder(tr("gui.mtrlte.pids_xiamen.page_next"), b -> turnPage(1))
+            this.nextPage = LtedButton.of(tr("gui.mtrlte.pids_xiamen.page_next"), b -> turnPage(1))
                     .dimensions(this.width - SIDE - PAGER_W, importY, PAGER_W, ROW_H).build();
             this.nextPage.active = this.page < pages - 1;
             this.addDrawableChild(this.nextPage);
@@ -270,7 +235,8 @@ public final class PidsXiamenAdsScreen extends ScreenMapper {
 
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
-        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xC0101010);
+        LtedUi.overlay(context,width,height);
+        LtedUi.panel(context,SIDE-8,4,this.listW+16,height-8);
 
         // 标题：天津写在 y = 10（列表从 20 起，正好在下面）
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 10, 0xFFFFFF);
@@ -281,7 +247,7 @@ public final class PidsXiamenAdsScreen extends ScreenMapper {
                     this.width / 2, this.height / 2 - 20, 0xFF9D9D);
             context.drawCenteredTextWithShadow(this.textRenderer,
                     tr("gui.mtrlte.pids_xiamen.no_ad_categories_hint"),
-                    this.width / 2, this.height / 2 - 6, 0xFFAAAAAA);
+                    this.width / 2, this.height / 2 - 6, LtedUi.ARGB_LIGHT_GRAY);
         }
 
         super.render(context, mouseX, mouseY, delta);

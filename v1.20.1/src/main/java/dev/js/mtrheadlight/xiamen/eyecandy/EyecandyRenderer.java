@@ -1,6 +1,8 @@
 // eyecandy 的渲染器：按方块实例上的描述取 OBJ 网格，按 facing 绕方块中心转 −blockRotation 度后画出。
 package dev.js.mtrheadlight.xiamen.eyecandy;
 
+import dev.js.mtrheadlight.decor.RailHeight;
+
 import dev.js.mtrheadlight.client.RenderDistance;
 import dev.js.mtrheadlight.rawmodel.RawMesh;
 import dev.js.mtrheadlight.rawmodel.RawModelRenderer;
@@ -86,6 +88,10 @@ public class EyecandyRenderer implements BlockEntityRenderer<EyecandyBlockEntity
             return;
         }
         final EyecandyEntry entry = block.entry();
+        if (entry.key().equals("xiamen_bin")) {
+            dev.js.mtrheadlight.xiamen.FixtureRenderer.outdoor(state.get(EyecandyBlock.FACING),state.get(dev.js.mtrheadlight.xiamen.BinFill.FILLED),matrices,vertexConsumers,light,overlay);
+            return;
+        }
         if (block.hasWarningLight() || entry.key().startsWith("xiamen_brt_railing_")) {
             dev.js.mtrheadlight.xiamen.BrtRenderer.fixture(entity,entry.key(),state.get(EyecandyBlock.FACING).getOpposite(),
                     matrices,vertexConsumers,light,overlay);
@@ -110,8 +116,9 @@ public class EyecandyRenderer implements BlockEntityRenderer<EyecandyBlockEntity
         final Direction facing = state.contains(EyecandyBlock.FACING)
                 ? state.get(EyecandyBlock.FACING) : Direction.NORTH;
         final int degrees = EyecandyBlock.blockRotation(facing);
-        if (degrees != 0) {
+        if (degrees != 0 || RailHeight.low(state)) {
             matrices.push();
+            if(RailHeight.low(state))matrices.translate(0,-.5,0);
             matrices.translate(0.5F, 0.0F, 0.5F);
             matrices.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees(degrees));
             matrices.translate(-0.5F, 0.0F, -0.5F);
@@ -124,7 +131,7 @@ public class EyecandyRenderer implements BlockEntityRenderer<EyecandyBlockEntity
                 RawModelRenderer.render(matrices, consumer, lightPart, light, overlay, lit);
             }
         } finally {
-            if (degrees != 0) {
+            if (degrees != 0 || RailHeight.low(state)) {
                 matrices.pop();
             }
         }

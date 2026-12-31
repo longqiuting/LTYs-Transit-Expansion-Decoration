@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "mtrlte:block/ticket_recycling_xiamen_lower",
+      "y": 0
+    },
+    "facing=west": {
+      "model": "mtrlte:block/ticket_recycling_xiamen_lower",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "mtrlte:block/ticket_recycling_xiamen_lower",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "mtrlte:block/ticket_recycling_xiamen_lower",
+      "y": 270
+    }
+  }
+}

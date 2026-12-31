@@ -1,4 +1,5 @@
 package dev.js.mtrheadlight.machine;
+import dev.js.mtrheadlight.ui.LtedButton;
 
 import dev.js.mtrheadlight.ui.LtedUi;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -45,14 +46,14 @@ final class FareScreen extends Screen {
         top = (height - panelHeight) / 2;
         for (int i = 0; i < rows.length; i++) {
             int row = i;
-            addDrawableChild(ButtonWidget.builder(rows[i], button -> {
+            addDrawableChild(LtedButton.of(rows[i], button -> {
                 selected = row;
                 confirm.active = true;
             }).dimensions(left, top + 55 + step * i, 274, step - 2).build());
         }
         int y = top + panelHeight - 28;
-        addDrawableChild(ButtonWidget.builder(FareService.label("cancel"), b -> close()).dimensions(left, y, 85, 20).build());
-        confirm = addDrawableChild(ButtonWidget.builder(FareService.label("confirm"), b -> submit())
+        addDrawableChild(LtedButton.of(FareService.label("cancel"), b -> close()).dimensions(left, y, 85, 20).build());
+        confirm = addDrawableChild(LtedButton.of(FareService.label("confirm"), b -> submit())
                 .dimensions(left + 91, y, 183, 20).build());
         confirm.active = selected >= 0;
     }

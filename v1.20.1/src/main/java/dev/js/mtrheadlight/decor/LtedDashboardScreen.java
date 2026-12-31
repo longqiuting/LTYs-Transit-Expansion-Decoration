@@ -1,5 +1,7 @@
 // LTED 仪表板（7 页）：左侧分类标签 + 右侧内容区 + 底部关闭。
 package dev.js.mtrheadlight.decor;
+import dev.js.mtrheadlight.ui.LtedField;
+import dev.js.mtrheadlight.ui.LtedButton;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -70,7 +72,7 @@ public final class LtedDashboardScreen extends Screen {
     private static final int SIDE_W = 92;
     private static final int TAB_H = 24;
     private static final int HEADER_H = 26;
-    private static final int FOOTER_H = 30;
+    private static final int FOOTER_H = 8;
 
     private final Screen parent;
     private Page page = Page.FORMAT;
@@ -337,12 +339,12 @@ public final class LtedDashboardScreen extends Screen {
                 continue;
             }
             if (item instanceof ToggleItem t) {
-                this.addDrawableChild(ButtonWidget.builder(t.label().get(), b -> {
+                this.addDrawableChild(LtedButton.of(t.label().get(), b -> {
                     t.toggle().run();
                     this.clearAndInit();
                 }).dimensions(this.contentX, ys, this.contentW, ROW_H).build());
             } else if (item instanceof ActionItem a) {
-                this.addDrawableChild(ButtonWidget.builder(a.label(), b -> {
+                this.addDrawableChild(LtedButton.of(a.label(), b -> {
                     a.action().run();
                     this.clearAndInit();
                 }).dimensions(this.contentX, ys, this.contentW, ROW_H).build());
@@ -350,16 +352,16 @@ public final class LtedDashboardScreen extends Screen {
                 final int gap = 4;
                 final int toggleW = Math.max(64, Math.round(this.contentW * 0.30F));
                 final int leftW = Math.max(80, this.contentW - toggleW - gap);
-                this.addDrawableChild(ButtonWidget.builder(s.label(), b -> {
+                this.addDrawableChild(LtedButton.of(s.label(), b -> {
                     s.action().run();
                     this.clearAndInit();
                 }).dimensions(this.contentX, ys, leftW, ROW_H).build());
-                this.addDrawableChild(ButtonWidget.builder(s.toggleLabel().get(), b -> {
+                this.addDrawableChild(LtedButton.of(s.toggleLabel().get(), b -> {
                     s.toggle().run();
                     this.clearAndInit();
                 }).dimensions(this.contentX + leftW + gap, ys, toggleW, ROW_H).build());
             } else if (item instanceof IntFieldItem f) {
-                final TextFieldWidget field = new TextFieldWidget(this.textRenderer,
+                final TextFieldWidget field = new LtedField(this.textRenderer,
                         this.contentX + this.contentW - 96, ys + 1, 96, 18, f.label());
                 field.setMaxLength(9);
                 field.setText(String.valueOf(f.getter().getAsInt()));
@@ -373,7 +375,7 @@ public final class LtedDashboardScreen extends Screen {
                 });
                 this.addDrawableChild(field);
             } else if (item instanceof TextFieldItem f) {
-                final TextFieldWidget field = new TextFieldWidget(this.textRenderer,
+                final TextFieldWidget field = new LtedField(this.textRenderer,
                         this.contentX + this.contentW - 160, ys + 1, 160, 18, f.label());
                 field.setMaxLength(96);
                 field.setText(f.getter().get() == null ? "" : f.getter().get());
@@ -382,11 +384,7 @@ public final class LtedDashboardScreen extends Screen {
             }
         }
 
-        // 底部关闭
-        final int closeW = 120;
-        this.addDrawableChild(ButtonWidget.builder(tr("screen.mtrlte.dash.close"), b -> close())
-                .dimensions(this.contentX + (this.contentW - closeW) / 2, this.panelY + this.panelH - 25,
-                        closeW, 18).build());
+
     }
 
     /** 滚动只重建控件，不重算条目（条目内容变化时才重算）。 */
@@ -451,7 +449,7 @@ public final class LtedDashboardScreen extends Screen {
 
     private void addNote(final String key) {
         final int y = next(14);
-        this.items.add(new NoteItem(y, tr(key), 0xFFAAAAAA));
+        this.items.add(new NoteItem(y, tr(key), LtedUi.ARGB_LIGHT_GRAY));
     }
 
     private void addSection(final String key) {
@@ -508,7 +506,31 @@ public final class LtedDashboardScreen extends Screen {
         addSection("screen.mtrlte.dash.ads.pick");
         this.cursor += 2;
 
-        final List<PidsXiamenAds.Ad> all = PidsXiamenAds.allAds();
+        addAction(tr("screen.mtrlte.dash.ads.browse"),()->{
+            if(client==null)return;
+            client.setScreen(new dev.js.mtrheadlight.railing.RopeIconPickScreen(this,id->{
+                if(id!=null){
+                    var next=PidsAdSetCache.get();
+                    if(!dev.js.mtrheadlight.xiamen.BrtFitting.validAd(id.toString())){
+                        if(client.player!=null)client.player.sendMessage(tr("screen.mtrlte.brt_invalid_ad"),false);
+                        return;
+                    }
+                    if(next.size()>=PidsAdSet.MAX_IMAGES && !next.contains(id.toString())){
+                        if(client.player!=null)client.player.sendMessage(tr("screen.mtrlte.dash.ads.full",PidsAdSet.MAX_IMAGES),false);
+                        return;
+                    }
+                    next.add(id.toString());
+                    PidsAdSetCache.save(next);
+                }
+                client.setScreen(this);
+            },tr("screen.mtrlte.dash.ads.browse"),null));
+        });
+        final List<PidsXiamenAds.Ad> all = new ArrayList<>(PidsXiamenAds.allAds());
+        for(String image:set.images()){
+            if(all.stream().anyMatch(a->a.image()!=null && a.image().toString().equals(image)))continue;
+            var ad=PidsXiamenAds.adWithImage(image);
+            if(ad!=null)all.add(ad);
+        }
         if (all.isEmpty()) {
             addNote("screen.mtrlte.dash.ads.empty");
         } else {
@@ -632,6 +654,17 @@ public final class LtedDashboardScreen extends Screen {
     private void buildDevice() {
         this.cursor = 0;
         final DashboardSettings s = dash();
+
+        addSection("block.mtrlte.xiangan_security_gate");
+        addSimpleToggle("screen.mtrlte.airport.override", () -> dash().airportOverride(), enabled -> {
+            dash().setAirportOverride(enabled);
+            saveDash();
+        });
+        addAction(tr("screen.mtrlte.airport.edit"), () -> client.setScreen(
+                new dev.js.mtrheadlight.security.AirportScreen(this, dash().airportRules(), rules -> {
+                    dash().setAirportRules(rules);
+                    saveDash();
+                })));
 
         addSection("screen.mtrlte.dash.device.liquid");
         final List<Identifier> liquids = LiquidScannerConfigScreen.listLiquids();
@@ -985,14 +1018,14 @@ public final class LtedDashboardScreen extends Screen {
         // 面板
         context.fill(this.panelX, this.panelY, this.panelX + this.panelW, this.panelY + this.panelH,
                 LtedUi.ARGB_BACKGROUND);
-        context.drawBorder(this.panelX, this.panelY, this.panelW, this.panelH, 0xFF666666);
+        context.drawBorder(this.panelX, this.panelY, this.panelW, this.panelH, LtedUi.ARGB_GRAY);
 
         // 左侧标签
         drawSidebar(context, mouseX, mouseY);
 
         // 标题 + 分隔
-        context.drawTextWithShadow(this.textRenderer, tr("screen.mtrlte.dash.title"),
-                this.contentX, this.panelY + 8, 0xFFFFFFFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, this.title,
+                this.contentX + this.contentW/2, this.panelY + 8, 0xFFFFFFFF);
         LtedUi.divider(context, this.contentX, this.contentTop - 2, this.contentW);
 
         // 原生控件（按钮 / 输入框）
@@ -1044,17 +1077,17 @@ public final class LtedDashboardScreen extends Screen {
             final boolean active = pages[i] == this.page;
             final boolean hovered = mouseX >= x && mouseX < x + w && mouseY >= ty && mouseY < ty + TAB_H;
             if (active) {
-                context.fill(x, ty, x + w, ty + TAB_H, 0xFF1E1E1E);
-                context.fill(x, ty + 2, x + 3, ty + TAB_H - 2, 0xFF4DA6FF);
+                context.fill(x, ty, x + w, ty + TAB_H, LtedUi.CONTROL);
+                context.fill(x, ty + 2, x + 3, ty + TAB_H - 2, LtedUi.FOCUS);
             } else if (hovered) {
-                context.fill(x, ty, x + w, ty + TAB_H, 0xFF181818);
+                context.fill(x, ty, x + w, ty + TAB_H, 0xFF143551);
             }
             final String label = this.textRenderer.trimToWidth(tr(pages[i].key).getString(), w - 12);
             context.drawTextWithShadow(this.textRenderer, label, x + 8, ty + 8,
-                    active ? 0xFFFFFFFF : 0xFFAAAAAA);
+                    active ? 0xFFFFFFFF : LtedUi.ARGB_LIGHT_GRAY);
         }
         LtedUi.divider(context, x + w, this.panelY + 4, 1);
-        context.fill(x + w, this.panelY, x + w + 1, this.panelY + this.panelH, 0xFF666666);
+        context.fill(x + w, this.panelY, x + w + 1, this.panelY + this.panelH, LtedUi.ARGB_GRAY);
     }
 
     private void drawCheckRow(final DrawContext context, final CheckItem c, final int ys,
@@ -1066,15 +1099,15 @@ public final class LtedDashboardScreen extends Screen {
         }
         final String text = this.textRenderer.trimToWidth(c.label().getString(), this.contentW - 30);
         context.drawTextWithShadow(this.textRenderer, Text.literal(text), this.contentX + 4, ys + 6,
-                c.checked() ? 0xFFFFFFFF : 0xFFAAAAAA);
+                c.checked() ? 0xFFFFFFFF : LtedUi.ARGB_LIGHT_GRAY);
         // 右侧复选框
         final int bx = this.contentX + this.contentW - 16;
         final int by = ys + 5;
-        context.fill(bx, by, bx + 10, by + 10, 0xFF1A1A1A);
+        context.fill(bx, by, bx + 10, by + 10, LtedUi.FIELD);
         context.drawBorder(bx, by, 10, 10, 0xFF9A9A9A);
         if (c.checked()) {
-            context.fill(bx + 2, by + 2, bx + 8, by + 8, 0xFF38C24E);
-            context.drawBorder(bx + 2, by + 2, 6, 6, 0xFFD8FFDD);
+            context.fill(bx + 2, by + 2, bx + 8, by + 8, LtedUi.FOCUS);
+            context.drawBorder(bx + 2, by + 2, 6, 6, 0xFFD4F3FF);
         }
     }
 
@@ -1096,8 +1129,8 @@ public final class LtedDashboardScreen extends Screen {
         // 背景 + 边框
         context.disableScissor();
         context.enableScissor(x, winTop, x + width, winBottom);
-        context.fill(x, ys, x + width, bottom, 0xFF141414);
-        context.drawBorder(x, ys, width, w.h(), 0xFF555555);
+        context.fill(x, ys, x + width, bottom, LtedUi.FIELD);
+        context.drawBorder(x, ys, width, w.h(), LtedUi.ARGB_GRAY);
         context.disableScissor();
 
         // 行（裁剪到窗口内区）
@@ -1122,14 +1155,14 @@ public final class LtedDashboardScreen extends Screen {
                 }
                 final String text = this.textRenderer.trimToWidth(row.label().getString(), textMax);
                 context.drawTextWithShadow(this.textRenderer, Text.literal(text), x + 4,
-                        rowTop + 6, row.checked() ? 0xFFFFFFFF : 0xFFAAAAAA);
+                        rowTop + 6, row.checked() ? 0xFFFFFFFF : LtedUi.ARGB_LIGHT_GRAY);
                 final int bx = x + width - (scrollable ? 20 : 16);
                 final int by = rowTop + 5;
-                context.fill(bx, by, bx + 10, by + 10, 0xFF1A1A1A);
+                context.fill(bx, by, bx + 10, by + 10, LtedUi.FIELD);
                 context.drawBorder(bx, by, 10, 10, 0xFF9A9A9A);
                 if (row.checked()) {
-                    context.fill(bx + 2, by + 2, bx + 8, by + 8, 0xFF38C24E);
-                    context.drawBorder(bx + 2, by + 2, 6, 6, 0xFFD8FFDD);
+                    context.fill(bx + 2, by + 2, bx + 8, by + 8, LtedUi.FOCUS);
+                    context.drawBorder(bx + 2, by + 2, 6, 6, 0xFFD4F3FF);
                 }
             }
             context.disableScissor();

@@ -63,6 +63,9 @@ public enum XiamenLine {
     /** 这条线路门灯的内置颜色：{@code orange} / {@code green}（配置可覆盖）。 */
     private final String doorLight;
 
+    /** Floor art follows the installed door family, independent of overrides to the lamps. */
+    public boolean classicQueue(){return this==L4 || this==L6 || this==L9;}
+
     XiamenLine(final String suffix, final String number, final String doorLight,
                final String brand, final String textureSuffix) {
         this.suffix = suffix;

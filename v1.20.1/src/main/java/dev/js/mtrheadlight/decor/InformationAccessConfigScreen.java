@@ -1,5 +1,6 @@
 // LTED 仪表板 →「资料取阅栏」的全局文案编辑界面；刷子右键取阅栏时也用它改单块文案。
 package dev.js.mtrheadlight.decor;
+import dev.js.mtrheadlight.ui.LtedButton;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -145,9 +146,7 @@ public final class InformationAccessConfigScreen extends Screen {
         final int gap = 6;
         final int by = this.panelY + this.panelH - 25;
         final int bx = this.panelX + this.panelW - 10 - btnW * 2 - gap;
-        this.addDrawableChild(ButtonWidget.builder(Text.translatable("btn.save"), b -> this.saveAndClose())
-                .dimensions(bx, by, btnW, btnH).build());
-        this.addDrawableChild(ButtonWidget.builder(Text.translatable("btn.cancel"), b -> this.cancelAndClose())
+        this.addDrawableChild(LtedButton.of(Text.translatable("btn.cancel"), b -> this.cancelAndClose())
                 .dimensions(bx + btnW + gap, by, btnW, btnH).build());
 
         this.rebuildLines();
@@ -601,12 +600,12 @@ public final class InformationAccessConfigScreen extends Screen {
                 Text.translatable(this.blockPos == null
                         ? "screen.mtrlte.information_access.label"
                         : "screen.mtrlte.information_access.block_label"),
-                this.panelX + 10, this.panelY + 26, 0xFFAAAAAA);
+                this.panelX + 10, this.panelY + 26, LtedUi.ARGB_LIGHT_GRAY);
 
         // 文本框
-        context.fill(this.boxX, this.boxY, this.boxX + this.boxW, this.boxY + this.boxH, 0xFF0A0A0A);
+        context.fill(this.boxX, this.boxY, this.boxX + this.boxW, this.boxY + this.boxH, LtedUi.FIELD);
         context.drawBorder(this.boxX, this.boxY, this.boxW, this.boxH,
-                this.editing ? 0xFF4DA6FF : 0xFF666666);
+                this.editing ? LtedUi.FOCUS : LtedUi.ARGB_GRAY);
 
         context.enableScissor(this.boxX + 1, this.boxY + 1,
                 this.boxX + this.boxW - 1, this.boxY + this.boxH - 1);

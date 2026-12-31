@@ -1,5 +1,7 @@
 package dev.js.mtrheadlight.railing;
 
+import dev.js.mtrheadlight.decor.RailHeight;
+
 import java.util.Arrays;
 
 import net.minecraft.block.AbstractBlock;
@@ -31,7 +33,7 @@ public class RailingWallBlock extends Block {
      */
     public RailingWallBlock(AbstractBlock.Settings settings, double[][] modelBoxes) {
         super(settings);
-        setDefaultState(getDefaultState().with(FACING, Direction.NORTH));
+        setDefaultState(getDefaultState().with(FACING, Direction.NORTH).with(RailHeight.LOW,false).with(RailHeight.AUTO,false));
         final double[][] floorBoxes = stretchToFloor(modelBoxes);
         final double[][] guard = stretchToFloor(modelBoxes);
         // 24/16 above the walking surface. Freestanding slope sections rise a full block.
@@ -85,28 +87,38 @@ public class RailingWallBlock extends Block {
 
     @Override
     protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING,RailHeight.LOW,RailHeight.AUTO);
     }
 
     @Override
     public BlockState getPlacementState(ItemPlacementContext ctx) {
+        var key=net.minecraft.registry.Registries.BLOCK.getId(this).getPath();
+        if(key.contains("_corner")){
+            var look=ctx.getHorizontalPlayerFacing();boolean outer=key.contains("corner_2"),mirror=key.endsWith("mirror");
+            Direction edge=outer?(mirror?look:look.rotateYCounterclockwise()):(mirror?look.rotateYClockwise():look.getOpposite());
+            return RailHeight.place(getDefaultState().with(FACING,edge),ctx);
+        }
         final Direction side = ctx.getSide();
         // 点侧面 = 想贴那面墙，扶手贴在对侧；点顶面 / 底面 = 取玩家朝向（身前那一侧）。
         final Direction facing = side.getAxis().isHorizontal()
                 ? side.getOpposite()
                 : ctx.getHorizontalPlayerFacing();
-        return getDefaultState().with(FACING, facing);
+        return RailHeight.place(getDefaultState().with(FACING, facing),ctx);
     }
 
     // ------------------------------------------------------------------ 形状
 
     @Override
     public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return shapes[state.get(FACING).getHorizontal()];
+        return RailHeight.shape(state,shapes[state.get(FACING).getHorizontal()]);
     }
 
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return barriers[state.get(FACING).getHorizontal()];
+        return RailHeight.shape(state,barriers[state.get(FACING).getHorizontal()]);
+    }
+    @Override public BlockState getStateForNeighborUpdate(BlockState s, Direction dir, BlockState next,
+            net.minecraft.world.WorldAccess world, BlockPos pos, BlockPos near) {
+        return dir==Direction.DOWN && s.contains(RailHeight.LOW)?s.with(RailHeight.LOW,RailHeight.bottom(next)):s;
     }
 }

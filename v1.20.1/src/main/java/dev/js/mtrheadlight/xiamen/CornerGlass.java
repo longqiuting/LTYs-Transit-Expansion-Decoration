@@ -25,7 +25,10 @@ import net.minecraft.world.World;
 import static mtr.block.BlockPSDAPGGlassEndBase.EnumPSDAPGGlassEndSide.AIR;
 
 /** The return leaf belongs to a manual gate. Train door events must never drive it. */
-public final class CornerGlass extends BlockEntity {
+public final class CornerGlass extends BlockEntity implements PanelSelection.Host {
+    private PanelSelection selection=PanelSelection.AUTO;
+    @Override public PanelSelection selection(){return selection;}
+    @Override public void selection(PanelSelection value){selection=value;}
     static final BooleanProperty OPEN = Properties.OPEN;
     static BlockEntityType<CornerGlass> type;
     private static final double SWING_TICKS = 8;
@@ -48,8 +51,8 @@ public final class CornerGlass extends BlockEntity {
         }
         return ActionResult.success(w.isClient);
     }
-    @Override public void writeNbt(net.minecraft.nbt.NbtCompound n) {super.writeNbt(n);if(captions!=0)n.putByte("EndCaptions",(byte)captions);}
-    @Override public void readNbt(net.minecraft.nbt.NbtCompound n) {super.readNbt(n);captions=n.getByte("EndCaptions")&15;}
+    @Override public void writeNbt(net.minecraft.nbt.NbtCompound n) {super.writeNbt(n);selection.write(n);if(captions!=0)n.putByte("EndCaptions",(byte)captions);}
+    @Override public void readNbt(net.minecraft.nbt.NbtCompound n) {super.readNbt(n);selection=PanelSelection.read(n);captions=n.getByte("EndCaptions")&15;}
     @Override public net.minecraft.nbt.NbtCompound toInitialChunkDataNbt() {return createNbt();}
     @Override public net.minecraft.network.packet.Packet<net.minecraft.network.listener.ClientPlayPacketListener> toUpdatePacket() {
         return net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket.create(this);
@@ -73,10 +76,10 @@ public final class CornerGlass extends BlockEntity {
     }
 
     static final class Fixed extends XiamenPsdBlocks.Glass implements BlockEntityProvider {
-        Fixed() { super(XiamenLine.FZ); }
+        Fixed(XiamenLine line) { super(line); }
 
         @Override public CornerGlass createBlockEntity(BlockPos pos, BlockState state) {
-            return new CornerGlass(pos, state);
+            return state.get(IBlock.HALF)==DoubleBlockHalf.UPPER ? new CornerGlass(pos, state) : null;
         }
     }
 
@@ -87,7 +90,8 @@ public final class CornerGlass extends BlockEntity {
                     || !player.getStackInHand(hand).isOf(mtr.Items.BRUSH.get())) return ActionResult.PASS;
             var pos=hit.getBlockPos();
             var state=world.getBlockState(pos);
-            if (state.getBlock() instanceof dev.js.mtrheadlight.xiamen.fangsu.BrtUpper
+            if (state.getBlock() instanceof BrtFitting fitting && fitting.sign
+                    || state.getBlock() instanceof dev.js.mtrheadlight.xiamen.fangsu.BrtUpper
                     || state.getBlock() instanceof dev.js.mtrheadlight.xiamen.fangsu.FangsuPsdDoorBlock
                     || state.getBlock() instanceof EscapeDoor || state.getBlock() instanceof XiamenPsdBlocks.Glass
                     || state.getBlock() instanceof dev.js.mtrheadlight.xiamen.fangsu.FangsuPsdGlassBlock
@@ -100,9 +104,9 @@ public final class CornerGlass extends BlockEntity {
         ReturnWall.forEach(blocks::add);
         blocks.addAll(BrtEnd.parts);
         StandaloneEnd.forEachPart(blocks::add);
-        blocks.add(XiamenObjects.set(XiamenLine.FZ).glass);
         for (var line : XiamenLine.values()) {
             var family = XiamenObjects.set(line);
+            blocks.add(family.glass);
             blocks.add(family.end);
             if (family.apgEnd != null) blocks.add(family.apgEnd);
         }

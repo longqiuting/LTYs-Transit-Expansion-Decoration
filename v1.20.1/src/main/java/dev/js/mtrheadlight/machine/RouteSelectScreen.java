@@ -1,5 +1,6 @@
 // 选择线路（配色）的界面：列出这个车站经过的线路，点一条就选它。
 package dev.js.mtrheadlight.machine;
+import dev.js.mtrheadlight.ui.LtedButton;
 
 import dev.js.mtrheadlight.ui.LtedUi;
 
@@ -25,7 +26,7 @@ public final class RouteSelectScreen extends Screen {
     private final Screen parent;
     private final List<RouteChoice> choices;
     private final IntConsumer onPick;
-    private int page;
+    private int page, top, visible;
 
     public RouteSelectScreen(final Screen parent, final List<RouteChoice> choices,
                              final IntConsumer onPick) {
@@ -38,48 +39,49 @@ public final class RouteSelectScreen extends Screen {
     @Override
     protected void init() {
         final int left = this.width / 2 - 110;
-        final int top = this.height / 2 - 100;
+        visible = Math.max(1, Math.min(VISIBLE, (height - 92) / ROW));
+        top = (height - visible * ROW - 38) / 2;
 
-        final int pages = Math.max(1, (this.choices.size() + VISIBLE - 1) / VISIBLE);
+        final int pages = Math.max(1, (this.choices.size() + visible - 1) / visible);
         this.page = Math.max(0, Math.min(this.page, pages - 1));
-        final int from = this.page * VISIBLE;
-        final int to = Math.min(this.choices.size(), from + VISIBLE);
+        final int from = this.page * visible;
+        final int to = Math.min(this.choices.size(), from + visible);
 
         for (int i = from; i < to; i++) {
             final RouteChoice choice = this.choices.get(i);
             final String label = "■ " + choice.name();
-            this.addDrawableChild(ButtonWidget.builder(Text.literal(label), b -> {
+            this.addDrawableChild(LtedButton.of(Text.literal(label), b -> {
                 this.onPick.accept(choice.color());
                 this.close();
             }).dimensions(left, top + (i - from) * ROW, 220, 20).build());
         }
 
         if (pages > 1) {
-            this.addDrawableChild(ButtonWidget.builder(Text.literal("◀"), b -> {
+            this.addDrawableChild(LtedButton.of(Text.literal("◀"), b -> {
                 this.page = (this.page + pages - 1) % pages;
                 this.clearAndInit();
-            }).dimensions(left, top + VISIBLE * ROW + 6, 40, 20).build());
-            this.addDrawableChild(ButtonWidget.builder(Text.literal(this.page + 1 + "/" + pages), b -> {
-            }).dimensions(left + 44, top + VISIBLE * ROW + 6, 132, 20).build());
-            this.addDrawableChild(ButtonWidget.builder(Text.literal("▶"), b -> {
+            }).dimensions(left, top + visible * ROW + 6, 40, 20).build());
+            this.addDrawableChild(LtedButton.of(Text.literal(this.page + 1 + "/" + pages), b -> {
+            }).dimensions(left + 44, top + visible * ROW + 6, 132, 20).build());
+            this.addDrawableChild(LtedButton.of(Text.literal("▶"), b -> {
                 this.page = (this.page + 1) % pages;
                 this.clearAndInit();
-            }).dimensions(left + 180, top + VISIBLE * ROW + 6, 40, 20).build());
+            }).dimensions(left + 180, top + visible * ROW + 6, 40, 20).build());
         }
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("取消"), b -> this.close())
-                .dimensions(left + 75, top + VISIBLE * ROW + 34, 100, 20).build());
+        this.addDrawableChild(LtedButton.of(Text.literal("取消"), b -> this.close())
+                .dimensions(left + 60, top + visible * ROW + 34, 100, 20).build());
     }
 
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
         LtedUi.overlay(context, this.width, this.height);
-        LtedUi.panel(context, this.width / 2 - 125, this.height / 2 - 115, 250, 230);
+        LtedUi.panel(context, width / 2 - 120, top - 22, 240, visible * ROW + 84);
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2,
-                this.height / 2 - 120, 0xFFFFFF);
+                top - 15, 0xFFFFFF);
         if (this.choices.isEmpty()) {
             context.drawCenteredTextWithShadow(this.textRenderer,
-                    Text.literal("暂无车站线路数据"), this.width / 2, this.height / 2 - 60, 0xFFAAAAAA);
+                    Text.literal("暂无车站线路数据"), this.width / 2, this.height / 2 - 60, LtedUi.ARGB_LIGHT_GRAY);
         }
         super.render(context, mouseX, mouseY, delta);
     }

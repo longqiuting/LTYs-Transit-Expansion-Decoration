@@ -5,7 +5,7 @@ import net.minecraft.world.World;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
-/** One anchored texture per four-column section. Keep a trailing single tile with its neighbour. */
+/** One texture per connected board. Short sections retain the original positional cycle. */
 record PanelLayout(BlockPos anchor, int index, int width, SegmentPlanner.Segment segment) {
     record Span(int left,int right) {}
     private static final Span SINGLE=new Span(0,0);
@@ -33,14 +33,11 @@ record PanelLayout(BlockPos anchor, int index, int width, SegmentPlanner.Segment
     static PanelLayout at(BlockPos pos, Direction facing, int left, int right, boolean top) {
         int total=left+right+1;
         if (left<0 || right<0 || total<2) return null;
-        int size=SegmentPlanner.SEGMENT_LENGTH;
-        int start=(left/size)*size;
-        if (total-start==1) start-=size;
-        int width=total-start<=size+1 ? total-start : size;
-        int index=left-start;
+        int width=total, index=left;
         BlockPos anchor=pos.offset(facing.rotateYCounterclockwise(),index);
         var segment=top ? SegmentPlanner.forTop(anchor.getX(),anchor.getZ(),facing.getOffsetX()==0,false)
                         : SegmentPlanner.forGlass(anchor.getX(),anchor.getZ());
+        if(total>SegmentPlanner.SEGMENT_LENGTH)segment=SegmentPlanner.Segment.ROUTE;
         return new PanelLayout(anchor,index,width,segment);
     }
 }

@@ -14,6 +14,7 @@ public final class DecorClient implements ClientModInitializer {
         try {
             putCutout(DecorBlocks.marblePlatform());
             putCutout(DecorBlocks.brtPlatform);
+            for(Block slab:DecorBlocks.slabPlatforms)putCutout(slab);
             for (StationEscalator kit : new StationEscalator[]{DecorBlocks.lowered, DecorBlocks.metal, DecorBlocks.loweredMetal, DecorBlocks.raised, DecorBlocks.raisedMetal}) {
                 if (kit == null) continue;
                 putCutout(kit.step);

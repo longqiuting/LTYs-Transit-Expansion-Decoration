@@ -39,6 +39,7 @@ public final class FuzhouDisplay {
         var station=RailwayData.getStation(ClientData.STATIONS,ClientData.DATA_CACHE,pos);
         var rows=new ArrayList<FuzhouSigns.Train>();
         String preferred=null;
+        boolean binhai=entity.getCachedState().isOf(PsdLcdObjects.binhai);
         int start=page*3;
         for (int i=start; i<start+3 && i<schedules.size(); i++) {
             var entry=schedules.get(i);
@@ -50,6 +51,8 @@ public final class FuzhouDisplay {
             String name=service.name==null?"":service.name;
             String type=name.contains("快车")||name.contains("快線")||name.contains("快线")
                     || name.toLowerCase(java.util.Locale.ROOT).contains("express")?"快车":"普通";
+            if (binhai && (name.contains("慢车") || name.contains("普通") || name.contains("各站")
+                    || name.toLowerCase(java.util.Locale.ROOT).contains("local"))) type="慢车";
             rows.add(new FuzhouSigns.Train(String.join("|",destination),type,arrival.number()+arrival.unit()));
         }
         long platform=entity.getPlatformId(ClientData.PLATFORMS,ClientData.DATA_CACHE);
@@ -64,7 +67,15 @@ public final class FuzhouDisplay {
             ticker=welcome ? net.minecraft.text.Text.translatable("ticker.mtrlte.ad_welcome_fuzhou").getString()
                     : ad.text().getString();
         }
-        return new FuzhouSigns.Board(route(line),name,PidsXiamenRenderer.dateNow(world).toString(),
-                PidsXiamenRenderer.formatTime(world), List.copyOf(rows),cars,ticker);
+        var route=route(line);
+        String clock=PidsXiamenRenderer.formatTime(world);
+        if(binhai) {
+            if(route.stops().isEmpty())route=new FuzhouSigns.Route("",0x209c9e,List.of(),0);
+            long seconds=PidsXiamenSettings.localTime()?java.time.LocalTime.now().getSecond()
+                    :Math.floorMod(world.getTimeOfDay(),24000L)*36L/10L%60;
+            clock+=(seconds<10?":0":":")+seconds;
+        }
+        return new FuzhouSigns.Board(route,name,PidsXiamenRenderer.dateNow(world).toString(),
+                clock,List.copyOf(rows),cars,ticker,binhai?line.changes():List.of());
     }
 }

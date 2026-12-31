@@ -14,7 +14,7 @@ final class DoorPrints {
     private final BufferedImage leftStaff, rightStaff;
 
     private DoorPrints(Path src, Path artwork) throws IOException {
-        for(String name:new String[]{"xm_left","xm_right","mascot_left","mascot_right","sz_left","sz_right","sz_lean"})
+        for(String name:new String[]{"xm_left","xm_right","xm_lean","mascot_left","mascot_right","sz_left","sz_right"})
             photos.put(name,ImageIO.read(artwork.resolve("photos/"+name+".png").toFile()));
         leftStaff = ImageIO.read(artwork.resolve("station_left.png").toFile());
         rightStaff = ImageIO.read(artwork.resolve("station_right.png").toFile());
@@ -54,6 +54,7 @@ final class DoorPrints {
             painter.warnings(src,root,root.equals(pack));
         }
         PlatformFinishes.build(out, pack);
+        painter.glassWarnings(out,pack);
         painter.lowerPrints(out,pack);
         System.out.println("LTED: generated moving door skins");
     }
@@ -224,7 +225,7 @@ final class DoorPrints {
                         g.translate(windows[i],0);
                         g.clipRect(0,0,width,288);
                         g.setComposite(AlphaComposite.Clear);
-                        g.fillRect(0,48,width,fz||sz?240:120);
+                        g.fillRect(0,48,width,fz||sz?240:206);
                         g.setComposite(AlphaComposite.SrcOver);
                         if(part!=0) {
                             g.scale(width/112d,1);
@@ -259,6 +260,16 @@ final class DoorPrints {
                     if(pixel==0xff0000e6) item.setRGB(x,y,0xff008452);
                 }
                 ImageIO.write(item,"png",items.resolve("psd_"+type+"_fuzhou.png").toFile());
+                if(type.equals("lcd")) {
+                    for(int y=0;y<item.getHeight();y++) for(int x=0;x<item.getWidth();x++) {
+                        int rgb=item.getRGB(x,y);
+                        if((rgb>>>24)!=0 && (rgb&0xffffff)!=0xffffff) item.setRGB(x,y,0xff138c92);
+                    }
+                    var ink=canvas(item,64,64);
+                    ink.setColor(Color.WHITE);ink.fillRoundRect(43,20,18,23,4,4);
+                    ink.setColor(new Color(0x138c92));label(ink,"F1",52,32,16,12,.45,true);ink.dispose();
+                    ImageIO.write(item,"png",items.resolve("psd_lcd_binhai.png").toFile());
+                }
             }
             for (String part:new String[]{"door","glass","end"}) {
                 String name=part.equals("end")?"apg_glass_end":"apg_"+part;
@@ -425,15 +436,14 @@ final class DoorPrints {
     private void warning(Graphics2D g,boolean left,boolean sz){
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
         String id=(sz?"sz_":"xm_")+(left?"left":"right");
-        g.drawImage(photos.get(id),0,sz?155:74,224,sz?43:52,null);
+        if(sz) g.drawImage(photos.get(id),0,155,224,43,null);
+        else g.drawImage(photos.get(id),6,83,212,53,null);
         if(sz){
             g.setColor(Color.WHITE);
             g.setStroke(new BasicStroke(3));
             g.drawOval(81,201,62,62);
             for(int d:new int[]{-1,1})
                 g.fillPolygon(new int[]{112+d*4,112+d*23,112+d*4},new int[]{211,232,253},3);
-            int x=left?10:178;
-            g.drawImage(photos.get("sz_lean"),x,97,36,48,null);
         }
     }
 
@@ -637,6 +647,51 @@ final class DoorPrints {
         label(g,left?"When the alarm sounds":"Do not board or alight",cx,56,83,5.5,.1);
     }
 
+    // Separate the decals from the glass UVs so the renderer can place them by connected span.
+    private void glassWarnings(Path out,Path pack) throws IOException {
+        for(Path root:new Path[]{out,pack}) for(String city:new String[]{"xm","sz"}) {
+            String name=city+"_lean";
+            int n=root.equals(pack)?192:128;
+            var image=new BufferedImage(n,n*3/2,BufferedImage.TYPE_INT_ARGB);
+            var g=canvas(image,128,192);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            // Both cities use the same pictogram. Only the Shenzhen caption is different.
+            g.drawImage(photos.get("xm_lean"),0,0,128,192,null);
+            if(city.equals("sz")) {
+                g.setColor(new Color(0xc6242d));g.fillRect(12,127,104,50);
+                g.setColor(Color.WHITE);
+                label(g,"禁止倚靠",64,143,81,17,.35,true);
+                label(g,"No Leaning",64,163,73,10,.1,true);
+            }
+            g.dispose();
+            ImageIO.write(image,"png",root.resolve(ROOT+"entity/psd/corner_"+name+".png").toFile());
+        }
+    }
+
+    private static void openingDisc(Graphics2D g,int y) {
+        g.setColor(new Color(0xf6fcff));
+        g.setStroke(new BasicStroke(2.9f));
+        g.draw(new Ellipse2D.Double(83,y-29,58,58));
+        for(int sign:new int[]{-1,1})
+            g.fillPolygon(new int[]{112+sign*5,112+sign*24,112+sign*5},new int[]{y-19,y,y+19},3);
+    }
+
+    // APG has its UV seam above the warning on the original model. Put the new
+    // warning on the upper window and the double arrow immediately below it.
+    private void apgWindow(Path detail,Path target,boolean hd,boolean left,String side) throws IOException {
+        String stem="apg_door_top_"+side;
+        var upper=copyAt(detail,stem,hd?1088:256,hd?288:68);
+        for(int x:left?new int[]{40,304}:new int[]{32,312}) {
+            Graphics2D g=canvas(upper,544,144);
+            g.setComposite(AlphaComposite.Clear);g.fillRect(x,42,216,102);
+            g.setComposite(AlphaComposite.SrcOver);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.drawImage(photos.get(left?"xm_left":"xm_right"),x+6,67,204,51,null);
+            g.dispose();
+        }
+        ImageIO.write(upper,"png",target.resolve(stem+".png").toFile());
+    }
+
     private void lowerPrints(Path out,Path pack) throws IOException {
         Path detail=pack.resolve(ROOT+"block");
         for (Path root:new Path[]{out,pack}) {
@@ -645,6 +700,8 @@ final class DoorPrints {
             for (boolean left:new boolean[]{true,false}) {
                 String side=left?"left":"right";
                 apgPrints(detail,entity,hd,left,side);
+                Path block=root.resolve(ROOT+"block");
+                apgWindow(detail,block,hd,left,side);
                 for (int part=0;part<=3;part++) {
                     boolean low=part==3;
                     String stem=low?"apg_door_bottom_"+side:part==0?"psd_door_bottom_"+side+"_1":
@@ -652,6 +709,28 @@ final class DoorPrints {
                     int dw=low?544:part==0?576:320,dh=low?432:288;
                     int w=hd?dw*2:256,h=(int)Math.round(dh*(double)w/dw);
                     BufferedImage base=copyAt(detail,stem,w,h);
+                    int[] panes=low?(left?new int[]{40,304}:new int[]{32,312}):windows(part,left);
+                    if(low) {
+                        Graphics2D clear=canvas(base,dw,dh);
+                        clear.setComposite(AlphaComposite.Clear);
+                        for(int pane:panes)clear.fillRect(pane-1,16,218,52);
+                        clear.dispose();
+                        ImageIO.write(base,"png",block.resolve(stem+".png").toFile());
+                    }
+                    // The plain lower skin stays free of opening arrows for locked doors.
+                    for(int i=0;i<2;i++) {
+                        Graphics2D arrows=canvas(base,dw,dh);
+                        arrows.translate(panes[i],0);
+                        if(low)arrows.scale(216d/224,1);
+                        if(!low && part!=0) {
+                            // Keep one complete disc on the moving meeting stile, never bisect it.
+                            if(part==2){arrows.dispose();continue;}
+                            arrows.translate(-64,0);
+                        }
+                        openingDisc(arrows,low?50:65);
+                        arrows.dispose();
+                    }
+                    ImageIO.write(base,"png",entity.resolve(stem+"_active.png").toFile());
                     for(int line:LINES) {
                         BufferedImage b=new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB);
                         Graphics2D g=b.createGraphics();
@@ -661,20 +740,20 @@ final class DoorPrints {
                             // The steel panel belongs to the second face of the 34 x 27 UV map.
                             g.translate(left?304:320,210);
                         } else {
-                            g.translate(windows(part,left)[1],105);
+                            g.translate(windows(part,left)[1],160);
                             if(part!=0) {
-                                g.clipRect(0,-105,part==1?96:104,288);
+                                g.clipRect(0,-160,part==1?96:104,288);
                                 g.scale((part==1?96:104)/112d,1);
                                 if(left!=(part==2))g.translate(-112,0);
                             }
                         }
                         // Keep the artwork away from the telescopic joint and door stile.
-                        mascot(g,left,left?55:169,0,low?88:80);
-                        int cx=left?157:67;
+                        mascot(g,left,left?55:169,0,low?88:68);
+                        int cx=left?151:73;
                         if(!low && part!=0) cx+=left?9:-9;
                         g.setColor(new Color(lineColor(line)));
-                        label(g,left?"上车走两边":"人少处排队",cx,0,90,17,.55,true);
-                        label(g,left?"下车走中间":"乘车讲文明",cx,22,90,17,.55,true);
+                        label(g,left?"上车走两边":"人少处排队",cx,5,83,15,.45,true);
+                        label(g,left?"下车走中间":"乘车讲文明",cx,23,83,15,.45,true);
                         g.dispose();
                         String suffix=line==1?"":"_l"+line;
                         ImageIO.write(b,"png",entity.resolve(stem+suffix+"_joined.png").toFile());

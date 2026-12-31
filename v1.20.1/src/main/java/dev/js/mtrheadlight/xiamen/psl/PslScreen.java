@@ -1,5 +1,6 @@
 // PSL 控制面板：选择站台 + 隔离/复位 + 开/关整个站台的门；复位时开关门锁定。
 package dev.js.mtrheadlight.xiamen.psl;
+import dev.js.mtrheadlight.ui.LtedButton;
 
 import dev.js.mtrheadlight.ui.LtedUi;
 
@@ -43,10 +44,10 @@ public final class PslScreen extends Screen {
     @Override
     protected void init() {
         final int left = this.width / 2 - 110;
-        int y = this.height / 2 - 60;
+        int y = this.height / 2 - 30;
 
         // 选择站台（自动识别不到时就靠这个）
-        this.platformButton = ButtonWidget.builder(platformLabel(), b ->
+        this.platformButton = LtedButton.of(platformLabel(), b ->
                 this.client.setScreen(new PslPlatformScreen(this, this.platformIds, this.platformNames,
                         id -> {
                             this.platformId = id;
@@ -55,7 +56,7 @@ public final class PslScreen extends Screen {
         this.addDrawableChild(this.platformButton);
         y += 28;
 
-        this.isolateButton = ButtonWidget.builder(isolateLabel(), b -> {
+        this.isolateButton = LtedButton.of(isolateLabel(), b -> {
             this.isolated = !this.isolated;
             send(PslNet.ACTION_TOGGLE_ISOLATE);
             refresh();
@@ -63,23 +64,20 @@ public final class PslScreen extends Screen {
         this.addDrawableChild(this.isolateButton);
         y += 28;
 
-        this.openButton = ButtonWidget.builder(Text.literal("开门"), b -> {
+        this.openButton = LtedButton.of(Text.literal("开门"), b -> {
             send(PslNet.ACTION_OPEN);
             this.openState = Boolean.TRUE;
             refresh();
         }).dimensions(left, y, 108, 20).build();
         this.addDrawableChild(this.openButton);
 
-        this.closeButton = ButtonWidget.builder(Text.literal("关门"), b -> {
+        this.closeButton = LtedButton.of(Text.literal("关门"), b -> {
             send(PslNet.ACTION_CLOSE);
             this.openState = Boolean.FALSE;
             refresh();
         }).dimensions(left + 112, y, 108, 20).build();
         this.addDrawableChild(this.closeButton);
-        y += 32;
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("关闭"), b -> this.close())
-                .dimensions(left, y, 220, 20).build());
 
         refresh();
     }
@@ -136,9 +134,9 @@ public final class PslScreen extends Screen {
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
         LtedUi.overlay(context, this.width, this.height);
-        LtedUi.panel(context, this.width / 2 - 160, this.height / 2 - 100, 320, 200);
+        LtedUi.panel(context, this.width / 2 - 120, this.height / 2 - 64, 240, 128);
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2,
-                this.height / 2 - 84, 0xFFFFFF);
+                this.height / 2 - 53, 0xFFFFFF);
         super.render(context, mouseX, mouseY, delta);
     }
 

@@ -1,5 +1,7 @@
 // 单张广告选择页：一块屏只播这一张（不轮播），选完立刻回到刷子界面。
 package dev.js.mtrheadlight.xiamen.pids;
+import dev.js.mtrheadlight.ui.LtedButton;
+import dev.js.mtrheadlight.ui.LtedUi;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -95,6 +97,10 @@ public final class PidsXiamenAdImageScreen extends Screen {
                         ? Text.literal(image) : ad.text();
                 this.rows.add(new Row(image, label));
             }
+            var listed=new java.util.HashSet<String>();for(var row:rows)listed.add(row.image());
+            for(var id:dev.js.mtrheadlight.railing.RopeIconCache.listAllImages())if(id.getNamespace().equals("fangsu")
+                    && id.getPath().startsWith("textures/block/") && dev.js.mtrheadlight.xiamen.BrtFitting.validAd(id.toString()) && listed.add(id.toString()))
+                rows.add(new Row(id.toString(),Text.literal(dev.js.mtrheadlight.railing.RopeIconCache.fileName(id))));
         } catch (Throwable t) {
             LteLog.LOGGER.warn("[lte] xiamen pids: could not list the advertisements", t);
         }
@@ -114,8 +120,16 @@ public final class PidsXiamenAdImageScreen extends Screen {
         this.scroll = Math.max(0, Math.min(this.scroll, this.maxScroll));
 
         final int doneY = this.height - 40;
-        this.addDrawableChild(ButtonWidget.builder(tr("btn.cancel"), b -> back())
-                .dimensions(this.width / 2 - DONE_W / 2, doneY, DONE_W, ROW_H).build());
+        int actionW=Math.min(DONE_W,this.width/2-6);
+        this.addDrawableChild(LtedButton.of(tr("screen.mtrlte.dash.ads.browse"),button -> {
+            if(this.client!=null)this.client.setScreen(new dev.js.mtrheadlight.railing.RopeIconPickScreen(this,id->{
+                String image=id==null?"":id.toString();
+                if(dev.js.mtrheadlight.xiamen.BrtFitting.validAd(image))pick(image);
+                else if(this.client.player!=null)this.client.player.sendMessage(Text.translatable("screen.mtrlte.brt_invalid_ad"),false);
+            },tr("screen.mtrlte.dash.ads.browse"),this.current==null?null:Identifier.tryParse(this.current)));
+        }).dimensions(this.width/2-actionW-2,doneY,actionW,ROW_H).build());
+        this.addDrawableChild(LtedButton.of(tr("btn.cancel"), b -> back())
+                .dimensions(this.width / 2 + 2, doneY, actionW, ROW_H).build());
     }
 
     // ------------------------------------------------------------------ 存
@@ -233,7 +247,8 @@ public final class PidsXiamenAdImageScreen extends Screen {
 
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
-        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xC0101010);
+        LtedUi.overlay(context,width,height);
+        LtedUi.panel(context,winX-8,3,winW+16,height-6);
         super.render(context, mouseX, mouseY, delta);
 
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 10, 0xFFFFFF);
@@ -242,7 +257,7 @@ public final class PidsXiamenAdImageScreen extends Screen {
                 ? tr("btn.pids_ad_image.clear") : labelOf(this.current);
         context.drawCenteredTextWithShadow(this.textRenderer,
                 tr("gui.mtrlte.pids_xiamen.ad_override_row_selected", now),
-                this.width / 2, 24, 0xFFAAAAAA);
+                this.width / 2, 24, LtedUi.ARGB_LIGHT_GRAY);
 
         final int x = this.winX;
         final int y = this.winY;
@@ -252,8 +267,8 @@ public final class PidsXiamenAdImageScreen extends Screen {
         final int innerTop = y + LIST_PAD;
         final int innerBottom = bottom - LIST_PAD;
 
-        context.fill(x, y, x + w, bottom, 0xFF141414);
-        context.drawBorder(x, y, w, h, 0xFF555555);
+        context.fill(x, y, x + w, bottom, LtedUi.FIELD);
+        context.drawBorder(x, y, w, h, LtedUi.ARGB_GRAY);
 
         if (innerTop < innerBottom) {
             context.enableScissor(x + 1, innerTop, x + w - 1, innerBottom);
@@ -273,14 +288,14 @@ public final class PidsXiamenAdImageScreen extends Screen {
                 }
                 final String label = this.textRenderer.trimToWidth(row.label().getString(), textMax);
                 context.drawTextWithShadow(this.textRenderer, Text.literal(label), x + 4, rowTop + 6,
-                        checked ? 0xFFFFFFFF : 0xFFAAAAAA);
+                        checked ? 0xFFFFFFFF : LtedUi.ARGB_LIGHT_GRAY);
                 final int bx = x + w - (this.scrollable() ? 20 : 16);
                 final int by = rowTop + 5;
-                context.fill(bx, by, bx + 10, by + 10, 0xFF1A1A1A);
-                context.drawBorder(bx, by, 10, 10, 0xFF9A9A9A);
+                context.fill(bx, by, bx + 10, by + 10, LtedUi.FIELD);
+                context.drawBorder(bx, by, 10, 10, LtedUi.ARGB_LIGHT_GRAY);
                 if (checked) {
-                    context.fill(bx + 2, by + 2, bx + 8, by + 8, 0xFF38C24E);
-                    context.drawBorder(bx + 2, by + 2, 6, 6, 0xFFD8FFDD);
+                    context.fill(bx + 2, by + 2, bx + 8, by + 8, LtedUi.FOCUS);
+                    context.drawBorder(bx + 2, by + 2, 6, 6, 0xFFD4F3FF);
                 }
             }
             context.disableScissor();
@@ -293,7 +308,7 @@ public final class PidsXiamenAdImageScreen extends Screen {
             context.fill(trackX, trackTop, trackX + 6, trackTop + trackH, 0x40FFFFFF);
             final int th = this.thumbH();
             final int ty = trackTop + (trackH - th) * this.scroll / Math.max(1, this.maxScroll);
-            context.fill(trackX, ty, trackX + 6, ty + th, 0xFFBFBFBF);
+            context.fill(trackX, ty, trackX + 6, ty + th, LtedUi.ARGB_LIGHT_GRAY);
         }
     }
 

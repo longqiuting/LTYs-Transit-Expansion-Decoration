@@ -1,5 +1,7 @@
 package dev.js.mtrheadlight.xiamen;
 
+import dev.js.mtrheadlight.decor.RailHeight;
+
 import net.minecraft.block.*;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
@@ -36,10 +38,10 @@ final class PairedFitting extends BrtFitting {
         super.appendProperties(b);b.add(PAIRED);
     }
     @Override public VoxelShape getOutlineShape(BlockState s,BlockView w,BlockPos p,ShapeContext c) {
-        return sign?super.getOutlineShape(s,w,p,c):outline[(s.get(FACING).getHorizontal()+2)%4];
+        return sign?super.getOutlineShape(s,w,p,c):RailHeight.shape(s,outline[(s.get(FACING).getHorizontal()+2)%4]);
     }
     @Override public VoxelShape getCollisionShape(BlockState s,BlockView w,BlockPos p,ShapeContext c) {
-        return sign?super.getCollisionShape(s,w,p,c):barriers[(s.get(FACING).getHorizontal()+2)%4];
+        return sign?super.getCollisionShape(s,w,p,c):RailHeight.shape(s,barriers[(s.get(FACING).getHorizontal()+2)%4]);
     }
     private BlockState half(Direction face) {return getDefaultState().with(FACING,face).with(PAIRED,true);}
     @Override public ItemStack getPickStack(BlockView view,BlockPos p,BlockState state) {
@@ -50,13 +52,14 @@ final class PairedFitting extends BrtFitting {
         var f=ctx.getHorizontalPlayerFacing();
         var other=partner(ctx.getBlockPos(),f);
         var world=ctx.getWorld();
-        if(!room(ctx,ctx.getBlockPos()) || !world.isChunkLoaded(other) || !room(ctx,other) || !world.canPlace(mate.half(f),other,ShapeContext.absent()))return null;
-        return half(f);
+        var state=sign?half(f):RailHeight.place(half(f),ctx);
+        if(!room(ctx,ctx.getBlockPos()) || !world.isChunkLoaded(other) || !room(ctx,other) || !world.canPlace(mate.half(f).with(RailHeight.LOW,state.get(RailHeight.LOW)),other,ShapeContext.absent()))return null;
+        return state;
     }
     @Override public void onPlaced(World world,BlockPos p,BlockState s,LivingEntity player,ItemStack stack) {
         if(world.isClient || !s.get(PAIRED))return;
         var f=s.get(FACING);var other=partner(p,f);
-        if(world.getBlockState(other).isAir() && world.setBlockState(other,mate.half(f).with(REVERSE,s.get(REVERSE)),NOTIFY_ALL))return;
+        if(world.getBlockState(other).isAir() && world.setBlockState(other,mate.half(f).with(RailHeight.LOW,s.get(RailHeight.LOW)).with(REVERSE,s.get(REVERSE)),NOTIFY_ALL))return;
         if(world.getBlockState(p).isOf(this))world.setBlockState(p,Blocks.AIR.getDefaultState(),NOTIFY_ALL|SKIP_DROPS);
     }
     @Override public void onStateReplaced(BlockState s,World world,BlockPos p,BlockState next,boolean moved) {

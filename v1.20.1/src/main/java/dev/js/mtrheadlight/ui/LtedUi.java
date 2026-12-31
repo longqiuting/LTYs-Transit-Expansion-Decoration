@@ -1,22 +1,21 @@
-// LTED 统一扁平化 UI 基元（与 YMTR 同风格：无泥土贴图，纯色 + 半透明遮罩）。
 package dev.js.mtrheadlight.ui;
 
 import net.minecraft.client.gui.DrawContext;
 
-/** 扁平化 UI 的绘制基元。颜色取自 MTR 的 {@code mtr.data.IGui}（见 docs/ui-ymtr-style-research.md）。 */
 public final class LtedUi {
 
-    /** 屏幕遮罩：半透明黑，替代原版泥土背景。 */
-    public static final int ARGB_OVERLAY = 0xC0101010;
+    public static final int ARGB_OVERLAY = 0xC0071019;
+    public static final int FIELD = 0xFF071C30;
+    public static final int FOCUS = 0xFF74D4FF;
+    public static final int CONTROL = 0xFF156082;
 
-    /** 面板底色（YMTR 的 ARGB_BACKGROUND）。 */
-    public static final int ARGB_BACKGROUND = 0xFF121212;
+    public static final int ARGB_BACKGROUND = 0xFF0E2841;
 
     /** 分隔线 / 次要边框。 */
-    public static final int ARGB_GRAY = 0xFF666666;
+    public static final int ARGB_GRAY = 0xFF39617A;
 
     /** 次要文字。 */
-    public static final int ARGB_LIGHT_GRAY = 0xFFAAAAAA;
+    public static final int ARGB_LIGHT_GRAY = 0xFFBDD2E0;
 
     /** YMTR 版式常量。 */
     public static final int PANEL_WIDTH = 144;

@@ -21,18 +21,12 @@ for(const [key,stone] of [['marble',floor],['brt','mtrlte:block/brt_stone']]){
  const id=key+'_floor',p=key+'_platform';
  model(id,{parent:'minecraft:block/cube_all',textures:{all:stone}});
  state(id,{'':{model:'mtrlte:block/'+id}});
- // The original 61-element platform is authoritative, including the edge strips and warning plate.
  if(key==='brt'){
-  const platform=load(a+'models/block/marble_platform.json');
-  platform.textures.stone=platform.textures.particle=stone;
-  for(const face of Object.values(platform.elements[0].faces)){
-   face.texture='#stone';face.uv=face.uv.map(v=>v*2);
-  }
-  model(p,platform);
+  require('./curb.cjs');
   const bs=load(a+'blockstates/marble_platform.json');
   for(const el of bs.multipart)if(el.apply.model==='mtrlte:block/marble_platform')el.apply.model='mtrlte:block/brt_platform';
   save(a+'blockstates/brt_platform.json',bs);
-  for(const k of [id,p]){save(a+'models/item/'+k+'.json',{parent:'mtrlte:block/'+k});loot(k)}
+  for(const k of [id,p]){save(a+'models/item/'+k+'.json',{parent:'minecraft:item/generated',textures:{layer0:'mtrlte:item/flat_'+k}});loot(k)}
  }
 }
 const stair=load(a+'models/block/xiamen_marble_stair.json');stair.textures.stone=stair.textures.particle=floor;model('xiamen_marble_stair',stair);

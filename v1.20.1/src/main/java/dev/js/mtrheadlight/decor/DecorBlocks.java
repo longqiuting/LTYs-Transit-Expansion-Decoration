@@ -33,6 +33,7 @@ public final class DecorBlocks {
     private static MarblePlatformBlock marblePlatform;
     private static Item marblePlatformItem;
     static MarblePlatformBlock brtPlatform;
+    static final java.util.List<Block> slabPlatforms=new java.util.ArrayList<>();
     static StationEscalator lowered, metal, loweredMetal, raised, raisedMetal;
     private static boolean registered;
 
@@ -88,9 +89,18 @@ public final class DecorBlocks {
         var platformId = new Identifier(NAMESPACE, "brt_platform");
         Block brtFloor = Registry.register(Registries.BLOCK, floorId, new Block(stoneSettings()));
         brtPlatform = Registry.register(Registries.BLOCK, platformId,
-                new MarblePlatformBlock(stoneSettings().strength(2.0F, 6.0F)));
+                new MarblePlatformBlock(stoneSettings().strength(2.0F, 6.0F).nonOpaque(),true));
         var floorItem = Registry.register(Registries.ITEM, floorId, new BlockItem(brtFloor, new Item.Settings()));
         var platformItem = Registry.register(Registries.ITEM, platformId, new BlockItem(brtPlatform, new Item.Settings()));
+        var slabs=new java.util.ArrayList<Item>();
+        for(String base:new String[]{"marble_floor","marble_platform","brt_floor","brt_platform"}) {
+            var id=new Identifier(NAMESPACE,base+"_slab");
+            boolean platform=base.endsWith("platform");
+            Block slab=platform?new PlatformSlab(stoneSettings().strength(2,6).nonOpaque(),base.equals("brt_platform")):new net.minecraft.block.SlabBlock(stoneSettings());
+            Registry.register(Registries.BLOCK,id,slab);
+            if(platform)slabPlatforms.add(slab);
+            slabs.add(Registry.register(Registries.ITEM,id,new BlockItem(slab,new Item.Settings())));
+        }
         lowered = StationEscalator.register(true);
         metal = StationEscalator.register(false);
         loweredMetal = StationEscalator.register(true,true);
@@ -105,6 +115,7 @@ public final class DecorBlocks {
                         entries.add(marblePlatformItem);
                         entries.add(floorItem);
                         entries.add(platformItem);
+                        for(Item slab:slabs)entries.add(slab);
                     });
             ItemGroupEvents.modifyEntriesEvent(RegistryKey.of(RegistryKeys.ITEM_GROUP,new Identifier("mtr","mtr_escalators_lifts")))
                     .register(entries -> {

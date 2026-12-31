@@ -3,7 +3,7 @@
 # LTED 使用文档
 
 <div class="badge-row">
-<span class="badge">LTED 3.0.3</span>
+<span class="badge">LTED 3.0.4</span>
 <span class="badge">Minecraft 1.20.1</span>
 <span class="badge">Fabric / Forge</span>
 <span class="badge">需要 MTR 3.x</span>
@@ -13,7 +13,7 @@
 
 </section>
 
-下载正式版　[GitHub 3.0.3](https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/releases/tag/v3.0.3) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/ltys-transit-expansion-decoration/files)
+下载正式版　[GitHub 3.0.4](https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/releases/tag/v3.0.4) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/ltys-transit-expansion-decoration/files)
 
 本指南中的刷子指 MTR 刷子。
 

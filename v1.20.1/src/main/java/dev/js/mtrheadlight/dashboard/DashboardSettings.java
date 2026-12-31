@@ -1,6 +1,7 @@
 // LTED 全局配置（权限名单 + 设备全局项）的纯数据：两端共用，不 import 任何客户端类。
 package dev.js.mtrheadlight.dashboard;
 
+import dev.js.mtrheadlight.security.AirportRules;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -117,6 +118,18 @@ public final class DashboardSettings {
             return new BikeRates(tag.getInt("BikeBase"),tag.getInt("BikeExtra"),tag.getInt("BikeDamage"),tag.getInt("BikeBuyout"));
         }
     }
+    private boolean hasAirport = true;
+    private boolean airportOverride;
+    private AirportRules airportRules = AirportRules.DEFAULT;
+
+    public boolean airportOverride() { return airportOverride; }
+    public AirportRules airportRules() { return airportRules; }
+    public void setAirportOverride(boolean enabled) { airportOverride = enabled; hasAirport = true; }
+    public void setAirportRules(AirportRules rules) { airportRules = rules; hasAirport = true; }
+    public AirportRules effectiveAirportRules(AirportRules local) {
+        return airportOverride ? airportRules : local;
+    }
+
     private BikeRates bikeRates=BikeRates.DEFAULT;
     private boolean hasBikeRates=true;
     public BikeRates bikeRates(){return bikeRates;}
@@ -151,6 +164,9 @@ public final class DashboardSettings {
         out.accessOverride = this.accessOverride;
         out.gatesAlwaysOpen=gatesAlwaysOpen;
         out.hasGateFlag=hasGateFlag;
+        out.hasAirport = hasAirport;
+        out.airportOverride = airportOverride;
+        out.airportRules = airportRules;
         out.bikeRates=bikeRates;out.hasBikeRates=hasBikeRates;
         for (int i = 0; i < TicketMachineDefaults.KIND_COUNT; i++) {
             out.ticketOverride[i] = this.ticketOverride[i];
@@ -181,6 +197,10 @@ public final class DashboardSettings {
         this.buyoutFee = other.buyoutFee;
         this.accessContent = other.accessContent;
         this.accessOverride = other.accessOverride;
+        if (other.hasAirport) {
+            airportOverride = other.airportOverride;
+            airportRules = other.airportRules;
+        }
         if(other.hasBikeRates)bikeRates=other.bikeRates;
         if (other.hasGateFlag) gatesAlwaysOpen=other.gatesAlwaysOpen;
         for (int i = 0; i < TicketMachineDefaults.KIND_COUNT; i++) {
@@ -535,6 +555,8 @@ public final class DashboardSettings {
         nbt.put(K_PSL, writeOverrides(this.psl));
         nbt.put(K_ESB, writeOverrides(this.esb));
         nbt.put(K_EDIT, writeOverrides(this.edit));
+        airportRules.writeNbt(nbt);
+        nbt.putBoolean("AirportOverride", airportOverride);
         bikeRates.write(nbt);
         nbt.putBoolean("GatesAlwaysOpen",gatesAlwaysOpen);
         nbt.putBoolean(K_ESB_OP, this.esbRequireOp);
@@ -560,6 +582,9 @@ public final class DashboardSettings {
 
     public void readNbt(final NbtCompound nbt) {
         this.owner = null;
+        airportRules = AirportRules.readNbt(nbt);
+        airportOverride = nbt != null && nbt.getBoolean("AirportOverride");
+        hasAirport = true;
         bikeRates=BikeRates.read(nbt);
         gatesAlwaysOpen=nbt!=null && nbt.getBoolean("GatesAlwaysOpen");
         this.known.clear();
@@ -685,6 +710,8 @@ public final class DashboardSettings {
         buf.writeBoolean(gatesAlwaysOpen);
         buf.writeVarInt(bikeRates.base());buf.writeVarInt(bikeRates.extra());
         buf.writeVarInt(bikeRates.damage());buf.writeVarInt(bikeRates.buyout());
+        buf.writeBoolean(airportOverride);
+        airportRules.writeBuf(buf);
     }
 
     private void writeTicketSlot(PacketByteBuf buf, int i) {
@@ -728,6 +755,11 @@ public final class DashboardSettings {
         if (out.hasGateFlag) out.gatesAlwaysOpen=buf.readBoolean();
         out.hasBikeRates=buf.isReadable();
         if(out.hasBikeRates)out.bikeRates=new BikeRates(buf.readVarInt(),buf.readVarInt(),buf.readVarInt(),buf.readVarInt());
+        out.hasAirport = buf.isReadable();
+        if (out.hasAirport) {
+            out.airportOverride = buf.readBoolean();
+            out.airportRules = AirportRules.readBuf(buf);
+        }
         out.clamp();
         out.pinOwner();
         return out;

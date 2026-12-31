@@ -144,6 +144,7 @@ public final class PidsXiamenNet {
             return;
         }
         try {
+            if(!image.isEmpty() && (Identifier.tryParse(image)==null || image.contains("..") || image.contains("//")))return;
             pids.setAdImage(image);
             pids.syncData();
         } catch (Throwable t) {

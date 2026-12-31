@@ -109,11 +109,13 @@ public class XiamenTicketMachineBlock extends XiamenMachineBlock implements Bloc
 
     /** 默认屏幕文案（港铁覆写成自己的两句默认）。 */
     public String defaultScreenText() {
+        if(this==XiamenMachines.brtTicket)return "正常服务|云闪付/微信/支付宝";
         return dev.js.mtrheadlight.machine.MachineConfig.DEFAULT_SIGN;
     }
 
     /** 默认文字颜色：厦门黄字，港铁覆写成白字。 */
     public int defaultTextColor() {
+        if(this==XiamenMachines.brtTicket)return 0x6CFF81;
         return dev.js.mtrheadlight.machine.MachineConfig.DEFAULT_TEXT_COLOR;
     }
 

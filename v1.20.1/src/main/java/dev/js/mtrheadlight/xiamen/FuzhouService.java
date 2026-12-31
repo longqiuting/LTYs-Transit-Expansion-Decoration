@@ -19,7 +19,7 @@ public final class FuzhouService {
     private FuzhouService() {}
     public record Line(String name, int rgb, List<String> stops, int current, String variant,
                        String platform, List<Transfer> changes, String key, int transferPages) {
-        private Line(String name,int rgb,List<String> stops,int current,String variant,String platform,List<Transfer> changes) {
+        Line(String name,int rgb,List<String> stops,int current,String variant,String platform,List<Transfer> changes) {
             this(name,rgb,stops,current,variant,platform,changes,
                     Integer.toHexString(Objects.hash(name,rgb,stops,current,platform,changes)),pages(stops.size(),changes));
         }
@@ -60,7 +60,7 @@ public final class FuzhouService {
 
     public static void clear() {
         dev.js.mtrheadlight.xiamen.pids.FuzhouDisplay.clear();
-        BrtNetwork.clear();
+        BrtNetwork.clear();PanelRouteScreen.clear();
         POSITIONS.clear();
         SERVICES.clear();
         var manager = MinecraftClient.getInstance().getTextureManager();
@@ -68,15 +68,27 @@ public final class FuzhouService {
         IMAGES.clear();
     }
 
+    static Line fixed(World world,BlockPos pos,PanelSelection choice){
+        ensureWorld(world);
+        if(choice.route()!=0){
+            var line=PanelRouteScreen.resolve(choice.route(),choice.platform(),world.getTime());
+            return line==null?EMPTY:line;
+        }
+        var lines=linesForPlatform(platformAt(world,pos),world.getTime());
+        return lines.isEmpty()?EMPTY:lines.get(0);
+    }
     public static Line at(World world, BlockPos pos) {
         return forPlatform(platformAt(world,pos),world.getTime(),null);
     }
 
-    static long platformAt(World world, BlockPos pos) {
+    static void ensureWorld(World world) {
         if (owner.get() != world) {
             clear();
             owner = new java.lang.ref.WeakReference<>(world);
         }
+    }
+    static long platformAt(World world, BlockPos pos) {
+        ensureWorld(world);
         long now = world.getTime();
         long key = pos.asLong();
         Location p = POSITIONS.get(key);
@@ -139,9 +151,10 @@ public final class FuzhouService {
 
     static String variant(World world,BlockPos pos) { return at(world,pos).variant; }
 
-    static Identifier sign(String key, Supplier<java.awt.image.BufferedImage> paint) {
+    public static Identifier sign(String key, Supplier<java.awt.image.BufferedImage> paint) {
         return texture(key, () -> {
             var img = paint.get();
+            if(img==null)return null;
             int w=img.getWidth(), h=img.getHeight();
             NativeImage tex=new NativeImage(w,h,false);
             for(int y=0;y<h;y++) for(int x=0;x<w;x++) {
@@ -162,7 +175,9 @@ public final class FuzhouService {
             IMAGES.remove(oldest);
             manager.destroyTexture(oldest);
         }
-        var texture = new NativeImageBackedTexture(pixels.get());
+        var bitmap=pixels.get();
+        if(bitmap==null)return null;
+        var texture = new NativeImageBackedTexture(bitmap);
         manager.registerTexture(id,texture);
         IMAGES.put(id,texture);
         return id;

@@ -1,6 +1,8 @@
 // 方速滑动屏蔽门的方块实体渲染器：进度来自 MTR 方块实体的 open 值，绘制交给 FangsuPsdDraw。
 package dev.js.mtrheadlight.xiamen.fangsu;
 
+import dev.js.mtrheadlight.decor.RailHeight;
+
 import dev.js.mtrheadlight.client.RenderDistance;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -66,7 +68,11 @@ public class FangsuPsdRenderer implements BlockEntityRenderer<FangsuPsdDoorBlock
         if(world!=null && !block.left && state.get(FangsuPsdDoorBlock.PAIRED)
                 && world.getBlockEntity(block.anchor(state,entity.getPos())) instanceof FangsuPsdDoorBlock.FangsuPsdDoorEntity master)driver=master;
         final float progress = driver.progress(world == null ? 0L : world.getTime(), tickDelta);
-        dev.js.mtrheadlight.xiamen.BrtRenderer.door(block.def(), progress, FangsuPsdDraw.facingOf(state),
-                matrices, vertexConsumers, light, overlay);
+        boolean low=RailHeight.low(state);
+        if(low) { matrices.push(); matrices.translate(0,-.5,0); }
+        try {
+            dev.js.mtrheadlight.xiamen.BrtRenderer.door(block.def(),progress,FangsuPsdDraw.facingOf(state),
+                    matrices,vertexConsumers,light,overlay);
+        } finally { if(low) matrices.pop(); }
     }
 }

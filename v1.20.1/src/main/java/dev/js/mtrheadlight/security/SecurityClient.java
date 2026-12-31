@@ -2,6 +2,7 @@
 package dev.js.mtrheadlight.security;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.render.RenderLayer;
@@ -34,6 +35,17 @@ public final class SecurityClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        if (SecurityObjects.airportGate != null) {
+            BlockEntityRendererRegistry.register(
+                    SecurityObjects.airportType, AirportGateRenderer::new);
+        }
+        ClientPlayNetworking.registerGlobalReceiver(AirportNet.ID, (client, handler, buf, sender) -> {
+            BlockPos target = buf.readBlockPos();
+            AirportRules rules = AirportRules.readBuf(buf);
+            client.execute(() -> client.setScreen(new AirportScreen(null, rules, updated ->
+                    ClientPlayNetworking.send(AirportNet.ID, AirportNet.packet(target, updated)))));
+        });
+
         try {
             final LiquidScannerBlock block = SecurityObjects.liquidScanner();
             if (block != null) {

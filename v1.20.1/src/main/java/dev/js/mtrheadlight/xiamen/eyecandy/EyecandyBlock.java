@@ -1,6 +1,8 @@
 // 一个 eyecandy 物件的方块本体：几何交给 BER 画，碰撞 / 轮廓用注册期算好的盒子（四向各一份）。
 package dev.js.mtrheadlight.xiamen.eyecandy;
 
+import dev.js.mtrheadlight.decor.RailHeight;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -107,7 +109,9 @@ public class EyecandyBlock extends Block implements BlockEntityProvider, WaterRe
             for(int i=0;i<4;i++)guards[i]=shapeOf(raised,i*90);
         }
         for (int i = 0; i < this.shapes.length; i++) {
-            this.shapes[i] = shapeOf(boxes, i * 90);
+            this.shapes[i] = shapeOf(entry.key().equals("xiamen_bin")
+                    ? List.of(new double[]{.66,0,4.73,15.34,13.93,11.27},new double[]{6.96,13.93,5.18,9.04,15.74,11.29})
+                    : boxes, i * 90);
         }
         // 默认 = 北 = 模型原始朝向（DirectionProperty 的候选顺序也是 NORTH / EAST / SOUTH / WEST，
         // 这里显式写一次，免得哪天顺序变了默认态跟着漂）。
@@ -192,7 +196,14 @@ public class EyecandyBlock extends Block implements BlockEntityProvider, WaterRe
      */
     @Override
     public BlockState getPlacementState(final ItemPlacementContext ctx) {
-        return getDefaultState().with(FACING, ctx.getHorizontalPlayerFacing().getOpposite());
+        var look=ctx.getHorizontalPlayerFacing();
+        var face=switch(entry.key()){
+            case "msd_corner_railing"->look;
+            case "msd_corner_railing_mirror","xiamen_brt_railing_corner"->look.rotateYClockwise();
+            case "msd_corner_railing_2"->look.rotateYCounterclockwise();
+            default->look.getOpposite();
+        };
+        return getDefaultState().with(FACING,face);
     }
 
     /** 空壳方块实体（BER 的锚点，见 {@link EyecandyBlockEntity}）。 */
@@ -289,5 +300,31 @@ public class EyecandyBlock extends Block implements BlockEntityProvider, WaterRe
             // 水平四向以外（UP / DOWN）兜底成北。
             case NORTH, UP, DOWN -> 0;
         };
+    }
+    static final class Bin extends EyecandyBlock implements dev.js.mtrheadlight.xiamen.BinFill {
+        Bin(Settings settings,EyecandyEntry entry,List<double[]> boxes){super(settings,entry,boxes,true);setDefaultState(getDefaultState().with(FILLED,0));}
+        @Override protected void appendProperties(StateManager.Builder<Block,BlockState> b){super.appendProperties(b);b.add(FILLED);}
+        @Override public net.minecraft.util.ActionResult onUse(BlockState s,World w,BlockPos p,net.minecraft.entity.player.PlayerEntity player,net.minecraft.util.Hand hand,net.minecraft.util.hit.BlockHitResult hit){
+            return dev.js.mtrheadlight.xiamen.BinFill.deposit(s,w,p,player,hand);
+        }
+        @Override public boolean hasRandomTicks(BlockState s){return s.get(FILLED)>0;}
+        @Override public void randomTick(BlockState s,net.minecraft.server.world.ServerWorld w,BlockPos p,net.minecraft.util.math.random.Random random){dev.js.mtrheadlight.xiamen.BinFill.decay(s,w,p);}
+    }
+    static final class Rail extends EyecandyBlock {
+        Rail(Settings settings,EyecandyEntry entry,List<double[]> boxes){super(settings,entry,boxes,true);setDefaultState(getDefaultState().with(RailHeight.LOW,false).with(RailHeight.AUTO,false).with(RailHeight.INNER,false));}
+        @Override protected void appendProperties(StateManager.Builder<Block,BlockState> builder){super.appendProperties(builder);builder.add(RailHeight.LOW,RailHeight.AUTO,RailHeight.INNER);}
+        @Override public BlockState getPlacementState(ItemPlacementContext ctx){return RailHeight.place(super.getPlacementState(ctx),ctx);}
+        private VoxelShape shortCorner(BlockState s,int height){
+            double x=12,z=4;int n=blockRotation(s.get(FACING))/90;
+            for(int i=0;i<n;i++){double old=x;x=16-z;z=old;}
+            double x0=x<8?0:11.25,x1=x<8?4.75:16,z0=z<8?0:11.25,z1=z<8?4.75:16;
+            return VoxelShapes.union(Block.createCuboidShape(x0,0,z-.75,x1,height,z+.75),Block.createCuboidShape(x-.75,0,z0,x+.75,height,z1));
+        }
+        @Override public VoxelShape getOutlineShape(BlockState s,BlockView w,BlockPos p,ShapeContext c){return RailHeight.shape(s,s.get(RailHeight.INNER)?shortCorner(s,18):super.getOutlineShape(s,w,p,c));}
+        @Override public VoxelShape getCollisionShape(BlockState s,BlockView w,BlockPos p,ShapeContext c){return RailHeight.shape(s,s.get(RailHeight.INNER)?shortCorner(s,24):super.getCollisionShape(s,w,p,c));}
+        @Override public BlockState getStateForNeighborUpdate(BlockState s, Direction dir, BlockState next,
+                net.minecraft.world.WorldAccess world, BlockPos pos, BlockPos near) {
+            return dir==Direction.DOWN && s.contains(RailHeight.LOW)?s.with(RailHeight.LOW,RailHeight.bottom(next)):s;
+        }
     }
 }

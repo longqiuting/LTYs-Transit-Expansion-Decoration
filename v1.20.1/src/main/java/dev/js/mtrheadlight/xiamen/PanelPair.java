@@ -103,6 +103,7 @@ final class PanelPair {
         while (linked(side(panel),sign)) {
             if (++length>512) return -1;
             pos=pos.offset(dir);
+            if(world instanceof World w && !w.isChunkLoaded(pos))return -1;
             var next=world.getBlockState(pos);
             if (!compatible(panel,next) || !linked(side(next),-sign)) return -1;
             if (next.getBlock() instanceof XiamenPsdBlocks.Top &&
@@ -129,6 +130,11 @@ final class PanelPair {
         if (!disconnect && !candidate(w,panel,p.offset(right,sign))) sign=-sign;
         BlockPos q=p.offset(right,sign);
 
+        // The centre edits a connected display. Keep edge clicks for joining and reversing it.
+        if(!disconnect && fascia && Math.abs(x)<.24 && side(panel)!=EnumSide.SINGLE){
+            BrtFitting.openBoard(w,p,player);
+            return ActionResult.CONSUME;
+        }
         if (!disconnect && fascia && linked(side(panel),sign)) {
             int l=span(w,p,panel,-1), r=span(w,p,panel,1);
             if (l>=0 && r>=0) {

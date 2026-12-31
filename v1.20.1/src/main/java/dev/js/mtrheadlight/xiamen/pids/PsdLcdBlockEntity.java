@@ -33,7 +33,7 @@ public class PsdLcdBlockEntity extends PidsXiamenBlockEntity {
 
     @Override
     public int getMaxArrivals() {
-        return getCachedState()!=null && getCachedState().isOf(PsdLcdObjects.fuzhou) ? 3 : ARRIVALS;
+        return getCachedState()!=null && PsdLcdObjects.isFuzhou(getCachedState()) ? 3 : ARRIVALS;
     }
 
     /**

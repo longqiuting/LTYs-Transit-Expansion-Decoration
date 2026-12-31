@@ -64,7 +64,7 @@ public final class FitCheck {
         }
 
         final PsdLcdPainter.Assets assets = new PsdLcdPainter.Assets(
-                load(new File(mod, "src/main/resources/assets/mtrlte/textures/gui/psd_lcd/xiamen_logo.png")),
+                PsdLcdPainter.screenLogo(load(new File(mod, "src/main/resources/assets/mtrlte/textures/block/xiamen_logo.png"))),
                 PsdLcdTypeface.cjk(), PsdLcdTypeface.latin(), PsdLcdTypeface.digits());
 
         System.out.println("== PIDS（两款版式：地铁 3 行 / BRT 2 行）长站名 ==");
@@ -143,6 +143,19 @@ public final class FitCheck {
         final List<String> report = new ArrayList<>();
         float worstRight = -1.0F;
         String worstText = "";
+        // Metro labels share the widest measured width across all rows and both languages.
+        float labelW=0, glyph=0;
+        if (metro) {
+            final String[] primary={"开往", "下一班开往", "第三班开往"};
+            final String[] secondary={"Bound for", "Next train", "Third train"};
+            for (int i=0;i<rows.length;i++) {
+                var row=(PidsXiamenLayout.Row)rows[i];
+                float h=row.card().h();
+                labelW=Math.max(labelW, mcWidth(primary[i],h*row.label().sizeRatio()));
+                labelW=Math.max(labelW, mcWidth(secondary[i],h*row.labelSub().sizeRatio()));
+                glyph=Math.max(glyph,h*row.dest().sizeRatio());
+            }
+        }
         for (final Object rowObject : rows) {
             final PidsXiamenLayout.Row row = metro ? (PidsXiamenLayout.Row) rowObject : null;
             final PidsXiamenLayout.BrtRow brtRow = metro ? null : (PidsXiamenLayout.BrtRow) rowObject;
@@ -150,13 +163,15 @@ public final class FitCheck {
             final PidsXiamenLayout.TextStyle dest = metro ? row.dest() : brtRow.dest();
             final PidsXiamenLayout.TextStyle destSub = metro ? row.destSub() : null;
 
+            var cols=metro ? PidsXiamenColumns.of(card.x0()+row.labelXInset(),labelW,glyph,
+                    card.x1()-PidsXiamenColumns.gap(glyph)) : null;
             final List<String> texts = new ArrayList<>();
             for (final String zh : NAMES_ZH) {
                 // 地铁：终点站就是站名；BRT：整行是「开往%s站」（名字本身带「站」就不再补一个）
                 texts.add(metro || zh.endsWith("站") ? (metro ? zh : "开往" + zh) : "开往" + zh + "站");
             }
             for (final String text : texts) {
-                final Box box = pidsBox(metro ? "终点站" : "开往…站", dest, card, text);
+                final Box box = pidsBox(metro ? "终点站" : "开往…站", dest, card, text, cols);
                 if (box.right() > worstRight) {
                     worstRight = box.right();
                     worstText = text;
@@ -165,7 +180,7 @@ public final class FitCheck {
             }
             if (destSub != null) {
                 for (final String en : NAMES_EN) {
-                    final Box box = pidsBox("终点站英文", destSub, card, en);
+                    final Box box = pidsBox("终点站英文", destSub, card, en, cols);
                     if (box.right() > worstRight) {
                         worstRight = box.right();
                         worstText = en;
@@ -197,14 +212,15 @@ public final class FitCheck {
      * 一行 PIDS 文字：反解字号 → 量宽 → 判「右缘 ≤ 列右缘」。
      */
     private static Box pidsBox(final String what, final PidsXiamenLayout.TextStyle style,
-                               final PidsXiamenLayout.Rect card, final String text) {
+                               final PidsXiamenLayout.Rect card, final String text, final PidsXiamenColumns.Columns cols) {
         final float nominal = Math.max(3.0F, card.h() * style.sizeRatio());
-        final float maxWidth = card.w() * style.maxWidthRatio();
+        final float maxWidth = cols==null ? card.w() * style.maxWidthRatio() : cols.nameW();
+        check(maxWidth>0,"站名列无可用宽度");
         // 和 PidsXiamenRenderer#fittedLine 完全同一组输入：名义字号 = 框高 × sizeRatio，
-        // 列宽 = 框宽 × maxWidthRatio，下限 TextFit.MIN_SCALE。
+        // 地铁用动态站名列，BRT 用框宽 × maxWidthRatio，下限 TextFit.MIN_SCALE。
         final TextFit.Fitted fitted = TextFit.fit(text, FitCheck::mcWidth, nominal, maxWidth, TextFit.MIN_SCALE);
         final float drawn = mcWidth(fitted.text(), fitted.size());
-        final float left = card.x(style.xRatio());
+        final float left = cols==null ? card.x(style.xRatio()) : cols.nameX();
         final float right = left + drawn;
         // 列右缘 = 这一格的右边界：文字只能在自己那一列里，越过去就是压到隔壁（时间 / 数字）那列。
         final float columnRight = card.x1();

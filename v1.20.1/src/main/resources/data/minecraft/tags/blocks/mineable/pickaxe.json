@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "mtrlte:xiangan_security_gate",
     "mtrlte:liquid_scanner",
     "mtrlte:marble_floor",
     "mtrlte:marble_platform",
@@ -73,6 +74,25 @@
     "mtrlte:raised_escalator_step",
     "mtrlte:raised_escalator_side",
     "mtrlte:raised_metal_escalator_side",
-    "mtrlte:raised_metal_escalator_step"
+    "mtrlte:raised_metal_escalator_step",
+    "mtrlte:brt_grille_inner_corner",
+    "mtrlte:brt_perforated_inner_corner",
+    "mtrlte:marble_floor_slab",
+    "mtrlte:marble_platform_slab",
+    "mtrlte:brt_floor_slab",
+    "mtrlte:brt_platform_slab",
+    "mtrlte:xiamen_metro_processor",
+    "mtrlte:xiamen_passenger_terminal",
+    "mtrlte:xiamen_exit_information",
+    "mtrlte:xiamen_lift_door",
+    "mtrlte:xiamen_calligraphy",
+    "mtrlte:xiamen_vertical_map",
+    "mtrlte:xiamen_bin_window",
+    "mtrlte:xiamen_bin_solid",
+    "mtrlte:xiamen_aed",
+    "mtrlte:xiamen_bench",
+    "mtrlte:xiamen_bench_left",
+    "mtrlte:xiamen_bench_middle",
+    "mtrlte:xiamen_bench_right"
   ]
 }

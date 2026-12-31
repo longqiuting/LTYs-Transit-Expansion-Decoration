@@ -77,6 +77,7 @@ public class XiamenTicketGateRenderer implements BlockEntityRenderer<XiamenTicke
         final World world = entity.getWorld();
         final BlockState state = world != null ? world.getBlockState(entity.getPos()) : entity.getCachedState();
 
+        final boolean wide=state.getBlock() instanceof WideTicketGate;
         final String modelName;
         float swing=-1;
         String swingStyle=null;
@@ -89,9 +90,9 @@ public class XiamenTicketGateRenderer implements BlockEntityRenderer<XiamenTicke
             if ("fuzhou_glass_barrier".equals(gate.rawModel()) || XiamenTicketGates.MODERN.equals(gate.rawModel())) {
                 swingStyle=gate.rawModel();
                 swing=world==null ? (open?90:0) : entity.swingAngle(open,world.getTime()+(double)tickDelta);
-                modelName=swingStyle+"_frame";
+                modelName=swingStyle+(wide && swingStyle.equals("fuzhou_glass_barrier")?"_wide_frame":"_frame");
             } else if ("ticket_barrier".equals(gate.rawModel()) || XiamenTicketGates.BRT_FAN.equals(gate.rawModel())) {
-                // The two housings differ only in the signal. Always render the same four wings.
+                // The two housings differ only in the signal. The mechanism is drawn separately.
                 fan=gate.rawModel();
                 extension=world==null ? (open ? 0 : 1) : entity.fanExtension(open,world.getTime()+(double)tickDelta);
                 modelName=fan+(open?"_open":"_closed");
@@ -99,7 +100,7 @@ public class XiamenTicketGateRenderer implements BlockEntityRenderer<XiamenTicke
                     || "shenzhen_barrier".equals(gate.rawModel()))) {
                 extension = 1 - entity.swingAngle(open,world.getTime()+(double)tickDelta)/90f;
                 // Static endpoints are already baked, only moving blades need matrix transforms.
-                if (extension > 0 && extension < 1) {
+                if (wide || extension > 0 && extension < 1) {
                     fan=gate.rawModel();
                     modelName=fan+"_frame";
                 } else modelName=gate.rawModel()+(extension<=0?"_open":"_closed");
@@ -142,6 +143,17 @@ public class XiamenTicketGateRenderer implements BlockEntityRenderer<XiamenTicke
             if (cap!=null) RawModelRenderer.render(matrices,consumer,cap,light,overlay,false,
                     (rgb>>16&255)/255f,(rgb>>8&255)/255f,(rgb&255)/255f);
         }
+        if(wide){
+            String left=((WideTicketGate)state.getBlock()).rawModel()+"_side";
+            var shell=RawModelJson.get(RawModelJson.id(left));
+            matrices.push();matrices.translate(-.75,0,0);
+            if(shell!=null)RawModelRenderer.render(matrices,vertexConsumers.getBuffer(RawModelRenderer.cutoutLayer(shell)),shell,light,overlay);
+            if(entity instanceof ModernGateEntity modern){
+                var cap=RawModelJson.get(RawModelJson.id(left+"_cap"));int rgb=capColor(modern,world);
+                if(cap!=null)RawModelRenderer.render(matrices,vertexConsumers.getBuffer(RawModelRenderer.cutoutLayer(cap)),cap,light,overlay,false,(rgb>>16&255)/255f,(rgb>>8&255)/255f,(rgb&255)/255f);
+            }
+            signal(matrices,vertexConsumers,left,true,true);matrices.pop();
+        }
         // The lane direction is fixed. OPEN describes only the moving barrier.
         boolean passing=!side;
         if(side && world!=null) {
@@ -151,18 +163,22 @@ public class XiamenTicketGateRenderer implements BlockEntityRenderer<XiamenTicke
                     && adjacent.get(net.minecraft.block.HorizontalFacingBlock.FACING)==f;
         }
         signal(matrices,vertexConsumers,modelName,side,passing);
+        // Reacquire after drawing the light on another layer. Widen only the moving parts.
+        var blades=vertexConsumers.getBuffer(RawModelRenderer.cutoutLayer(mesh));
         if (tripodAngle>=0) {
             tripod(matrices,vertexConsumers,tripodAngle,light,overlay);
+        } else if (wide && fan!=null) {
+            wideWings(matrices,vertexConsumers,extension,fan,light,overlay);
         } else if (fan!=null) {
             boolean xm="ticket_barrier".equals(fan) || XiamenTicketGates.BRT_FAN.equals(fan);
             // Leave the folded leading edge just outside the 0.2 px casing lip.
             float outer=xm?3.5f+14f*extension:17.5f*extension;
             float inner=xm?4.75f+29.8f*extension:34f*extension;
-            drawFan(matrices, consumer, RawModelJson.get(RawModelJson.id(fan+"_outer")), outer, light, overlay);
-            drawFan(matrices, consumer, RawModelJson.get(RawModelJson.id(fan+"_inner")), inner, light, overlay);
+            drawFan(matrices, blades, RawModelJson.get(RawModelJson.id(fan+"_outer")), outer, light, overlay);
+            drawFan(matrices, blades, RawModelJson.get(RawModelJson.id(fan+"_inner")), inner, light, overlay);
         } else if (swing>=0) {
-            swing(matrices,consumer,swingStyle,true,swing,light,overlay);
-            swing(matrices,consumer,swingStyle,false,-swing,light,overlay);
+            swing(matrices,blades,swingStyle,wide,true,swing,light,overlay);
+            swing(matrices,blades,swingStyle,wide,false,-swing,light,overlay);
         }
         matrices.pop();
     }
@@ -205,7 +221,24 @@ public class XiamenTicketGateRenderer implements BlockEntityRenderer<XiamenTicke
         return gate.cachedRgb=rgb==0?c.custom():rgb;
     }
 
-    // The pivot and end angles match tools/psd/gen-gates.js.
+    // The three nested sectors in tools/station/service.cjs share one lower pivot per cabinet.
+    // The arc widens on extension to meet at the centre of the 24-unit lane.
+    private static void wideWings(MatrixStack m,VertexConsumerProvider out,float extension,String style,int light,int overlay){
+        boolean sz=style.equals("shenzhen_barrier"),fz=style.equals("fuzhou_barrier");
+        for(int i=0;i<3;i++){
+            var panel=RawModelJson.get(RawModelJson.id("xm_wide_wing_"+i));if(panel==null)continue;
+            var vc=out.getBuffer(RawModelRenderer.cutoutLayer(panel));
+            for(int side=0;side<2;side++){
+                m.push();m.translate(side==0?-.75:.75,1.25/16,.5);
+                if(side==1)m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180));
+                m.scale(1+.185f*extension,1,1);
+                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-18*(i+1)*extension));
+                RawModelRenderer.render(m,vc,panel,light,overlay,false,sz?.96f:1,fz?.76f:1,sz||fz?1:.8f);
+                m.pop();
+            }
+        }
+    }
+
     private static void drawFan(MatrixStack matrices, VertexConsumer consumer, RawMesh blade,
                                 float degrees, int light, int overlay) {
         if (blade == null) return;
@@ -220,14 +253,15 @@ public class XiamenTicketGateRenderer implements BlockEntityRenderer<XiamenTicke
         }
     }
 
-    private static void swing(MatrixStack matrices,VertexConsumer consumer,String style,boolean left,float angle,int light,int overlay) {
+    private static void swing(MatrixStack matrices,VertexConsumer consumer,String style,boolean wide,boolean left,float angle,int light,int overlay) {
         var wing=RawModelJson.get(RawModelJson.id(style+(left?"_left":"_right")));
         if (wing==null) return;
         matrices.push();
         double inset=XiamenTicketGates.MODERN.equals(style)?.27/16:0;
         double x=left?inset:.75-inset;
-        matrices.translate(x,0,.5);
+        matrices.translate(x-(wide&&left?.75:0),0,.5);
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(angle));
+        if(wide)matrices.scale((float)((.75-inset)/(.375-inset)),1,1);
         matrices.translate(-x,0,-.5);
         RawModelRenderer.render(matrices,consumer,wing,light,overlay);
         matrices.pop();

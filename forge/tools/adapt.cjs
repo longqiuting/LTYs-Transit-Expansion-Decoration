@@ -62,6 +62,8 @@ function adapt(src, name) {
         return 'Reg.'+fn+'(';
     })
     .replace(/FabricBlockEntityTypeBuilder\s*\.create\(([\s\S]*?)\)\s*\.build\(\)/g,'net.minecraft.world.level.block.entity.BlockEntityType.Builder.of($1).build(null)')
+    .replace(/FabricEntityTypeBuilder\.<FreightCart>create\([\s\S]*?\.build\(\)/,'FreightCart::new, net.minecraft.world.entity.MobCategory.MISC, 0.84F, 1.19F, 4, 2')
+    .replace(/FabricEntityTypeBuilder\.<Seat>create\([\s\S]*?\.build\(\)/,'Seat::new, net.minecraft.world.entity.MobCategory.MISC, 0.12F, 0.12F, 3, 10')
     .replace(/FabricEntityTypeBuilder\.<SharedBike>create\([\s\S]*?\.build\(\)/,'SharedBike::new, net.minecraft.world.entity.MobCategory.MISC, 0.84F, 1.25F, 4, 2')
     .replace(/FabricEntityTypeBuilder\.<PowerBankProjectileEntity>create\([\s\S]*?\.build\(\)/,'PowerBankProjectileEntity::new, net.minecraft.world.entity.MobCategory.MISC, 0.25F, 0.25F, 4, 10')
     .replaceAll('FabricItemGroup.builder()', 'net.minecraft.world.item.CreativeModeTab.builder()')
@@ -114,4 +116,3 @@ for (const rel of fs.readdirSync(raw,{recursive:true})) {
   fs.mkdirSync(path.dirname(out),{recursive:true});
   fs.writeFileSync(out,text);
 }
-

@@ -96,6 +96,13 @@ public final class AdAnimations {
 
     /** 资源重载代数：clear() 自增，旧解码任务据此丢弃结果。 */
     private static volatile int generation = 0;
+    private static final Map<Identifier,Boolean> alternate = new java.util.concurrent.ConcurrentHashMap<>();
+    private static boolean useAlternate(Identifier image) {
+        if(alternate.size()>1024)alternate.clear();
+        return alternate.computeIfAbsent(image,id->id.getPath().endsWith(".jpg") || id.getPath().endsWith(".jpeg")
+                || dev.js.mtrheadlight.railing.RopeIconCache.external(id)
+                || MinecraftClient.getInstance().getResourceManager().getResource(id).isEmpty());
+    }
 
     /** 解码线程：单线程、daemon —— 一帧一帧解，不抢渲染线程的 CPU。 */
     private static final ExecutorService DECODER = Executors.newSingleThreadExecutor(runnable -> {
@@ -120,6 +127,10 @@ public final class AdAnimations {
     public static Identifier frameOf(final Identifier image, final long nowMs) {
         if (image == null) {
             return null;
+        }
+        if(useAlternate(image)) {
+            var frame=dev.js.mtrheadlight.railing.RopeIconCache.frameOf(image.toString(),nowMs);
+            return frame==null?image:frame;
         }
         synchronized (CACHE) {
             Animation animation = CACHE.get(image);
@@ -257,6 +268,7 @@ public final class AdAnimations {
 
     private static void clearLocked() {
         generation++;
+        alternate.clear();
         for (final Animation animation : CACHE.values()) {
             animation.destroy();
         }

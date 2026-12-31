@@ -1,4 +1,7 @@
 package dev.js.mtrheadlight.security;
+import dev.js.mtrheadlight.ui.LtedField;
+import dev.js.mtrheadlight.ui.LtedButton;
+import dev.js.mtrheadlight.ui.LtedUi;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -214,7 +217,7 @@ public final class LiquidScannerConfigScreen extends Screen {
         this.panelX = (this.width - this.panelW) / 2;
         this.panelY = (this.height - this.panelH) / 2;
 
-        this.search = new TextFieldWidget(this.textRenderer, this.panelX + 10, this.panelY + 26,
+        this.search = new LtedField(this.textRenderer, this.panelX + 10, this.panelY + 26,
                 this.panelW - 20, 18, Text.translatable("screen.mtrlte.liquid_scanner.search"));
         this.search.setMaxLength(48);
         this.search.setChangedListener(text -> this.refresh());
@@ -243,7 +246,7 @@ public final class LiquidScannerConfigScreen extends Screen {
 
     private void addButton(final int x, final int y, final int w, final int h, final String key,
                            final ButtonWidget.PressAction action) {
-        this.addDrawableChild(ButtonWidget.builder(Text.translatable(key), action)
+        this.addDrawableChild(LtedButton.of(Text.translatable(key), action)
                 .dimensions(x, y, w, h).build());
     }
 
@@ -268,11 +271,11 @@ public final class LiquidScannerConfigScreen extends Screen {
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY,
                        final float delta) {
-        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xC0101010);
+        LtedUi.overlay(context,width,height);
 
         context.fill(this.panelX, this.panelY, this.panelX + this.panelW,
-                this.panelY + this.panelH, 0xE0121212);
-        context.drawBorder(this.panelX, this.panelY, this.panelW, this.panelH, 0xFF666666);
+                this.panelY + this.panelH, LtedUi.ARGB_BACKGROUND);
+        context.drawBorder(this.panelX, this.panelY, this.panelW, this.panelH, LtedUi.ARGB_GRAY);
         context.drawCenteredTextWithShadow(this.textRenderer, this.title,
                 this.width / 2, this.panelY + 8, 0xFFFFFF);
 
@@ -293,14 +296,14 @@ public final class LiquidScannerConfigScreen extends Screen {
         if (this.view.isEmpty()) {
             context.drawCenteredTextWithShadow(this.textRenderer,
                     Text.translatable("screen.mtrlte.liquid_scanner.empty"),
-                    this.width / 2, this.listTop + 8, 0xFFAAAAAA);
+                    this.width / 2, this.listTop + 8, LtedUi.ARGB_LIGHT_GRAY);
         }
         this.drawScrollBar(context);
 
         // 底部提示：勾选语义 + 当前勾了几个
         final Text hint = Text.translatable("screen.mtrlte.liquid_scanner.hint", this.selected.size());
         context.drawCenteredTextWithShadow(this.textRenderer, hint, this.width / 2,
-                this.panelY + this.panelH - 42, 0xFFAAAAAA);
+                this.panelY + this.panelH - 42, LtedUi.ARGB_LIGHT_GRAY);
     }
 
     private void drawRow(final DrawContext context, final Identifier id, final int y,
@@ -315,15 +318,15 @@ public final class LiquidScannerConfigScreen extends Screen {
         // 勾选框：外框 + 底色 +（勾上）绿色芯
         final int bx = this.listX + 3;
         final int by = y + 3;
-        context.fill(bx, by, bx + 10, by + 10, 0xFF1A1A1A);
+        context.fill(bx, by, bx + 10, by + 10, LtedUi.FIELD);
         context.drawBorder(bx, by, 10, 10, 0xFF9A9A9A);
         if (on) {
-            context.fill(bx + 2, by + 2, bx + 8, by + 8, 0xFF38C24E);
-            context.drawBorder(bx + 2, by + 2, 6, 6, 0xFFD8FFDD);
+            context.fill(bx + 2, by + 2, bx + 8, by + 8, LtedUi.FOCUS);
+            context.drawBorder(bx + 2, by + 2, 6, 6, 0xFFD4F3FF);
         }
 
         context.drawTextWithShadow(this.textRenderer, nameOf(id), bx + 16, y + 4,
-                on ? 0xFFFFFF : 0xFFAAAAAA);
+                on ? 0xFFFFFF : LtedUi.ARGB_LIGHT_GRAY);
 
         // 右侧：药水颜色点 + id（颜色点让「喷溅 / 滞留」这类同名的也能一眼认出）
         final Potion potion = Registries.POTION.get(id);

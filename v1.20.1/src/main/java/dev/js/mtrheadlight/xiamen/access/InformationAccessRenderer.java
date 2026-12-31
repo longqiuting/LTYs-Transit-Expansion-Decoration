@@ -112,7 +112,9 @@ public class InformationAccessRenderer implements BlockEntityRenderer<Informatio
             if (mesh == null) {
                 continue;
             }
-            final VertexConsumer consumer = vertexConsumers.getBuffer(RawModelRenderer.cutoutLayer(mesh));
+            final VertexConsumer consumer = vertexConsumers.getBuffer(name.equals("information_access_bottom_amtr")
+                    ? net.minecraft.client.render.RenderLayer.getEntityCutout(dev.js.mtrheadlight.xiamen.XiamenLogo.plaque())
+                    : RawModelRenderer.cutoutLayer(mesh));
             RawModelRenderer.render(matrices, consumer, mesh, light, overlay);
         }
     }

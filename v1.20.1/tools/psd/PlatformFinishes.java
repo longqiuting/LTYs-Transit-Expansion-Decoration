@@ -46,6 +46,7 @@ final class PlatformFinishes {
                 lens.setRGB(x,y,shade(0xdadada,highlight+ribs-60*v*v-(edge<.06?51:0)));
             }
             write((detailed?hd:out).resolve(ROOT+"entity/psd"),"door_lens",lens);
+            write((detailed?hd:out).resolve(ROOT+"entity/psd"),"xm_sill",sill(detailed?2:1));
             var arrows=new BufferedImage(96,72,BufferedImage.TYPE_INT_ARGB);
             var ink=arrows.createGraphics();
             ink.setColor(java.awt.Color.WHITE);
@@ -204,6 +205,38 @@ final class PlatformFinishes {
         if (name.startsWith("amtr_ticket")) return rgb==0xbcbcbc;
         if (name.startsWith("ticket_machine_mtr")) return rgb==0x757677 || rgb==0x353637 || rgb==0xdadedf;
         return rgb==0xe1e1e1 || rgb==0x464849 || rgb==0x979b9d;
+    }
+
+    // Rows in design pixels: dark sockets (8), illuminated lenses (8), tread (40), edge (8).
+    private static BufferedImage sill(int scale) {
+        int width=256*scale;
+        var image=new BufferedImage(width,64*scale,BufferedImage.TYPE_INT_ARGB);
+        for(int x=0;x<width;x++) for(int y=0;y<64*scale;y++) {
+            double u=(x+.5)/scale,v=(y+.5)/scale;
+            int pixel;
+            if(v<16) {
+                double dx=((u*28/256)%1-.5)*256/28,dy=v%8-4;
+                double r=Math.hypot(dx,dy);
+                if(v<8) {
+                    pixel=shade(r<1.55?0x646d79:0x1d222a,grain(x,y)-dy*4);
+                } else {
+                    double halo=Math.exp(-.095*r*r),core=Math.exp(-.54*r*r);
+                    int red=(int)(13+142*core),green=(int)(19+42*halo+194*core);
+                    int blue=(int)Math.min(255,58+282*halo);
+                    pixel=0xff000000 | (red<<16) | (green<<8) | blue;
+                }
+            } else if(v<56) {
+                double t=v-16;
+                boolean slot=t>=18 && t<21;
+                double ridge=(u+((int)(t/4)%2)*5)%10<8?29*Math.sin(t*Math.PI/2):0;
+                double bevel=t<1||t>=39||t>=17&&t<18||t>=21&&t<22?41:0;
+                pixel=shade(slot?0x292a31:0xa5a9b1,grain(x,y)+(slot?0:ridge+bevel+9*Math.cos(u*Math.PI/64)));
+            } else {
+                pixel=shade(0x1c2129,(64-v)*3+grain(x,y));
+            }
+            image.setRGB(x,y,pixel);
+        }
+        return image;
     }
 
     private static void write(Path dir,String name,BufferedImage b) throws IOException {

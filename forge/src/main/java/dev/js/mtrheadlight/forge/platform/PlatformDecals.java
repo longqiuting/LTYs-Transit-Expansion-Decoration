@@ -1,5 +1,7 @@
 package dev.js.mtrheadlight.forge.platform;
 
+import dev.js.mtrheadlight.decor.RailHeight;
+
 import dev.js.mtrheadlight.xiamen.XiamenLine;
 import dev.js.mtrheadlight.xiamen.XiamenPlatformDoorType;
 import dev.js.mtrheadlight.xiamen.XiamenPsdBlocks;
@@ -31,7 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class PlatformDecals extends BakedModelWrapper<BakedModel> {
     private static final ModelProperty<Boolean> HIDE_ARROWS = new ModelProperty<>();
     private static final ModelProperty<BakedQuad> PRINT = new ModelProperty<>();
-    private record Key(String prefix, int side, Direction facing, int depth) {}
+    private record Key(String prefix, int side, Direction facing, int depth, boolean low) {}
     private final ConcurrentHashMap<Key, BakedQuad> cache;
 
     private PlatformDecals(BakedModel base, ConcurrentHashMap<Key, BakedQuad> cache) {
@@ -43,6 +45,8 @@ public final class PlatformDecals extends BakedModelWrapper<BakedModel> {
         var cache = new ConcurrentHashMap<Key, BakedQuad>();
         var escalators = new dev.js.mtrheadlight.decor.EscalatorBake.Cache();
         event.getModels().replaceAll((key, model) -> {
+            if (key instanceof ModelResourceLocation rail && rail.getNamespace().equals("mtrlte")
+                    && rail.getVariant().contains("slab_mount=true"))return dev.js.mtrheadlight.decor.RailBake.lower(model);
             if (key instanceof ModelResourceLocation part && part.getNamespace().equals("mtrlte")
                     && part.getPath().contains("_escalator_") && !part.getVariant().equals("inventory"))
                 return escalators.bake(model, part.getPath(), part.getVariant());
@@ -58,6 +62,7 @@ public final class PlatformDecals extends BakedModelWrapper<BakedModel> {
     public ModelData getModelData(BlockAndTintGetter world, BlockPos pos, BlockState state, ModelData input) {
         var base = super.getModelData(world, pos, state, input);
         if (!state.hasProperty(BlockPlatform.SIDE) || !state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) return base;
+        boolean low=RailHeight.bottom(state);
         int side = state.getValue(BlockPlatform.SIDE);
         if (side < 0 || side > 4) return base;
         Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
@@ -74,19 +79,20 @@ public final class PlatformDecals extends BakedModelWrapper<BakedModel> {
                 || block instanceof XiamenPsdBlocks.ApgEnd)) return base;
         boolean sz = family.line() == XiamenLine.SZ;
         boolean fz = family.line() == XiamenLine.FZ;
-        String prefix = sz ? "sz_floor/door" : fz ? (full ? "fz_floor/fz" : "fz_floor/fz_apg") : full ? "xm_floor/psd" : "xm_floor/apg";
-        int depth = sz ? 256 : fz ? (full ? 240 : 192) : full ? 166 : 224;
+        boolean classic=family.line()!=null && family.line().classicQueue();
+        String prefix = sz ? "sz_floor/door" : fz ? (full ? "fz_floor/fz" : "fz_floor/fz_apg") : classic ? "xm_floor/psd_classic" : "xm_floor/psd";
+        int depth = sz ? 256 : fz ? (full ? 240 : 192) : classic ? 166 : 226;
         if (side != 0 && (!fz || full) && (!sz || side == 1 || side == 4)) {
             BlockPos next = pos.relative(facing.getOpposite());
-            if (clear(world, next) && (sz || fz || full || clear(world, next.relative(
+            if (clear(world, low, next) && (sz || fz || classic || clear(world, low, next.relative(
                     (side & 1) == 1 ? facing.getClockWise() : facing.getCounterClockWise())))) depth = 512;
         }
-        Key key = new Key(prefix, side, facing, depth);
+        Key key = new Key(prefix, side, facing, depth, low);
         return base.derive().with(PRINT, cache.computeIfAbsent(key, PlatformDecals::bake)).build();
     }
 
-    private static boolean clear(BlockAndTintGetter world, BlockPos pos) {
-        return world.getBlockState(pos).isFaceSturdy(world, pos, Direction.UP) && world.getBlockState(pos.above()).isAir();
+    private static boolean clear(BlockAndTintGetter world, boolean low, BlockPos pos) {
+        return (low?RailHeight.bottom(world.getBlockState(pos)):world.getBlockState(pos).isFaceSturdy(world, pos, Direction.UP)) && world.getBlockState(pos.above()).isAir();
     }
 
     @Override
@@ -97,7 +103,7 @@ public final class PlatformDecals extends BakedModelWrapper<BakedModel> {
         var result = new ArrayList<BakedQuad>(original.size() + 1);
         for (var quad : original) {
             int[] v = quad.getVertices();
-            float y = Float.intBitsToFloat(v[1]) * 16;
+            float y = Float.intBitsToFloat(v[1]) * 16 + (state!=null && RailHeight.bottom(state)?8:0);
             if ((Math.abs(y-16.1f)<.001f || decal != null && (Math.abs(y-16.05859f)<.001f || Math.abs(y-16.05f)<.001f))
                     && v[1]==v[9] && v[1]==v[17] && v[1]==v[25]) continue;
             result.add(quad);
@@ -117,7 +123,7 @@ public final class PlatformDecals extends BakedModelWrapper<BakedModel> {
             float z = switch (key.facing) { case EAST -> u; case SOUTH -> 1-v; case WEST -> 1-u; default -> v; };
             int k = i*8;
             data[k] = Float.floatToRawIntBits(x);
-            data[k+1] = Float.floatToRawIntBits(1+.1f/16);
+            data[k+1] = Float.floatToRawIntBits((key.low?.5f:1)+.1f/16);
             data[k+2] = Float.floatToRawIntBits(z);
             data[k+3] = -1;
             data[k+4] = Float.floatToRawIntBits(sprite.getU(u*16));
@@ -127,4 +133,3 @@ public final class PlatformDecals extends BakedModelWrapper<BakedModel> {
         return new BakedQuad(data, -1, Direction.UP, sprite, true);
     }
 }
-

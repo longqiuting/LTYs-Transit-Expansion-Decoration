@@ -112,19 +112,20 @@ final class XiamenApgGlassRenderer implements BlockEntityRenderer<XiamenPsdBlock
         int l=span.left(),r=span.right();
         var section=PanelLayout.at(pos,f,l,r,false);
         var anchor=section==null?pos:section.anchor();
+        var choice=PanelSelection.at(world,anchor);
         int arrow=s.get(mtr.block.BlockAPGGlass.ARROW_DIRECTION);
         if (glass.line()==XiamenLine.FZ) {
             m.push();
             try {
                 orient(m,f);
-                var line=FuzhouService.at(world,anchor);
+                var line=FuzhouService.fixed(world,anchor,choice);
                 fuzhouGlass(m,out,light,line.rgb(),l,r,true);
                 enamel(m,out,light,line.rgb());
                 plate(m,out,light,doorNumber(e,left));
                 if(s.get(IBlock.SIDE_EXTENDED)==IBlock.EnumSide.SINGLE) {
                     if (s.get(XiamenPsdBlocks.SINGLE_MAP)) map(m,out,light,line,1,0,false);
                 } else if(section!=null) {
-                    panel(m,out,light,line,section.width(),section.index(),(arrow&1)!=0,section.segment());
+                    panel(m,out,light,line,section.width(),section.index(),(arrow&1)!=0,choice.mode(section.segment()));
                 }
             } finally { m.pop(); }
             return;
@@ -133,7 +134,7 @@ final class XiamenApgGlassRenderer implements BlockEntityRenderer<XiamenPsdBlock
         l=section.index();
         r=section.width()-l-1;
         var owner = l == 0 ? e : world.getBlockEntity(anchor);
-        long platform = (owner instanceof XiamenPsdBlocks.TileEntityXiamenAPGGlass a ? a : e)
+        long platform = choice.route()!=0?choice.platform():(owner instanceof XiamenPsdBlocks.TileEntityXiamenAPGGlass a ? a : e)
                 .getPlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE);
         if (platform == 0) return;
         m.push();
@@ -151,11 +152,12 @@ final class XiamenApgGlassRenderer implements BlockEntityRenderer<XiamenPsdBlock
         var section=PanelLayout.at(pos,s.get(Properties.HORIZONTAL_FACING),span.left(),span.right(),false);
         if (section==null) return;
         int arrow=s.get(mtr.block.BlockPSDTop.ARROW_DIRECTION);
+        var choice=PanelSelection.at(world,section.anchor());
         if (line==XiamenLine.FZ) {
-            panel(m,out,light,FuzhouService.at(world,section.anchor()),section.width(),section.index(),
-                    (arrow&1)!=0,escapeSegment(world,section),min,max);
+            panel(m,out,light,FuzhouService.fixed(world,section.anchor(),choice),section.width(),section.index(),
+                    (arrow&1)!=0,choice.mode(escapeSegment(world,section)),min,max);
         } else {
-            long id=FuzhouService.platformAt(world,section.anchor());
+            long id=choice.route()!=0?choice.platform():FuzhouService.platformAt(world,section.anchor());
             if (id!=0) drawRoute(world,m,out,light,line==XiamenLine.SZ,section,id,arrow,min,max,true);
         }
     }
@@ -185,9 +187,11 @@ final class XiamenApgGlassRenderer implements BlockEntityRenderer<XiamenPsdBlock
         float x0=Math.max(min,l==0?left:0),x1=Math.min(max,r==0?16-right:16);
         if(x1<=x0)return;
         float u0=(16*l+x0-left)/width,u1=(16*l+x1-left)/width;
-        var segment=moving ? escapeSegment(world,section) : section.segment();
+        var choice=PanelSelection.at(world,section.anchor());
+        var segment=choice.mode(moving ? escapeSegment(world,section) : section.segment());
         Identifier back = ShenzhenRouteCache.xiamenStationPanel(platform, 0, aspect, false);
-        Identifier front = switch (segment) {
+        Identifier front = choice.route()!=0?ShenzhenRouteCache.selected(FuzhouService.fixed(world,section.anchor(),choice),sz,
+                segment==SegmentPlanner.Segment.DIRECTION,arrow,aspect,false):switch (segment) {
             case DIRECTION -> sz ? ShenzhenRouteCache.directionArrow(platform, arrow, aspect, false)
                     : ShenzhenRouteCache.xiamenDirectionArrow(platform, arrow, aspect, false);
             case STATION -> sz ? ShenzhenRouteCache.stationPanel(platform, arrow, aspect, false)

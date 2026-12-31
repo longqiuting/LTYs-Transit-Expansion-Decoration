@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "facing=north,slot=0": {
+      "model": "mtrlte:block/xm_pid_rod_0",
+      "y": 0
+    },
+    "facing=east,slot=0": {
+      "model": "mtrlte:block/xm_pid_rod_0",
+      "y": 90
+    },
+    "facing=south,slot=0": {
+      "model": "mtrlte:block/xm_pid_rod_0",
+      "y": 180
+    },
+    "facing=west,slot=0": {
+      "model": "mtrlte:block/xm_pid_rod_0",
+      "y": 270
+    },
+    "facing=north,slot=1": {
+      "model": "mtrlte:block/xm_pid_rod_1",
+      "y": 0
+    },
+    "facing=east,slot=1": {
+      "model": "mtrlte:block/xm_pid_rod_1",
+      "y": 90
+    },
+    "facing=south,slot=1": {
+      "model": "mtrlte:block/xm_pid_rod_1",
+      "y": 180
+    },
+    "facing=west,slot=1": {
+      "model": "mtrlte:block/xm_pid_rod_1",
+      "y": 270
+    },
+    "facing=north,slot=2": {
+      "model": "mtrlte:block/xm_pid_rod_2",
+      "y": 0
+    },
+    "facing=east,slot=2": {
+      "model": "mtrlte:block/xm_pid_rod_2",
+      "y": 90
+    },
+    "facing=south,slot=2": {
+      "model": "mtrlte:block/xm_pid_rod_2",
+      "y": 180
+    },
+    "facing=west,slot=2": {
+      "model": "mtrlte:block/xm_pid_rod_2",
+      "y": 270
+    },
+    "facing=north,slot=3": {
+      "model": "mtrlte:block/xm_pid_rod_3",
+      "y": 0
+    },
+    "facing=east,slot=3": {
+      "model": "mtrlte:block/xm_pid_rod_3",
+      "y": 90
+    },
+    "facing=south,slot=3": {
+      "model": "mtrlte:block/xm_pid_rod_3",
+      "y": 180
+    },
+    "facing=west,slot=3": {
+      "model": "mtrlte:block/xm_pid_rod_3",
+      "y": 270
+    }
+  }
+}

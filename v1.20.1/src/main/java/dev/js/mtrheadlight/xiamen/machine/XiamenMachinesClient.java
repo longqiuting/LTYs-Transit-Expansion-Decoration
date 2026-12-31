@@ -11,6 +11,9 @@ public final class XiamenMachinesClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         dev.js.mtrheadlight.machine.MachineConfigClient.init();
+        ConcourseScreen.register();
+        dev.js.mtrheadlight.xiamen.FixtureRenderer.register();
+        BlockEntityRendererRegistry.register(XiamenMachines.concourseType,ConcourseRenderer::new);
         // 票务处理机的渲染器：失败只记日志，不影响方速那条懒加载路径。
         try {
             BlockEntityRendererRegistry.register(XiamenMachines.balanceEntityType(),

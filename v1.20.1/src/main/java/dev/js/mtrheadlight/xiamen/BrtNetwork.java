@@ -11,7 +11,7 @@ final class BrtNetwork {
     record Page(List<BrtSigns.Route> routes,String key) {}
     private static final Map<String,Cache> cache=new HashMap<>();
     static void clear(){cache.clear();}
-    static Page at(long platform,FuzhouService.Line line,long now,int services) {
+    static Page at(long platform,FuzhouService.Line line,long now,int selectedPage) {
         String key=platform+"/"+line.key();
         Cache entry=cache.get(key);
         if(entry==null || now>=entry.until || now+80<entry.until){
@@ -23,7 +23,7 @@ final class BrtNetwork {
         int n=entry.routes.size();
         // Reserve one lane on each side of the trunk so a junction never crosses an unrelated service.
         if(n<=3)return new Page(entry.routes,entry.key);
-        int page=Math.floorMod(now/160L/services,n/2),start=1+2*page;
+        int page=Math.floorMod(selectedPage,n/2),start=1+2*page;
         var rows=new ArrayList<BrtSigns.Route>();rows.add(entry.routes.get(0));
         rows.addAll(entry.routes.subList(start,Math.min(start+2,n)));
         return new Page(rows,entry.key+"_"+page);

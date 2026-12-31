@@ -1,13 +1,13 @@
-# 安装 LTED 3.0.3
+# 安装 LTED 3.0.4
 
-[GitHub 3.0.3](https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/releases/tag/v3.0.3) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/ltys-transit-expansion-decoration/files)
+[GitHub 3.0.4](https://github.com/longqiuting/LTYs-Transit-Expansion-Decoration/releases/tag/v3.0.4) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/ltys-transit-expansion-decoration/files)
 
 ## 选择文件
 
 | Minecraft 1.20.1 | 应安装的文件 | 依赖 |
 | --- | --- | --- |
-| Fabric | `MTR-LTED-1.20.1-fabric-3.0.3.jar` | Fabric API、Fabric 版 MTR 3.x 和对应依赖 |
-| Forge 47 | `MTR-LTED-1.20.1-forge-3.0.3.jar` | Forge 版 MTR 3.x 和对应依赖 |
+| Fabric | `MTR-LTED-1.20.1-fabric-3.0.4.jar` | Fabric API、Fabric 版 MTR 3.x 和对应依赖 |
+| Forge 47 | `MTR-LTED-1.20.1-forge-3.0.4.jar` | Forge 版 MTR 3.x 和对应依赖 |
 
 1. 备份存档，退出游戏。联机时也请先停止服务器。
 2. 在当前实例的 `mods` 文件夹中移出旧 LTED，按上表放入一个对应加载器的文件。客户端和服务器都安装相同版本。

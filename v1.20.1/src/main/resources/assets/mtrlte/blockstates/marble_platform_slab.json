@@ -1,0 +1,637 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_slab_bottom"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_slab_bottom",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_slab_bottom",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_slab_bottom",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "side": "1",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_1_slab_bottom"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "side": "1",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_1_slab_bottom",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "side": "1",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_1_slab_bottom",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "side": "1",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_1_slab_bottom",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "side": "2",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_2_slab_bottom"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "side": "2",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_2_slab_bottom",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "side": "2",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_2_slab_bottom",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "side": "2",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_2_slab_bottom",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "side": "3",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_3_slab_bottom"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "side": "3",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_3_slab_bottom",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "side": "3",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_3_slab_bottom",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "side": "3",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_3_slab_bottom",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "side": "4",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_4_slab_bottom"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "side": "4",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_4_slab_bottom",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "side": "4",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_4_slab_bottom",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "side": "4",
+        "type": "bottom"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_4_slab_bottom",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_slab_top"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_slab_top",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_slab_top",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_slab_top",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "side": "1",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "side": "1",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "side": "1",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "side": "1",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "side": "2",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "side": "2",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "side": "2",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "side": "2",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "side": "3",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "side": "3",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "side": "3",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "side": "3",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "side": "4",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_4"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "side": "4",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "side": "4",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "side": "4",
+        "type": "top"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "side": "1",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "side": "1",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "side": "1",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "side": "1",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "side": "2",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "side": "2",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "side": "2",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "side": "2",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "side": "3",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "side": "3",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "side": "3",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "side": "3",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "side": "4",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_4"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "side": "4",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "side": "4",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "side": "4",
+        "type": "double"
+      },
+      "apply": {
+        "model": "mtrlte:block/marble_platform_arrow_4",
+        "y": 270
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mtrlte:block/xm_pid",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "mtrlte:block/xm_pid",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mtrlte:block/xm_pid",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mtrlte:block/xm_pid",
+      "y": 270
+    }
+  }
+}

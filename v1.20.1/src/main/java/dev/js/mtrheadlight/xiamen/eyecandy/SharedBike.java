@@ -4,6 +4,7 @@ import dev.js.mtrheadlight.bind.MtrBalance;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
 import net.minecraft.block.BlockState;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.*;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.data.*;
@@ -25,8 +26,11 @@ public final class SharedBike extends Entity {
     static EntityType<SharedBike> type;
     private static final TrackedData<String> STYLE=DataTracker.registerData(SharedBike.class,TrackedDataHandlerRegistry.STRING);
     // Blocks per server tick at 20 TPS, with a block treated as one metre.
-    static final double MAX_SPEED=15.0/72.0;
+    static final double MAX_SPEED=27.0/72.0;
     private UUID owner;
+    private final dev.js.mtrheadlight.xiamen.VehicleTow tow=new dev.js.mtrheadlight.xiamen.VehicleTow(this);
+    private static final TrackedData<Integer> HOLDER=DataTracker.registerData(SharedBike.class,TrackedDataHandlerRegistry.INTEGER);
+    int holderId(){return dataTracker.get(HOLDER);}
     private BikeRates rates=BikeRates.DEFAULT;
     private record Quote(UUID bike,BlockPos pos,net.minecraft.registry.RegistryKey<World> world,int price,long expiry) {}
     private static final java.util.Map<PlayerEntity,Quote> quotes=new java.util.WeakHashMap<>();
@@ -37,12 +41,30 @@ public final class SharedBike extends Entity {
     private double targetX,targetY,targetZ;
     private float targetYaw;
     private int steps;
-    private float oldRoll,roll;
+    private float oldRoll,roll,oldSteer,steer;
+    private int nextBell;
+    public static final Identifier BELL=new Identifier("mtrlte","bike_bell");
+    private static final TrackedData<Float> STEER=DataTracker.registerData(SharedBike.class,TrackedDataHandlerRegistry.FLOAT);
+    float steerAt(float fraction){return MathHelper.lerp(fraction,oldSteer,steer);}
+    static float steerToward(float angle,float error){return angle+MathHelper.clamp(MathHelper.clamp(error,-32f,32f)-angle,-8f,8f);}
+    static float turnBy(float angle,float error){
+        return angle*error<=0?0:Math.copySign(Math.min(Math.abs(error),Math.abs(angle)*.31f),error);
+    }
 
     public static void register(){
         type=Registry.register(Registries.ENTITY_TYPE,new Identifier("mtrlte","shared_bike"),
                 FabricEntityTypeBuilder.<SharedBike>create(SpawnGroup.MISC,SharedBike::new)
                         .dimensions(EntityDimensions.fixed(.84F,1.25F)).trackRangeBlocks(64).trackedUpdateRate(2).build());
+        ServerPlayNetworking.registerGlobalReceiver(BELL,(server,player,handler,buf,responseSender)->{
+            server.execute(()->{
+                if(player.getVehicle() instanceof SharedBike bike && bike.getFirstPassenger()==player && player.isAlive()
+                        && player.getUuid().equals(bike.renter) && bike.age>=bike.nextBell){
+                    bike.nextBell=bike.age+9;
+                    bike.getWorld().playSound(null,bike.getBlockPos(),net.minecraft.sound.SoundEvents.BLOCK_BELL_USE,
+                            net.minecraft.sound.SoundCategory.PLAYERS,.68f,1.95f);
+                }
+            });
+        });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             if(handler.player.getVehicle() instanceof SharedBike)handler.player.stopRiding();
         });
@@ -51,16 +73,16 @@ public final class SharedBike extends Entity {
         super(kind,world);
         setStepHeight(1.01F);
     }
-    @Override protected void initDataTracker(){dataTracker.startTracking(STYLE,"shared_bike");}
+    @Override protected void initDataTracker(){dataTracker.startTracking(STYLE,"shared_bike");dataTracker.startTracking(HOLDER,-1);dataTracker.startTracking(STEER,0f);}
     String style(){return dataTracker.get(STYLE);}
     static boolean isBike(String key){return key.equals("shared_bike") || key.startsWith("shared_bike_");}
     @Override protected void writeCustomDataToNbt(NbtCompound nbt){
-        nbt.putString("Style",style());
+        tow.write(nbt);nbt.putString("Style",style());
         if(owner!=null)nbt.putUuid("Owner",owner);
         if(renter!=null){rates.write(nbt);nbt.putUuid("Renter",renter);nbt.putLong("Started",started);}
     }
     @Override protected void readCustomDataFromNbt(NbtCompound nbt){
-        String key=nbt.getString("Style");
+        tow.read(nbt);String key=nbt.getString("Style");
         if(isBike(key) && EyecandyBlocks.block(key)!=null)dataTracker.set(STYLE,key);
         owner=nbt.containsUuid("Owner")?nbt.getUuid("Owner"):null;
         rates=BikeRates.read(nbt);
@@ -74,13 +96,14 @@ public final class SharedBike extends Entity {
         SharedBike bike=new SharedBike(type,world);
         bike.dataTracker.set(STYLE,key);
         bike.refreshPositionAndAngles(pos.getX()+.5,pos.getY(),pos.getZ()+.5,source.get(EyecandyBlock.FACING).asRotation(),0);
-        if(!bike.ready(player,true) || !world.removeBlock(pos,false))return ActionResult.FAIL;
+        boolean lead=player.getMainHandStack().isOf(net.minecraft.item.Items.LEAD);
+        if((lead?player.squaredDistanceTo(bike)>36 || bike.hazardous():!bike.ready(player,true)) || !world.removeBlock(pos,false))return ActionResult.FAIL;
         // Validate the freed space after removing the decorative block's solid collision shape.
         if(world.getBlockCollisions(bike,bike.getBoundingBox().stretch(0,.71,0)).iterator().hasNext()){
             if(world.getBlockState(pos).isAir())world.setBlockState(pos,source);
             player.sendMessage(Text.translatable("bike.mtrlte.blocked"),true);return ActionResult.FAIL;
         }
-        if(world.spawnEntity(bike) && !bike.isRemoved() && bike.begin(player))return ActionResult.CONSUME;
+        if(world.spawnEntity(bike) && !bike.isRemoved() && (lead?bike.tow.interact(player,Hand.MAIN_HAND):bike.begin(player)))return ActionResult.CONSUME;
         bike.discard();
         if(world.getBlockState(pos).isAir())world.setBlockState(pos,source);
         return ActionResult.FAIL;
@@ -112,7 +135,10 @@ public final class SharedBike extends Entity {
     @Override public ActionResult interact(PlayerEntity p,Hand hand){
         if(hand!=Hand.MAIN_HAND)return ActionResult.PASS;
         if(getWorld().isClient)return ActionResult.SUCCESS;
-        return ready(p,false) && begin(p)?ActionResult.CONSUME:ActionResult.FAIL;
+        if(!tow.controls(p) || hasPassengers() || owner!=null && !owner.equals(p.getUuid()) && !p.isCreative())return ActionResult.FAIL;
+        if(tow.interact(p,hand))return ActionResult.CONSUME;
+        if(!ready(p,false) || !begin(p))return ActionResult.FAIL;
+        tow.release();dataTracker.set(HOLDER,-1);return ActionResult.CONSUME;
     }
     private boolean begin(PlayerEntity p){
         boolean buying=owner==null && p.isSneaking();
@@ -133,7 +159,7 @@ public final class SharedBike extends Entity {
     @Override protected void removePassenger(Entity passenger){
         super.removePassenger(passenger);
         if(getWorld().isClient || !(passenger instanceof PlayerEntity p) || !p.getUuid().equals(renter))return;
-        renter=null;speed=0;
+        renter=null;speed=0;dataTracker.set(STEER,0f);
         if(owner!=null)return;
         int cost=fare(getWorld().getTime()-started,rates),extra=cost-rates.base()+(wrecked?rates.damage():0);
         if(extra>0){
@@ -161,16 +187,16 @@ public final class SharedBike extends Entity {
     private void wreck(){
         if(wrecked || isRemoved() || getWorld().isClient)return;
         wrecked=true;
-        removeAllPassengers();discard();
+        tow.release();removeAllPassengers();discard();
     }
     @Override protected void tickInVoid(){wreck();}
     @Override public boolean damage(DamageSource source,float amount){
         if(isRemoved() || getWorld().isClient || amount<=0 || isInvulnerableTo(source))return false;
         if(source.getAttacker() instanceof PlayerEntity p){
             if(owner!=null && !owner.equals(p.getUuid()) && !p.isCreative())return false;
-            if(hasPassengers() || !p.getAbilities().allowModifyWorld || !getWorld().canPlayerModifyAt(p,getBlockPos()))return false;
+            if(!tow.controls(p) || hasPassengers() || !p.getAbilities().allowModifyWorld || !getWorld().canPlayerModifyAt(p,getBlockPos()))return false;
             if(!p.isCreative() && owner==null)dropStack(getPickBlockStack());
-            discard();return true;
+            tow.release();discard();return true;
         }
         if(hazardous() || amount>=4){wreck();return true;}
         return false;
@@ -181,11 +207,13 @@ public final class SharedBike extends Entity {
     }
     public float rotationAt(float fraction){return MathHelper.lerp(fraction,oldRoll,roll);}
     private void animate(){
+        oldSteer=steer;steer=steerToward(steer,dataTracker.get(STEER));
         oldRoll=roll;
         if(steps<=0)return;
         double x=(targetX-getX())/steps,y=(targetY-getY())/steps,z=(targetZ-getZ())/steps;
         setYaw(getYaw()+MathHelper.wrapDegrees(targetYaw-getYaw())/steps--);
         setPosition(getX()+x,getY()+y,getZ()+z);
+        if(holderId() < -1)return;
         double a=Math.toRadians(getYaw());
         roll+=(float)((z*Math.cos(a)-x*Math.sin(a))/.34375);
         if(Math.abs(roll)>1000){float diff=roll%((float)Math.PI*4)-roll;roll+=diff;oldRoll+=diff;}
@@ -194,13 +222,19 @@ public final class SharedBike extends Entity {
         super.tick();
         if(isRemoved())return;
         if(getWorld().isClient){animate();return;}
-        if(hazardous()){wreck();return;}
+        if(!tow.anchored() && hazardous()){wreck();return;}
+        if(tow.active() && !hasPassengers()){
+            int id=tow.tick();dataTracker.set(HOLDER,id);if(id!=-1)return;
+        }else if(holderId()!=-1)dataTracker.set(HOLDER,-1);
         // Keep the server authoritative. Vanilla sends the rider's input without a custom packet.
         if(getFirstPassenger() instanceof PlayerEntity p){
             if(!p.getUuid().equals(renter)){p.stopRiding();return;}
             float steering=MathHelper.wrapDegrees(p.getYaw()-getYaw()-p.sidewaysSpeed*32);
-            if(Math.abs(speed)>.001 || p.forwardSpeed!=0 || p.sidewaysSpeed!=0)
-                setYaw(getYaw()+MathHelper.clamp(steering,-10F,10F));
+            // Apply last tick's wheel angle first. Reversing steering has to pass through centre.
+            float angle=dataTracker.get(STEER);
+            float turn=Math.abs(speed)>.001?turnBy(angle,steering):0;
+            setYaw(getYaw()+turn);
+            dataTracker.set(STEER,steerToward(angle,steering-turn));
             double goal=p.forwardSpeed>0?MAX_SPEED:p.forwardSpeed<0?-.105:0;
             speed+=MathHelper.clamp(goal-speed,-.045,.034);
             // Don't drive the rider's head under a low overhang that clears the bike itself.

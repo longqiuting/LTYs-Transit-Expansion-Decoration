@@ -1,5 +1,8 @@
 // 时钟配置界面：开关在上、滑块在下；颜色走 ColorPickerScreen；音效 id 可搜索；每行一个 ↺。
 package dev.js.mtrheadlight.clock;
+import dev.js.mtrheadlight.ui.LtedField;
+import dev.js.mtrheadlight.ui.LtedButton;
+import dev.js.mtrheadlight.ui.LtedUi;
 
 import dev.js.mtrheadlight.ColorPickerScreen;
 import net.minecraft.client.gui.DrawContext;
@@ -357,11 +360,10 @@ public final class ClockConfigScreen extends Screen {
                 () -> this.cfg.tickRadius = this.defaults.tickRadius);
 
         // ---- 第 11 行：偏移（分钟） + 应用 / 当前显示 HH:MM ---------------
-        final int applyW = 44;
         final int clockW = Math.max(60, this.contentW / 3);
-        final int offsetW = this.contentW - clockW - applyW - 2 * GAP;
+        final int offsetW = this.contentW - clockW - GAP;
         if (this.rowVisible(row(11), wh)) {
-            this.offsetField = new TextFieldWidget(this.textRenderer, left, row(11), offsetW, wh,
+            this.offsetField = new LtedField(this.textRenderer, left, row(11), offsetW, wh,
                     Text.translatable("screen.mtrlte.clock.offset"));
             this.offsetField.setMaxLength(10);
             this.offsetField.setTextPredicate(t -> t.matches("-?[0-9]{0,6}(\\.[0-9]{0,3})?"));
@@ -375,16 +377,13 @@ public final class ClockConfigScreen extends Screen {
             });
             this.addDrawableChild(this.offsetField);
 
-            this.addDrawableChild(ButtonWidget.builder(Text.translatable("screen.mtrlte.clock.apply"),
-                            b -> this.applyClockText())
-                    .dimensions(left + offsetW + GAP, row(11), applyW, wh)
-                    .build());
 
-            this.clockField = new TextFieldWidget(this.textRenderer, left + offsetW + applyW + 2 * GAP,
+            this.clockField = new LtedField(this.textRenderer, left + offsetW + GAP,
                     row(11), clockW, wh, Text.translatable("screen.mtrlte.clock.clockField"));
             this.clockField.setMaxLength(5);
             this.clockField.setTextPredicate(t -> t.matches("[0-9]{0,2}:?[0-9]{0,2}"));
             this.clockField.setPlaceholder(Text.translatable("screen.mtrlte.clock.clockHint"));
+            this.clockField.setChangedListener(t->{if(t.matches("[0-9]{1,2}:[0-9]{2}"))applyClockText();});
             this.addDrawableChild(this.clockField);
         } else {
             this.offsetField = null;
@@ -427,7 +426,7 @@ public final class ClockConfigScreen extends Screen {
         // ---- 第 15 行：音效搜索 + 试听 ---------------------------------
         final int previewW = 44;
         if (this.rowVisible(row(15), wh)) {
-            this.soundField = new TextFieldWidget(this.textRenderer, left, row(15),
+            this.soundField = new LtedField(this.textRenderer, left, row(15),
                     this.contentW - previewW - GAP, wh,
                     Text.translatable("screen.mtrlte.clock.sound.search"));
             this.soundField.setMaxLength(64);
@@ -438,7 +437,7 @@ public final class ClockConfigScreen extends Screen {
                 this.refreshSounds();
             });
             this.addDrawableChild(this.soundField);
-            this.addDrawableChild(ButtonWidget.builder(Text.translatable("screen.mtrlte.clock.preview"),
+            this.addDrawableChild(LtedButton.of(Text.translatable("screen.mtrlte.clock.preview"),
                             b -> this.preview())
                     .dimensions(left + this.contentW - previewW, row(15), previewW, wh)
                     .build());
@@ -460,9 +459,9 @@ public final class ClockConfigScreen extends Screen {
         final int by = this.panelY + this.panelH - 24;
         final int right0 = this.panelX + this.panelW - PAD;
         final int bw = Math.max(56, Math.min(80, (this.contentW - 100) / 2));
-        final ButtonWidget cancel = ButtonWidget.builder(Text.translatable("btn.cancel"), b -> this.cancelAndClose())
+        final ButtonWidget cancel = LtedButton.of(Text.translatable("btn.cancel"), b -> this.cancelAndClose())
                 .dimensions(right0 - bw, by, bw, 20).build();
-        final ButtonWidget resetAll = ButtonWidget.builder(Text.translatable("btn.resetAll"), b -> this.resetAll())
+        final ButtonWidget resetAll = LtedButton.of(Text.translatable("btn.resetAll"), b -> this.resetAll())
                 .dimensions(this.panelX + PAD, by, Math.max(70, this.contentW - bw - 2 * GAP), 20)
                 .build();
         this.addDrawableChild(cancel);
@@ -521,7 +520,7 @@ public final class ClockConfigScreen extends Screen {
         if (y < this.bodyTop || y + h > this.bodyBottom) {
             return;
         }
-        this.addDrawableChild(ButtonWidget.builder(Text.translatable("btn.resetOne"), b -> {
+        this.addDrawableChild(LtedButton.of(Text.translatable("btn.resetOne"), b -> {
             reset.run();
             this.requestRebuild();
         }).dimensions(resetX(), y, RESET_W, h).build());
@@ -559,7 +558,7 @@ public final class ClockConfigScreen extends Screen {
             return null;
         }
         final ButtonWidget[] self = new ButtonWidget[1];
-        final ButtonWidget button = ButtonWidget.builder(label.get(), b -> {
+        final ButtonWidget button = LtedButton.of(label.get(), b -> {
             advance.run();
             self[0].setMessage(label.get());
         }).dimensions(x, y, w, h).build();
@@ -580,7 +579,7 @@ public final class ClockConfigScreen extends Screen {
             return null;
         }
         final ButtonWidget[] self = new ButtonWidget[1];
-        final ButtonWidget button = ButtonWidget.builder(label.get(), b -> {
+        final ButtonWidget button = LtedButton.of(label.get(), b -> {
             advance.run();
             self[0].setMessage(label.get());
         }).dimensions(x, y, Math.max(40, x1 - x), h).build();
@@ -612,7 +611,7 @@ public final class ClockConfigScreen extends Screen {
         }
         final int swatchW = 14;
         this.swatches.add(new Swatch(x, y + (h - 10) / 2, current));
-        this.addDrawableChild(ButtonWidget.builder(Text.translatable(key),
+        this.addDrawableChild(LtedButton.of(Text.translatable(key),
                         b -> this.openColor(key, current.getAsInt(), setter))
                 .dimensions(x + swatchW, y, this.colW - swatchW, h)
                 .build());
@@ -794,11 +793,11 @@ public final class ClockConfigScreen extends Screen {
 
     @Override
     public void render(final DrawContext context, final int mouseX, final int mouseY, final float delta) {
-        context.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xC0101010);
+        LtedUi.overlay(context,width,height);
 
         context.fill(this.panelX, this.panelY, this.panelX + this.panelW,
-                this.panelY + this.panelH, 0xE0121212);
-        context.drawBorder(this.panelX, this.panelY, this.panelW, this.panelH, 0xFF666666);
+                this.panelY + this.panelH, LtedUi.ARGB_BACKGROUND);
+        context.drawBorder(this.panelX, this.panelY, this.panelW, this.panelH, LtedUi.ARGB_GRAY);
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2,
                 this.panelY + 8, 0xFFFFFF);
 
@@ -836,11 +835,11 @@ public final class ClockConfigScreen extends Screen {
                             final float delta) {
         final int top = this.panelY + this.panelH - FOOTER_H;
         final int bottom = this.panelY + this.panelH;
-        context.fill(this.panelX + 1, top, this.panelX + this.panelW - 1, bottom - 1, 0xF0121212);
+        context.fill(this.panelX + 1, top, this.panelX + this.panelW - 1, bottom - 1, LtedUi.ARGB_BACKGROUND);
         // 底部提示：当前选中的报时音效
         context.drawCenteredTextWithShadow(this.textRenderer,
                 Text.translatable("screen.mtrlte.clock.sound.current", this.cfg.chimeSound),
-                this.width / 2, top + 4, 0xFFAAAAAA);
+                this.width / 2, top + 4, LtedUi.ARGB_LIGHT_GRAY);
         for (final ButtonWidget button : this.footerButtons) {
             button.render(context, mouseX, mouseY, delta);
         }
@@ -908,8 +907,8 @@ public final class ClockConfigScreen extends Screen {
             return;
         }
 
-        context.fill(x, y, x + w, y + h, 0x60000000);
-        context.drawBorder(x, y, w, h, 0xFF3A3A3A);
+        context.fill(x, y, x + w, y + h, LtedUi.FIELD);
+        context.drawBorder(x, y, w, h, LtedUi.ARGB_GRAY);
 
         context.enableScissor(x, y, x + w, y + h);
         int ry = y - this.soundScroll;
@@ -922,10 +921,10 @@ public final class ClockConfigScreen extends Screen {
                     context.fill(x, ry, x + w, ry + rh, 0x30FFFFFF);
                 }
                 if (selected) {
-                    context.fill(x, ry, x + 2, ry + rh, 0xFF38C24E);
+                    context.fill(x, ry, x + 2, ry + rh, LtedUi.FOCUS);
                 }
                 context.drawTextWithShadow(this.textRenderer, Text.literal(id.toString()),
-                        x + 6, ry + (rh - 8) / 2, selected ? 0xFFFFFF : 0xFFAAAAAA);
+                        x + 6, ry + (rh - 8) / 2, selected ? 0xFFFFFF : LtedUi.ARGB_LIGHT_GRAY);
             }
             ry += rh;
         }
@@ -934,7 +933,7 @@ public final class ClockConfigScreen extends Screen {
         if (this.viewSounds.isEmpty()) {
             context.drawCenteredTextWithShadow(this.textRenderer,
                     Text.translatable("screen.mtrlte.clock.sound.empty"), x + w / 2,
-                    y + h / 2 - 4, 0xFFAAAAAA);
+                    y + h / 2 - 4, LtedUi.ARGB_LIGHT_GRAY);
         }
     }
 

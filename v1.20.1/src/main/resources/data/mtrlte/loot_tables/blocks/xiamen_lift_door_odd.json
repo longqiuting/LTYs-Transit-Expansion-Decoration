@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "mtrlte:xiamen_lift_door_odd",
+          "properties": {
+            "half": "lower",
+            "side": "left"
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mtrlte:xiamen_lift_door_odd"
+        }
+      ]
+    }
+  ]
+}

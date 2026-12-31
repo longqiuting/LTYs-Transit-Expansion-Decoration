@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "mtrlte:block/brt_floor_slab_bottom"
+    },
+    "type=top": {
+      "model": "mtrlte:block/brt_floor_slab_top"
+    },
+    "type=double": {
+      "model": "mtrlte:block/brt_floor"
+    }
+  }
+}

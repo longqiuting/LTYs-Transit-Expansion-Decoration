@@ -88,6 +88,10 @@ public final class RopeIconCache {
         return t;
     });
     private static volatile List<Identifier> ALL_IMAGES;
+    private static volatile Map<Identifier,PackPictures.Picture> pictures=Map.of();
+    static String displayPath(Identifier id){
+        var picture=pictures.get(id);return picture==null?id.getPath():"textures/block/"+picture.name();
+    }
 
     private RopeIconCache() {
     }
@@ -111,7 +115,12 @@ public final class RopeIconCache {
         return RopeNetImageLoader.isHttpUrl(value);
     }
 
-    /** 所有已加载资源包里（全部 namespace）的 png/jpg/jpeg/gif，按 id 排序（缓存）。 */
+    private static volatile java.util.Set<Identifier> extra=java.util.Set.of();
+    public static boolean external(Identifier id){return extra.contains(id);}
+    private static Class<?> fangsu() throws ClassNotFoundException {
+        return Class.forName("com.fangsu.utils.ResourceUtil",false,RopeIconCache.class.getClassLoader());
+    }
+    /** Images from enabled packs, plus entries exposed only by Fangsu's resource manager. */
     public static List<Identifier> listAllImages() {
         List<Identifier> cached = ALL_IMAGES;
         if (cached != null) {
@@ -132,6 +141,26 @@ public final class RopeIconCache {
         } catch (final Throwable t) {
             LteLog.LOGGER.warn("[lte] rope icons: could not scan resource packs", t);
         }
+        var game=MinecraftClient.getInstance();
+        if(game!=null){
+            // Some pack providers do not enumerate the empty root. Query the real directory as well.
+            var all=new java.util.HashSet<>(out);
+            try{all.addAll(game.getResourceManager().findResources("textures/block",id->id.getNamespace().equals("fangsu") && isSupported(id.getPath())).keySet());}
+            catch(RuntimeException ignored){}
+            pictures=PackPictures.scan(game.runDirectory.toPath().resolve("resourcepacks"),game.getResourcePackManager().getEnabledNames());
+            all.addAll(pictures.keySet());out.clear();out.addAll(all);
+        }
+        // Fangsu may be using a separate resource manager. Keep vanilla precedence.
+        var ids=new java.util.HashSet<>(out);
+        var more=new java.util.HashSet<Identifier>();
+        try {
+            Object result=fangsu().getMethod("listResources",String.class,String.class,java.util.Collection.class)
+                    .invoke(null,null,"",java.util.List.of(IMAGE_SUFFIXES));
+            if(result instanceof java.util.Collection<?> entries)for(var item:entries)
+                if(item instanceof Identifier id && isSupported(id.getPath()) && ids.add(id))more.add(id);
+        }catch(ReflectiveOperationException | LinkageError | RuntimeException ignored){}
+        extra=java.util.Set.copyOf(more);
+        out.addAll(more);
         out.sort(Comparator.comparing(Identifier::toString));
         cached = Collections.unmodifiableList(out);
         ALL_IMAGES = cached;
@@ -143,7 +172,7 @@ public final class RopeIconCache {
         if (id == null) {
             return "";
         }
-        final String path = id.getPath();
+        final String path = displayPath(id);
         final int slash = path.lastIndexOf('/');
         final String name = slash >= 0 ? path.substring(slash + 1) : path;
         return "minecraft".equals(id.getNamespace()) ? name : id.getNamespace() + ":" + name;
@@ -451,7 +480,7 @@ public final class RopeIconCache {
             LAYERS.clear();
             ASPECTS.clear();
             FAILED.clear();
-            ALL_IMAGES = null;
+            ALL_IMAGES = null;pictures=Map.of();extra=java.util.Set.of();
         }
     }
 
@@ -464,6 +493,15 @@ public final class RopeIconCache {
         }
         final Optional<Resource> resource = client.getResourceManager().getResource(source);
         if (resource.isEmpty()) {
+            if(!dev.js.mtrheadlight.xiamen.BrtFitting.validAd(source.toString()))return null;
+            if(source.getNamespace().equals("fangsu") && source.getPath().startsWith("textures/block/")){
+                if(ALL_IMAGES==null)listAllImages();
+                var picture=pictures.get(source);if(picture!=null)return picture.bytes();
+            }
+            try {
+                if(Boolean.TRUE.equals(fangsu().getMethod("hasResources",Identifier.class).invoke(null,source)))
+                    return (byte[])fangsu().getMethod("loadResourceBytes",Identifier.class).invoke(null,source);
+            }catch(ReflectiveOperationException | LinkageError | RuntimeException ignored){}
             return null;
         }
         try (InputStream raw = resource.get().getInputStream()) {
@@ -643,6 +681,9 @@ public final class RopeIconCache {
             final int[] canvas = canvasSizeOf(reader);
             final int screenW = Math.max(1, canvas[0]);
             final int screenH = Math.max(1, canvas[1]);
+            if((long)screenW*screenH>16777216L)throw new IOException("GIF canvas too large");
+            double scale=Math.min(1,Math.sqrt(8388608d/screenW/screenH/count));
+            int fw=Math.max(1,(int)(screenW*scale)),fh=Math.max(1,(int)(screenH*scale));
             final int[] delaysMs = new int[count];
             final List<BufferedImage> images = new ArrayList<>(count);
             BufferedImage canvasImg = new BufferedImage(screenW, screenH, BufferedImage.TYPE_INT_ARGB);
@@ -678,7 +719,9 @@ public final class RopeIconCache {
                         g.dispose();
                     }
                 }
-                images.add(copyOf(canvasImg));
+                var frame=new BufferedImage(fw,fh,BufferedImage.TYPE_INT_ARGB);
+                var painter=frame.createGraphics();painter.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                painter.drawImage(canvasImg,0,0,fw,fh,null);painter.dispose();images.add(frame);
                 delaysMs[i] = Math.max(1, meta.delayCs) * 10;
                 previous = meta;
             }

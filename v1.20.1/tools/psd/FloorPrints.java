@@ -26,7 +26,7 @@ final class FloorPrints {
         FloorPrints painter = new FloorPrints(src);
         for (int scale : new int[]{1, 2}) {
             Path root = (scale == 1 ? out : pack).resolve("assets/mtrlte/textures/block");
-            for (String type : new String[]{"psd","apg","door","fz","fz_apg"}) {
+            for (String type : new String[]{"psd","psd_classic","door","fz","fz_apg"}) {
                 Path dir = root.resolve(type.startsWith("fz") ? "fz_floor" : type.equals("door") ? "sz_floor" : "xm_floor");
                 Files.createDirectories(dir);
                 // Paint the whole span first. Cutting afterwards keeps lettering and arrows aligned.
@@ -38,8 +38,8 @@ final class FloorPrints {
                     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                     g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
                     switch (type) {
+                        case "psd_classic" -> painter.classic(g);
                         case "psd" -> painter.fullHeight(g);
-                        case "apg" -> painter.halfHeight(g);
                         case "door" -> shenzhen(g);
                         case "fz" -> painter.fuzhou(g);
                         case "fz_apg" -> fuzhouApg(g);
@@ -145,7 +145,8 @@ final class FloorPrints {
         }
     }
 
-    private void fullHeight(Graphics2D g) {
+    // Original two-row Xiamen marking. Used by lines 4, 6 and 9.
+    private void classic(Graphics2D g) {
         g.setColor(new Color(0x151517));
         g.fillRect(0, 50, 1024, 86);
         g.setColor(YELLOW);
@@ -154,36 +155,41 @@ final class FloorPrints {
         g.fillRect(744, 166, 20, 330);
         g.setColor(INK);
         String warning = "请勿靠近站台门";
-        for (int i = 0; i < warning.length(); i++)
-            text(g, warning.substring(i,i+1), 512 + (i-3)*42, 151, 21, 21);
-        for (int i = 0; i < 4; i++) {
-            text(g, "先下后上".substring(i,i+1), 270, 210 + i*78, 16, 18);
-            text(g, "排队候车".substring(i,i+1), 754, 210 + i*78, 16, 18);
+        for (int i=0;i<warning.length();i++)text(g,warning.substring(i,i+1),512+(i-3)*42,151,21,21);
+        for (int i=0;i<4;i++) {
+            text(g,"先下后上".substring(i,i+1),270,210+i*78,16,18);
+            text(g,"排队候车".substring(i,i+1),754,210+i*78,16,18);
         }
-        arrow(g, 236, 99, 45, WHITE, true);
-        arrow(g, 512, 96, 180, new Color(0xb4d76d), true);
-        arrow(g, 788, 99, -45, WHITE, true);
+        arrow(g,236,99,45,WHITE,true);
+        arrow(g,512,96,180,new Color(0xb4d76d),true);
+        arrow(g,788,99,-45,WHITE,true);
     }
 
-    private void halfHeight(Graphics2D g) {
-        g.setColor(new Color(0x595e5d));
-        g.fillRect(88, 102, 848, 122);
+    private void fullHeight(Graphics2D g) {
+        // Guanren: uninterrupted yellow edge, two white arrows on each side and a green exit.
         g.setColor(YELLOW);
-        g.fillRect(0, 88, 1024, 14);
-        for (int x : new int[]{88, 660}) {
-            for (int j = 0; j < 3; j++) g.fillRect(x + j*132, 102, 12, 342);
-            g.fillRect(x, 444, 276, 54);
-            g.setColor(WHITE);
-            for (int j = 0; j < 5; j++)
-                text(g, "请在此排队".substring(j,j+1), x+138+(j-2)*32, 461, 23, 22);
-            text(g, "Wait in Line Here", x+138, 484, 172, 15);
+        g.fillRect(0,87,1024,15);
+        g.setColor(new Color(0x343637));
+        g.fillRect(60,102,904,124);
+        for(int x:new int[]{146,290}) {
+            arrow(g,x,164,45,WHITE,false);
+            arrow(g,1024-x,164,-45,WHITE,false);
+        }
+        arrow(g,512,164,180,new Color(0x187450),false);
+        for(int start:new int[]{70,670}) {
             g.setColor(YELLOW);
+            // The queue bends toward the opening before meeting the black arrow strip.
+            int bend=start<512?64:-64;
+            for(int i=0;i<3;i++) {
+                int x=start+i*137;
+                g.fillPolygon(new int[]{x+bend,x+bend+10,x+10,x+10,x,x},
+                        new int[]{226,226,322,446,446,322},6);
+            }
+            g.fillRect(start,446,284,54);
+            g.setColor(WHITE);
+            text(g,"请在此排队",start+142,463,149,23);
+            text(g,"Wait in Line Here",start+142,486,179,15);
         }
-        for (int x : new int[]{160,292}) {
-            arrow(g, x, 164, 45, WHITE, false);
-            arrow(g, 1024-x, 164, -45, WHITE, false);
-        }
-        arrow(g, 512, 164, 180, new Color(0x67ce8a), false);
     }
 
     private static void arrow(Graphics2D parent, int x, int y, int angle, Color color, boolean mosaic) {

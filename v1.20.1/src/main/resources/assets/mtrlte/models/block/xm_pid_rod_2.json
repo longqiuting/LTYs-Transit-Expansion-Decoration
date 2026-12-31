@@ -1,0 +1,77 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#panel",
+    "panel": "mtrlte:block/xm_hanging"
+  },
+  "elements": [
+    {
+      "from": [
+        9.68,
+        0,
+        7.66
+      ],
+      "to": [
+        10.32,
+        16,
+        8.34
+      ],
+      "faces": {
+        "up": {
+          "texture": "#panel",
+          "uv": [
+            6.07,
+            0.12,
+            6.93,
+            1.86
+          ]
+        },
+        "down": {
+          "texture": "#panel",
+          "uv": [
+            6.07,
+            0.12,
+            6.93,
+            1.86
+          ]
+        },
+        "north": {
+          "texture": "#panel",
+          "uv": [
+            6.07,
+            0.12,
+            6.93,
+            1.86
+          ]
+        },
+        "south": {
+          "texture": "#panel",
+          "uv": [
+            6.07,
+            0.12,
+            6.93,
+            1.86
+          ]
+        },
+        "east": {
+          "texture": "#panel",
+          "uv": [
+            6.07,
+            0.12,
+            6.93,
+            1.86
+          ]
+        },
+        "west": {
+          "texture": "#panel",
+          "uv": [
+            6.07,
+            0.12,
+            6.93,
+            1.86
+          ]
+        }
+      }
+    }
+  ]
+}

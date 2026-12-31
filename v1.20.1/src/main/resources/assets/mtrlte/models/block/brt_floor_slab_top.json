@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "side": "mtrlte:block/brt_stone",
+    "top": "mtrlte:block/brt_stone",
+    "bottom": "mtrlte:block/brt_stone"
+  }
+}

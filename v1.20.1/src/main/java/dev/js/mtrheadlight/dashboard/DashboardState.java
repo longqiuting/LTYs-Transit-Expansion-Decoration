@@ -1,6 +1,7 @@
 // 服务端权威存档：data/mtrlte_dashboard.dat（主世界 PersistentState）。
 package dev.js.mtrheadlight.dashboard;
 
+import dev.js.mtrheadlight.security.AirportRules;
 import java.util.UUID;
 
 import net.minecraft.nbt.NbtCompound;
@@ -39,6 +40,10 @@ public final class DashboardState extends PersistentState {
     }
 
     public DashboardSettings.BikeRates bikeRates(){return data.bikeRates();}
+
+    public AirportRules effectiveAirportRules(AirportRules local) {
+        return data.effectiveAirportRules(local);
+    }
 
     public boolean gatesAlwaysOpen() { return data.gatesAlwaysOpen(); }
 

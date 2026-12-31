@@ -129,6 +129,12 @@ public final class DashboardNet {
             LteLog.LOGGER.info("[lte] dashboard save refused for {}", player.getEntityName());
             return;
         }
+        // An item from an uninstalled mod must not prevent unrelated dashboard edits.
+        if (!incoming.airportRules().equals(state.get().airportRules()) && !incoming.airportRules().validItems()) {
+            player.sendMessage(Text.translatable("message.mtrlte.airport.invalid"), true);
+            send(player, server);
+            return;
+        }
         if (state.get().owner() == null) {
             state.claimOwner(player.getUuid());
         }

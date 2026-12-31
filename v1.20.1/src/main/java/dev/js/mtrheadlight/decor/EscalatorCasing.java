@@ -50,8 +50,12 @@ final class EscalatorCasing {
 
     void build(String section) {
         Edge a=edge(false), b=edge(true);
+        face(Direction.DOWN,true,a.bottom(0),a.bottom(1),b.bottom(1),b.bottom(0));
         if(bridge==0 && fromSlope!=toSlope) {
-            Edge mid=new Edge(.5f,1+shift,.5f,(a.bottom+b.bottom)*.5f);
+            // Keep the underside on a straight line even when the MTR lap
+            // moves one end by 3/16. The trim still turns at the midpoint.
+            float blend=(.5f-a.foot)/(b.foot-a.foot);
+            Edge mid=new Edge(.5f,1+shift,.5f,a.bottom+blend*(b.bottom-a.bottom));
             strip(a,mid);
             strip(mid,b);
         } else strip(a,b);
@@ -65,7 +69,6 @@ final class EscalatorCasing {
     private void strip(Edge a, Edge b) {
         float outer=left?0:1, inner=left?5f/16:11f/16;
         Direction out=left?right.getOpposite():right;
-        face(Direction.DOWN,true,a.bottom(0),a.bottom(1),b.bottom(1),b.bottom(0));
         face(out,false,a.top(outer),b.top(outer),b.bottom(outer),a.bottom(outer));
         face(out.getOpposite(),false,a.top(inner),b.top(inner),b.bottom(inner),a.bottom(inner));
         face(Direction.UP,false,a.top(outer),b.top(outer),b.top(inner),a.top(inner));

@@ -1,5 +1,7 @@
 // 售票机通用配置面板：按设计稿重排（模式 / 文案 + 文字颜色 / 排版 / 外观颜色）。
 package dev.js.mtrheadlight.machine;
+import dev.js.mtrheadlight.ui.LtedField;
+import dev.js.mtrheadlight.ui.LtedButton;
 
 import dev.js.mtrheadlight.ColorPickerScreen;
 import dev.js.mtrheadlight.dashboard.DashboardCache;
@@ -172,7 +174,7 @@ public final class MachineConfigScreen extends Screen {
         // 模式：全局强制覆盖页不显示（只改方块状态，盖不动方块自身的售票交互）
         this.modeButtons.clear();
         if (gate) {
-            var button=ButtonWidget.builder(gateLabel(),b->{
+            var button=LtedButton.of(gateLabel(),b->{
                 config=config.with(config.mode()==1?0:1,config.colorSource(),config.custom(),config.line(),config.text(),false);
                 b.setMessage(gateLabel());
             }).dimensions(left,panelY+modeBtnRel,CONTENT_W,btnH).build();
@@ -181,7 +183,7 @@ public final class MachineConfigScreen extends Screen {
             final String[] modeNames = {"方速", "MTR 原版", "关机"};
             for (int i = 0; i < 3; i++) {
                 final int value = i;
-                final ButtonWidget button = ButtonWidget.builder(Text.literal(modeNames[i]), b -> {
+                final ButtonWidget button = LtedButton.of(Text.literal(modeNames[i]), b -> {
                     this.config = this.config.with(value, this.config.colorSource(), this.config.custom(),
                             this.config.line(), this.config.text(), false);
                     refresh();
@@ -196,7 +198,7 @@ public final class MachineConfigScreen extends Screen {
         this.fitButtons.clear();
         this.alignButtons.clear();
         if (led) {
-            this.textField = new TextFieldWidget(this.textRenderer, left, this.panelY + textFieldRel,
+            this.textField = new LtedField(this.textRenderer, left, this.panelY + textFieldRel,
                     CONTENT_W, this.btnH, Text.literal("屏幕文字"));
             this.textField.setMaxLength(256);
             this.textField.setText(this.config.text());
@@ -204,7 +206,7 @@ public final class MachineConfigScreen extends Screen {
             this.addDrawableChild(this.textField);
 
             // 文字颜色：宽按钮 + 色块
-            this.textColorButton = ButtonWidget.builder(Text.literal("选择颜色"), b -> this.client.setScreen(
+            this.textColorButton = LtedButton.of(Text.literal("选择颜色"), b -> this.client.setScreen(
                     new ColorPickerScreen(this, "文字颜色", this.config.textColor(), rgb -> {
                         this.config = this.config.withTextColor(rgb);
                         this.client.setScreen(this);
@@ -215,7 +217,7 @@ public final class MachineConfigScreen extends Screen {
             final String[] displayNames = {"固定", "滚动", "华丽"};
             for (int i = 0; i < 3; i++) {
                 final int value = i;
-                final ButtonWidget button = ButtonWidget.builder(Text.literal(displayNames[i]), b -> {
+                final ButtonWidget button = LtedButton.of(Text.literal(displayNames[i]), b -> {
                     this.config = this.config.withDisplayMode(value);
                     refresh();
                 }).dimensions(left + i * (COL3 + GAP), this.panelY + displayRel, COL3, this.btnH).build();
@@ -229,7 +231,7 @@ public final class MachineConfigScreen extends Screen {
                     MachineConfig.FIT_OVERFLOW};
             for (int i = 0; i < 3; i++) {
                 final int value = fitValues[i];
-                final ButtonWidget button = ButtonWidget.builder(Text.literal(fitNames[i]), b -> {
+                final ButtonWidget button = LtedButton.of(Text.literal(fitNames[i]), b -> {
                     this.config = this.config.withFit(value);
                     refresh();
                 }).dimensions(left + i * (COL3 + GAP), this.panelY + fitRel, COL3, this.btnH).build();
@@ -241,7 +243,7 @@ public final class MachineConfigScreen extends Screen {
             final String[] alignNames = {"靠左", "居中", "靠右"};
             for (int i = 0; i < 3; i++) {
                 final int value = i;
-                final ButtonWidget button = ButtonWidget.builder(Text.literal(alignNames[i]), b -> {
+                final ButtonWidget button = LtedButton.of(Text.literal(alignNames[i]), b -> {
                     this.config = this.config.withAlign(value);
                     refresh();
                 }).dimensions(left + i * (COL3 + GAP), this.panelY + alignRel, COL3, this.btnH).build();
@@ -251,7 +253,7 @@ public final class MachineConfigScreen extends Screen {
         }
 
         if (color) {
-            this.appearanceButton = ButtonWidget.builder(Text.literal("选择颜色"), b -> {
+            this.appearanceButton = LtedButton.of(Text.literal("选择颜色"), b -> {
                 final int source = this.config.colorSource();
                 final int station = stationColorRgb();
                 final int line = lineColorRgb();
@@ -269,7 +271,7 @@ public final class MachineConfigScreen extends Screen {
             this.addDrawableChild(this.appearanceButton);
         }
 
-        final ButtonWidget cancel = ButtonWidget.builder(Text.literal("取消"), b -> this.cancelAndClose())
+        final ButtonWidget cancel = LtedButton.of(Text.literal("取消"), b -> this.cancelAndClose())
                 .dimensions(this.width / 2 - 58, this.panelY + cancelRel, 116, this.btnH).build();
         this.addDrawableChild(cancel);
 
